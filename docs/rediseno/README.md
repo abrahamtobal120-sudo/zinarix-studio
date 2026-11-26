@@ -6,7 +6,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
-| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 15     |
+| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 16     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 6      |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
@@ -15,7 +15,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 7    | Versión detallada y modo desarrollador                 | 18      | 2      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **23** |
+|      | **Total**                                              | **167** | **24** |
 
 ---
 
@@ -431,6 +431,8 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 - **F1.2.6:** la lista de infractores va por `archivo|declaración` con recuento (no por línea); se regenera con `UI_TOKENS_UPDATE=1 npx vitest run apps/desktop/test/uiTokens.test.ts`.
 - **F7.1.3:** `catalog/package.json` sigue en 0.6.1 (0.9 prohíbe tocar `catalog/`); el script cubre `apps/desktop`, `apps/cli` y `packages/*`.
 - **F2.3.3:** partida en `a` (video) y `b` (3D y juegos). Pendiente fuera de alcance: `video/MixerMeters.tsx` mantiene un bucle por cuadro con el mezclador abierto.
+- **F1.4.4:** `Modal` no va sobre Radix: usa el motor de foco de `ModalShell` movido a `ui/Modal.tsx`, porque Radix dejaría sin foco ni clics al `ConfirmDialog` que se dibuja fuera y capturaría Esc antes que los campos de 4 modales. `ui/Dialog.tsx` queda sin uso (candidato a retirar en F8.5.1).
+- **Pruebas de componentes:** van en archivos propios `test/ui/<componente>.test.tsx` (no todas en `primitives.test.tsx`) para que los agentes no choquen.
 - **2026-11-25 · Modo de ejecución:** el usuario pidió ejecutar todo el plan en automático, sin intervenir. La orquestadora reparte con sus propios subagentes (no con `delegate_to_ai`, que cuesta crédito y pide aprobación) y no espera visto bueno al cerrar las Fases 3 y 4. Fusionar en `main`, etiquetar y publicar (F9.1.2–F9.1.4) sigue necesitando aprobación.
 
 ---
@@ -698,7 +700,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.4 — Modal único
 
-- [ ] Hecha
+- [x] Hecha (6eda327) — falta verificar en la app
 - **Agente:** COMP (nivel Potente)
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/Modal.tsx` (NUEVO), `ui/modal.css` (NUEVO), `components/ModalShell.tsx`, `ui/index.ts`, `test/ui/primitives.test.tsx`
