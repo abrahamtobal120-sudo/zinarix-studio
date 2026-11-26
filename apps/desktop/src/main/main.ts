@@ -201,6 +201,7 @@ import {
 } from './testing.js';
 import { ExtensionStore } from './extensions/store.js';
 import { HelperService, MODEL_NAME } from './helper.js';
+import { navAction } from './navGuard.js';
 import { uiPrefsShape } from './prefsSchema.js';
 import { gitMention, webMention } from './mentions.js';
 import { VideoService, fromStored, readLut, toStored } from './video.js';
@@ -6002,8 +6003,14 @@ async function createWindow(
     openLink(w, url);
     return { action: 'deny' };
   });
+  // The interface never leaves its page: only a reload of what is loaded goes through (change
+  // of language, "Recargar"). Another app:// document would replace the interface.
   win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('app://')) e.preventDefault();
+    const action = navAction(url, win.webContents.getURL());
+    if (action === 'reload') return;
+    e.preventDefault();
+    logWarn('nav:blocked', url.slice(0, 200));
+    if (action === 'open') openLink(w, url);
   });
   // Frames inside the window (the Panel de Edición preview) stay on the project's pages.
   win.webContents.on('will-frame-navigate', (e) => {

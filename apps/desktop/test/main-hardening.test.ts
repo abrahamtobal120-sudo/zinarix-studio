@@ -8,6 +8,7 @@ import type { ChatEventView, ToolDecision } from '../src/shared/api.js';
 import { Agent, blockedReason, runCommand } from '../src/main/agent.js';
 import { SENSITIVE_FIELD_JS, normalizeUrl } from '../src/main/browser.js';
 import { childEnv, setCredentialEnvNames } from '../src/main/env.js';
+import { navAction } from '../src/main/navGuard.js';
 import { checkSite, linuxFirewallState } from '../src/main/security.js';
 import {
   deniedPath,
@@ -474,6 +475,54 @@ describe('B19/B20: agent sessions', () => {
 
 // main.ts needs Electron to run: these read its text, like test/ipc-contract.test.ts.
 const mainSrc = readFileSync(join(__dirname, '..', 'src', 'main', 'main.ts'), 'utf8');
+
+describe('Rediseño F2.2.2: no navigation replaces the interface', () => {
+  const loaded = 'app://zinarix/index.html?restore=1';
+
+  it('lets the loaded page reload itself (change of language, "Recargar")', () => {
+    expect(navAction(loaded, loaded)).toBe('reload');
+    expect(navAction('app://zinarix/index.html', 'app://zinarix/index.html')).toBe('reload');
+    expect(navAction(`${loaded}#x`, loaded)).toBe('reload');
+  });
+
+  it('blocks any other app:// document', () => {
+    expect(navAction('app://x/otra.html', loaded)).toBe('block');
+    expect(navAction('app://zinarix/otra.html', loaded)).toBe('block');
+    expect(navAction('app://zinarix/assets/index.js', loaded)).toBe('block');
+    expect(navAction('app://zinarix/', loaded)).toBe('block');
+    // A form sent without preventDefault goes to the same file with another query.
+    expect(navAction('app://zinarix/index.html?', 'app://zinarix/index.html')).toBe('block');
+    expect(navAction('app://zinarix/index.html?q=1', loaded)).toBe('block');
+    expect(navAction('app://zinarix/index.html', loaded)).toBe('block');
+    // Nothing loaded yet: nothing to reload.
+    expect(navAction(loaded, '')).toBe('block');
+  });
+
+  it('web pages open as links; every other scheme is blocked', () => {
+    expect(navAction('https://example.com/a', loaded)).toBe('open');
+    expect(navAction('http://localhost:3000/', loaded)).toBe('open');
+    expect(navAction('file:///C:/Users/x/page.html', loaded)).toBe('block');
+    expect(navAction('data:text/html,<p>x</p>', loaded)).toBe('block');
+    expect(navAction('javascript:alert(1)', loaded)).toBe('block');
+    expect(navAction('not a url', loaded)).toBe('block');
+  });
+
+  it('main.ts filters will-navigate with it, logs what it blocks and opens web links', () => {
+    const handler =
+      /webContents\.on\('will-navigate', \(e, url\) => \{[\s\S]*?\n {2}\}\);/.exec(mainSrc)?.[0] ??
+      '';
+    expect(handler).toMatch(/navAction\(url, win\.webContents\.getURL\(\)\)/);
+    expect(handler).toMatch(/if \(action === 'reload'\) return;\s*e\.preventDefault\(\);/);
+    expect(handler).toMatch(/logWarn\('nav:blocked', url/);
+    expect(handler).toMatch(/if \(action === 'open'\) openLink\(w, url\);/);
+    // The old filter let every app:// address through.
+    expect(mainSrc).not.toMatch(/if \(!url\.startsWith\('app:\/\/'\)\) e\.preventDefault\(\)/);
+    // The sender check of handle() is untouched.
+    expect(mainSrc).toMatch(
+      /if \(!event\.senderFrame\?\.url\.startsWith\('app:\/\/'\)\) throw new Error\('untrusted sender'\);/,
+    );
+  });
+});
 
 describe('Rediseño F2.1.4: a window that dies or hangs', () => {
   const watch = /function watchRenderer\(w: Win\): void \{[\s\S]*?\n\}\n/.exec(mainSrc)?.[0] ?? '';
