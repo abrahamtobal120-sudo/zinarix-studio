@@ -2,11 +2,11 @@
 
 Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Zinarix Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
 
-**Estado general:** sin empezar · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
+**Estado general:** Fase 1 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
-| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 0      |
+| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 1      |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 0      |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
@@ -15,7 +15,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 7    | Versión detallada y modo desarrollador                 | 18      | 0      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **0**  |
+|      | **Total**                                              | **167** | **1**  |
 
 ---
 
@@ -423,6 +423,9 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 
 (Apunta aquí pruebas que ya fallaban en `main`, tareas partidas y decisiones tomadas con el usuario.)
 
+- **2026-11-25 · Línea base (F1.1.1):** `pnpm typecheck`, `pnpm lint` y `pnpm format:check` en verde. `npx vitest run apps/desktop/test`: 1 prueba roja de partida, `apps/desktop/test/platformio.test.ts` (Smart App Control bloquea el compilador en esta PC); 1653 pasan y 44 se saltan.
+- **2026-11-25 · Modo de ejecución:** el usuario pidió ejecutar todo el plan en automático, sin intervenir. La orquestadora reparte con sus propios subagentes (no con `delegate_to_ai`, que cuesta crédito y pide aprobación) y no espera visto bueno al cerrar las Fases 3 y 4. Fusionar en `main`, etiquetar y publicar (F9.1.2–F9.1.4) sigue necesitando aprobación.
+
 ---
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
@@ -439,7 +442,7 @@ Ninguna. Es la primera fase.
 
 #### F1.1.1 — Crear la rama de trabajo
 
-- [ ] Hecha
+- [x] Hecha (55137b8, solo git)
 - **Agente:** QA
 - **Depende de:** nada
 - **Archivos:** ninguno (solo git)
@@ -448,8 +451,8 @@ Ninguna. Es la primera fase.
   2. `git switch -c rediseno/ui-2 main` y `git push -u origin rediseno/ui-2`.
   3. Corre la VB y guarda la lista de pruebas que fallan en la sección E de este README.
 - **Aceptación:**
-  - [ ] `git branch --show-current` responde `rediseno/ui-2`.
-  - [ ] La sección E lista las pruebas rojas de partida (o dice "ninguna").
+  - [x] `git branch --show-current` responde `rediseno/ui-2`.
+  - [x] La sección E lista las pruebas rojas de partida (o dice "ninguna").
 - **Prueba:** VB.
 - **Paralelo con:** nada (bloquea todo lo demás).
 - **Riesgo y reversa:** bajo. Reversa: `git switch main && git branch -D rediseno/ui-2`.
