@@ -17,6 +17,7 @@ import {
   Kbd,
   MAX_TOASTS,
   Menu,
+  SegmentedControl,
   Select,
   Skeleton,
   Switch,
@@ -444,6 +445,245 @@ describe('Tabs', () => {
     fireEvent.focus(second!);
     expect(second!.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tabpanel').textContent).toBe('Panel avanzado');
+  });
+});
+
+describe('Tabs: close, extras and overflow', () => {
+  function Closable({ onClose }: { onClose?: (value: string) => void }) {
+    const [open, setOpen] = useState(['a', 'b', 'c', 'd']);
+    return (
+      <Tabs
+        label="Archivos"
+        onClose={(v) => {
+          onClose?.(v);
+          setOpen((list) => list.filter((x) => x !== v));
+        }}
+        items={open.map((v) => ({
+          value: v,
+          label: `Archivo ${v}`,
+          content: `Contenido ${v}`,
+          closable: true,
+        }))}
+      />
+    );
+  }
+  const names = () => screen.getAllByRole('tab').map((t) => t.textContent);
+
+  it('Left, Right, Home and End move the focus', async () => {
+    render(<Closable />);
+    const tabs = screen.getAllByRole('tab');
+    tabs[0]!.focus();
+    fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
+    await tick();
+    expect(document.activeElement).toBe(tabs[1]);
+    fireEvent.keyDown(tabs[1]!, { key: 'End' });
+    await tick();
+    expect(document.activeElement).toBe(tabs[3]);
+    fireEvent.keyDown(tabs[3]!, { key: 'ArrowLeft' });
+    await tick();
+    expect(document.activeElement).toBe(tabs[2]);
+    fireEvent.keyDown(tabs[2]!, { key: 'Home' });
+    await tick();
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+
+  it('Delete closes the focused tab and the focus lands on its neighbor', () => {
+    const onClose = vi.fn();
+    render(<Closable onClose={onClose} />);
+    const second = screen.getAllByRole('tab')[1]!;
+    second.focus();
+    fireEvent.keyDown(second, { key: 'Delete' });
+    expect(onClose).toHaveBeenCalledWith('b');
+    expect(names()).toEqual(['Archivo a', 'Archivo c', 'Archivo d']);
+    const focused = document.activeElement as HTMLElement;
+    expect(focused.getAttribute('role')).toBe('tab');
+    expect(focused.textContent).toBe('Archivo c');
+    expect(focused.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel').textContent).toBe('Contenido c');
+  });
+
+  it('Ctrl+W closes too; closing the last tab moves the focus to the one before', () => {
+    render(<Closable />);
+    const last = screen.getAllByRole('tab')[3]!;
+    last.focus();
+    fireEvent.keyDown(last, { key: 'w', ctrlKey: true });
+    expect(names()).toEqual(['Archivo a', 'Archivo b', 'Archivo c']);
+    expect((document.activeElement as HTMLElement).textContent).toBe('Archivo c');
+    // A plain "w" is not a shortcut.
+    fireEvent.keyDown(document.activeElement!, { key: 'w' });
+    expect(names()).toHaveLength(3);
+  });
+
+  it('the close button sits beside its tab, never inside it', () => {
+    const onClose = vi.fn();
+    render(<Closable onClose={onClose} />);
+    for (const tab of screen.getAllByRole('tab')) expect(tab.querySelector('button')).toBeNull();
+    const close = screen.getByRole('button', { name: 'Cerrar Archivo b' });
+    expect(close.closest('[role="tab"]')).toBeNull();
+    expect(close.parentElement).toBe(screen.getAllByRole('tab')[1]!.parentElement);
+    expect(close.getAttribute('tabindex')).toBe('-1');
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledWith('b');
+    expect(names()).toEqual(['Archivo a', 'Archivo c', 'Archivo d']);
+  });
+
+  it('a tab that is not closable ignores Delete', () => {
+    const onClose = vi.fn();
+    render(
+      <Tabs
+        label="Secciones"
+        onClose={onClose}
+        items={[
+          { value: 'a', label: 'General', content: 'x' },
+          { value: 'b', label: 'Avanzado', content: 'y' },
+        ]}
+      />,
+    );
+    fireEvent.keyDown(screen.getAllByRole('tab')[0]!, { key: 'Delete' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('draws icon, badge and the unsaved mark', () => {
+    const onItemClose = vi.fn();
+    render(
+      <Tabs
+        label="Archivos"
+        items={[
+          {
+            value: 'a',
+            label: 'main.ts',
+            content: 'x',
+            icon: <svg data-testid="ico" />,
+            badge: 3,
+            dirty: true,
+            closable: true,
+            onClose: onItemClose,
+          },
+          { value: 'b', label: 'README', content: 'y' },
+        ]}
+      />,
+    );
+    const tab = screen.getAllByRole('tab')[0]!;
+    expect(tab.querySelector('[data-testid="ico"]')).toBeTruthy();
+    expect(tab.querySelector('.ui-tab-badge')!.textContent).toBe('3');
+    expect(tab.querySelector('.ui-tab-dirty')!.getAttribute('aria-label')).toBe('Sin guardar');
+    expect(screen.getAllByRole('tab')[1]!.querySelector('.ui-tab-dirty')).toBeNull();
+    fireEvent.keyDown(tab, { key: 'Delete' });
+    expect(onItemClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('overflow="menu" moves the tabs that do not fit to the "more" list', async () => {
+    // jsdom has no layout: every tab is 100 wide, the bar 250 and the "more" button 30.
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('ui-tab') ? 100 : 30;
+      });
+    const client = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('ui-tabs-bar') ? 250 : 0;
+      });
+    try {
+      const onValueChange = vi.fn();
+      render(
+        <Tabs
+          label="Archivos"
+          overflow="menu"
+          onValueChange={onValueChange}
+          items={['a', 'b', 'c', 'd'].map((v) => ({
+            value: v,
+            label: `Archivo ${v}`,
+            content: `Contenido ${v}`,
+          }))}
+        />,
+      );
+      const overflowed = () =>
+        screen
+          .getAllByRole('tab', { hidden: true })
+          .filter((t) => t.parentElement!.hasAttribute('data-overflowed'))
+          .map((t) => t.textContent);
+      expect(overflowed()).toEqual(['Archivo c', 'Archivo d']);
+      const more = screen.getByRole('button', { name: 'Más pestañas' });
+      fireEvent.keyDown(more, { key: 'Enter' });
+      const entries = await screen.findAllByRole('menuitem');
+      expect(entries.map((e) => e.textContent)).toEqual(['Archivo c', 'Archivo d']);
+      fireEvent.keyDown(entries[1]!, { key: 'Enter' });
+      expect(onValueChange).toHaveBeenCalledWith('d');
+      // The chosen tab comes back to the bar; another one leaves to make room.
+      expect(overflowed()).toEqual(['Archivo b', 'Archivo c']);
+    } finally {
+      width.mockRestore();
+      client.mockRestore();
+    }
+  });
+});
+
+describe('SegmentedControl', () => {
+  function Harness({ onChange }: { onChange?: (v: string) => void }) {
+    const [view, setView] = useState('list');
+    return (
+      <SegmentedControl
+        label="Vista"
+        value={view}
+        onValueChange={(v) => {
+          onChange?.(v);
+          setView(v);
+        }}
+        options={[
+          { value: 'list', label: 'Lista' },
+          { value: 'tree', label: 'Árbol' },
+          { value: 'graph', label: 'Gráfico', disabled: true },
+          { value: 'grid', label: 'Cuadrícula' },
+        ]}
+      />
+    );
+  }
+
+  it('is a radio group with one stop in the Tab order', () => {
+    render(<Harness />);
+    expect(screen.getByRole('radiogroup', { name: 'Vista' })).toBeTruthy();
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+    ]);
+    expect(radios.map((r) => r.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1']);
+  });
+
+  it('arrows, Home and End move and choose, skipping disabled options', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const [list, tree, , grid] = screen.getAllByRole('radio');
+    list!.focus();
+    fireEvent.keyDown(list!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tree);
+    expect(tree!.getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(tree!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(grid);
+    expect(onChange).toHaveBeenLastCalledWith('grid');
+    fireEvent.keyDown(grid!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(list);
+    fireEvent.keyDown(list!, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(grid);
+    fireEvent.keyDown(grid!, { key: 'Home' });
+    expect(document.activeElement).toBe(list);
+    fireEvent.keyDown(list!, { key: 'End' });
+    expect(document.activeElement).toBe(grid);
+    expect(grid!.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('a click chooses, and a click on the chosen one reports nothing', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Árbol' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith('tree');
+    fireEvent.click(screen.getByRole('radio', { name: 'Árbol' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
 
