@@ -7,15 +7,15 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 9      |
-| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 5      |
+| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 6      |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
 | 5    | Animaciones y microinteracciones                       | 20      | 0      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 0      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 2      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **14** |
+|      | **Total**                                              | **167** | **17** |
 
 ---
 
@@ -429,6 +429,8 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 - **F2.3.2 parcial:** `ChatSession` sigue ejecutándose por cuadro porque es dueño de `turns` y contiene la caja de mensaje; sacar el compositor a un componente propio queda para `F4.1.1`.
 - **F2.2.2:** la hipótesis se confirma a medias (cualquier `app://` pasaba el filtro; soltar un `.html` no lo dispara). Vía plausible: un `<form>` sin `preventDefault`; el filtro nuevo la bloquea. Falta probar en la app el cambio de idioma y "Recargar".
 - **F1.2.6:** la lista de infractores va por `archivo|declaración` con recuento (no por línea); se regenera con `UI_TOKENS_UPDATE=1 npx vitest run apps/desktop/test/uiTokens.test.ts`.
+- **F7.1.3:** `catalog/package.json` sigue en 0.6.1 (0.9 prohíbe tocar `catalog/`); el script cubre `apps/desktop`, `apps/cli` y `packages/*`.
+- **F2.3.3:** partida en `a` (video) y `b` (3D y juegos). Pendiente fuera de alcance: `video/MixerMeters.tsx` mantiene un bucle por cuadro con el mezclador abierto.
 - **2026-11-25 · Modo de ejecución:** el usuario pidió ejecutar todo el plan en automático, sin intervenir. La orquestadora reparte con sus propios subagentes (no con `delegate_to_ai`, que cuesta crédito y pide aprobación) y no espera visto bueno al cerrar las Fases 3 y 4. Fusionar en `main`, etiquetar y publicar (F9.1.2–F9.1.4) sigue necesitando aprobación.
 
 ---
@@ -1125,7 +1127,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.3.4 — Listas largas con ventana
 
-- [ ] Hecha
+- [x] Hecha (8116b9d) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.1.1
 - **Archivos:** `components/Search.tsx` (550–640), `components/GitPanel.tsx` (lista de historial, 636), `components/Problems.tsx` (149), `virtualList.ts`
@@ -3010,7 +3012,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.1.1 — Datos de build dentro de la app
 
-- [ ] Hecha
+- [x] Hecha (730f1cd) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F1.1.1
 - **Archivos:** `apps/desktop/build.mjs`, `shared/buildInfo.ts` (NUEVO), `test/buildInfo.test.ts` (NUEVO)
@@ -3046,7 +3048,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.1.3 — Una sola versión en todo el repo
 
-- [ ] Hecha
+- [x] Hecha (c2ba321)
 - **Agente:** DEV (nivel Económico)
 - **Depende de:** F1.1.1
 - **Archivos:** `scripts/sync-version.mjs` (NUEVO), `package.json` (script `version:sync`), `apps/cli/package.json`, `packages/core/package.json`, `packages/providers/package.json`, `packages/security/package.json`, `packages/shared/package.json`, `test/versionSync.test.ts` (NUEVO, en `apps/desktop/test/`)
@@ -3056,8 +3058,8 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
   3. Ejecútalo para dejar todo en la versión actual (problema B-06).
   4. `test/versionSync.test.ts`: todos los `package.json` del espacio de trabajo tienen la misma versión.
 - **Aceptación:**
-  - [ ] `node scripts/sync-version.mjs --check` sale con 0.
-  - [ ] La prueba nueva pasa.
+  - [x] `node scripts/sync-version.mjs --check` sale con 0.
+  - [x] La prueba nueva pasa.
 - **Prueba:** VB.
 - **Paralelo con:** todo.
 - **Riesgo y reversa:** bajo (las versiones de los paquetes internos no se publican). Reversa: `git revert`.
