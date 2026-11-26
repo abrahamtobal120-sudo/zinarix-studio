@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -7,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { ComponentProps, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type {
   ActiveRulesView,
   AgentKitView,
@@ -39,6 +40,7 @@ import {
   saveChatMode,
   selectChat,
   setState,
+  shallow,
   toast,
   toggleChatList,
   toggleChatSplit,
@@ -114,6 +116,87 @@ import { isAnalyzePrompt } from '../../shared/phases';
 
 const NO_KIT_COMMANDS: AgentKitView['commands'] = [];
 const NO_KIT_SKILLS: AgentKitView['skills'] = [];
+
+/** The queue with the countdown of a waiting retry: its tick redraws this, not the chat. */
+function LiveQueuePanel(props: ComponentProps<typeof QueuePanel>) {
+  const { retry } = props;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!retry) return;
+    const h = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(h);
+  }, [retry]);
+  return <QueuePanel {...props} />;
+}
+
+interface TurnListProps {
+  /** The chat is on screen. */
+  visible: boolean;
+  turns: Turn[];
+  /** Turns left out at the start of a long conversation. */
+  hidden: number;
+  showCompacted: boolean;
+  onToggleCompacted: () => void;
+  running: string[];
+  busy: boolean;
+  lastUser: number;
+  plans: ComponentProps<typeof TurnView>['planState'][];
+  defaultModel: string | null;
+  agentMode: boolean;
+  actions: TurnActions;
+}
+
+/**
+ * The messages of a chat. A chat that is not on screen (`display: none`) keeps what it had
+ * drawn: what arrives meanwhile stays in the chat's state and is drawn when it is shown again.
+ */
+const TurnList = memo(
+  function TurnList({
+    turns,
+    hidden,
+    showCompacted,
+    onToggleCompacted,
+    running,
+    busy,
+    lastUser,
+    plans,
+    defaultModel,
+    agentMode,
+    actions,
+  }: TurnListProps) {
+    return (
+      <>
+        {turns.map((turn, i) =>
+          turn.summary && i >= hidden ? (
+            <CompactCard
+              key={turn.id}
+              turn={turn}
+              shown={showCompacted}
+              onToggle={onToggleCompacted}
+            />
+          ) : i < hidden || (turn.compacted && !showCompacted) ? null : (
+            <TurnView
+              key={turn.id}
+              turn={turn}
+              // This answer is still streaming.
+              live={turn.role === 'assistant' && Boolean(turn.rid && running.includes(turn.rid))}
+              // Last exchange with nothing running: regenerate / continue apply to it.
+              last={i === turns.length - 1 && !busy && !turn.compacted}
+              canEdit={!busy && i === lastUser}
+              // Compacted messages are only for reading (no rewind / review on them).
+              idle={!busy && !turn.compacted}
+              planState={plans[i]}
+              defaultModel={defaultModel}
+              agentMode={agentMode}
+              actions={actions}
+            />
+          ),
+        )}
+      </>
+    );
+  },
+  (a, b) => (!a.visible && !b.visible) || shallow(a, b),
+);
 
 /**
  * One chat. Every open chat stays mounted (hidden when not shown), so a chat keeps
@@ -275,13 +358,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     setRetry(null);
   };
   useEffect(() => () => void (retryTimer.current && clearTimeout(retryTimer.current)), []);
-  // The countdown of a waiting retry moves.
-  const [, retryTick] = useState(0);
-  useEffect(() => {
-    if (!retry) return;
-    const h = setInterval(() => retryTick((n) => n + 1), 1000);
-    return () => clearInterval(h);
-  }, [retry]);
 
   /** This chat works in a folder of its own (not the window's open folder). */
   const ownFolder = meta?.folder && meta.folder !== workspace?.root ? meta.folder : undefined;
@@ -530,27 +606,32 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     growFrom.current = null;
   }, [hidden]);
   // The input grows with its content (up to ~12 lines) instead of scrolling inside 3 rows.
+  /** Width the box had when its height was last fitted. */
+  const fitWidth = useRef(0);
+  const fitInput = useCallback((): void => {
+    const el = textarea.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    // Measured while the chat is hidden (panel closed, another tab) scrollHeight is 0: keep
+    // the natural 3 rows instead of collapsing the box until the next keystroke.
+    const h = el.scrollHeight;
+    if (h > 0) el.style.height = `${Math.min(h, 260)}px`;
+    fitWidth.current = el.clientWidth;
+  }, []);
+  useLayoutEffect(() => {
+    fitInput();
+  }, [input, fitInput]);
+  // The chat moves between the center and the side panel: fit again when its width changes.
+  // One observer for the life of the chat, not one per keystroke.
   useLayoutEffect(() => {
     const el = textarea.current;
     if (!el) return;
-    const fit = (): void => {
-      el.style.height = 'auto';
-      // Measured while the chat is hidden (panel closed, another tab) scrollHeight is 0: keep
-      // the natural 3 rows instead of collapsing the box until the next keystroke.
-      const h = el.scrollHeight;
-      if (h > 0) el.style.height = `${Math.min(h, 260)}px`;
-    };
-    fit();
-    // The chat moves between the center and the side panel: fit again when its width changes.
-    let w = el.clientWidth;
     const ro = new ResizeObserver(() => {
-      if (el.clientWidth === w) return;
-      w = el.clientWidth;
-      fit();
+      if (el.clientWidth !== fitWidth.current) fitInput();
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [input]);
+  }, [fitInput]);
 
   useEffect(() => {
     if (stick.current) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
@@ -837,11 +918,15 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   });
 
   // The tab strip shows what each chat is doing.
-  const waiting = turns.some(
-    (x) =>
-      x.rid &&
-      running.includes(x.rid) &&
-      x.parts?.some((p) => p.kind === 'tool' && p.status === 'approval'),
+  const waiting = useMemo(
+    () =>
+      turns.some(
+        (x) =>
+          x.rid &&
+          running.includes(x.rid) &&
+          x.parts?.some((p) => p.kind === 'tool' && p.status === 'approval'),
+      ),
+    [turns, running],
   );
   const wasBusy = useRef(false);
   useEffect(() => {
@@ -1411,6 +1496,15 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     [turns],
   );
 
+  /** There is something for "Compactar chat" to sum up. */
+  const canCompact = useMemo(
+    () => compactable(turns, runs.current).length >= 2,
+    // `runs` (a ref) changes together with `running`: that is what makes this fresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [turns, running],
+  );
+  const toggleCompacted = useCallback(() => setShowCompacted((v) => !v), []);
+
   const shownModel =
     chatModel ?? (agentMode ? settings.roles.agent : undefined) ?? settings.defaultModel;
   // Offline with a cloud model: say so above the box (not only in the empty chat).
@@ -1486,32 +1580,20 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             agentMode={agentMode}
           />
         )}
-        {turns.map((turn, i) =>
-          turn.summary && i >= hidden ? (
-            <CompactCard
-              key={turn.id}
-              turn={turn}
-              shown={showCompacted}
-              onToggle={() => setShowCompacted((v) => !v)}
-            />
-          ) : i < hidden || (turn.compacted && !showCompacted) ? null : (
-            <TurnView
-              key={turn.id}
-              turn={turn}
-              // This answer is still streaming.
-              live={turn.role === 'assistant' && Boolean(turn.rid && running.includes(turn.rid))}
-              // Last exchange with nothing running: regenerate / continue apply to it.
-              last={i === turns.length - 1 && !busy && !turn.compacted}
-              canEdit={!busy && i === lastUser}
-              // Compacted messages are only for reading (no rewind / review on them).
-              idle={!busy && !turn.compacted}
-              planState={plans[i]}
-              defaultModel={settings.defaultModel}
-              agentMode={agentMode}
-              actions={turnActions}
-            />
-          ),
-        )}
+        <TurnList
+          visible={visible}
+          turns={turns}
+          hidden={hidden}
+          showCompacted={showCompacted}
+          onToggleCompacted={toggleCompacted}
+          running={running}
+          busy={Boolean(busy)}
+          lastUser={lastUser}
+          plans={plans}
+          defaultModel={settings.defaultModel}
+          agentMode={agentMode}
+          actions={turnActions}
+        />
       </div>
       {!atBottom && turns.length > 0 && !showHistory && (
         <button
@@ -1694,7 +1776,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         {todos && (busy || todos.some((x) => x.status !== 'completed')) && (
           <TaskList todos={todos} live={Boolean(busy)} />
         )}
-        <QueuePanel
+        <LiveQueuePanel
           queued={queued}
           retry={retry}
           busy={Boolean(busy)}
@@ -1816,7 +1898,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               {tasksNow.active > 0 && <span className="rules-count">{tasksNow.active}</span>}
             </button>
           )}
-          {(compacting || compactable(turns, runs.current).length >= 2) && (
+          {(compacting || canCompact) && (
             <button
               className={`rules-chip compact-btn ${compacting ? 'on' : ''}`}
               title={compacting ? t('chatCompacting') : t('chatCompact')}

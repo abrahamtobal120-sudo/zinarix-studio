@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import type { ToolDecision } from '../../../shared/api';
 import { t } from '../../i18n';
 import { languageFor, monaco } from '../../monaco';
@@ -201,6 +201,11 @@ export const ToolCard = memo(function ToolCard({
   onAnswer: (toolCallId: string, answer: string[] | null, rid?: string) => void;
 }) {
   const onDecide = (d: ToolDecision) => decideFor(step.id, d, rid);
+  // Stable while the step is the same: the question card does not get a new function per token.
+  const answerQuestion = useCallback(
+    (a: string[] | null) => onAnswer(step.id, a, rid),
+    [onAnswer, step.id, rid],
+  );
   const [open, setOpen] = useState(step.status === 'approval');
   useEffect(() => {
     if (step.status === 'approval') setOpen(true);
@@ -295,7 +300,7 @@ export const ToolCard = memo(function ToolCard({
         </div>
       )}
       {step.status === 'approval' && step.name === 'ask_user' && p?.question && (
-        <QuestionCard q={p.question} onAnswer={(a) => onAnswer(step.id, a, rid)} />
+        <QuestionCard q={p.question} onAnswer={answerQuestion} />
       )}
       {step.status === 'approval' && step.name !== 'ask_user' && (
         <div className="tool-actions" role="alert" aria-label={t('approve')}>

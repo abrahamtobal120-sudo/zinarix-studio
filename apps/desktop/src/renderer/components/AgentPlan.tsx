@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { ChatMode, Question, Todo } from '../../shared/agentModes';
 import { CHAT_MODES, parseTodos, todoProgress } from '../../shared/agentModes';
 import { t } from '../i18n';
@@ -30,7 +30,9 @@ export function ModeMenu({ mode, onChange }: { mode: ChatMode; onChange: (m: Cha
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), [menu, button], button);
+  // Stable, so the listeners of useDismiss are registered once per opening, not per render.
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open, close, [menu, button], button);
   useEffect(() => {
     if (open) menu.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
   }, [open]);
