@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, openFile, toast, useStore } from '../../store';
 import { askAgent } from '../Chat';
+import { errText } from '../../errText';
+import { t as ti } from '../../i18n';
+import { PanelState } from '../../ui';
 import { PALETTES, TEMPLATES, buildTemplate, slugify, uniqueName } from '../../../shared/graphics';
 import { newPaintFile } from '../paint/PaintView';
 import { isEn, tg } from './graphicsStrings';
@@ -50,6 +53,7 @@ export function GraphicsPanel() {
   const [aiText, setAiText] = useState('');
   const [busy, setBusy] = useState(false);
   const [mine, setMine] = useState<string[]>([]);
+  const [mineError, setMineError] = useState<string | null>(null);
 
   useEffect(() => {
     setW(t.width);
@@ -72,7 +76,12 @@ export function GraphicsPanel() {
             .slice(0, 300),
         ),
       )
-      .catch(() => setMine([]));
+      .then(() => setMineError(null))
+      .catch((e) => {
+        // A failed listing is an error, not "no files".
+        setMine([]);
+        setMineError(errText(e));
+      });
   }, [workspace]);
   useEffect(refresh, [refresh]);
 
@@ -286,7 +295,14 @@ export function GraphicsPanel() {
             ↻
           </button>
         </h4>
-        {mine.length === 0 ? (
+        {mineError !== null ? (
+          <PanelState
+            kind="error"
+            message={ti('panelLoadFailed')}
+            detail={mineError}
+            onRetry={refresh}
+          />
+        ) : mine.length === 0 ? (
           <p className="gp-hint">{tg('none')}</p>
         ) : (
           <div className="gp-list">

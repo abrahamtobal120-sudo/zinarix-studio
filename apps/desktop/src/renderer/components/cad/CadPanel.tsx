@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { openLink } from '../../links';
 import { api, openFile, toast, useStore } from '../../store';
 import { errText } from '../../errText';
-import { lang } from '../../i18n';
+import { lang, t as ti } from '../../i18n';
+import { PanelState } from '../../ui';
 import { askInChat } from '../Chat';
 import { Icon } from '../Icon';
 import { CAD_TEMPLATES, isMeshPath, type CadEnginesView } from '../../../shared/cad';
@@ -19,19 +20,31 @@ export function CadPanel() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [enginesError, setEnginesError] = useState<string | null>(null);
+  const [filesError, setFilesError] = useState<string | null>(null);
+
   const load = useCallback(async (refresh = false) => {
-    setEngines(
-      await api()
-        .cad.engines(refresh)
-        .catch(() => ({ native: null, builtin: false, blender: null })),
-    );
+    try {
+      setEngines(await api().cad.engines(refresh));
+      setEnginesError(null);
+    } catch (e) {
+      // A failed probe is an error, not "no engine installed".
+      setEngines(null);
+      setEnginesError(errText(e));
+    }
   }, []);
 
   const loadFiles = useCallback(async () => {
     if (!workspace) return setFiles({ scad: [], mesh: [] });
-    const all = await api()
-      .workspace.listFiles()
-      .catch(() => [] as string[]);
+    let all: string[];
+    try {
+      all = await api().workspace.listFiles();
+      setFilesError(null);
+    } catch (e) {
+      setFiles({ scad: [], mesh: [] });
+      setFilesError(errText(e));
+      return;
+    }
     setFiles({
       scad: all.filter((f) => /\.scad$/i.test(f)).slice(0, 200),
       mesh: all.filter((f) => isMeshPath(f) || /\.(gcode|gco)$/i.test(f)).slice(0, 200),
@@ -82,8 +95,15 @@ export function CadPanel() {
         </span>
       </div>
       <div className="cad-panel-body">
-        {!engines ? (
-          <p className="cad-hint">{tc('loading')}</p>
+        {enginesError !== null ? (
+          <PanelState
+            kind="error"
+            message={ti('panelLoadFailed')}
+            detail={enginesError}
+            onRetry={() => void load(true)}
+          />
+        ) : !engines ? (
+          <PanelState kind="loading" label={tc('loading')} />
         ) : (
           <section className="cad-card">
             <div className={`cad-engine ${engines.native || engines.builtin ? 'ok' : 'bad'}`}>
@@ -167,6 +187,13 @@ export function CadPanel() {
                     </li>
                   ))}
                 </ul>
+              ) : filesError !== null ? (
+                <PanelState
+                  kind="error"
+                  message={ti('panelLoadFailed')}
+                  detail={filesError}
+                  onRetry={() => void loadFiles()}
+                />
               ) : (
                 <p className="cad-hint">{tc('noModels')}</p>
               )}

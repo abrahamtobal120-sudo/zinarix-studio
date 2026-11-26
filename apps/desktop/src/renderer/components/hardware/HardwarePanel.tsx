@@ -3,6 +3,8 @@ import { confirmDialog } from '../../confirm';
 import { openLink } from '../../links';
 import { api, openFile, toast, useStore } from '../../store';
 import { askAgent } from '../Chat';
+import { t as ti } from '../../i18n';
+import { PanelState } from '../../ui';
 import { Icon } from '../Icon';
 import { runInTerminal } from '../Terminal';
 import { AnsiText } from '../notebook/Ansi';
@@ -59,22 +61,33 @@ export function HardwarePanel() {
   const [port, setPort] = useState<string>(() => pref('port', ''));
   const [creating, setCreating] = useState(false);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = useCallback(async (force = false) => {
-    const st = await api()
-      .pio.status(force)
-      .catch((): PioStatus => ({ state: 'missing' }));
+    let st: PioStatus;
+    try {
+      st = await api().pio.status(force);
+    } catch (e) {
+      // A failed probe is an error, not "PlatformIO is not installed".
+      setStatus(null);
+      setLoadError(errText(e));
+      return;
+    }
     setStatus(st);
-    if (st.state !== 'ready') return;
-    const [ps, ds] = await Promise.all([
-      api()
-        .pio.projects()
-        .catch(() => [] as PioProject[]),
-      api()
-        .pio.devices()
-        .catch(() => [] as PioDevice[]),
-    ]);
-    setProjects(ps);
-    setDevices(ds);
+    if (st.state !== 'ready') return setLoadError(null);
+    try {
+      const [ps, ds] = await Promise.all([
+        api().pio.projects(),
+        api()
+          .pio.devices()
+          .catch(() => [] as PioDevice[]),
+      ]);
+      setProjects(ps);
+      setDevices(ds);
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(errText(e));
+    }
   }, []);
   useEffect(() => {
     void load();
@@ -126,8 +139,15 @@ export function HardwarePanel() {
           </button>
         </span>
       </div>
-      {!status ? (
-        <div className="hw-empty">{th('loading')}</div>
+      {loadError !== null ? (
+        <PanelState
+          kind="error"
+          message={ti('panelLoadFailed')}
+          detail={loadError}
+          onRetry={() => void load(true)}
+        />
+      ) : !status ? (
+        <PanelState kind="loading" label={th('loading')} />
       ) : status.state === 'missing' ? (
         <div className="hw-empty">
           <p>{th('missing')}</p>

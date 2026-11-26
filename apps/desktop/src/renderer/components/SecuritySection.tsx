@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FindingView, ScanResultView, SecKind, SecReportView } from '../../shared/api';
 import { t } from '../i18n';
+import { PanelState } from '../ui';
 import { api, newRequestId, toast, useStore } from '../store';
 import { askAgent } from './Chat';
 import { Icon, type IconName } from './Icon';
@@ -18,6 +19,8 @@ const SCAN_KINDS: SecKind[] = ['project', 'deps', 'system', 'site'];
 
 interface Saved {
   report?: SecReportView;
+  /** The run failed: shown instead of results, never as "no findings". */
+  error?: string;
   at?: number;
   /** Signatures of the previous run, to mark new/resolved findings. */
   prev?: string[];
@@ -110,8 +113,21 @@ function Spark({ points }: { points: number[] }) {
   );
 }
 
-function Findings({ report, kind }: { report: SecReportView; kind: SecKind }) {
+function Findings({
+  report,
+  error,
+  onRetry,
+  kind,
+}: {
+  report?: SecReportView;
+  error?: string;
+  onRetry?: () => void;
+  kind: SecKind;
+}) {
   const [filter, setFilter] = useState<Sev | 'all'>('all');
+  // A failed run shows only the error (with Retry), never also "No findings".
+  if (error !== undefined || !report)
+    return <PanelState kind="error" message={t('secRunFailed')} detail={error} onRetry={onRetry} />;
   const c = counts(report.findings);
   const shown = report.findings
     .filter((f) => filter === 'all' || f.severity === filter)
@@ -359,12 +375,12 @@ export function SecuritySection() {
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message.replace(/^Error[^:]*: (Error: )?/, '') : String(e);
-      const next = {
-        ...store,
-        [kind]: { report: { title: '', findings: [], notes: ['⛔ ' + msg] }, at: Date.now() },
-      };
-      setStore(next);
-      save(LS, next);
+      // Keep the failure as an error, not as a report with 0 findings.
+      setStore((cur) => {
+        const next = { ...cur, [kind]: { error: msg } };
+        save(LS, next);
+        return next;
+      });
     } finally {
       setRunning(null);
     }
@@ -376,7 +392,7 @@ export function SecuritySection() {
 
   const allFindings = SCAN_KINDS.flatMap((k) => store[k]?.report?.findings ?? []);
   const total = counts(allFindings);
-  const anyRun = Object.values(store).some((x) => x?.at);
+  const anyRun = Object.values(store).some((x) => x?.report);
   const score = anyRun ? scoreOf(allFindings) : null;
   const scoreColor =
     score === null
@@ -658,8 +674,13 @@ export function SecuritySection() {
                 ) : null}
               </div>
             </div>
-            {store[cat]?.report ? (
-              <Findings report={store[cat]!.report!} kind={cat} />
+            {store[cat]?.report || store[cat]?.error !== undefined ? (
+              <Findings
+                report={store[cat]!.report}
+                error={store[cat]!.error}
+                kind={cat}
+                onRetry={() => void run(cat)}
+              />
             ) : (
               <p className="dim">{t('secPressRun')}</p>
             )}
@@ -708,7 +729,14 @@ export function SecuritySection() {
                 </button>
               ) : null}
             </div>
-            {store.site?.report && <Findings report={store.site.report} kind="site" />}
+            {(store.site?.report || store.site?.error !== undefined) && (
+              <Findings
+                report={store.site.report}
+                error={store.site.error}
+                kind="site"
+                onRetry={() => void run('site', { url: siteUrl.trim() })}
+              />
+            )}
           </div>
         )}
 
@@ -743,6 +771,14 @@ export function SecuritySection() {
                 )}
               </button>
             </div>
+            {store.hash?.error !== undefined && (
+              <PanelState
+                kind="error"
+                message={t('secRunFailed')}
+                detail={store.hash.error}
+                onRetry={() => void run('hash', { path: hashPath.trim() })}
+              />
+            )}
             {store.hash?.report && (
               <pre className="sv-hash">{store.hash.report.notes.join('\n')}</pre>
             )}

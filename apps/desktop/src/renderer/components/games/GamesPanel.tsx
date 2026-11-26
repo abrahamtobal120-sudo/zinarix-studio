@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openLink } from '../../links';
 import { api, openBrowserTab, openFile, toast, useStore } from '../../store';
 import { askAgent } from '../Chat';
+import { t as ti } from '../../i18n';
+import { PanelState } from '../../ui';
 import { Icon } from '../Icon';
 import {
   GAME_TEMPLATES,
@@ -94,17 +96,20 @@ export function GamesPanel() {
   const [dir, setDir] = useState('');
   const [creating, setCreating] = useState(false);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = useCallback(async (force = false) => {
-    const [st, sc] = await Promise.all([
-      api()
-        .games.status(force)
-        .catch((): GodotStatus => ({ state: 'missing' })),
-      api()
-        .games.scan()
-        .catch((): GamesScan => ({ godot: [], others: [], web: [] })),
-    ]);
-    setStatus(st);
-    setScan(sc);
+    try {
+      const [st, sc] = await Promise.all([api().games.status(force), api().games.scan()]);
+      setStatus(st);
+      setScan(sc);
+      setLoadError(null);
+    } catch (e) {
+      // A failed query is an error, not "Godot missing" or "no projects".
+      setStatus(null);
+      setScan(null);
+      setLoadError(errText(e));
+    }
   }, []);
   useEffect(() => {
     void load();
@@ -155,8 +160,15 @@ export function GamesPanel() {
           </button>
         </span>
       </div>
-      {!status || !scan ? (
-        <div className="gm-empty">{tgm('loading')}</div>
+      {loadError !== null ? (
+        <PanelState
+          kind="error"
+          message={ti('panelLoadFailed')}
+          detail={loadError}
+          onRetry={() => void load(true)}
+        />
+      ) : !status || !scan ? (
+        <PanelState kind="loading" label={tgm('loading')} />
       ) : !root ? (
         <div className="gm-empty">{tgm('noFolder')}</div>
       ) : creating ? (
