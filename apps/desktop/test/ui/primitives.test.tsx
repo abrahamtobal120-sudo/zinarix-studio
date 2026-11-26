@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 // Phase 16C: keyboard and focus behavior of the primitives.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -21,6 +23,8 @@ import {
   clearToasts,
   pushToast,
 } from '../../src/renderer/ui';
+
+const UI_DIR = join(__dirname, '../../src/renderer/ui');
 
 beforeAll(() => {
   // jsdom lacks what Radix' positioning and pointer code call.
@@ -62,15 +66,83 @@ describe('Button and IconButton', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('IconButton takes its accessible name from label', () => {
-    render(<IconButton label="Cerrar" icon={<svg />} />);
-    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy();
+  it('loading keeps the button focusable (no disabled) and does not submit its form', () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" loading>
+          Enviar
+        </Button>
+      </form>,
+    );
+    const b = screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement;
+    expect(b.disabled).toBe(false);
+    b.focus();
+    expect(document.activeElement).toBe(b);
+    fireEvent.click(b);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('IconButton without label does not compile', () => {
-    // @ts-expect-error label is required
+  it('a plain click still reaches onClick, and disabled still blocks it', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<Button onClick={onClick}>Ir</Button>);
+    fireEvent.click(screen.getByRole('button', { name: 'Ir' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    rerender(
+      <Button onClick={onClick} disabled>
+        Ir
+      </Button>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ir' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('variant danger and pressed reach the DOM', () => {
+    render(
+      <>
+        <Button variant="danger">Borrar</Button>
+        <Button pressed>Negrita</Button>
+        <Button pressed={false}>Cursiva</Button>
+        <Button>Normal</Button>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Borrar' }).className).toContain('ui-btn-danger');
+    expect(screen.getByRole('button', { name: 'Negrita' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Cursiva' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.getByRole('button', { name: 'Normal' }).hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  it('IconButton takes its accessible name from aria-label or from label', () => {
+    render(
+      <>
+        <IconButton aria-label="Cerrar" icon={<svg />} />
+        <IconButton label="Abrir" icon={<svg />} />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Abrir' })).toBeTruthy();
+  });
+
+  it('IconButton without aria-label does not compile', () => {
+    // @ts-expect-error an accessible name (aria-label or label) is required
     const el = <IconButton icon={<svg />} />;
     expect(el).toBeTruthy();
+  });
+
+  it('button heights come from the scaling tokens and never go under the minimum target', () => {
+    const css = readFileSync(join(UI_DIR, 'ui.css'), 'utf8');
+    const rule = (sel: string) =>
+      css.slice(css.indexOf(`${sel} {`), css.indexOf('}', css.indexOf(`${sel} {`)));
+    expect(rule('  .ui-btn-md')).toContain('height: var(--control-h);');
+    expect(rule('  .ui-btn-sm')).toContain('height: var(--control-h-sm);');
+    for (const sel of ['  .ui-btn-md', '  .ui-btn-sm'])
+      expect(rule(sel)).toContain('min-height: var(--target-min);');
+    for (const sel of ['  .ui-icon-btn.ui-btn-md', '  .ui-icon-btn.ui-btn-sm'])
+      expect(rule(sel)).toContain('min-width: var(--target-min);');
   });
 });
 
