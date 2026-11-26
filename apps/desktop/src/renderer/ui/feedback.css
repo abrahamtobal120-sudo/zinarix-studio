@@ -1,0 +1,160 @@
+/* Spinner, ProgressBar, Badge and Kbd (Redesign F1.4.9). Only tokens. */
+@layer components {
+  /* ---- Spinner (Button draws the same ring while `loading`) ---- */
+  .ui-spinner {
+    display: inline-block;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    width: 12px;
+    height: 12px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--radius-full);
+    /* A loading ring keeps turning with reduced motion too (section 0.6 of the redesign plan). */
+    animation: ui-spin calc(var(--motion-long) * 2) linear infinite;
+  }
+  .ui-spinner-md {
+    width: 16px;
+    height: 16px;
+  }
+  .ui-spinner-lg {
+    width: 24px;
+    height: 24px;
+    border-width: 3px;
+  }
+  .ui-spinner-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* The only spin of ui/: every primitive that turns uses it. */
+  @keyframes ui-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* ---- ProgressBar ---- */
+  .ui-progress {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 4px;
+    overflow: hidden;
+    background: var(--gray-4);
+    border-radius: var(--radius-full);
+  }
+  .ui-progress-sm {
+    height: 2px;
+  }
+  /* The fill is always as wide as the track; `scaleX` from the left edge shows the value. */
+  .ui-progress-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    border-radius: inherit;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--motion-short) var(--ease-standard);
+  }
+  .ui-progress.is-indeterminate .ui-progress-fill {
+    transform: translateX(-100%) scaleX(0.4);
+    transition: none;
+    animation: ui-progress-slide calc(var(--motion-long) * 4) var(--ease-standard) infinite;
+  }
+  @keyframes ui-progress-slide {
+    from {
+      transform: translateX(-100%) scaleX(0.4);
+    }
+    to {
+      transform: translateX(100%) scaleX(0.4);
+    }
+  }
+  /* Reduced motion: nothing travels. The value jumps, and the unknown length is a slow fade. */
+  @keyframes ui-progress-fade {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .ui-progress-fill {
+      transition: none;
+    }
+    :root:not([data-motion='full']) .ui-progress.is-indeterminate .ui-progress-fill {
+      transform: none;
+      animation: ui-progress-fade calc(var(--motion-long) * 4) ease-in-out infinite alternate;
+    }
+  }
+  :root[data-motion='reduce'] .ui-progress-fill {
+    transition: none;
+  }
+  :root[data-motion='reduce'] .ui-progress.is-indeterminate .ui-progress-fill {
+    transform: none;
+    animation: ui-progress-fade calc(var(--motion-long) * 4) ease-in-out infinite alternate;
+  }
+
+  /* ---- Badge ---- */
+  .ui-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 18px;
+    padding: 0 var(--space-1-5);
+    font-size: var(--text-2xs);
+    font-weight: 600;
+    line-height: 1;
+    border-radius: var(--radius-xs);
+    white-space: nowrap;
+  }
+  .ui-badge-icon {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .ui-badge-neutral {
+    background: var(--gray-4);
+    color: var(--fg);
+  }
+  .ui-badge-accent {
+    background: var(--accent-4);
+    color: var(--accent-12);
+  }
+  .ui-badge-info {
+    background: color-mix(in oklch, var(--info) 20%, var(--bg));
+    color: var(--fg-strong);
+  }
+  .ui-badge-ok {
+    background: color-mix(in oklch, var(--ok) 20%, var(--bg));
+    color: var(--fg-strong);
+  }
+  .ui-badge-warn {
+    background: color-mix(in oklch, var(--warn) 22%, var(--bg));
+    color: var(--fg-strong);
+  }
+  .ui-badge-danger {
+    background: color-mix(in oklch, var(--danger) 20%, var(--bg));
+    color: var(--fg-strong);
+  }
+
+  /* ---- Kbd ---- */
+  .ui-kbd {
+    display: inline-flex;
+    gap: var(--space-0-5);
+    font-family: inherit;
+  }
+  .ui-kbd-key {
+    min-width: 18px;
+    padding: 0 var(--space-1);
+    font-size: var(--text-2xs);
+    line-height: 16px;
+    text-align: center;
+    color: var(--fg-dim);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-bottom-width: 2px;
+    border-radius: var(--radius-xs);
+  }
+}

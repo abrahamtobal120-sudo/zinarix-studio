@@ -78,6 +78,5 @@
   "styles/21-side-panel.css|transition: background 0.13s ease": 1,
   "styles/21-side-panel.css|transition: color 0.13s ease": 1,
   "styles/21-side-panel.css|transition: opacity 0.13s ease, transform 0.1s ease": 1,
-  "styles/21-side-panel.css|transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.12s ease": 1,
-  "ui/ui.css|animation: ui-spin 0.7s linear infinite": 1
+  "styles/21-side-panel.css|transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.12s ease": 1
 }

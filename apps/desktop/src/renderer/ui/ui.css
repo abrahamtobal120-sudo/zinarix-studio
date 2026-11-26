@@ -99,19 +99,7 @@
     min-width: var(--target-min);
     padding: 0;
   }
-  .ui-spinner {
-    width: 12px;
-    height: 12px;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: var(--radius-full);
-    animation: ui-spin 0.7s linear infinite;
-  }
-  @keyframes ui-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
+  /* The ring of a loading button is .ui-spinner, in feedback.css (F1.4.9). */
 
   /* ---- Input / Textarea / Field ---- */
   .ui-input {
@@ -362,59 +350,8 @@
     outline: 2px solid var(--focus);
   }
 
-  /* ---- Badge ---- */
-  .ui-badge {
-    display: inline-flex;
-    align-items: center;
-    height: 18px;
-    padding: 0 var(--space-1-5);
-    font-size: var(--text-2xs);
-    font-weight: 600;
-    line-height: 1;
-    border-radius: var(--radius-xs);
-    white-space: nowrap;
-  }
-  .ui-badge-neutral {
-    background: var(--gray-4);
-    color: var(--fg);
-  }
-  .ui-badge-accent {
-    background: var(--accent-4);
-    color: var(--accent-12);
-  }
-  .ui-badge-ok {
-    background: color-mix(in oklch, var(--ok) 20%, var(--bg));
-    color: var(--fg-strong);
-  }
-  .ui-badge-warn {
-    background: color-mix(in oklch, var(--warn) 22%, var(--bg));
-    color: var(--fg-strong);
-  }
-  .ui-badge-danger {
-    background: color-mix(in oklch, var(--danger) 20%, var(--bg));
-    color: var(--fg-strong);
-  }
-
-  /* ---- Kbd ---- */
-  .ui-kbd {
-    display: inline-flex;
-    gap: var(--space-0-5);
-    font-family: inherit;
-  }
-  .ui-kbd-key {
-    min-width: 18px;
-    padding: 0 var(--space-1);
-    font-size: var(--text-2xs);
-    line-height: 16px;
-    text-align: center;
-    color: var(--fg-dim);
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: var(--radius-xs);
-  }
-
-  /* Skeleton and EmptyState live in panel.css (F1.4.8). */
+  /* Badge, Kbd, Spinner and ProgressBar live in feedback.css (F1.4.9); Skeleton and EmptyState
+   * in panel.css (F1.4.8). */
 
   @keyframes ui-fade-in {
     from {
