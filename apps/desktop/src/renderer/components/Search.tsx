@@ -6,12 +6,27 @@ import { confirmDialog } from '../confirm';
 import { errText } from '../errText';
 import { t } from '../i18n';
 import { api, getState, openFile, reloadFromDisk, toast, useStore } from '../store';
+import { mountedRows, offsetRange, rowAt, useListWindow, useRowHeight } from '../virtualList';
 import { fileIcon } from './icons';
 import { fuzzy } from './QuickPick';
 import { Icon } from './Icon';
 import { SemanticResults } from './SemanticSearch';
 
 type Mode = 'content' | 'name' | 'meaning';
+
+/** Row heights of the stylesheet, used until a row of each kind is on screen to be measured. */
+const FILE_ROW = 24;
+const HIT_ROW = 22;
+
+/** One keyboard-navigable row: a file (by name, or the header of its matches) or a match. */
+interface Row {
+  path: string;
+  hit?: SearchHit;
+  /** Matches of the file (header rows of "content" mode). */
+  count: number;
+  /** Row of the file header this match belongs to; -1 where there are no headers. */
+  head: number;
+}
 
 /** Builds the JS regex equivalent of the search options (used to highlight and replace). */
 function buildRegex(
@@ -142,7 +157,10 @@ export function SearchView({
   // A search that failed (ripgrep missing, bad pattern…) is not "no results".
   const [searchErr, setSearchErr] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLDivElement>(null);
+  // Only the rows on screen are mounted: a search can bring 2000 of them.
+  const win = useListWindow<HTMLDivElement>(HIT_ROW);
+  const fileRowH = useRowHeight(win.el, '.sx-filerow', FILE_ROW);
+  const hitRowH = useRowHeight(win.el, '.sx-hit', HIT_ROW);
 
   useEffect(() => input.current?.focus(), [mode]);
   useEffect(() => {
@@ -263,17 +281,36 @@ export function SearchView({
 
   // Flat list of keyboard-navigable rows.
   const rows = useMemo(() => {
-    if (mode === 'name') return nameMatches.map((f) => ({ path: f, hit: undefined }));
-    const out: { path: string; hit?: SearchHit }[] = [];
+    if (mode === 'name') return nameMatches.map((f): Row => ({ path: f, count: 0, head: -1 }));
+    const out: Row[] = [];
     for (const [path, l] of grouped) {
-      out.push({ path });
-      if (!collapsed.has(path)) for (const h of l) out.push({ path, hit: h });
+      const head = out.length;
+      out.push({ path, count: l.length, head });
+      if (!collapsed.has(path)) for (const h of l) out.push({ path, hit: h, count: 0, head });
     }
     return out;
   }, [mode, nameMatches, grouped, collapsed]);
 
+  // Where each row starts (and, last, the height of them all).
+  const tops = useMemo(() => {
+    const out = [0];
+    for (const r of rows) out.push(out[out.length - 1]! + (r.hit ? hitRowH : fileRowH));
+    return out;
+  }, [rows, fileRowH, hitRowH]);
+
+  // The row under the cursor comes into view (it may not even be mounted when ↑/↓ is pressed
+  // after scrolling away with the wheel).
   useEffect(() => {
-    list.current?.querySelector('.sx-cursor')?.scrollIntoView({ block: 'nearest' });
+    const el = win.el;
+    if (!el || cursor < 0 || cursor >= tops.length - 1) return;
+    const pad = parseFloat(getComputedStyle(el).paddingTop) || 0;
+    const top = pad + tops[cursor]!;
+    const bottom = pad + tops[cursor + 1]!;
+    // A match must clear the sticky header of its file, which covers the top of the list.
+    const lead = rows[cursor]?.hit ? fileRowH : 0;
+    if (top - lead < el.scrollTop) el.scrollTop = Math.max(0, top - pad - lead);
+    else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the cursor moves, not when results refresh
   }, [cursor]);
 
   const toggleFile = (path: string) =>
@@ -358,7 +395,94 @@ export function SearchView({
     </span>
   );
 
-  let rowIndex = -1;
+  const range = offsetRange(tops, win.top, win.height);
+  // Besides the window: the row under the cursor, and the header of the file whose matches are
+  // at the top (it is sticky, so it shows however far up its own place is).
+  const mounted = mountedRows(range, rows.length, [cursor, rows[rowAt(tops, win.top)]?.head ?? -1]);
+
+  const renderRow = (i: number) => {
+    const r = rows[i]!;
+    const { path } = r;
+    if (r.hit) {
+      const h = r.hit;
+      return (
+        <div
+          key={`${path}\n${h.line}:${h.column}`}
+          className={`sx-hit ${cursor === i ? 'sx-cursor' : ''}`}
+          onClick={() => activateRow(i)}
+        >
+          <span className="sx-ln">{h.line}</span>
+          <span className="sx-text">
+            {showReplace && replace && goodRe ? (
+              <ReplacePreview text={h.text} re={goodRe} replace={replace} regex={regex} />
+            ) : (
+              highlight(h.text, goodRe)
+            )}
+          </span>
+        </div>
+      );
+    }
+    const { name, dir } = splitPath(path);
+    if (mode === 'name')
+      return (
+        <div
+          key={path}
+          className={`sx-filerow ${cursor === i ? 'sx-cursor' : ''}`}
+          onClick={() => activateRow(i)}
+          title={path}
+        >
+          <span className="sx-ficon">{fileIcon(path)}</span>
+          <span className="sx-fname sx-fuzzy">{fuzzyMarks(query, name)}</span>
+          <span className="sx-fdir">{dir}</span>
+        </div>
+      );
+    return (
+      <div
+        key={path}
+        className={`sx-filerow sx-head ${cursor === i ? 'sx-cursor' : ''}`}
+        title={path}
+        onClick={() => activateRow(i)}
+      >
+        <span className={`sx-caret ${collapsed.has(path) ? '' : 'open'}`} aria-hidden="true">
+          ›
+        </span>
+        <span className="sx-ficon">{fileIcon(path)}</span>
+        <span className="sx-fname">{name}</span>
+        <span className="sx-fdir">{dir}</span>
+        {showReplace && (
+          <button
+            className="sx-mini"
+            title={t('replaceInFile')}
+            aria-label={t('replaceInFile')}
+            onClick={(e) => {
+              e.stopPropagation();
+              void replaceIn([path]);
+            }}
+          >
+            <Icon name="replace" size={14} />
+          </button>
+        )}
+        <span className="sx-count">{r.count}</span>
+      </div>
+    );
+  };
+
+  // The mounted rows, with a spacer as tall as each run of rows left out.
+  const windowed: ReactNode[] = [];
+  let next = 0;
+  const gap = (to: number) => {
+    if (to > next)
+      windowed.push(
+        <div key={`gap:${next}`} aria-hidden="true" style={{ height: tops[to]! - tops[next]! }} />,
+      );
+  };
+  for (const i of mounted) {
+    gap(i);
+    windowed.push(renderRow(i));
+    next = i + 1;
+  }
+  gap(rows.length);
+
   return (
     <div
       className={`search-view${embedded ? ' embedded' : ''}${embedded && !active ? ' idle' : ''}`}
@@ -536,7 +660,7 @@ export function SearchView({
         )}
       </div>
 
-      <div className="sx-results" ref={list} hidden={mode === 'meaning'}>
+      <div className="sx-results" ref={win.ref} onScroll={win.onScroll} hidden={mode === 'meaning'}>
         {!query && workspace && !embedded && (
           <div className="sx-empty">
             <div className="sx-empty-icon">
@@ -549,88 +673,7 @@ export function SearchView({
           </div>
         )}
 
-        {mode === 'name' &&
-          nameMatches.map((f) => {
-            rowIndex++;
-            const i = rowIndex;
-            const { name, dir } = splitPath(f);
-            return (
-              <div
-                key={f}
-                className={`sx-filerow ${cursor === i ? 'sx-cursor' : ''}`}
-                onClick={() => activateRow(i)}
-                title={f}
-              >
-                <span className="sx-ficon">{fileIcon(f)}</span>
-                <span className="sx-fname sx-fuzzy">{fuzzyMarks(query, name)}</span>
-                <span className="sx-fdir">{dir}</span>
-              </div>
-            );
-          })}
-
-        {mode === 'content' &&
-          grouped.map(([path, l]) => {
-            rowIndex++;
-            const head = rowIndex;
-            const { name, dir } = splitPath(path);
-            const isOpen = !collapsed.has(path);
-            return (
-              <div key={path} className="sx-group">
-                <div
-                  className={`sx-filerow sx-head ${cursor === head ? 'sx-cursor' : ''}`}
-                  title={path}
-                  onClick={() => activateRow(head)}
-                >
-                  <span className={`sx-caret ${isOpen ? 'open' : ''}`} aria-hidden="true">
-                    ›
-                  </span>
-                  <span className="sx-ficon">{fileIcon(path)}</span>
-                  <span className="sx-fname">{name}</span>
-                  <span className="sx-fdir">{dir}</span>
-                  {showReplace && (
-                    <button
-                      className="sx-mini"
-                      title={t('replaceInFile')}
-                      aria-label={t('replaceInFile')}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void replaceIn([path]);
-                      }}
-                    >
-                      <Icon name="replace" size={14} />
-                    </button>
-                  )}
-                  <span className="sx-count">{l.length}</span>
-                </div>
-                {isOpen &&
-                  l.map((h) => {
-                    rowIndex++;
-                    const i = rowIndex;
-                    return (
-                      <div
-                        key={`${h.line}:${h.column}`}
-                        className={`sx-hit ${cursor === i ? 'sx-cursor' : ''}`}
-                        onClick={() => activateRow(i)}
-                      >
-                        <span className="sx-ln">{h.line}</span>
-                        <span className="sx-text">
-                          {showReplace && replace && goodRe ? (
-                            <ReplacePreview
-                              text={h.text}
-                              re={goodRe}
-                              replace={replace}
-                              regex={regex}
-                            />
-                          ) : (
-                            highlight(h.text, goodRe)
-                          )}
-                        </span>
-                      </div>
-                    );
-                  })}
-              </div>
-            );
-          })}
+        {windowed}
       </div>
     </div>
   );

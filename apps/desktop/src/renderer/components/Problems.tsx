@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import { pressable } from '../a11y';
 import { clearConsole, evaluateInConsole, useDebug } from '../debug';
 import { td } from '../i18nDebug';
 import { monaco } from '../monaco';
 import { openFile } from '../store';
+import { mountedRows, rowRange, useListWindow, useRowHeight } from '../virtualList';
 import { Icon } from './Icon';
 
 // ---------------- markers of every open model (LSP, TypeScript, JSON, CSS…) ----------------
@@ -120,6 +122,13 @@ function sevIcon(s: monaco.MarkerSeverity) {
   );
 }
 
+/** Row height of the stylesheet, used until a row is on screen to be measured. */
+const PROBLEM_ROW = 22;
+
+/** A row of the flat list: a file with its count, or one of its problems. */
+type ProblemRow =
+  { path: string; count: number; open: boolean } | { path: string; problem: Problem; i: number };
+
 export function ProblemsView() {
   const list = useProblems();
   const [filter, setFilter] = useState('');
@@ -133,6 +142,100 @@ export function ProblemsView() {
     }
     return [...out.entries()];
   }, [list, filter]);
+  // One flat list (file rows and, under the open ones, their problems), so only the rows on
+  // screen are mounted: a project can have thousands of markers.
+  const rows = useMemo(() => {
+    const out: ProblemRow[] = [];
+    for (const [path, items] of groups) {
+      const open = !closed.has(path);
+      out.push({ path, count: items.length, open });
+      if (open) items.forEach((problem, i) => out.push({ path, problem, i }));
+    }
+    return out;
+  }, [groups, closed]);
+  const win = useListWindow<HTMLDivElement>(PROBLEM_ROW);
+  const rowH = useRowHeight(win.el, '[data-row]', PROBLEM_ROW);
+  // The row that has the keyboard focus stays mounted however far the list is scrolled.
+  const [focused, setFocused] = useState(-1);
+  const mounted = mountedRows(rowRange(win.top, win.height, rowH, rows.length), rows.length, [
+    focused,
+  ]);
+
+  const renderRow = (index: number) => {
+    const r = rows[index]!;
+    const common = {
+      'data-row': index,
+      onFocus: () => setFocused(index),
+      onBlur: () => setFocused((f) => (f === index ? -1 : f)),
+    };
+    if ('problem' in r) {
+      const p = r.problem;
+      return (
+        <div
+          key={`${p.path}\n${p.line}:${p.column}:${r.i}`}
+          className="prob-row"
+          title={p.message}
+          {...pressable(() => void openFile(p.path, { line: p.line, column: p.column }))}
+          {...common}
+          role="treeitem"
+          aria-level={2}
+        >
+          {sevIcon(p.severity)}
+          <span className="prob-msg">{p.message.split('\n')[0]}</span>
+          {(p.source || p.code) && (
+            <span className="dim small">
+              {p.source}
+              {p.code ? `(${p.code})` : ''}
+            </span>
+          )}
+          <span className="dim small prob-pos">
+            [{p.line}, {p.column}]
+          </span>
+        </div>
+      );
+    }
+    const { path, open } = r;
+    return (
+      <div
+        key={path}
+        className="prob-file"
+        {...pressable(() =>
+          setClosed((c) => {
+            const n = new Set(c);
+            if (open) n.add(path);
+            else n.delete(path);
+            return n;
+          }),
+        )}
+        {...common}
+        role="treeitem"
+        aria-level={1}
+        aria-expanded={open}
+      >
+        <Icon name={open ? 'chevronDown' : 'chevron'} size={11} />
+        <span className="prob-file-name">{path.split('/').pop()}</span>
+        <span className="dim small prob-file-dir">{path.split('/').slice(0, -1).join('/')}</span>
+        <span className="prob-badge">{r.count}</span>
+      </div>
+    );
+  };
+
+  // The mounted rows, with a spacer as tall as each run of rows left out.
+  const windowed: ReactNode[] = [];
+  let next = 0;
+  const gap = (to: number) => {
+    if (to > next)
+      windowed.push(
+        <div key={`gap:${next}`} aria-hidden="true" style={{ height: (to - next) * rowH }} />,
+      );
+  };
+  for (const i of mounted) {
+    gap(i);
+    windowed.push(renderRow(i));
+    next = i + 1;
+  }
+  gap(rows.length);
+
   return (
     <div className="prob-view">
       <div className="prob-bar">
@@ -144,54 +247,9 @@ export function ProblemsView() {
           onChange={(e) => setFilter(e.target.value)}
         />
       </div>
-      <div className="prob-list" role="tree">
+      <div className="prob-list" role="tree" ref={win.ref} onScroll={win.onScroll}>
         {groups.length === 0 && <p className="dim small prob-empty">{td('probNone')}</p>}
-        {groups.map(([path, items]) => {
-          const open = !closed.has(path);
-          return (
-            <div key={path} role="treeitem" aria-expanded={open}>
-              <div
-                className="prob-file"
-                {...pressable(() =>
-                  setClosed((c) => {
-                    const n = new Set(c);
-                    if (open) n.add(path);
-                    else n.delete(path);
-                    return n;
-                  }),
-                )}
-              >
-                <Icon name={open ? 'chevronDown' : 'chevron'} size={11} />
-                <span className="prob-file-name">{path.split('/').pop()}</span>
-                <span className="dim small prob-file-dir">
-                  {path.split('/').slice(0, -1).join('/')}
-                </span>
-                <span className="prob-badge">{items.length}</span>
-              </div>
-              {open &&
-                items.map((p, i) => (
-                  <div
-                    key={`${p.line}:${p.column}:${i}`}
-                    className="prob-row"
-                    title={p.message}
-                    {...pressable(() => void openFile(p.path, { line: p.line, column: p.column }))}
-                  >
-                    {sevIcon(p.severity)}
-                    <span className="prob-msg">{p.message.split('\n')[0]}</span>
-                    {(p.source || p.code) && (
-                      <span className="dim small">
-                        {p.source}
-                        {p.code ? `(${p.code})` : ''}
-                      </span>
-                    )}
-                    <span className="dim small prob-pos">
-                      [{p.line}, {p.column}]
-                    </span>
-                  </div>
-                ))}
-            </div>
-          );
-        })}
+        {windowed}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { Icon } from './Icon';
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import type {
   GitBranchView,
   GitCommitView,
@@ -19,6 +19,10 @@ import { openLink } from '../links';
 import { runInTerminal } from './Terminal';
 import { fileIcon } from './icons';
 import { CodeReview } from './CodeReview';
+import { mountedRows, rowRange, useListWindow, useRowHeight } from '../virtualList';
+
+/** Height of a history row in the stylesheet, used until one is on screen to be measured. */
+const COMMIT_ROW = 44;
 
 /** Letter and color class for a porcelain status. */
 function badge(f: GitFileView, staged: boolean): { letter: string; cls: string } {
@@ -77,6 +81,24 @@ export function GitPanel() {
   const [listErr, setListErr] = useState<string | null>(null);
   const [listTry, setListTry] = useState(0);
   const [reviewOpen, setReviewOpen] = useState(false);
+
+  // History: only the commits on screen are mounted (a repository can have thousands).
+  const shownLog = useMemo(
+    () => log.filter((c) => matches(filter, c.subject, c.author, c.short, c.refs)),
+    [log, filter],
+  );
+  const historyWin = useListWindow<HTMLDivElement>(COMMIT_ROW);
+  const commitRowH = useRowHeight(historyWin.el, '.git-commit-row', COMMIT_ROW);
+  // The commit that has the keyboard focus stays mounted however far the list is scrolled.
+  const [focusedCommit, setFocusedCommit] = useState(-1);
+  const mountedCommits = mountedRows(
+    rowRange(historyWin.top, historyWin.height, commitRowH, shownLog.length),
+    shownLog.length,
+    [focusedCommit],
+  );
+  /** Spacer as tall as the commits `from`…`to` that are not mounted. */
+  const commitGap = (from: number, to: number) =>
+    to > from && <div aria-hidden="true" style={{ height: (to - from) * commitRowH }} />;
 
   const refresh = useCallback(async () => {
     if (!workspace) return;
@@ -598,7 +620,7 @@ export function GitPanel() {
       )}
 
       {view === 'history' && (
-        <div className="tree git-list">
+        <div className="tree git-list" ref={historyWin.ref} onScroll={historyWin.onScroll}>
           {log.length > 0 && (
             <div className="git-filter">
               <input
@@ -633,85 +655,96 @@ export function GitPanel() {
           {listErr
             ? listError
             : log.length === 0 && <div className="git-clean">{t('gitNoCommits')}</div>}
-          {log
-            .filter((c) => matches(filter, c.subject, c.author, c.short, c.refs))
-            .map((c) => (
-              <div
-                key={c.hash}
-                className="git-commit-row"
-                title={`${c.hash}\n${c.author} · ${c.date}`}
-                {...pressable(() =>
-                  setState({ modal: { kind: 'commit', hash: c.hash, subject: c.subject } }),
-                )}
-              >
-                <div className="git-commit-subject">
-                  {c.subject}
-                  {c.refs && (
-                    <span className="git-refs">
-                      {c.refs
-                        .split(',')
-                        .map((r) => r.trim().replace(/^HEAD -> /, ''))
-                        .filter(Boolean)
-                        .slice(0, 3)
-                        .map((r) => (
-                          <span key={r} className="git-ref">
-                            {r}
-                          </span>
-                        ))}
-                    </span>
+          {commitGap(0, mountedCommits[0] ?? shownLog.length)}
+          {mountedCommits.map((index, k) => {
+            const c = shownLog[index]!;
+            return (
+              <Fragment key={c.hash}>
+                <div
+                  className="git-commit-row"
+                  data-row={index}
+                  title={`${c.hash}\n${c.author} · ${c.date}`}
+                  {...pressable(() =>
+                    setState({ modal: { kind: 'commit', hash: c.hash, subject: c.subject } }),
                   )}
-                </div>
-                <div className="git-commit-meta">
-                  <code>{c.short}</code> · {c.author} · {c.date}
-                </div>
-                <span
-                  className="git-row-actions git-commit-actions"
-                  onClick={(e) => e.stopPropagation()}
+                  onFocus={() => setFocusedCommit(index)}
+                  onBlur={(e) => {
+                    // Still inside the row (one of its buttons): it must stay mounted.
+                    if (!e.currentTarget.contains(e.relatedTarget))
+                      setFocusedCommit((f) => (f === index ? -1 : f));
+                  }}
                 >
-                  <button
-                    title={t('gitCopyHash')}
-                    aria-label={t('gitCopyHash')}
-                    onClick={() => {
-                      void navigator.clipboard.writeText(c.hash);
-                      toast(t('gitCopiedHash', { hash: c.short }));
-                    }}
+                  <div className="git-commit-subject">
+                    {c.subject}
+                    {c.refs && (
+                      <span className="git-refs">
+                        {c.refs
+                          .split(',')
+                          .map((r) => r.trim().replace(/^HEAD -> /, ''))
+                          .filter(Boolean)
+                          .slice(0, 3)
+                          .map((r) => (
+                            <span key={r} className="git-ref">
+                              {r}
+                            </span>
+                          ))}
+                      </span>
+                    )}
+                  </div>
+                  <div className="git-commit-meta">
+                    <code>{c.short}</code> · {c.author} · {c.date}
+                  </div>
+                  <span
+                    className="git-row-actions git-commit-actions"
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <Icon name="copy" size={14} />
-                  </button>
-                  {st?.webUrl && (
                     <button
-                      title={t('gitOpenWeb')}
-                      aria-label={t('gitOpenWeb')}
-                      onClick={() => openLink(`${st.webUrl}/commit/${c.hash}`)}
+                      title={t('gitCopyHash')}
+                      aria-label={t('gitCopyHash')}
+                      onClick={() => {
+                        void navigator.clipboard.writeText(c.hash);
+                        toast(t('gitCopiedHash', { hash: c.short }));
+                      }}
                     >
-                      <Icon name="external" size={14} />
+                      <Icon name="copy" size={14} />
                     </button>
-                  )}
-                  <button
-                    title={t('gitRevert')}
-                    aria-label={t('gitRevert')}
-                    onClick={async () => {
-                      if (
-                        !(await confirmDialog(t('gitRevertConfirm', { subject: c.subject }), {
-                          danger: true,
-                        }))
-                      )
-                        return;
-                      void act(
-                        'revert',
-                        async () => {
-                          await api().git.revert(c.hash);
-                          setLog(await api().git.log());
-                        },
-                        t('gitReverted'),
-                      );
-                    }}
-                  >
-                    <Icon name="undo" size={14} />
-                  </button>
-                </span>
-              </div>
-            ))}
+                    {st?.webUrl && (
+                      <button
+                        title={t('gitOpenWeb')}
+                        aria-label={t('gitOpenWeb')}
+                        onClick={() => openLink(`${st.webUrl}/commit/${c.hash}`)}
+                      >
+                        <Icon name="external" size={14} />
+                      </button>
+                    )}
+                    <button
+                      title={t('gitRevert')}
+                      aria-label={t('gitRevert')}
+                      onClick={async () => {
+                        if (
+                          !(await confirmDialog(t('gitRevertConfirm', { subject: c.subject }), {
+                            danger: true,
+                          }))
+                        )
+                          return;
+                        void act(
+                          'revert',
+                          async () => {
+                            await api().git.revert(c.hash);
+                            setLog(await api().git.log());
+                          },
+                          t('gitReverted'),
+                        );
+                      }}
+                    >
+                      <Icon name="undo" size={14} />
+                    </button>
+                  </span>
+                </div>
+                {commitGap(index + 1, mountedCommits[k + 1] ?? shownLog.length)}
+              </Fragment>
+            );
+          })}
         </div>
       )}
 
