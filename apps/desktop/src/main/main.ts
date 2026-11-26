@@ -271,9 +271,11 @@ if (process.env.OMNI_HOME) app.setPath('userData', join(process.env.OMNI_HOME, '
 initLog(join(app.getPath('userData'), 'logs'));
 process.on('uncaughtException', (err) => logError('main:uncaughtException', err));
 process.on('unhandledRejection', (reason) => logError('main:unhandledRejection', reason));
-app.on('render-process-gone', (_e, wc, d) =>
-  logError('renderer:gone', `${d.reason} (exit ${d.exitCode})`, { url: wc.getURL().slice(0, 200) }),
-);
+app.on('render-process-gone', (_e, wc, d) => {
+  // The app's own windows log theirs with more detail and ask what to do (watchRenderer).
+  if (wins.has(wc.id)) return;
+  logError('renderer:gone', `${d.reason} (exit ${d.exitCode})`, { url: wc.getURL().slice(0, 200) });
+});
 app.on('child-process-gone', (_e, d) => {
   if (d.reason !== 'clean-exit')
     logWarn('child:gone', `${d.type} ${d.name ?? ''}: ${d.reason} (exit ${d.exitCode})`);
@@ -2914,31 +2916,7 @@ function registerIpc(): void {
     logError(`renderer:${scope}`, text),
   );
   // "Exportar diagnóstico": versions and the end of the log, in a file the user chooses.
-  handle('app:exportDiagnostics', z.tuple([]), async (w) => {
-    const r = await dialog.showSaveDialog(w.win, {
-      defaultPath: join(
-        app.getPath('documents'),
-        `zinarix-diagnostico-${new Date().toISOString().slice(0, 10)}.txt`,
-      ),
-      filters: [{ name: 'Text', extensions: ['txt'] }],
-    });
-    if (r.canceled || !r.filePath) return null;
-    await writeFile(
-      r.filePath,
-      diagnosticReport({
-        app: `${APP_NAME} ${app.getVersion()}`,
-        edition: edition.channel,
-        packaged: String(app.isPackaged),
-        platform: `${process.platform} ${process.arch} ${osRelease()}`,
-        electron: process.versions.electron ?? '',
-        chrome: process.versions.chrome ?? '',
-        node: process.versions.node,
-        date: new Date().toISOString(),
-      }),
-      'utf8',
-    );
-    return r.filePath;
-  });
+  handle('app:exportDiagnostics', z.tuple([]), (w) => exportDiagnostics(w.win));
 
   handle('phone:status', z.tuple([]), (w) => {
     // A reloaded window learns again that the phone works on it.
@@ -5823,6 +5801,150 @@ function openLink(w: Win, url: string): void {
   send(w, { type: 'browser:focus' });
 }
 
+/** "Exportar diagnóstico": versions and the end of the log, in a file the user chooses. */
+async function exportDiagnostics(win: BrowserWindow): Promise<string | null> {
+  const r = await dialog.showSaveDialog(win, {
+    defaultPath: join(
+      app.getPath('documents'),
+      `zinarix-diagnostico-${new Date().toISOString().slice(0, 10)}.txt`,
+    ),
+    filters: [{ name: 'Text', extensions: ['txt'] }],
+  });
+  if (r.canceled || !r.filePath) return null;
+  await writeFile(
+    r.filePath,
+    diagnosticReport({
+      app: `${APP_NAME} ${app.getVersion()}`,
+      edition: edition.channel,
+      packaged: String(app.isPackaged),
+      platform: `${process.platform} ${process.arch} ${osRelease()}`,
+      electron: process.versions.electron ?? '',
+      chrome: process.versions.chrome ?? '',
+      node: process.versions.node,
+      date: new Date().toISOString(),
+    }),
+    'utf8',
+  );
+  return r.filePath;
+}
+
+/** A window that dies this many times inside this time is in a loop: it is not reloaded again. */
+const CRASH_LOOP_MAX = 3;
+const CRASH_LOOP_MS = 60_000;
+/** After we kill a hung renderer to reload it, its "gone" event is ours, not a crash. */
+const FORCED_RELOAD_MS = 5000;
+
+/**
+ * Rediseño F2.1.4: a window whose renderer died or hangs says so in a native dialog (the
+ * interface cannot: it is the part that failed) and offers to reload, instead of staying blank.
+ */
+function watchRenderer(w: Win): void {
+  const { win } = w;
+  // Main has no saved language: the system's, like the other native texts that need one.
+  const en = app.getLocale().startsWith('en');
+  const crashes: number[] = [];
+  /** The "stopped working" dialog is open. */
+  let asking = false;
+  let forcedAt = 0;
+  /** Closes the "not responding" dialog. */
+  let hung: AbortController | undefined;
+  // The renderer cannot answer app.requestClose any more: close without asking it.
+  const closeNow = () => {
+    w.allowClose = true;
+    if (!win.isDestroyed()) win.close();
+  };
+
+  win.webContents.on('render-process-gone', (_e, d) => {
+    if (d.reason === 'clean-exit' || win.isDestroyed()) return;
+    hung?.abort();
+    const now = Date.now();
+    if (now - forcedAt < FORCED_RELOAD_MS) {
+      forcedAt = 0;
+      logWarn('renderer:gone', `window ${w.id}: reloaded after it stopped responding`);
+      return;
+    }
+    crashes.push(now);
+    while (now - crashes[0]! > CRASH_LOOP_MS) crashes.shift();
+    const loop = crashes.length >= CRASH_LOOP_MAX;
+    logError('renderer:gone', `window ${w.id}: ${d.reason} (exit ${d.exitCode})`, {
+      url: win.webContents.getURL().slice(0, 200),
+      crashes: crashes.length,
+      loop,
+    });
+    if (asking) return;
+    asking = true;
+    void (async () => {
+      try {
+        if (!win.isVisible()) win.show();
+        // Asked again after exporting: the window is still down and needs an answer.
+        for (;;) {
+          if (win.isDestroyed()) return;
+          const again = crashes.length >= CRASH_LOOP_MAX;
+          const { response } = await dialog.showMessageBox(win, {
+            type: 'error',
+            title: APP_NAME,
+            message: en ? 'The window stopped working' : 'La ventana dejó de funcionar',
+            detail: again
+              ? en
+                ? 'It failed several times in a row, so it will not be reloaded again. Export the diagnostics to report the problem, then close the window and open the app again.'
+                : 'Falló varias veces seguidas, así que no se recargará otra vez. Exporta el diagnóstico para reportar el problema; después cierra la ventana y abre la app de nuevo.'
+              : en
+                ? 'Reload it to keep working. Changes that were not saved may be lost.'
+                : 'Recárgala para seguir trabajando. Los cambios sin guardar pueden perderse.',
+            buttons: again
+              ? [en ? 'Export diagnostics' : 'Exportar diagnóstico', en ? 'Close' : 'Cerrar']
+              : [en ? 'Reload' : 'Recargar', en ? 'Close' : 'Cerrar'],
+            defaultId: 0,
+            cancelId: 1,
+            noLink: true,
+          });
+          if (win.isDestroyed()) return;
+          if (response !== 0) return closeNow();
+          if (!again) return win.webContents.reload();
+          await exportDiagnostics(win);
+        }
+      } catch (err) {
+        logError('renderer:gone', err);
+      } finally {
+        asking = false;
+      }
+    })();
+  });
+
+  win.on('unresponsive', () => {
+    if (hung || asking || win.isDestroyed()) return;
+    logWarn('renderer:unresponsive', `window ${w.id}`);
+    const ac = (hung = new AbortController());
+    void dialog
+      .showMessageBox(win, {
+        type: 'warning',
+        title: APP_NAME,
+        message: en ? 'The window is not responding' : 'La ventana no responde',
+        detail: en
+          ? 'You can wait for it or reload it. Changes that were not saved may be lost when reloading.'
+          : 'Puedes esperar o recargarla. Al recargar pueden perderse los cambios sin guardar.',
+        buttons: [en ? 'Wait' : 'Esperar', en ? 'Reload' : 'Recargar'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+        signal: ac.signal,
+      })
+      .then(({ response }) => {
+        if (response !== 1 || ac.signal.aborted || win.isDestroyed()) return;
+        // A hung renderer does not obey reload(): its process is ended first.
+        forcedAt = Date.now();
+        win.webContents.forcefullyCrashRenderer();
+        win.webContents.reload();
+      })
+      .catch((err: unknown) => logError('renderer:unresponsive', err))
+      .finally(() => {
+        if (hung === ac) hung = undefined;
+      });
+  });
+  // It answers again: the question is no longer needed.
+  win.on('responsive', () => hung?.abort());
+}
+
 async function createWindow(
   opts: {
     folder?: string;
@@ -5887,6 +6009,7 @@ async function createWindow(
   win.webContents.on('will-frame-navigate', (e) => {
     if (!e.isMainFrame && !/^(zxp:|about:|data:)/.test(e.url)) e.preventDefault();
   });
+  watchRenderer(w);
   win.on('close', (e) => {
     if (w.allowClose) return;
     e.preventDefault();

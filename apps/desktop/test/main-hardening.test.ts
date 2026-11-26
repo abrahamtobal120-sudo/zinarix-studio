@@ -471,3 +471,43 @@ describe('B19/B20: agent sessions', () => {
     expect(sessions.has('s49')).toBe(true);
   });
 });
+
+// main.ts needs Electron to run: these read its text, like test/ipc-contract.test.ts.
+const mainSrc = readFileSync(join(__dirname, '..', 'src', 'main', 'main.ts'), 'utf8');
+
+describe('Rediseño F2.1.4: a window that dies or hangs', () => {
+  const watch = /function watchRenderer\(w: Win\): void \{[\s\S]*?\n\}\n/.exec(mainSrc)?.[0] ?? '';
+
+  it('every window is watched', () => {
+    expect(watch).not.toBe('');
+    expect(mainSrc).toMatch(/async function createWindow\([\s\S]*?\n {2}watchRenderer\(w\);/);
+  });
+
+  it('a dead renderer is logged and asks to reload or close (not after a clean exit)', () => {
+    expect(watch).toMatch(/webContents\.on\('render-process-gone'/);
+    expect(watch).toMatch(/d\.reason === 'clean-exit'[^\n]*return/);
+    expect(watch).toMatch(/logError\('renderer:gone'/);
+    expect(watch).toMatch(/'La ventana dejó de funcionar'/);
+    expect(watch).toMatch(/'Recargar'[\s\S]*'Cerrar'/);
+    expect(watch).toMatch(/win\.webContents\.reload\(\)/);
+    // Closing does not wait for an answer of the dead renderer.
+    expect(watch).toMatch(/w\.allowClose = true/);
+  });
+
+  it('three crashes in a minute stop the reloads and offer the diagnostics', () => {
+    expect(mainSrc).toMatch(/const CRASH_LOOP_MAX = 3;/);
+    expect(mainSrc).toMatch(/const CRASH_LOOP_MS = 60_000;/);
+    expect(watch).toMatch(/crashes\.length >= CRASH_LOOP_MAX/);
+    expect(watch).toMatch(/if \(!again\) return win\.webContents\.reload\(\);/);
+    expect(watch).toMatch(/'Exportar diagnóstico'/);
+    expect(watch).toMatch(/exportDiagnostics\(win\)/);
+  });
+
+  it('a hung window asks to wait or reload, and the question closes when it answers again', () => {
+    expect(watch).toMatch(/win\.on\('unresponsive'/);
+    expect(watch).toMatch(/'La ventana no responde'/);
+    expect(watch).toMatch(/'Esperar'[\s\S]*'Recargar'/);
+    expect(watch).toMatch(/signal: ac\.signal/);
+    expect(watch).toMatch(/win\.on\('responsive', \(\) => hung\?\.abort\(\)\)/);
+  });
+});
