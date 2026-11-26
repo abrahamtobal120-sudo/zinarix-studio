@@ -459,16 +459,23 @@ function DebugStatus() {
   );
 }
 
+/** Line and column of the cursor. On its own so that moving the cursor redraws only this. */
+function CursorStatus() {
+  const cursor = useStore((s) => s.cursor);
+  return <span className="status-item">{t('ln', { l: cursor.line, c: cursor.column })}</span>;
+}
+
 export function StatusBar() {
   const workspace = useStore((s) => s.workspace);
-  const settings = useStore((s) => s.settings);
-  const cursor = useStore((s) => s.cursor);
+  // Single values, not whole objects: the bar redraws only when one of them changes.
+  const defaultModel = useStore((s) => s.settings.defaultModel);
+  const todayUsd = useStore((s) => s.settings.todayUsd);
+  const localOnly = useStore((s) => s.settings.localOnly);
   const active = useStore((s) => (s.active?.startsWith('::') ? null : s.active));
-  const tabs = useStore((s) => s.tabs);
-  const prefs = useStore((s) => s.prefs);
+  const dirty = useStore((s) => s.tabs.filter((x) => x.dirty).length);
+  const inlineCompletions = useStore((s) => s.prefs.inlineCompletions);
   const gitChanges = useStore((s) => s.gitChanges);
-  const dirty = tabs.filter((x) => x.dirty).length;
-  const [provider, ...rest] = (settings.defaultModel ?? '').split('/');
+  const [provider, ...rest] = (defaultModel ?? '').split('/');
   return (
     <footer className="status-bar">
       <span className="status-item" {...pressable(() => void api().workspace.openDialog())}>
@@ -494,20 +501,18 @@ export function StatusBar() {
         </span>
       )}
       <span className="spacer" />
-      {active && (
-        <span className="status-item">{t('ln', { l: cursor.line, c: cursor.column })}</span>
-      )}
+      {active && <CursorStatus />}
       {active && <span className="status-item">{getState().active?.split('.').pop()}</span>}
       {active && (
         <span
-          className={`status-item ${prefs.inlineCompletions ? '' : 'off'}`}
+          className={`status-item ${inlineCompletions ? '' : 'off'}`}
           title={t('setInlineHint')}
           {...pressable(() => void runCommand('ai.toggleInline'))}
         >
           <Icon name="agent" size={13} /> {t('inlineShort')}
         </span>
       )}
-      {settings.localOnly && (
+      {localOnly && (
         <span className="status-item local" {...pressable(() => void runCommand('ai.toggleLocal'))}>
           <Icon name="lock" size={13} /> {t('localOnly')}
         </span>
@@ -519,14 +524,14 @@ export function StatusBar() {
         {...pressable(() => setState({ modal: { kind: 'models' } }))}
       >
         <Icon name="bolt" size={13} />{' '}
-        {settings.defaultModel ? `${provider} · ${rest.join('/')}` : t('noModel')}
+        {defaultModel ? `${provider} · ${rest.join('/')}` : t('noModel')}
       </span>
       <span
         className="status-item"
         title={t('usageTitle')}
         {...pressable(() => setState({ modal: { kind: 'usage' } }))}
       >
-        <Icon name="chart" size={13} /> {formatUsd(settings.todayUsd)} {t('today')}
+        <Icon name="chart" size={13} /> {formatUsd(todayUsd)} {t('today')}
       </span>
       <PlanBadge />
     </footer>

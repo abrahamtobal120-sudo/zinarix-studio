@@ -1,5 +1,5 @@
 import { firstRunModel } from './firstModel';
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { isMeshPath } from '../shared/cad';
 import type { ModelInfo } from '@omni/shared';
 import type {
@@ -409,14 +409,42 @@ export function subscribeStore(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-export function useStore<T>(select: (s: State) => T): T {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => select(state),
-  );
+/** Equal when both hold the same own values (one level deep). For selectors that build an object or a list. */
+export function shallow<T>(a: T, b: T): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  for (const k of keys) {
+    if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+    if (!Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+      return false;
+  }
+  return true;
+}
+// One subscribe function for every component: React re-subscribes whenever it changes.
+const subscribeReact = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+/**
+ * Reads a piece of the state and redraws only when it changes. `isEqual` decides what "changes"
+ * means: pass `shallow` when the selector builds a new object or list each time.
+ */
+export function useStore<T>(
+  select: (s: State) => T,
+  isEqual: (a: T, b: T) => boolean = Object.is,
+): T {
+  // The last result, handed back while `isEqual` says the new one is the same.
+  const last = useRef<{ value: T } | null>(null);
+  return useSyncExternalStore(subscribeReact, () => {
+    const next = select(state);
+    const prev = last.current;
+    if (prev && isEqual(prev.value, next)) return prev.value;
+    last.current = { value: next };
+    return next;
+  });
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;

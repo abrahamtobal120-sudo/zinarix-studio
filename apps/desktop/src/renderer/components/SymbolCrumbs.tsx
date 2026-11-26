@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { symbolChain, type SymbolNode } from '../../shared/symbolPath';
 import { t } from '../i18n';
 import { monaco } from '../monaco';
-import { getMainEditor, setState, useStore } from '../store';
+import { getMainEditor, setState, shallow, useStore, type State } from '../store';
 
 type Editor = monaco.editor.IStandaloneCodeEditor;
 
@@ -61,16 +61,30 @@ export function useDocumentSymbols(path: string | null, enabled = true): SymbolN
   return symbols;
 }
 
+const NO_SYMBOLS: readonly SymbolNode[] = [];
+
 /**
  * B7: the symbols around the cursor (class › method), after the path in the breadcrumbs.
  * A click opens the list of symbols of the file.
  */
 export function SymbolCrumbs({ path }: { path: string }) {
   // The cursor in the store follows the focused group; these crumbs describe the main one.
-  const cursor = useStore((s) => (s.editorFocus === 1 && s.split ? null : s.cursor));
   const symbols = useDocumentSymbols(path);
-
-  const chain = cursor ? symbolChain(symbols, cursor.line, cursor.column) : [];
+  // Subscribed to the chain itself, not to the cursor: moving inside the same symbol redraws
+  // nothing. The chain is recomputed only when the cursor (a new object per move) changes.
+  const select = useMemo(() => {
+    let seen: State['cursor'] | null = null;
+    let chain: readonly SymbolNode[] = NO_SYMBOLS;
+    return (s: State): readonly SymbolNode[] => {
+      if (s.editorFocus === 1 && s.split) return NO_SYMBOLS;
+      if (s.cursor !== seen) {
+        seen = s.cursor;
+        chain = symbolChain(symbols, s.cursor.line, s.cursor.column);
+      }
+      return chain;
+    };
+  }, [symbols]);
+  const chain = useStore(select, shallow);
   if (!chain.length) return null;
   return (
     <button
