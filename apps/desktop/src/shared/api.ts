@@ -26,6 +26,7 @@ import type { ChatMessage, ModelInfo } from '@omni/shared';
 import type { IssueRequest, IssuerStatus, LicenseStatus } from './plans.js';
 import type { AccountCredentials, AccountStatus } from './account.js';
 import type { ChromeState } from './windowChrome.js';
+import type { AboutText } from './buildInfo.js';
 import type { TestDiscovery, TestEvent, TestRunRequest, TestRunSummary } from './testing.js';
 import type {
   JupyterStatus,
@@ -271,6 +272,20 @@ export interface UsageReport {
   /** Last 30 days, local dates. */
   days: { day: string; provider: string; costUsd: number; requests: number; tokens: number }[];
   budgets: Record<string, { daily?: number; monthly?: number; hardStop: boolean }>;
+}
+
+/**
+ * What the app knows about itself (`app:about`): the "About" section, the native dialog and
+ * the diagnostic report all read it. The fields of `AboutText` (name, version, channel,
+ * edition, commitShort, dirty, builtAt, electron, chromium, node, v8, os, arch) plus these.
+ */
+export interface AboutInfo extends AboutText {
+  /** Full commit hash, or `'unknown'`. */
+  commit: string;
+  /** Language of the system, as Electron reports it ("es-MX"). */
+  locale: string;
+  /** Installed app (true) or run from the sources (false). */
+  packaged: boolean;
 }
 
 /** Color themes: the two base ones plus extra palettes (see renderer/themes.ts). */
@@ -2569,6 +2584,8 @@ export interface OmniApi {
      * Returns the path, or null when cancelled.
      */
     exportDiagnostics(): Promise<string | null>;
+    /** What this build is: version, commit, runtime versions and system. */
+    about(): Promise<AboutInfo>;
     /** Absolute path of a File from a drag-and-drop event (Electron webUtils). */
     pathForFile(file: File): string;
     platform: string;
@@ -3166,6 +3183,7 @@ export const CHANNELS = [
   'app:installUpdate',
   'app:logError',
   'app:exportDiagnostics',
+  'app:about',
   'license:status',
   'license:activate',
   'license:remove',

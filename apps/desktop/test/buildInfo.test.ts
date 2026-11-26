@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { describe, expect, it } from 'vitest';
 import type { AboutText, BuildInfo } from '../src/shared/buildInfo';
-import { UNKNOWN_BUILD, buildInfo, channelOf, formatAbout } from '../src/shared/buildInfo';
+import { UNKNOWN_BUILD, buildInfo, channelOf, formatAbout, osLabel } from '../src/shared/buildInfo';
 
 type ReadBuildInfo = (options?: {
   cwd?: string;
@@ -88,17 +88,35 @@ describe('buildInfo', () => {
     const baked = readBuildInfo({ cwd: repo });
     const out = await build({
       stdin: {
-        contents: "import { buildInfo } from './buildInfo'; console.log(buildInfo());",
+        contents: "import { buildInfo } from './buildInfo'; export const info = buildInfo();",
         resolveDir: join(repo, 'src/shared'),
         loader: 'ts',
       },
       bundle: true,
       write: false,
       format: 'esm',
-      define: { __BUILD_INFO__: JSON.stringify(baked) },
+      // The same shape as build.mjs: the JSON text as a string literal.
+      define: { __BUILD_INFO__: JSON.stringify(JSON.stringify(baked)) },
       logLevel: 'silent',
     });
-    expect(out.outputFiles[0]!.text).toContain(baked.commit);
+    const code = out.outputFiles[0]!.text;
+    expect(code).toContain(baked.commit);
+    // An object define would become a shared module with an init call in every file.
+    expect(code).not.toContain('define_BUILD_INFO');
+    const mod = (await import(
+      `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
+    )) as { info: BuildInfo };
+    expect(mod.info).toEqual(baked);
+  });
+});
+
+describe('osLabel', () => {
+  it('names the system the way people know it', () => {
+    expect(osLabel('win32', 'Windows 11 Pro', '10.0.26300')).toBe('Windows 11 Pro 10.0.26300');
+    expect(osLabel('win32', '', '10.0.26300')).toBe('Windows 10.0.26300');
+    expect(osLabel('darwin', 'Darwin Kernel Version 24.1.0: …', '15.1')).toBe('macOS 15.1');
+    expect(osLabel('linux', '#49-Ubuntu SMP', '6.8.0-49-generic')).toBe('Linux 6.8.0-49-generic');
+    expect(osLabel('freebsd', '', '14.1')).toBe('freebsd 14.1');
   });
 });
 

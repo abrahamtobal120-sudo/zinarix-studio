@@ -89,7 +89,9 @@ const mainBuild = await build({
     'process.env.ZINARIX_EDITION': JSON.stringify(process.env.ZINARIX_EDITION ?? ''),
     'process.env.ZINARIX_GOOGLE_CLIENT_ID': JSON.stringify(googleClient.clientId),
     'process.env.ZINARIX_GOOGLE_CLIENT_SECRET': JSON.stringify(googleClient.clientSecret),
-    __BUILD_INFO__: JSON.stringify(buildInfo),
+    // A string, not an object: esbuild turns an object into a shared module with an init call
+    // in every file of the bundle. buildInfo() parses it.
+    __BUILD_INFO__: JSON.stringify(JSON.stringify(buildInfo)),
   },
   banner: {
     js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);",

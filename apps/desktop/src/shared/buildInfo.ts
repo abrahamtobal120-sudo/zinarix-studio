@@ -25,14 +25,30 @@ export const UNKNOWN_BUILD: BuildInfo = {
   ref: 'unknown',
 };
 
-// Replaced by esbuild (`define` in build.mjs) in the main process; not defined anywhere else.
-declare const __BUILD_INFO__: BuildInfo | undefined;
+// Replaced by esbuild (`define` in build.mjs) in the main process with the JSON text of a
+// BuildInfo; not defined anywhere else.
+declare const __BUILD_INFO__: string | undefined;
 
 /** The data baked into this build (main process), or `UNKNOWN_BUILD` where there is none. */
 export function buildInfo(): BuildInfo {
-  return typeof __BUILD_INFO__ === 'undefined'
-    ? UNKNOWN_BUILD
-    : { ...UNKNOWN_BUILD, ...__BUILD_INFO__ };
+  if (typeof __BUILD_INFO__ === 'undefined') return UNKNOWN_BUILD;
+  try {
+    return { ...UNKNOWN_BUILD, ...(JSON.parse(__BUILD_INFO__) as Partial<BuildInfo>) };
+  } catch {
+    return UNKNOWN_BUILD;
+  }
+}
+
+/**
+ * Readable name and version of the system: "Windows 11 Pro 10.0.26300", "macOS 15.1",
+ * "Linux 6.8.0-49-generic". `name` is os.version() (only Windows gives a product name there)
+ * and `version` the system version (process.getSystemVersion() in Electron).
+ */
+export function osLabel(platform: string, name: string, version: string): string {
+  if (platform === 'win32') return `${name || 'Windows'} ${version}`.trim();
+  if (platform === 'darwin') return `macOS ${version}`.trim();
+  if (platform === 'linux') return `Linux ${version}`.trim();
+  return `${platform} ${version}`.trim();
 }
 
 export type ReleaseChannel = 'stable' | 'beta' | 'dev';

@@ -9,7 +9,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir, release as osRelease, tmpdir } from 'node:os';
+import { homedir, tmpdir, version as osVersion } from 'node:os';
 import { mkdtemp, readFile, rm, stat as statAsync, writeFile } from 'node:fs/promises';
 import {
   basename,
@@ -41,6 +41,7 @@ import {
 import type { BaseWindow, IpcMainInvokeEvent, MenuItemConstructorOptions } from 'electron';
 import { z } from 'zod';
 import type {
+  AboutInfo,
   AppEvent,
   BotKind,
   Channel,
@@ -90,6 +91,7 @@ import type { AccountStatus } from '../shared/account.js';
 import { startUpdates } from './updates.js';
 import { diagnosticReport, initLog, logError, logInfo, logWarn } from './log.js';
 import { editionOf } from '../shared/edition.js';
+import { buildInfo, channelOf, osLabel } from '../shared/buildInfo.js';
 import { fetchRemote, latestRelease, newer } from './remote.js';
 import { PhoneRemote } from './phone.js';
 import { githubBeacon } from './phoneBeacon.js';
@@ -2918,6 +2920,7 @@ function registerIpc(): void {
   );
   // "Exportar diagnóstico": versions and the end of the log, in a file the user chooses.
   handle('app:exportDiagnostics', z.tuple([]), (w) => exportDiagnostics(w.win));
+  handle('app:about', z.tuple([]), () => aboutInfo());
 
   handle('phone:status', z.tuple([]), (w) => {
     // A reloaded window learns again that the phone works on it.
@@ -5753,10 +5756,11 @@ function buildMenu(): void {
           label: `Acerca de ${APP_NAME}`,
           click: async (_item, bw) => {
             const w = (winOf(bw) ?? focused())!;
+            const about = aboutInfo();
             const { response } = await dialog.showMessageBox(w.win, {
-              title: APP_NAME,
-              message: `${APP_NAME} ${app.getVersion()} · ${planName()}`,
-              detail: `Electron ${process.versions.electron} · Node ${process.versions.node}\nEditor multi-IA · GPL-3.0-or-later`,
+              title: about.name,
+              message: `${about.name} ${about.version} · ${planName()}`,
+              detail: `Electron ${about.electron} · Node ${about.node}\nEditor multi-IA · GPL-3.0-or-later`,
               buttons: ['Aceptar', 'Licencias'],
               defaultId: 0,
               cancelId: 0,
@@ -5802,6 +5806,33 @@ function openLink(w: Win, url: string): void {
   send(w, { type: 'browser:focus' });
 }
 
+/**
+ * What this build is (`app:about`). The one place that puts it together: the native "About"
+ * dialog and the diagnostic report read it too.
+ */
+function aboutInfo(): AboutInfo {
+  const build = buildInfo();
+  const version = app.getVersion();
+  return {
+    name: APP_NAME,
+    version,
+    channel: channelOf(version, app.isPackaged),
+    edition: edition.channel,
+    commit: build.commit,
+    commitShort: build.commitShort,
+    dirty: build.dirty,
+    builtAt: build.builtAt,
+    electron: process.versions.electron ?? '',
+    chromium: process.versions.chrome ?? '',
+    node: process.versions.node,
+    v8: process.versions.v8,
+    os: osLabel(process.platform, osVersion(), process.getSystemVersion()),
+    arch: process.arch,
+    locale: app.getLocale(),
+    packaged: app.isPackaged,
+  };
+}
+
 /** "Exportar diagnóstico": versions and the end of the log, in a file the user chooses. */
 async function exportDiagnostics(win: BrowserWindow): Promise<string | null> {
   const r = await dialog.showSaveDialog(win, {
@@ -5812,16 +5843,22 @@ async function exportDiagnostics(win: BrowserWindow): Promise<string | null> {
     filters: [{ name: 'Text', extensions: ['txt'] }],
   });
   if (r.canceled || !r.filePath) return null;
+  const about = aboutInfo();
   await writeFile(
     r.filePath,
     diagnosticReport({
-      app: `${APP_NAME} ${app.getVersion()}`,
-      edition: edition.channel,
-      packaged: String(app.isPackaged),
-      platform: `${process.platform} ${process.arch} ${osRelease()}`,
-      electron: process.versions.electron ?? '',
-      chrome: process.versions.chrome ?? '',
-      node: process.versions.node,
+      app: `${about.name} ${about.version}`,
+      channel: about.channel,
+      edition: about.edition,
+      commit: `${about.commit}${about.dirty ? ' (dirty)' : ''}`,
+      built: about.builtAt || 'unknown',
+      packaged: String(about.packaged),
+      platform: `${about.os} · ${about.arch}`,
+      locale: about.locale,
+      electron: about.electron,
+      chrome: about.chromium,
+      node: about.node,
+      v8: about.v8,
       date: new Date().toISOString(),
     }),
     'utf8',

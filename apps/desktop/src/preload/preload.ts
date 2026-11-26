@@ -457,6 +457,7 @@ const api: OmniApi = {
     installUpdate: call('app:installUpdate') as OmniApi['app']['installUpdate'],
     logError: call('app:logError') as OmniApi['app']['logError'],
     exportDiagnostics: call('app:exportDiagnostics') as OmniApi['app']['exportDiagnostics'],
+    about: call('app:about') as OmniApi['app']['about'],
     pathForFile: (file: File) => webUtils.getPathForFile(file),
     platform: process.platform,
     chrome: call('app:chrome') as OmniApi['app']['chrome'],
