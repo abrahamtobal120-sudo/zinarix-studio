@@ -290,7 +290,7 @@ await shot('6-exported');
 await win.keyboard.press('Control+s');
 await win.waitForTimeout(1200);
 if (process.env.DBG)
-  console.log('   toast after ctrl+s:', await win.locator('.toast').allTextContents());
+  console.log('   toast after ctrl+s:', await win.locator('.ui-toast-text').allTextContents());
 check('project saved', existsSync(projPath));
 
 // 8. Esc first closes the open render-queue drop-down, then the studio; Ctrl+Shift+V reopens.

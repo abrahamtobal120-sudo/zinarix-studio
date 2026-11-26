@@ -287,12 +287,21 @@
   .ui-toasts {
     position: fixed;
     right: var(--space-4);
+    /* Above the status bar, and never tall enough to reach the title bar (--safe-top). */
     bottom: var(--space-8);
+    max-height: calc(100vh - var(--safe-top) - var(--space-8) - var(--space-2));
+    /* clip, not hidden: the shadows of the notices may spill over the edge. */
+    overflow: clip;
+    overflow-clip-margin: var(--space-4);
     z-index: var(--z-toast);
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    justify-content: flex-end;
     pointer-events: none;
+  }
+  /* The two live regions stay in the tree even when empty, so a new notice is announced. */
+  .ui-toasts-polite:not(:empty) + .ui-toasts-assertive:not(:empty) {
+    margin-top: var(--space-2);
   }
   .ui-toasts-polite,
   .ui-toasts-assertive {
@@ -315,7 +324,7 @@
     border-radius: var(--radius-md);
     box-shadow: var(--elevation-3);
     pointer-events: auto;
-    animation: ui-fade-in var(--duration-normal) var(--ease-enter);
+    animation: ui-fade-in var(--motion-short) var(--ease-enter);
   }
   .ui-toast-ok {
     border-left-color: var(--ok);

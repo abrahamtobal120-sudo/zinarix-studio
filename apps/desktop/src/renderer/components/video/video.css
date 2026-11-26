@@ -34,7 +34,7 @@
   body.vs-open .confirm-backdrop {
     z-index: var(--z-studio-confirm);
   }
-  body.vs-open .toast {
+  body.vs-open .ui-toasts {
     z-index: var(--z-studio-toast);
   }
 

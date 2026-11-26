@@ -47,33 +47,7 @@
     background: var(--hover);
   }
 
-  /* Notifications slide in at the top right, under the tabs and clear of the message box. */
-  .toast {
-    top: 46px;
-    bottom: auto;
-    left: auto;
-    right: 16px;
-    transform: none;
-    max-width: min(420px, 80vw);
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    border-left: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 10px 14px 10px 30px;
-    color: var(--fg-strong);
-    font-size: var(--text-base);
-  }
-  .toast::before {
-    content: '';
-    position: absolute;
-    left: 13px;
-    top: 50%;
-    width: 7px;
-    height: 7px;
-    margin-top: -3.5px;
-    border-radius: 50%;
-    background: var(--brand);
-  }
+  /* Entrance of the update and notice banners (styles/15-onboarding.css). */
   @keyframes toast-in {
     from {
       opacity: 0;

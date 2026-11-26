@@ -25,6 +25,7 @@ import { languageFor, monaco } from './monaco';
 import { lspSaved } from './lsp';
 import { confirmDialog } from './confirm';
 import { t } from './i18n';
+import { pushToast } from './ui/Toast';
 import { parseSessions, putSession } from './tabSession';
 import {
   type EditorSplit,
@@ -267,7 +268,6 @@ export interface State {
   models: ModelInfo[];
   modelErrors: { provider: string; error: string }[];
   cursor: { line: number; column: number };
-  toast: string | null;
   fsVersion: number;
   inputBox: { label: string; value: string; resolve: (v: string | null) => void } | null;
   /** Context attached to the next chat message (e.g. a terminal session or selection). */
@@ -367,7 +367,6 @@ let state: State = {
   models: [],
   modelErrors: [],
   cursor: { line: 1, column: 1 },
-  toast: null,
   fsVersion: 0,
   inputBox: null,
   chatAttachments: [],
@@ -447,11 +446,17 @@ export function useStore<T>(
   });
 }
 
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
+/** A plain notice (polite). The stack lives in ui/Toast; <ToastViewport /> draws it. */
 export function toast(message: string): void {
-  setState({ toast: message });
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => setState({ toast: null }), 3500);
+  pushToast(message, { kind: 'info' });
+}
+/** A failure: announced at once and kept on screen longer. */
+export function toastError(message: string): void {
+  pushToast(message, { kind: 'error' });
+}
+/** Something that went well. */
+export function toastOk(message: string): void {
+  pushToast(message, { kind: 'ok' });
 }
 
 /** Promise-based text input (Electron does not implement window.prompt). */

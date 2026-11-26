@@ -45,7 +45,6 @@
   "styles/06-chat.css|transition: background 0.12s ease": 1,
   "styles/06-chat.css|transition: border-color 0.13s ease, box-shadow 0.13s ease": 1,
   "styles/07-modals.css|animation: fade-in 0.12s ease-out": 1,
-  "styles/07-modals.css|animation: toast-in 0.18s ease-out": 1,
   "styles/08-agent.css|animation: fade-in 0.15s ease-out": 1,
   "styles/08-agent.css|animation: spin 1.6s linear infinite": 1,
   "styles/08-agent.css|transition: border-color 0.12s, transform 0.12s": 2,

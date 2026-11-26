@@ -2456,6 +2456,8 @@ const es = {
   // Rediseño F1.3.1
   themeHcDark: 'Alto contraste oscuro',
   themeHcLight: 'Alto contraste claro',
+  // Rediseño F1.4.6
+  toastRegion: 'Notificaciones',
 } as const;
 
 export type Key = keyof typeof es;
@@ -4896,6 +4898,8 @@ const en: Record<Key, string> = {
   // Rediseño F1.3.1
   themeHcDark: 'High contrast dark',
   themeHcLight: 'High contrast light',
+  // Rediseño F1.4.6
+  toastRegion: 'Notifications',
 };
 
 export type Lang = 'es' | 'en';

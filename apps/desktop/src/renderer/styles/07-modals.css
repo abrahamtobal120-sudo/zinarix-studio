@@ -226,21 +226,6 @@
   .shortcuts td {
     padding: 4px 16px 4px 0;
   }
-  .toast {
-    position: fixed;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: var(--z-toast);
-    max-width: min(560px, 80vw);
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--brand);
-    box-shadow: var(--elevation-4);
-    padding: 9px 16px;
-    border-radius: var(--radius-md);
-    animation: toast-in 0.18s ease-out;
-  }
   ::-webkit-scrollbar {
     width: 9px;
     height: 9px;

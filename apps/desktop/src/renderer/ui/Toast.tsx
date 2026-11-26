@@ -75,21 +75,28 @@ export function useToasts(): ToastItem[] {
 }
 
 /**
- * The stack of notices, bottom right. Mount it once. Errors are announced at once (role="alert"),
- * the rest politely.
+ * The stack of notices, bottom right, above the status bar. Mount it once. Errors go to the
+ * assertive live region (announced at once), the rest to the polite one.
  */
-export function ToastViewport({ closeLabel = 'Cerrar' }: { closeLabel?: string }) {
+export function ToastViewport({
+  closeLabel = 'Cerrar',
+  label = 'Notificaciones',
+}: {
+  closeLabel?: string;
+  /** Accessible name of the region. */
+  label?: string;
+}) {
   const list = useToasts();
   return (
-    <div className="ui-toasts" role="region" aria-label="Notificaciones">
-      <div className="ui-toasts-polite" aria-live="polite">
+    <div className="ui-toasts" role="region" aria-label={label}>
+      <div className="ui-toasts-polite" role="status" aria-live="polite">
         {list
           .filter((t) => t.kind !== 'error')
           .map((t) => (
             <Toast key={t.id} item={t} closeLabel={closeLabel} />
           ))}
       </div>
-      <div className="ui-toasts-assertive" role="alert">
+      <div className="ui-toasts-assertive" role="alert" aria-live="assertive">
         {list
           .filter((t) => t.kind === 'error')
           .map((t) => (

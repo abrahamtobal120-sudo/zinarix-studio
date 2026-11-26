@@ -40,6 +40,7 @@ import {
   useStore,
 } from './store';
 import { t } from './i18n';
+import { ToastViewport } from './ui';
 import { panelSideWidth } from '../shared/layout';
 import {
   captureNow,
@@ -170,17 +171,6 @@ const PANEL_MIN = 100;
 /** The height the user last dragged the bottom panel to. */
 function initialPanelHeight(): number {
   return getLayout().sizes.panel ?? 260;
-}
-
-/** Notifications: their own component so a toast does not re-render the whole app. The live
- *  region is always mounted, so screen readers announce each new message. */
-function Toast() {
-  const toast = useStore((s) => s.toast);
-  return (
-    <div className="toast-live" role="status" aria-live="polite">
-      {toast && <div className="toast">{toast}</div>}
-    </div>
-  );
 }
 
 /** Changed-files badge on the Git icon. Separate, so `fs:changed` bursts (an agent writing
@@ -742,7 +732,7 @@ export function App() {
         <NoticeBanner />
         <UpdateBanner />
       </div>
-      <Toast />
+      <ToastViewport closeLabel={t('close')} label={t('toastRegion')} />
       <DropOverlay />
       <GitBadgeWatcher />
       <LayoutSync />
