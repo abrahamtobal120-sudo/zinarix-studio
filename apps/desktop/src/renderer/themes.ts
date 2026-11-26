@@ -32,6 +32,7 @@ export const REQUIRED_VARS = [
   '--danger',
   '--ok',
   '--warn',
+  '--info',
   '--code-bg',
   '--brand',
   '--brand-1',
@@ -62,7 +63,7 @@ const grad = (a: string, b: string): string => `linear-gradient(135deg, ${a}, ${
 
 /**
  * Custom themes. Contrast rules (checked in test/themes.test.ts):
- * text colors (--fg, --fg-dim, --danger, --ok, --warn, --brand) >= 4.5:1 on --bg,
+ * text colors (--fg, --fg-dim, --danger, --ok, --warn, --info, --brand) >= 4.5:1 on --bg,
  * --status-fg on --status and --accent-fg on --accent >= 4.5:1, white on --brand-1/--brand-2
  * (primary buttons) >= 4.5:1 and --focus >= 3:1 on --bg.
  */
@@ -91,6 +92,7 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--danger': '#f85149',
       '--ok': '#3fb950',
       '--warn': '#d29922',
+      '--info': '#58a6ff',
       '--code-bg': '#010409',
       '--brand': '#58a6ff',
       '--brand-1': '#1f6feb',
@@ -128,6 +130,7 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--danger': '#ff6e6e',
       '--ok': '#50fa7b',
       '--warn': '#f1fa8c',
+      '--info': '#8be9fd',
       '--code-bg': '#1e1f29',
       '--brand': '#bd93f9',
       '--brand-1': '#8a4fd6',
@@ -174,6 +177,7 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--danger': '#ff4f8b',
       '--ok': '#a6e22e',
       '--warn': '#e6db74',
+      '--info': '#66d9ef',
       '--code-bg': '#1e1f1c',
       '--brand': '#ae81ff',
       '--brand-1': '#8c5ad9',
@@ -219,6 +223,7 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--danger': '#e8838b',
       '--ok': '#a3be8c',
       '--warn': '#ebcb8b',
+      '--info': '#88c0d0',
       '--code-bg': '#242933',
       '--brand': '#88c0d0',
       '--brand-1': '#4b6c94',
@@ -265,6 +270,7 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--danger': '#b8231f',
       '--ok': '#5f7a00',
       '--warn': '#8a6400',
+      '--info': '#1a5f91',
       '--code-bg': '#f5efdc',
       '--brand': '#5a5fb5',
       '--brand-1': '#5a5fb5',
@@ -309,6 +315,7 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--danger': '#cf222e',
       '--ok': '#1a7f37',
       '--warn': '#9a6700',
+      '--info': '#0969da',
       '--code-bg': '#f6f8fa',
       '--brand': '#8250df',
       '--brand-1': '#8250df',

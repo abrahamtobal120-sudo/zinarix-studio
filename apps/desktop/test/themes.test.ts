@@ -43,6 +43,7 @@ describe('custom themes', () => {
         ['--danger', '--bg', TEXT],
         ['--ok', '--bg', TEXT],
         ['--warn', '--bg', TEXT],
+        ['--info', '--bg', TEXT],
         ['--brand', '--bg', TEXT],
         ['--status-fg', '--status', TEXT],
         ['--accent-fg', '--accent', TEXT],

@@ -45,6 +45,12 @@
     --danger: #f1595b;
     --ok: #83d6a0;
     --warn: #e0b341;
+    --info: #6cb6ff; /* informative state */
+    --scrim: rgb(0 0 0 / 0.5); /* veil behind modals */
+    --scrim-soft: rgb(0 0 0 / 0.25); /* veil over a drop zone */
+    /* Diff tints: added and removed lines. */
+    --diff-add: color-mix(in srgb, var(--ok) 18%, transparent);
+    --diff-del: color-mix(in srgb, var(--danger) 18%, transparent);
     --code-bg: #181818;
     /* Code colours in the chat (the editor takes its own from the Monaco theme). */
     --syn-comment: #7f8c98;
@@ -90,6 +96,12 @@
     --danger: #c72e2e;
     --ok: #2e7d32;
     --warn: #8a6d00;
+    --info: #0b5cad;
+    --scrim: rgb(0 0 0 / 0.35);
+    --scrim-soft: rgb(0 0 0 / 0.15);
+    /* Diff tints: added and removed lines. */
+    --diff-add: color-mix(in srgb, var(--ok) 18%, transparent);
+    --diff-del: color-mix(in srgb, var(--danger) 18%, transparent);
     --code-bg: #f6f8fa;
     --syn-comment: #5f6b76;
     --syn-string: #0a3069;
@@ -149,6 +161,11 @@
     --radius-md: 3px;
     --radius-lg: 4px;
     --radius-full: 9999px;
+
+    /* ---- Focus ring, pointer targets and the edge floating UI must stay below ---- */
+    --focus-width: 2px; /* 3px with the thick focus ring preference */
+    --target-min: 24px; /* 32px with the large targets preference */
+    --safe-top: var(--titlebar-h); /* top edge for everything that floats (layout/titlebar.css) */
 
     /* ---- Elevation 0–4 (shadows take the theme's shadow color through --shadow-color) ---- */
     --shadow-color: rgb(0 0 0 / 0.35);
