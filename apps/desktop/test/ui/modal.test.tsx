@@ -515,12 +515,12 @@ describe('Modal', () => {
   });
 
   it('the veil starts under the title bar (--safe-top), not at 0', () => {
-    const css = readFileSync(join(UI_DIR, 'modal.css'), 'utf8');
-    const at = css.indexOf('.modal-backdrop.ui-modal-backdrop {');
+    // F2.2.1: the rule now lives in the base `.modal-backdrop` rule itself.
+    const css = readFileSync(join(UI_DIR, '../styles/07-modals.css'), 'utf8');
+    const at = css.indexOf('.modal-backdrop {');
     expect(at).toBeGreaterThan(-1);
-    expect(css.slice(at, css.indexOf('}', at))).toContain('top: var(--safe-top);');
-    // It has to live in the same layer as .modal-backdrop to win over its `inset: 0`.
-    expect(css.lastIndexOf('@layer features', at)).toBeGreaterThan(-1);
-    expect(css.lastIndexOf('@layer components', at)).toBe(-1);
+    const rule = css.slice(at, css.indexOf('}', at));
+    expect(rule).toContain('inset: var(--safe-top) 0 0 0;');
+    expect(rule).not.toContain('inset: 0');
   });
 });

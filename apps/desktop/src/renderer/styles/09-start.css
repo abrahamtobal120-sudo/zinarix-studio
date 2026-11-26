@@ -33,7 +33,7 @@
   }
   .drop-overlay {
     position: fixed;
-    inset: 0;
+    inset: var(--safe-top) 0 0 0;
     z-index: var(--z-drop);
     background: color-mix(in srgb, var(--bg) 70%, transparent);
     display: grid;

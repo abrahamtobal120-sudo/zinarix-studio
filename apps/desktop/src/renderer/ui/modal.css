@@ -1,18 +1,10 @@
 /* Modal (redesign F1.4.4). Only tokens. The backdrop keeps the old `.modal-backdrop` class, so the
  * look of the veil still comes from styles/07-modals.css. */
 
-/* These two rules correct `.modal-backdrop`, which lives in the `features` layer: a rule in
- * `components` could never win over it. The doubled class makes them win whatever the load order. */
+/* This rule corrects `.modal-backdrop`, which lives in the `features` layer: a rule in
+ * `components` could never win over it. The doubled class makes it win whatever the load order.
+ * (The veil starting under the title bar is done in styles/07-modals.css.) */
 @layer features {
-  /* The veil starts under the title bar: up there a click drags the window, it never reached the
-   * backdrop. */
-  .modal-backdrop.ui-modal-backdrop {
-    top: var(--safe-top);
-  }
-  /* Same distance from the top of the window as before the veil moved down. */
-  .modal-backdrop.ui-modal-backdrop-top {
-    padding-top: max(0px, calc(8vh - var(--safe-top)));
-  }
   .modal-backdrop.ui-modal-backdrop-full {
     align-items: stretch;
     padding: var(--space-4);

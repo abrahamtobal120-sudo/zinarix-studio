@@ -1208,7 +1208,7 @@
   }
   .vs-dialog-bg {
     position: fixed;
-    inset: 0;
+    inset: var(--safe-top) 0 0 0;
     z-index: var(--z-vs-dialog);
     background: color-mix(in srgb, var(--black) 45%, transparent);
     display: grid;

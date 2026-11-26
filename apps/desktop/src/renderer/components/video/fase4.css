@@ -129,7 +129,7 @@
   /* ---------- Recording bar and countdown ---------- */
   .vs-rec-bar {
     position: fixed;
-    top: 10px;
+    top: calc(var(--safe-top) + 8px);
     left: 50%;
     transform: translateX(-50%);
     z-index: calc(var(--z-vs-dialog) + 1);
@@ -190,7 +190,7 @@
   }
   .vs-rec-countdown {
     position: fixed;
-    inset: 0;
+    inset: var(--safe-top) 0 0 0;
     z-index: calc(var(--z-vs-dialog) + 1);
     display: flex;
     flex-direction: column;
