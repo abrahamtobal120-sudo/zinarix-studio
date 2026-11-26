@@ -26,6 +26,7 @@ import { api, askText, setState, toast, useStore } from '../store';
 import { openLink } from '../links';
 import { isWriteSql, sqlExcerpt } from '../sqlSafety';
 import { runInTerminal } from './Terminal';
+import { PanelState } from '../ui';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
@@ -209,6 +210,9 @@ function SupabaseBody({ reset }: { reset: () => void }) {
   const workspace = useStore((s) => s.workspace);
   const root = workspace?.root;
   const [st, setSt] = useState<SupabaseStatus | null>(null);
+  // A status or project-list call that failed: shown as an error with a retry, never as "empty".
+  const [statusErr, setStatusErr] = useState<string | null>(null);
+  const [projectsErr, setProjectsErr] = useState<string | null>(null);
   const [token, setToken] = useState('');
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -265,16 +269,23 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     }
   };
 
-  useEffect(() => {
-    void api().supabase.status().then(setSt);
+  const loadStatus = useCallback(() => {
+    setStatusErr(null);
+    return api()
+      .supabase.status()
+      .then(setSt)
+      .catch((e: unknown) => setStatusErr(errText(e)));
   }, []);
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
 
   // Saved login but no answer (offline, startup): keep retrying instead of asking for a token.
   useEffect(() => {
     if (!st?.offline) return;
-    const id = setInterval(() => void api().supabase.status().then(setSt), 20_000);
+    const id = setInterval(() => void loadStatus(), 20_000);
     return () => clearInterval(id);
-  }, [st?.offline]);
+  }, [st?.offline, loadStatus]);
 
   // Project of the open folder: the `supabase link` file first, then a project picked here.
   useEffect(() => {
@@ -299,10 +310,13 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     if (!st?.connected) return;
     void api()
       .supabase.projects()
-      .then(setProjects)
+      .then((p) => {
+        setProjects(p);
+        setProjectsErr(null);
+      })
       .catch((e: unknown) => {
         toast(errText(e));
-        setProjects([]);
+        setProjectsErr(errText(e));
       });
   }, [st?.connected]);
   useEffect(loadProjects, [loadProjects]);
@@ -599,6 +613,20 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     </div>
   );
 
+  if (!st && statusErr) {
+    return (
+      <div className="explorer">
+        {title}
+        <PanelState
+          kind="error"
+          message={t('svcSupabaseFailed')}
+          detail={statusErr}
+          onRetry={() => void loadStatus()}
+        />
+      </div>
+    );
+  }
+
   if (!st) {
     return (
       <div className="explorer">
@@ -700,7 +728,7 @@ function SupabaseBody({ reset }: { reset: () => void }) {
             <>
               <p className="vc-hint">{st.cli ? t('sbCliHint') : t('sbCliMissing')}</p>
               <button onClick={() => inTerminal(st.cli, 'login')}>{t('sbCliLogin')}</button>
-              <button className="link" onClick={() => void api().supabase.status().then(setSt)}>
+              <button className="link" onClick={() => void loadStatus()}>
                 {t('vcRecheck')}
               </button>
             </>
@@ -753,6 +781,14 @@ function SupabaseBody({ reset }: { reset: () => void }) {
               {t('vcProjects')} <span className="git-count">{projects?.length ?? '…'}</span>
             </span>
           </div>
+          {projectsErr && !projects && (
+            <PanelState
+              kind="error"
+              message={t('svcSupabaseFailed')}
+              detail={projectsErr}
+              onRetry={loadProjects}
+            />
+          )}
           {projects?.length === 0 && <div className="git-clean">{t('sbNoProjects')}</div>}
           {shown.map((p) => (
             <div

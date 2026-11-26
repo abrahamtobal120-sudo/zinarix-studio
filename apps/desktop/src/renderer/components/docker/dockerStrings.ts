@@ -115,6 +115,7 @@ const es = {
   diskTypeContainers: 'Contenedores',
   diskTypeVolumes: 'Volúmenes',
   diskTypeBuild: 'Caché de construcción',
+  queryFailed: 'No se pudo consultar Docker.',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -230,6 +231,7 @@ const en: Record<keyof typeof es, string> = {
   diskTypeContainers: 'Containers',
   diskTypeVolumes: 'Volumes',
   diskTypeBuild: 'Build cache',
+  queryFailed: 'Could not query Docker.',
 };
 
 export type KeyDk = keyof typeof es;

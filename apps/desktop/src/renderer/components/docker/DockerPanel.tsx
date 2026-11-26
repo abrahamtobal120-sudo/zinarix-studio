@@ -3,6 +3,7 @@ import { confirmDialog } from '../../confirm';
 import { openLink } from '../../links';
 import { api, toast, useStore } from '../../store';
 import { Icon } from '../Icon';
+import { PanelState } from '../../ui';
 import { runInTerminal } from '../Terminal';
 import { AnsiText } from '../notebook/Ansi';
 import type {
@@ -49,6 +50,8 @@ const errText = (e: unknown) =>
 
 export function DockerPanel() {
   const [status, setStatus] = useState<DockerStatus | null>(null);
+  // A failed query (not "Docker is missing"): shown as an error with a retry, never as empty.
+  const [queryErr, setQueryErr] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('containers');
   const [containers, setContainers] = useState<DockerContainer[]>([]);
   const [images, setImages] = useState<DockerImage[]>([]);
@@ -61,30 +64,37 @@ export function DockerPanel() {
   const [query, setQuery] = useState('');
 
   const refresh = useCallback(async () => {
-    const st = await api()
-      .docker.status()
-      .catch((): DockerStatus => ({ state: 'missing' }));
+    let st: DockerStatus;
+    try {
+      st = await api().docker.status();
+    } catch (e) {
+      setQueryErr(errText(e));
+      return;
+    }
     setStatus(st);
-    if (st.state !== 'running') return;
+    if (st.state !== 'running') {
+      setQueryErr(null);
+      return;
+    }
     setStarting(false);
+    let failure: string | null = null;
+    const list = <T,>(p: Promise<T[]>): Promise<T[] | null> =>
+      p.catch((e: unknown) => {
+        failure ??= errText(e);
+        return null;
+      });
     const [c, i, v, n] = await Promise.all([
-      api()
-        .docker.containers()
-        .catch(() => []),
-      api()
-        .docker.images()
-        .catch(() => []),
-      api()
-        .docker.volumes()
-        .catch(() => []),
-      api()
-        .docker.networks()
-        .catch(() => []),
+      list(api().docker.containers()),
+      list(api().docker.images()),
+      list(api().docker.volumes()),
+      list(api().docker.networks()),
     ]);
-    setContainers(c);
-    setImages(i);
-    setVolumes(v);
-    setNetworks(n);
+    setQueryErr(failure);
+    // A list that failed keeps its last good value.
+    if (c) setContainers(c);
+    if (i) setImages(i);
+    if (v) setVolumes(v);
+    if (n) setNetworks(n);
   }, []);
 
   // Every 5 s while running (state changes from outside: compose, the terminal, the AI);
@@ -176,7 +186,14 @@ export function DockerPanel() {
           </button>
         </span>
       </div>
-      {!status ? (
+      {queryErr !== null && (!status || status.state === 'running') ? (
+        <PanelState
+          kind="error"
+          message={tk('queryFailed')}
+          detail={queryErr}
+          onRetry={() => void refresh()}
+        />
+      ) : !status ? (
         <div className="dk-empty">{tk('loading')}</div>
       ) : status.state === 'missing' ? (
         <div className="dk-empty">

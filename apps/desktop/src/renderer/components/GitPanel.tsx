@@ -17,6 +17,7 @@ import { api, askText, openFile, setState, toast, useStore } from '../store';
 import { refreshGitGutter } from '../gitGutter';
 import { openLink } from '../links';
 import { runInTerminal } from './Terminal';
+import { PanelState } from '../ui';
 import { fileIcon } from './icons';
 import { CodeReview } from './CodeReview';
 import { mountedRows, rowRange, useListWindow, useRowHeight } from '../virtualList';
@@ -67,6 +68,8 @@ export function GitPanel() {
   const workspace = useStore((s) => s.workspace);
   const fsVersion = useStore((s) => s.fsVersion);
   const [st, setSt] = useState<GitStatusView | null>(null);
+  // `git.status()` failed before any status was read: an error with a retry, not an empty panel.
+  const [statusErr, setStatusErr] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<'changes' | 'history' | 'branches' | 'stash'>('changes');
@@ -105,9 +108,11 @@ export function GitPanel() {
     try {
       const s = await api().git.status();
       setSt(s);
+      setStatusErr(null);
       setState({ gitChanges: s.files.length });
       refreshGitGutter();
     } catch (e) {
+      setStatusErr(errText(e));
       toast(errText(e));
     }
   }, [workspace]);
@@ -185,6 +190,22 @@ export function GitPanel() {
           <p />
           <button onClick={() => void api().workspace.openDialog()}>{t('openFolder')}</button>
         </div>
+      </div>
+    );
+  }
+
+  if (!st && statusErr) {
+    return (
+      <div className="explorer">
+        <div className="sidebar-title">
+          <span className="panel-title">{t('gitTitle')}</span>
+        </div>
+        <PanelState
+          kind="error"
+          message={t('svcGitFailed')}
+          detail={statusErr}
+          onRetry={() => void refresh()}
+        />
       </div>
     );
   }

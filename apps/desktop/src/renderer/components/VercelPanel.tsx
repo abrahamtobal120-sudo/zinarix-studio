@@ -16,6 +16,7 @@ import { api, setState, toast, useStore } from '../store';
 import { openLink } from '../links';
 import { askAgent } from './Chat';
 import { runInTerminal } from './Terminal';
+import { PanelState } from '../ui';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
@@ -245,6 +246,10 @@ function VercelBody({ reset }: { reset: () => void }) {
   const workspace = useStore((s) => s.workspace);
   const root = workspace?.root;
   const [st, setSt] = useState<VercelStatus | null>(null);
+  // A status or project-list call that failed: shown as an error with a retry, never as "empty".
+  const [statusErr, setStatusErr] = useState<string | null>(null);
+  const [projectsErr, setProjectsErr] = useState<string | null>(null);
+  const [projTry, setProjTry] = useState(0);
   const [token, setToken] = useState('');
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -292,16 +297,23 @@ function VercelBody({ reset }: { reset: () => void }) {
     }
   };
 
-  useEffect(() => {
-    void api().vercel.status().then(setSt);
+  const loadStatus = useCallback(() => {
+    setStatusErr(null);
+    return api()
+      .vercel.status()
+      .then(setSt)
+      .catch((e: unknown) => setStatusErr(errText(e)));
   }, []);
+  useEffect(() => {
+    void loadStatus();
+  }, [loadStatus]);
 
   // Saved login but no answer (offline, startup): keep retrying instead of asking for a token.
   useEffect(() => {
     if (!st?.offline) return;
-    const id = setInterval(() => void api().vercel.status().then(setSt), 20_000);
+    const id = setInterval(() => void loadStatus(), 20_000);
     return () => clearInterval(id);
-  }, [st?.offline]);
+  }, [st?.offline, loadStatus]);
 
   // Project of the open folder: the `vercel link` file first, then a project picked here.
   useEffect(() => {
@@ -386,12 +398,15 @@ function VercelBody({ reset }: { reset: () => void }) {
     if (!st?.connected || pick || projects !== null) return;
     api()
       .vercel.projects(scope)
-      .then(setProjects)
+      .then((p) => {
+        setProjects(p);
+        setProjectsErr(null);
+      })
       .catch((e: unknown) => {
         toast(errText(e));
-        setProjects([]);
+        setProjectsErr(errText(e));
       });
-  }, [st?.connected, pick, projects, scope]);
+  }, [st?.connected, pick, projects, scope, projTry]);
 
   const choose = (p: VercelProjectView) => {
     const next = { projectId: p.id, teamId: p.teamId };
@@ -434,6 +449,20 @@ function VercelBody({ reset }: { reset: () => void }) {
       </span>
     </div>
   );
+
+  if (!st && statusErr) {
+    return (
+      <div className="explorer">
+        {title}
+        <PanelState
+          kind="error"
+          message={t('svcVercelFailed')}
+          detail={statusErr}
+          onRetry={() => void loadStatus()}
+        />
+      </div>
+    );
+  }
 
   if (!st) {
     return (
@@ -532,7 +561,7 @@ function VercelBody({ reset }: { reset: () => void }) {
             <>
               <p className="vc-hint">{st.cli ? t('vcCliHint') : t('vcCliMissing')}</p>
               <button onClick={() => inTerminal(st.cli, 'login')}>{t('vcCliLogin')}</button>
-              <button className="link" onClick={() => void api().vercel.status().then(setSt)}>
+              <button className="link" onClick={() => void loadStatus()}>
                 {t('vcRecheck')}
               </button>
             </>
@@ -593,6 +622,17 @@ function VercelBody({ reset }: { reset: () => void }) {
               {t('vcProjects')} <span className="git-count">{projects?.length ?? '…'}</span>
             </span>
           </div>
+          {projectsErr && projects === null && (
+            <PanelState
+              kind="error"
+              message={t('svcVercelFailed')}
+              detail={projectsErr}
+              onRetry={() => {
+                setProjectsErr(null);
+                setProjTry((n) => n + 1);
+              }}
+            />
+          )}
           {projects?.length === 0 && <div className="git-clean">{t('vcNoProjects')}</div>}
           {shown.map((p) => (
             <div
