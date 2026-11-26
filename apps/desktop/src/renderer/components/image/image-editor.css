@@ -49,26 +49,26 @@
   }
   .ie-crop-box {
     position: absolute;
-    border: 1px solid rgb(255 255 255);
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+    border: 1px solid var(--white);
+    box-shadow: 0 0 0 9999px var(--scrim);
     cursor: move;
     background-image:
       linear-gradient(
         to right,
         transparent 33.2%,
-        rgba(255, 255, 255, 0.35) 33.3%,
+        color-mix(in srgb, var(--white) 35%, transparent) 33.3%,
         transparent 33.4%,
         transparent 66.5%,
-        rgba(255, 255, 255, 0.35) 66.6%,
+        color-mix(in srgb, var(--white) 35%, transparent) 66.6%,
         transparent 66.7%
       ),
       linear-gradient(
         to bottom,
         transparent 33.2%,
-        rgba(255, 255, 255, 0.35) 33.3%,
+        color-mix(in srgb, var(--white) 35%, transparent) 33.3%,
         transparent 33.4%,
         transparent 66.5%,
-        rgba(255, 255, 255, 0.35) 66.6%,
+        color-mix(in srgb, var(--white) 35%, transparent) 66.6%,
         transparent 66.7%
       );
   }
@@ -78,8 +78,8 @@
     width: 12px;
     height: 12px;
     margin: -6px 0 0 -6px;
-    background: rgb(255 255 255);
-    border: 1px solid rgba(0, 0, 0, 0.5);
+    background: var(--white);
+    border: 1px solid color-mix(in srgb, var(--black) 50%, transparent);
     border-radius: var(--radius-xs);
     touch-action: none;
   }
@@ -135,8 +135,8 @@
     left: 4px;
     top: 4px;
     font-size: var(--text-xs, 11px);
-    color: rgb(255 255 255);
-    background: rgba(0, 0, 0, 0.6);
+    color: var(--white);
+    background: color-mix(in srgb, var(--black) 60%, transparent);
     padding: 1px 5px;
     border-radius: var(--radius-xs);
     pointer-events: none;

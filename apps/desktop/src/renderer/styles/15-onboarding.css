@@ -227,7 +227,7 @@
   .onboarding-backdrop {
     align-items: center;
     padding-top: 0;
-    background: rgba(0, 0, 0, 0.4);
+    background: var(--scrim);
   }
   .onboarding {
     width: min(680px, 94vw);

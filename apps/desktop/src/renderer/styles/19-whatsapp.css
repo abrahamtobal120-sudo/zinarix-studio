@@ -587,7 +587,7 @@
     right: 2px;
     padding: 1px;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.6);
+    background: color-mix(in srgb, var(--black) 60%, transparent);
     color: var(--on-color);
     border: none;
     line-height: 0;

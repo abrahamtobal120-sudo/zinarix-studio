@@ -260,7 +260,7 @@
     padding: 0 2px;
     margin: 0;
     border: 1px dashed var(--accent);
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--white) 8%, transparent);
     outline: none;
     resize: none;
     overflow: hidden;

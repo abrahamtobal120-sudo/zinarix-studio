@@ -592,7 +592,7 @@
     bottom: 4px;
     padding: 0 4px;
     border-radius: var(--radius-xs);
-    background: rgba(0, 0, 0, 0.7);
+    background: color-mix(in srgb, var(--black) 70%, transparent);
     color: var(--on-color);
     font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
@@ -635,7 +635,7 @@
     display: flex;
   }
   .vs-card-actions button {
-    background: rgba(0, 0, 0, 0.65);
+    background: color-mix(in srgb, var(--black) 65%, transparent);
     color: var(--on-color);
     width: 24px;
     height: 24px;
@@ -692,7 +692,7 @@
     box-sizing: border-box;
     text-align: center;
     color: var(--vs-stage-fg);
-    background: rgba(0, 0, 0, 0.55);
+    background: color-mix(in srgb, var(--black) 55%, transparent);
     padding: 14px 18px;
     border-radius: var(--radius);
     pointer-events: none;
@@ -1025,8 +1025,8 @@
     overflow: hidden;
     cursor: grab;
     box-sizing: border-box;
-    border: 1px solid rgba(0, 0, 0, 0.35);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    border: 1px solid color-mix(in srgb, var(--black) 35%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--white) 8%, transparent);
   }
   .vs-clip-video {
     background: var(--vs-clip-video);
@@ -1057,7 +1057,7 @@
     right: 6px;
     font-size: var(--text-xs);
     color: var(--on-color);
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 1px 2px color-mix(in srgb, var(--black) 80%, transparent);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1076,14 +1076,14 @@
     position: absolute;
     top: 0;
     background-repeat: no-repeat;
-    border-right: 1px solid rgba(0, 0, 0, 0.35);
+    border-right: 1px solid color-mix(in srgb, var(--black) 35%, transparent);
     box-sizing: border-box;
   }
   .vs-wave {
     position: absolute;
     bottom: 0;
     pointer-events: none;
-    background: rgba(0, 0, 0, 0.18);
+    background: color-mix(in srgb, var(--black) 18%, transparent);
   }
   .vs-clip-audio .vs-wave {
     background: transparent;
@@ -1104,7 +1104,7 @@
   }
   .vs-clip:hover .vs-trim,
   .vs-clip.selected .vs-trim {
-    background: rgba(255, 255, 255, 0.28);
+    background: color-mix(in srgb, var(--white) 28%, transparent);
   }
   .vs-playhead {
     position: absolute;
@@ -1173,7 +1173,7 @@
     top: 0;
     bottom: 0;
     border: 1px solid var(--fg-strong);
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--white) 8%, transparent);
     border-radius: var(--radius-xs);
     box-sizing: border-box;
   }
@@ -1210,7 +1210,7 @@
     position: fixed;
     inset: 0;
     z-index: var(--z-vs-dialog);
-    background: rgba(0, 0, 0, 0.45);
+    background: color-mix(in srgb, var(--black) 45%, transparent);
     display: grid;
     place-items: center;
   }
@@ -1490,9 +1490,9 @@
   .vs-num-input {
     width: 64px;
     padding: 2px 4px;
-    background: var(--bg-input, rgba(255, 255, 255, 0.06));
+    background: var(--bg-input);
     color: inherit;
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    border: 1px solid var(--border);
     border-radius: var(--radius-xs);
     font-variant-numeric: tabular-nums;
     text-align: right;
@@ -1521,7 +1521,7 @@
   .vs-chip {
     padding: 2px 8px;
     border-radius: var(--radius-sm);
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    border: 1px solid var(--border);
     background: transparent;
     color: inherit;
     font-size: var(--text-xs);
@@ -1540,7 +1540,7 @@
     margin-left: 6px;
     padding: 0 4px;
     border-radius: var(--radius-xs);
-    background: rgba(0, 0, 0, 0.45);
+    background: color-mix(in srgb, var(--black) 45%, transparent);
     font-weight: 600;
   }
   .vs-fade {
@@ -1552,11 +1552,19 @@
   }
   .vs-fade-in {
     left: 0;
-    background: linear-gradient(to bottom right, rgba(0, 0, 0, 0.55) 50%, transparent 50%);
+    background: linear-gradient(
+      to bottom right,
+      color-mix(in srgb, var(--black) 55%, transparent) 50%,
+      transparent 50%
+    );
   }
   .vs-fade-out {
     right: 0;
-    background: linear-gradient(to bottom left, rgba(0, 0, 0, 0.55) 50%, transparent 50%);
+    background: linear-gradient(
+      to bottom left,
+      color-mix(in srgb, var(--black) 55%, transparent) 50%,
+      transparent 50%
+    );
   }
 
   /* ---- Keyframes ---- */
@@ -1590,7 +1598,7 @@
   }
   .vs-key:hover,
   .vs-key-clear:hover {
-    background: rgba(255, 255, 255, 0.08);
+    background: color-mix(in srgb, var(--white) 8%, transparent);
   }
   .vs-key:focus-visible,
   .vs-key-clear:focus-visible,
@@ -1602,9 +1610,9 @@
     max-width: 76px;
     padding: 0 2px;
     font-size: var(--text-2xs);
-    background: var(--bg-input, rgba(255, 255, 255, 0.06));
+    background: var(--bg-input);
     color: inherit;
-    border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+    border: 1px solid var(--border);
     border-radius: var(--radius-xs);
   }
   .vs-keynav {
@@ -1618,7 +1626,7 @@
     height: 7px;
     margin-left: -3.5px;
     background: var(--vs-keyframe);
-    border: 1px solid rgba(0, 0, 0, 0.6);
+    border: 1px solid color-mix(in srgb, var(--black) 60%, transparent);
     transform: rotate(45deg);
     pointer-events: none;
     z-index: 2;
@@ -1636,7 +1644,7 @@
     position: absolute;
     box-sizing: border-box;
     border: 1.5px solid var(--accent);
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.45);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--black) 45%, transparent);
     cursor: move;
   }
   .vs-gizmo-h {

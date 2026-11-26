@@ -112,7 +112,7 @@
     font-size: var(--text-sm);
     color: var(--fg-dim);
     margin-bottom: 8px;
-    border-left: 2px solid var(--border, rgba(127, 127, 127, 0.3));
+    border-left: 2px solid var(--border);
     padding-left: 10px;
   }
   .turn-reasoning.live summary {
@@ -139,7 +139,7 @@
   .compact-card {
     font-size: var(--text-sm);
     color: var(--fg-dim);
-    border: 1px dashed var(--border, rgba(127, 127, 127, 0.3));
+    border: 1px dashed var(--border);
     border-radius: 8px;
     padding: 8px 12px;
   }

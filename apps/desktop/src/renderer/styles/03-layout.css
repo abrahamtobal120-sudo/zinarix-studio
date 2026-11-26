@@ -765,18 +765,18 @@
     color: var(--fg);
   }
   .search-view mark {
-    background: rgba(234, 179, 8, 0.32);
+    background: color-mix(in srgb, var(--warn-solid) 32%, transparent);
     color: var(--fg-strong);
     border-radius: var(--radius-xs);
-    outline: 1px solid rgba(234, 179, 8, 0.5);
+    outline: 1px solid color-mix(in srgb, var(--warn-solid) 50%, transparent);
   }
   .sx-text del {
-    background: rgba(241, 76, 76, 0.25);
+    background: var(--diff-del);
     color: var(--fg-strong);
   }
   .sx-text ins {
     text-decoration: none;
-    background: rgba(137, 209, 133, 0.25);
+    background: var(--diff-add);
     color: var(--fg-strong);
   }
 }

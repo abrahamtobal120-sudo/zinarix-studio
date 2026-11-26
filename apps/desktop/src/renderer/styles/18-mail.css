@@ -69,7 +69,7 @@
     font-weight: 600;
   }
   .ml-folder.active .ml-folder-count {
-    background: rgba(255, 255, 255, 0.25);
+    background: color-mix(in srgb, var(--white) 25%, transparent);
     color: inherit;
   }
   .ml-row {

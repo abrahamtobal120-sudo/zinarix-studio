@@ -101,7 +101,7 @@
     pointer-events: none;
     border-radius: 50%;
     border: 1px solid var(--white);
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--black) 60%, transparent);
   }
   .pv-loading {
     position: absolute;
