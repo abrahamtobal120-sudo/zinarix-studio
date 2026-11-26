@@ -8,6 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   Badge,
   Button,
+  Checkbox,
   Dialog,
   EmptyState,
   Field,
@@ -16,8 +17,11 @@ import {
   Kbd,
   MAX_TOASTS,
   Menu,
+  Select,
   Skeleton,
+  Switch,
   Tabs,
+  Textarea,
   ToastViewport,
   Tooltip,
   clearToasts,
@@ -160,6 +164,140 @@ describe('Field and Input', () => {
       'Como aparece en el chat',
       'Falta el nombre',
     ]);
+  });
+});
+
+describe('Fields: Select, Checkbox, Switch and Field', () => {
+  it('every field inside Field is found by its label, and hint and error are wired', () => {
+    render(
+      <>
+        <Field label="Nombre" hint="Como aparece en el chat">
+          <Input />
+        </Field>
+        <Field label="Notas" error="Falta el texto">
+          <Textarea />
+        </Field>
+        <Field label="Tema">
+          <Select
+            defaultValue="dark"
+            options={[
+              { value: 'dark', label: 'Oscuro' },
+              { value: 'light', label: 'Claro' },
+            ]}
+          />
+        </Field>
+        <Field label="Acepto">
+          <Checkbox />
+        </Field>
+        <Field label="Sonidos" hint="Al terminar una tarea">
+          {(p) => <Switch {...p} />}
+        </Field>
+      </>,
+    );
+    const name = screen.getByLabelText('Nombre');
+    expect(name.tagName).toBe('INPUT');
+    expect(document.getElementById(name.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Como aparece en el chat',
+    );
+    expect(name.hasAttribute('aria-invalid')).toBe(false);
+
+    const notes = screen.getByLabelText('Notas');
+    expect(notes.tagName).toBe('TEXTAREA');
+    expect(notes.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(notes.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Falta el texto',
+    );
+
+    const theme = screen.getByLabelText('Tema') as HTMLSelectElement;
+    expect(theme.tagName).toBe('SELECT');
+    expect(theme.value).toBe('dark');
+    expect([...theme.options].map((o) => o.textContent)).toEqual(['Oscuro', 'Claro']);
+
+    expect((screen.getByLabelText('Acepto') as HTMLInputElement).type).toBe('checkbox');
+    const sw = screen.getByLabelText('Sonidos');
+    expect(sw.getAttribute('role')).toBe('switch');
+    expect(document.getElementById(sw.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Al terminar una tarea',
+    );
+  });
+
+  it('Select reports the chosen value', () => {
+    const onChange = vi.fn();
+    render(
+      <Select aria-label="Idioma" defaultValue="es" onChange={(e) => onChange(e.target.value)}>
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </Select>,
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Idioma' }), {
+      target: { value: 'en' },
+    });
+    expect(onChange).toHaveBeenCalledWith('en');
+  });
+
+  it('Checkbox with its own label toggles on click', () => {
+    const onCheckedChange = vi.fn();
+    render(<Checkbox label="Recordar" onCheckedChange={onCheckedChange} />);
+    const box = screen.getByLabelText('Recordar') as HTMLInputElement;
+    expect(screen.getByRole('checkbox', { name: 'Recordar' })).toBe(box);
+    fireEvent.click(box);
+    expect(box.checked).toBe(true);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('Switch answers to Space and exposes aria-checked', () => {
+    const onCheckedChange = vi.fn();
+    render(<Switch label="Modo compacto" onCheckedChange={onCheckedChange} />);
+    const sw = screen.getByRole('switch', { name: 'Modo compacto' }) as HTMLInputElement;
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    sw.focus();
+    fireEvent.keyDown(sw, { key: ' ' });
+    fireEvent.keyUp(sw, { key: ' ' });
+    expect(sw.checked).toBe(true);
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    expect(onCheckedChange).toHaveBeenCalledTimes(1);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+    // A held key (auto-repeat) does not flip it back and forth.
+    fireEvent.keyDown(sw, { key: ' ', repeat: true });
+    expect(sw.checked).toBe(true);
+    fireEvent.keyDown(sw, { key: ' ' });
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('a controlled Switch mirrors `checked` and a disabled one ignores the click', () => {
+    function Harness() {
+      const [on, setOn] = useState(true);
+      return (
+        <>
+          <Switch aria-label="Sonido" checked={on} onCheckedChange={setOn} />
+          <Switch aria-label="Bloqueado" disabled />
+        </>
+      );
+    }
+    render(<Harness />);
+    const sw = screen.getByRole('switch', { name: 'Sonido' });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(sw);
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    const off = screen.getByRole('switch', { name: 'Bloqueado' }) as HTMLInputElement;
+    off.click();
+    expect(off.checked).toBe(false);
+  });
+
+  it('every field draws its focus ring with --focus-width', () => {
+    const css = readFileSync(join(UI_DIR, 'fields.css'), 'utf8');
+    for (const sel of [
+      '.ui-input[data-ui]:focus-visible',
+      '.ui-select-el:focus-visible',
+      '.ui-checkbox:focus-visible',
+      '.ui-switch:focus-visible',
+    ]) {
+      const at = css.indexOf(sel);
+      expect(at, sel).toBeGreaterThan(-1);
+      expect(css.slice(at, css.indexOf('}', at))).toContain(
+        'outline: var(--focus-width) solid var(--focus);',
+      );
+    }
   });
 });
 

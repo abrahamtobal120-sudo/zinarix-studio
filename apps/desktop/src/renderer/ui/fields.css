@@ -1,0 +1,165 @@
+/* Fields (redesign F1.4.2): Input, Textarea, Select, Checkbox, Switch and Field. Only tokens.
+ * The base look of .ui-input and .ui-field lives in ui.css; the rules here carry [data-ui] so they
+ * win over it whatever the order the two files load in. */
+@layer components {
+  /* ---- Input / Textarea ---- */
+  .ui-input[data-ui] {
+    min-height: var(--target-min);
+  }
+  .ui-input[data-ui]:not(.ui-textarea) {
+    height: var(--control-h);
+    padding-block: 0;
+  }
+  .ui-input[data-ui]:focus-visible,
+  .ui-select-el:focus-visible {
+    border-color: var(--focus);
+    box-shadow: none;
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -1px;
+  }
+
+  /* ---- Select ---- */
+  .ui-select {
+    position: relative;
+    display: inline-flex;
+    width: 100%;
+  }
+  .ui-select-el {
+    appearance: none;
+    width: 100%;
+    height: var(--control-h);
+    min-height: var(--target-min);
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--fg);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 0 var(--space-6) 0 var(--space-2);
+    outline: none;
+    cursor: pointer;
+  }
+  .ui-select-el[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+  .ui-select-el:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  /* The arrow: two borders of a small square, turned 45 degrees. */
+  .ui-select-arrow {
+    position: absolute;
+    top: 50%;
+    right: var(--space-2);
+    width: 6px;
+    height: 6px;
+    margin-top: -5px;
+    border-right: 1.5px solid var(--fg-dim);
+    border-bottom: 1.5px solid var(--fg-dim);
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+
+  /* ---- Checkbox / Switch ---- */
+  .ui-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    font-size: var(--text-sm);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .ui-check:has(:disabled) {
+    cursor: default;
+  }
+  .ui-checkbox,
+  .ui-switch {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    margin: 0;
+    font: inherit;
+    cursor: pointer;
+    outline: none;
+  }
+  .ui-checkbox:focus-visible,
+  .ui-switch:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+  }
+  .ui-checkbox:disabled,
+  .ui-switch:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .ui-checkbox[aria-invalid='true'],
+  .ui-switch[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+
+  .ui-checkbox {
+    width: calc(16px * var(--font-scale));
+    height: calc(16px * var(--font-scale));
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+  }
+  .ui-checkbox:checked,
+  .ui-checkbox:indeterminate {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  /* The tick: two borders of a rectangle, turned 45 degrees. */
+  .ui-checkbox:checked::after {
+    content: '';
+    position: absolute;
+    left: 32%;
+    top: 10%;
+    width: 28%;
+    height: 56%;
+    border-right: 2px solid var(--accent-fg);
+    border-bottom: 2px solid var(--accent-fg);
+    transform: rotate(45deg);
+  }
+  .ui-checkbox:indeterminate::after {
+    content: '';
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    top: calc(50% - 1px);
+    height: 2px;
+    background: var(--accent-fg);
+  }
+
+  .ui-switch {
+    width: calc(30px * var(--font-scale));
+    height: calc(18px * var(--font-scale));
+    background: var(--bg-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+  }
+  /* The thumb moves from one side to the other, so the state does not depend on color alone. */
+  .ui-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    aspect-ratio: 1;
+    background: var(--fg-dim);
+    border-radius: var(--radius-full);
+    transition: transform var(--motion-micro) var(--ease-standard);
+  }
+  .ui-switch:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .ui-switch:checked::after {
+    background: var(--accent-fg);
+    transform: translateX(calc(12px * var(--font-scale)));
+  }
+  [data-motion='reduce'] .ui-switch::after {
+    transition: none;
+  }
+}
