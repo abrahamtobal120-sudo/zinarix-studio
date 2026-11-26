@@ -1,7 +1,7 @@
 // Phase 16 guard: the renderer CSS takes colors, font sizes and layers from ui/tokens.css
 // (or the theme blocks), never as loose literals. This stands in for a stylelint rule and runs
 // with the rest of the suite, so a stray hex fails `pnpm test`.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -180,5 +180,60 @@ describe('cascade layers (16B)', () => {
     const css = readFileSync(join(STYLES, '02-app.css'), 'utf8');
     expect(css).toMatch(/^\s*button:where\(:not\(\[data-ui\]\)\) \{/m);
     expect(css).not.toMatch(/^\s*button \{/m);
+  });
+});
+
+// Redesign F1.2.6 guards: colors, motion and radii/shadows only through tokens.
+const BASELINE = join(import.meta.dirname, 'fixtures', 'uiTokensBaseline.json');
+
+/** Declarations of `prop` (transition or animation, with comments removed), as `file:line text`. */
+function declarations(prop: RegExp): [string, string][] {
+  const out: [string, string][] = [];
+  for (const file of files) {
+    const src = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) =>
+      c.replace(/[^\n]/g, ' '),
+    );
+    for (const m of src.matchAll(prop)) {
+      const line = src.slice(0, m.index).split('\n').length;
+      out.push([
+        `${relative(ROOT, file).replaceAll('\\', '/')}:${line}`,
+        m[0].replace(/\s+/g, ' '),
+      ]);
+    }
+  }
+  return out;
+}
+
+describe('ui tokens: motion, color and radius guards (F1.2.6)', () => {
+  it('no rgb()/rgba() outside tokens.css and styles/overrides.css', () => {
+    const bad = lines
+      .filter(([w]) => !w.replaceAll('\\', '/').startsWith('styles/overrides.css:'))
+      .filter(([, l]) => /\brgba?\(/i.test(l))
+      .map(([w, l]) => `${w} ${l.trim()}`);
+    expect(bad).toEqual([]);
+  });
+
+  it('no legacy --radius, --radius-sm, --shadow or --elev in use', () => {
+    const bad = lines
+      .filter(([, l]) => /var\(--(radius|radius-sm|shadow|elev)\)/.test(l))
+      .map(([w, l]) => `${w} ${l.trim()}`);
+    expect(bad).toEqual([]);
+  });
+
+  // Regenerate the baseline after CSS edits that move or fix offenders:
+  //   UI_TOKENS_UPDATE=1 npx vitest run apps/desktop/test/uiTokens.test.ts
+  it('every transition and animation takes its duration from var(--motion-*) or var(--duration-*)', () => {
+    const found = declarations(/(?<![\w-])(?:transition|animation)\s*:[^;}]*/g)
+      .filter(([, text]) => /(?<![\w-])\d*\.?\d+m?s\b/.test(text))
+      .map(([w, text]) => `${w} ${text}`);
+    if (process.env.UI_TOKENS_UPDATE) {
+      writeFileSync(BASELINE, JSON.stringify(found, null, 2) + '\n');
+      return;
+    }
+    const baseline = new Set<string>(JSON.parse(readFileSync(BASELINE, 'utf8')) as string[]);
+    const current = new Set(found);
+    // A new offender fails; a baseline entry that no longer exists fails too, so the list only shrinks.
+    expect([...current].filter((e) => !baseline.has(e))).toEqual([]);
+    expect([...baseline].filter((e) => !current.has(e))).toEqual([]);
   });
 });
