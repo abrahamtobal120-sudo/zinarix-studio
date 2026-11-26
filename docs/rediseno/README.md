@@ -6,8 +6,8 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
-| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 1      |
-| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 0      |
+| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 9      |
+| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 4      |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
 | 5    | Animaciones y microinteracciones                       | 20      | 0      |
@@ -15,7 +15,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 7    | Versión detallada y modo desarrollador                 | 18      | 0      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **1**  |
+|      | **Total**                                              | **167** | **13** |
 
 ---
 
@@ -424,6 +424,11 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 (Apunta aquí pruebas que ya fallaban en `main`, tareas partidas y decisiones tomadas con el usuario.)
 
 - **2026-11-25 · Línea base (F1.1.1):** `pnpm typecheck`, `pnpm lint` y `pnpm format:check` en verde. `npx vitest run apps/desktop/test`: 1 prueba roja de partida, `apps/desktop/test/platformio.test.ts` (Smart App Control bloquea el compilador en esta PC); 1653 pasan y 44 se saltan.
+- **2026-11-25 · Línea base (F1.1.2):** arranque mediana 677 ms (ventana 325 ms); `ui-audit` en 118 pantallas: contraste 41 (24 en una pestaña de Video en claro), texto pequeño 224, sin nombre 0. `ui-audit.mjs` hay que lanzarlo desde `apps/desktop` con la carpeta de salida en ruta absoluta.
+- **Tareas marcadas "falta verificar en la app":** su código y pruebas están confirmados, pero los criterios que piden mirar la app se comprueban en una pasada de VA al cierre de cada fase.
+- **F2.3.2 parcial:** `ChatSession` sigue ejecutándose por cuadro porque es dueño de `turns` y contiene la caja de mensaje; sacar el compositor a un componente propio queda para `F4.1.1`.
+- **F2.2.2:** la hipótesis se confirma a medias (cualquier `app://` pasaba el filtro; soltar un `.html` no lo dispara). Vía plausible: un `<form>` sin `preventDefault`; el filtro nuevo la bloquea. Falta probar en la app el cambio de idioma y "Recargar".
+- **F1.2.6:** la lista de infractores va por `archivo|declaración` con recuento (no por línea); se regenera con `UI_TOKENS_UPDATE=1 npx vitest run apps/desktop/test/uiTokens.test.ts`.
 - **2026-11-25 · Modo de ejecución:** el usuario pidió ejecutar todo el plan en automático, sin intervenir. La orquestadora reparte con sus propios subagentes (no con `delegate_to_ai`, que cuesta crédito y pide aprobación) y no espera visto bueno al cerrar las Fases 3 y 4. Fusionar en `main`, etiquetar y publicar (F9.1.2–F9.1.4) sigue necesitando aprobación.
 
 ---
@@ -459,7 +464,7 @@ Ninguna. Es la primera fase.
 
 #### F1.1.2 — Capturas y mediciones de partida
 
-- [ ] Hecha
+- [x] Hecha (454eab6)
 - **Agente:** QA
 - **Depende de:** F1.1.1
 - **Archivos:** `docs/rediseno/base/` (NUEVO, carpeta con PNG y `medidas.json`)
@@ -469,8 +474,8 @@ Ninguna. Es la primera fase.
   3. `pnpm e2e --runs 5` y anota la mediana de arranque.
   4. Escribe `docs/rediseno/base/medidas.json` con: los contadores que imprime `ui-audit.mjs` por pantalla, la mediana de arranque y los conteos de la tabla D (columna "Hoy") recalculados con los `grep` indicados.
 - **Aceptación:**
-  - [ ] Hay una captura por pantalla y por tema en `docs/rediseno/base/`.
-  - [ ] `medidas.json` existe y es JSON válido.
+  - [x] Hay una captura por pantalla y por tema en `docs/rediseno/base/`.
+  - [x] `medidas.json` existe y es JSON válido.
 - **Prueba:** abrir tres capturas y comprobar que no están en blanco.
 - **Paralelo con:** F1.2.1, F1.5.1, F7.1.1.
 - **Riesgo y reversa:** bajo. Reversa: borrar la carpeta.
@@ -479,7 +484,7 @@ Ninguna. Es la primera fase.
 
 #### F1.2.1 — Tokens de movimiento
 
-- [ ] Hecha
+- [x] Hecha (566ca1c)
 - **Agente:** DIS
 - **Depende de:** F1.1.1
 - **Archivos:** `ui/tokens.css`
@@ -487,15 +492,15 @@ Ninguna. Es la primera fase.
   1. En el bloque `/* ---- Motion ---- */` (línea 161) añade los tokens de la tabla "Movimiento" de 0.6.
   2. Redefine `--duration-instant`, `--duration-fast`, `--duration-normal` y `--duration-slow` como alias: `var(--motion-micro)`, `var(--motion-short)`, `var(--motion-medium)`, `var(--motion-long)`.
 - **Aceptación:**
-  - [ ] Existen los 4 `--motion-*`, `--ease-spring`, `--motion-distance` y `--press-scale` con los valores de 0.6.
-  - [ ] `npx vitest run apps/desktop/test/uiTokens.test.ts` pasa.
+  - [x] Existen los 4 `--motion-*`, `--ease-spring`, `--motion-distance` y `--press-scale` con los valores de 0.6.
+  - [x] `npx vitest run apps/desktop/test/uiTokens.test.ts` pasa.
 - **Prueba:** VB.
 - **Paralelo con:** F1.1.2, F1.5.1, F7.1.1. **No** con F1.2.2 ni F1.2.4 (mismo archivo).
 - **Riesgo y reversa:** bajo (los alias cambian 60→80, 120→140, 200→220 y 320→360 ms en 2 transiciones). Reversa: `git revert`.
 
 #### F1.2.2 — Tokens de color, superficie y medidas
 
-- [ ] Hecha
+- [x] Hecha (44816cc)
 - **Agente:** DIS
 - **Depende de:** F1.2.1
 - **Archivos:** `ui/tokens.css`, `themes.ts`, `test/themes.test.ts`
@@ -504,16 +509,16 @@ Ninguna. Es la primera fase.
   2. Añade `--info` a `REQUIRED_VARS` en `themes.ts:14` y dale valor en cada uno de los 6 temas de `CUSTOM_THEMES` (`themes.ts:69`), con contraste 4.5:1 o más sobre su `--bg`.
   3. Añade a `:root` los tokens `--focus-width`, `--target-min` y `--safe-top`.
 - **Aceptación:**
-  - [ ] Los 8 tokens existen en los temas oscuro y claro.
-  - [ ] Los 6 temas extra definen `--info`.
-  - [ ] `test/themes.test.ts` y `test/uiTokens.test.ts` pasan.
+  - [x] Los 8 tokens existen en los temas oscuro y claro.
+  - [x] Los 6 temas extra definen `--info`.
+  - [x] `test/themes.test.ts` y `test/uiTokens.test.ts` pasan.
 - **Prueba:** VB.
 - **Paralelo con:** F1.5.1, F7.1.1.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F1.2.3 — Cambiar los `rgba()` sueltos por tokens (_mecánica_)
 
-- [ ] Hecha
+- [x] Hecha (e84320e) — falta verificar en la app
 - **Agente:** DIS (nivel Económico)
 - **Depende de:** F1.2.2
 - **Archivos:** `components/video/video.css`, `components/video/video-fx.css`, `components/image/image-editor.css`, `components/vector/vector.css`, `components/paint/paint.css`, `styles/03-layout.css`, `styles/07-modals.css`, `styles/09-start.css`, `styles/10-browser.css`, `styles/15-onboarding.css`, `styles/18-mail.css`, `styles/19-whatsapp.css`
@@ -529,7 +534,7 @@ Ninguna. Es la primera fase.
 
 #### F1.2.4 — Texto y controles que escalan
 
-- [ ] Hecha
+- [x] Hecha (90e7b6e) — falta verificar en la app
 - **Agente:** DIS
 - **Depende de:** F1.2.2
 - **Archivos:** `ui/tokens.css`, `layout/layout.css`, `test/uiTokens.test.ts`
@@ -547,7 +552,7 @@ Ninguna. Es la primera fase.
 
 #### F1.2.5 — Una sola familia de radios y sombras (_mecánica_)
 
-- [ ] Hecha
+- [x] Hecha (34853a5) — falta verificar en la app
 - **Agente:** DIS (nivel Económico)
 - **Depende de:** F1.2.2
 - **Archivos:** todos los `.css` bajo `styles/` y `components/` que usen `var(--radius)`, `var(--radius-sm)`, `var(--shadow)` o `var(--elev)` (167 usos); `ui/tokens.css`
@@ -564,7 +569,7 @@ Ninguna. Es la primera fase.
 
 #### F1.2.6 — Guardas nuevas para que no se vuelva atrás
 
-- [ ] Hecha
+- [x] Hecha (76ab0db)
 - **Agente:** DIS
 - **Depende de:** F1.2.3, F1.2.5
 - **Archivos:** `test/uiTokens.test.ts`, `test/fixtures/uiTokensBaseline.json` (NUEVO)
@@ -572,8 +577,8 @@ Ninguna. Es la primera fase.
   1. Añade tres casos a `test/uiTokens.test.ts`: (a) ningún `rgb(`/`rgba(` fuera de `ui/tokens.css` y `styles/overrides.css`; (b) toda `transition` y `animation` toma su duración de `var(--motion-*)` o `var(--duration-*)`; (c) ningún `var(--radius)`, `var(--radius-sm)`, `var(--shadow)` ni `var(--elev)`.
   2. El caso (b) hoy fallaría en unas 64 líneas. Genera con el propio test la lista actual de infractores (`archivo:línea texto`) y guárdala en `test/fixtures/uiTokensBaseline.json`. El test falla solo si aparece un infractor que **no** está en la lista, o si la lista contiene entradas que ya no existen (para obligar a irla vaciando).
 - **Aceptación:**
-  - [ ] Los tres casos pasan.
-  - [ ] Añadir a mano `transition: color 0.2s` en un `.css` hace fallar el test.
+  - [x] Los tres casos pasan.
+  - [x] Añadir a mano `transition: color 0.2s` en un `.css` hace fallar el test.
 - **Prueba:** VB.
 - **Paralelo con:** F1.3.x, F1.4.x.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -832,7 +837,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.5.1 — Añadir todas las preferencias nuevas
 
-- [ ] Hecha
+- [x] Hecha (4308b3f) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F1.1.1
 - **Archivos:** `shared/api.ts` (`Prefs` en la línea 310, `DEFAULT_PREFS` en la 349), `main/main.ts` (`prefsPatch`, línea 2400), `test/fase5-mejoras.test.ts` o la prueba que ya cubra las preferencias
@@ -938,7 +943,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.1.4 — Ventana que se cae o deja de responder
 
-- [ ] Hecha
+- [x] Hecha (b2c486f) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F1.1.1
 - **Archivos:** `main/main.ts` (escucha `render-process-gone`, línea 273, y `createWindow`, cerca de la 5860)
@@ -975,7 +980,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.2.2 — Que ningún clic reemplace la interfaz
 
-- [ ] Hecha
+- [x] Hecha (7dad89c) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F2.1.4 (mismo archivo)
 - **Archivos:** `main/main.ts` (`will-navigate`, línea 5880), `test/main-hardening.test.ts`
@@ -1062,7 +1067,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.3.1 — Selectores del store que comparan
 
-- [ ] Hecha
+- [x] Hecha (c14e88b) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F1.1.1
 - **Archivos:** `store.ts` (`useStore`, líneas 412–420), `components/Chrome.tsx` (`StatusBar`, líneas 462–470), `components/SymbolCrumbs.tsx` (línea 74), `test/store.test.ts` (NUEVO)
@@ -1080,7 +1085,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.3.2 — El chat no se redibuja entero al escribir la IA
 
-- [ ] Hecha
+- [x] Hecha (2feb5ab) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F2.3.1
 - **Archivos:** `components/Chat.tsx` (`ChatSession`: 269–274, 523–543, 829–834, 1392–1401, 1484, 1794), `components/AgentPlan.tsx` (línea 33), `components/chat/ToolCard.tsx` (línea 298)
