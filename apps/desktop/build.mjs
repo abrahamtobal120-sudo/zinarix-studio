@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readBuildInfo } from './scripts/build-info.mjs';
 import { writeKnowledge } from './scripts/helper-knowledge.mjs';
 import { writeMainPackages } from './scripts/notices.mjs';
 
@@ -68,6 +69,9 @@ const googleClient = (() => {
   };
 })();
 
+// Commit, branch and date of this build, for "About" and the diagnostics (shared/buildInfo.ts).
+const buildInfo = readBuildInfo({ cwd: root });
+
 const mainBuild = await build({
   entryPoints: [join(root, 'src/main/main.ts')],
   metafile: true,
@@ -85,6 +89,7 @@ const mainBuild = await build({
     'process.env.ZINARIX_EDITION': JSON.stringify(process.env.ZINARIX_EDITION ?? ''),
     'process.env.ZINARIX_GOOGLE_CLIENT_ID': JSON.stringify(googleClient.clientId),
     'process.env.ZINARIX_GOOGLE_CLIENT_SECRET': JSON.stringify(googleClient.clientSecret),
+    __BUILD_INFO__: JSON.stringify(buildInfo),
   },
   banner: {
     js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);",
