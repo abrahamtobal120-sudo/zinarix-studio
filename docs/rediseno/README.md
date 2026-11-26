@@ -6,16 +6,16 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
-| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 16     |
+| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 19     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 6      |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
 | 5    | Animaciones y microinteracciones                       | 20      | 0      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 2      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 3      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **24** |
+|      | **Total**                                              | **167** | **28** |
 
 ---
 
@@ -433,6 +433,8 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 - **F2.3.3:** partida en `a` (video) y `b` (3D y juegos). Pendiente fuera de alcance: `video/MixerMeters.tsx` mantiene un bucle por cuadro con el mezclador abierto.
 - **F1.4.4:** `Modal` no va sobre Radix: usa el motor de foco de `ModalShell` movido a `ui/Modal.tsx`, porque Radix dejaría sin foco ni clics al `ConfirmDialog` que se dibuja fuera y capturaría Esc antes que los campos de 4 modales. `ui/Dialog.tsx` queda sin uso (candidato a retirar en F8.5.1).
 - **Pruebas de componentes:** van en archivos propios `test/ui/<componente>.test.tsx` (no todas en `primitives.test.tsx`) para que los agentes no choquen.
+- **F1.3.3, a revisar en la VA de la Fase 1:** `--border` sube a 3:1 en los 8 temas (líneas más marcadas); GitHub claro cambia la barra de estado a clara; `--danger` se aclara en temas oscuros, y `--on-color` blanco sobre `--danger`/`--ok` (`.ui-btn-danger` y ~36 usos) queda por debajo de 4.5:1: hay que darles un relleno sólido propio.
+- **F1.3.1:** `Settings.tsx` aún pinta el nombre fijo del tema; usar `labelKey` en F4.11.x. Los temas de extensiones no definen `--info`.
 - **2026-11-25 · Modo de ejecución:** el usuario pidió ejecutar todo el plan en automático, sin intervenir. La orquestadora reparte con sus propios subagentes (no con `delegate_to_ai`, que cuesta crédito y pide aprobación) y no espera visto bueno al cerrar las Fases 3 y 4. Fusionar en `main`, etiquetar y publicar (F9.1.2–F9.1.4) sigue necesitando aprobación.
 
 ---
@@ -591,7 +593,7 @@ Ninguna. Es la primera fase.
 
 #### F1.3.1 — Temas de alto contraste
 
-- [ ] Hecha
+- [x] Hecha (da231c6) — falta verificar en la app
 - **Agente:** DIS
 - **Depende de:** F1.2.2
 - **Archivos:** `shared/api.ts` (`THEME_IDS`, línea 277), `themes.ts`, `test/themes.test.ts`, `i18n.ts`
@@ -611,7 +613,7 @@ Ninguna. Es la primera fase.
 
 #### F1.3.2 — Respetar el contraste del sistema
 
-- [ ] Hecha
+- [x] Hecha (53158c3) — falta verificar en la app
 - **Agente:** DIS
 - **Depende de:** F1.3.1
 - **Archivos:** `styles/24-contrast.css` (NUEVO), `styles/index.ts`
@@ -627,7 +629,7 @@ Ninguna. Es la primera fase.
 
 #### F1.3.3 — Contraste comprobado en todos los temas
 
-- [ ] Hecha
+- [x] Hecha (af7b0d2) — falta verificar en la app
 - **Agente:** DIS
 - **Depende de:** F1.3.1
 - **Archivos:** `test/themes.test.ts`, `themes.ts`, `ui/tokens.css`
@@ -3033,7 +3035,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.1.2 — Canal `app:about`
 
-- [ ] Hecha
+- [x] Hecha (633587f) — falta verificar en la app
 - **Agente:** DEV
 - **Depende de:** F7.1.1
 - **Archivos:** `shared/api.ts` (`CHANNELS` y tipo `AboutInfo`), `main/main.ts` (junto a `app:exportDiagnostics`, cerca de la 2914), `preload/preload.ts`, `test/ipc-contract.test.ts`
