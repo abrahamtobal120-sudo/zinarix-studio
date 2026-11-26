@@ -6,7 +6,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
-| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 9      |
+| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 15     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 6      |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
@@ -15,7 +15,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 7    | Versión detallada y modo desarrollador                 | 18      | 2      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **17** |
+|      | **Total**                                              | **167** | **23** |
 
 ---
 
@@ -645,7 +645,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.1 — Button e IconButton completos
 
-- [ ] Hecha
+- [x] Hecha (462a648) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.2.4
 - **Archivos:** `ui/Button.tsx`, `ui/ui.css`, `test/ui/primitives.test.tsx`
@@ -663,7 +663,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.2 — Campos: Input, Textarea, Select, Checkbox y Switch
 
-- [ ] Hecha
+- [x] Hecha (417fb04)
 - **Agente:** COMP
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/Input.tsx`, `ui/Select.tsx` (NUEVO), `ui/Checkbox.tsx` (NUEVO), `ui/Switch.tsx` (NUEVO), `ui/fields.css` (NUEVO), `ui/index.ts`, `test/ui/primitives.test.tsx`
@@ -673,15 +673,15 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
   3. `Field` acepta `label`, `hint` y `error`; enlaza `htmlFor`, `aria-describedby` y `aria-invalid`.
   4. Todos muestran el anillo de foco con `var(--focus-width)`.
 - **Aceptación:**
-  - [ ] Cada campo dentro de `Field` es localizable con `getByLabelText`.
-  - [ ] `Switch` responde a Espacio y expone `aria-checked`.
+  - [x] Cada campo dentro de `Field` es localizable con `getByLabelText`.
+  - [x] `Switch` responde a Espacio y expone `aria-checked`.
 - **Prueba:** VB.
 - **Paralelo con:** F1.4.4–F1.4.11.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F1.4.3 — Tabs con cierre y SegmentedControl
 
-- [ ] Hecha
+- [x] Hecha (f5de4f0) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.2
 - **Archivos:** `ui/Tabs.tsx`, `ui/SegmentedControl.tsx` (NUEVO), `ui/tabs.css` (NUEVO), `ui/index.ts`, `test/ui/primitives.test.tsx`
@@ -717,7 +717,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.5 — Menu con casillas, submenús y menú contextual
 
-- [ ] Hecha
+- [x] Hecha (d89613a)
 - **Agente:** COMP
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/Menu.tsx`, `ui/ContextMenu.tsx` (NUEVO), `ui/menu.css` (NUEVO), `ui/index.ts`, `test/ui/primitives.test.tsx`
@@ -725,14 +725,14 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
   1. Amplía `MenuItem` con: `type: 'item' | 'checkbox' | 'radio' | 'separator' | 'label' | 'submenu'`, `checked`, `shortcut` (texto del atajo a la derecha), `icon`, `danger`, `disabled` e `items` (para submenú).
   2. Crea `ContextMenu` (Radix ContextMenu) con la misma forma de `items`; se abre también con Shift+F10 y con la tecla de menú.
 - **Aceptación:**
-  - [ ] Pruebas: flechas recorren todos los tipos de elemento, incluidas casillas; Esc cierra y devuelve el foco; escribir una letra salta al elemento que empieza por ella.
+  - [x] Pruebas: flechas recorren todos los tipos de elemento, incluidas casillas; Esc cierra y devuelve el foco; escribir una letra salta al elemento que empieza por ella.
 - **Prueba:** VB.
 - **Paralelo con:** F1.4.4, F1.4.6–F1.4.11.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F1.4.6 — Un solo sistema de avisos
 
-- [ ] Hecha
+- [x] Hecha (ede97af) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/Toast.tsx`, `ui/ui.css`, `store.ts` (función `toast`, línea 423), `App.tsx` (componente `Toast`, líneas 175–184, y su uso en la 745), `styles/07-modals.css` (229–243), `styles/17-polish.css` (51–80)
@@ -752,7 +752,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.7 — Tooltip en toda la app
 
-- [ ] Hecha
+- [x] Hecha (1334328) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/Tooltip.tsx`, `ui/tooltip.css` (NUEVO), `main.tsx`
