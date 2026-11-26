@@ -1,0 +1,195 @@
+/* Panel, PanelState, Skeleton and EmptyState (Redesign F1.4.8). Only tokens. */
+@layer components {
+  /* ---- Panel ---- */
+  .ui-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    color: var(--fg);
+  }
+  .ui-panel-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    min-height: calc(var(--control-h) + var(--space-2));
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  }
+  .ui-panel-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    color: var(--fg-strong);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ui-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-0-5);
+    flex-shrink: 0;
+  }
+  .ui-panel-toolbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    padding: var(--space-1) var(--space-2) var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border);
+  }
+  .ui-panel-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  /* ---- PanelState ---- */
+  .ui-panel-loading {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+  }
+  .ui-panel-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+  }
+  .ui-panel-error-icon {
+    flex-shrink: 0;
+    color: var(--danger);
+  }
+  .ui-panel-error-message {
+    max-width: 360px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--fg-strong);
+  }
+  .ui-panel-error-detail {
+    max-width: 100%;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+  }
+  .ui-panel-error-detail summary {
+    cursor: pointer;
+    border-radius: var(--radius-xs);
+  }
+  .ui-panel-error-detail summary:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 1px;
+  }
+  .ui-panel-error-detail pre {
+    max-height: 160px;
+    margin: var(--space-1) 0 0;
+    padding: var(--space-2);
+    overflow: auto;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--fg);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    user-select: text;
+  }
+  .ui-panel-error-retry {
+    margin-top: var(--space-2);
+  }
+
+  /* ---- Skeleton ---- */
+  .ui-skeleton-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+  .ui-skeleton {
+    position: relative;
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-xs);
+    background: var(--gray-3);
+  }
+  /* The shine is a band that slides across: only `transform` moves, nothing is repainted. */
+  .ui-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--gray-5), transparent);
+    transform: translateX(-100%);
+    animation: ui-shimmer calc(var(--motion-long) * 4) ease-in-out infinite;
+  }
+  .ui-skeleton-text {
+    height: 12px;
+  }
+  .ui-skeleton-row {
+    height: var(--row-h);
+  }
+  .ui-skeleton-card {
+    height: 96px;
+    border-radius: var(--radius-lg);
+  }
+  .ui-skeleton-avatar {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border-radius: var(--radius-full);
+  }
+  @keyframes ui-shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  /* Reduced motion: the block stays, the shine does not move. `data-motion` is the app's own
+   * preference and wins over the system setting in both directions. */
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .ui-skeleton::after {
+      animation: none;
+    }
+  }
+  :root[data-motion='reduce'] .ui-skeleton::after {
+    animation: none;
+  }
+
+  /* ---- EmptyState ---- */
+  .ui-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+    color: var(--fg-dim);
+  }
+  .ui-empty-icon {
+    color: var(--fg-dim);
+    opacity: 0.8;
+  }
+  .ui-empty-title {
+    font-size: var(--text-md);
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .ui-empty-text {
+    max-width: 360px;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+  }
+  .ui-empty-action {
+    margin-top: var(--space-2);
+  }
+}
