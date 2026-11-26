@@ -36,6 +36,7 @@
     "e2e": "pnpm --filter @omni/desktop e2e",
     "account:dev": "node scripts/dev-account-server.mjs",
     "config:sign": "node scripts/sign-app-config.mjs",
+    "version:sync": "node scripts/sync-version.mjs",
     "omni": "node apps/cli/dist/index.js",
     "desktop": "pnpm --filter @omni/desktop build && pnpm --filter @omni/desktop start",
     "desktop:install": "pnpm --filter @omni/desktop build && node apps/desktop/scripts/install-local.mjs"
