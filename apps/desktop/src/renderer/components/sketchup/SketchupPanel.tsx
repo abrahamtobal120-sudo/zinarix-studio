@@ -3,6 +3,8 @@ import type { Object3D } from 'three';
 import { openLink } from '../../links';
 import { api, openFile, toast, useStore } from '../../store';
 import { errText } from '../../errText';
+import { t } from '../../i18n';
+import { PanelState } from '../../ui';
 import { askAgent } from '../Chat';
 import { Icon } from '../Icon';
 import { formatBytes } from '../FileViewers';
@@ -157,12 +159,16 @@ export function SketchupPanel() {
   const [box, setBox] = useState({ w: 1000, d: 1000, h: 1000 });
   const shotUrl = useBlobUrl(shot);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    setSt(
-      await api()
-        .sketchup.status()
-        .catch(() => null),
-    );
+    try {
+      setSt(await api().sketchup.status());
+      setLoadError(null);
+    } catch (e) {
+      // A failed probe is an error, not an endless "loading".
+      setSt(null);
+      setLoadError(errText(e));
+    }
   }, []);
   const loadFiles = useCallback(async () => {
     if (!workspace) return setFiles({ skp: [], mesh: [] });
@@ -279,8 +285,15 @@ export function SketchupPanel() {
         </span>
       </div>
       <div className="cad-panel-body">
-        {!st ? (
-          <p className="cad-hint">{tsu('loading')}</p>
+        {loadError !== null ? (
+          <PanelState
+            kind="error"
+            message={t('panelLoadFailed')}
+            detail={loadError}
+            onRetry={() => void load()}
+          />
+        ) : !st ? (
+          <PanelState kind="loading" label={tsu('loading')} />
         ) : (
           <section className="cad-card">
             <div className={`cad-engine ${st.active ? 'ok' : 'skp-missing'}`}>

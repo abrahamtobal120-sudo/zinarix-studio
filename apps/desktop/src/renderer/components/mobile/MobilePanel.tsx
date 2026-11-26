@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openLink } from '../../links';
 import { api, toast, useStore } from '../../store';
+import { t as ti } from '../../i18n';
+import { PanelState } from '../../ui';
 import { Icon } from '../Icon';
 import { runInTerminal } from '../Terminal';
 import {
@@ -47,10 +49,19 @@ export function MobilePanel() {
   const [target, setTarget] = useState<string>('');
   const [view, setView] = useState<View>({ kind: 'main' });
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = useCallback(async (force = false) => {
-    const t = await api()
-      .mobile.tools(force)
-      .catch(() => null);
+    let t: MobileTools | null = null;
+    try {
+      t = await api().mobile.tools(force);
+    } catch (e) {
+      // A failed probe is an error, not an empty panel (and not an endless "loading").
+      setTools(null);
+      setLoadError(errText(e));
+      return;
+    }
+    setLoadError(null);
     setTools(t);
     const [d, a, p] = await Promise.all([
       t?.adb
@@ -131,8 +142,15 @@ export function MobilePanel() {
           </button>
         </span>
       </div>
-      {!tools ? (
-        <div className="hw-empty">{tm('loading')}</div>
+      {loadError !== null ? (
+        <PanelState
+          kind="error"
+          message={ti('panelLoadFailed')}
+          detail={loadError}
+          onRetry={() => void load(true)}
+        />
+      ) : !tools ? (
+        <PanelState kind="loading" label={tm('loading')} />
       ) : (
         <div className="hw-body">
           {/* ---------- devices ---------- */}

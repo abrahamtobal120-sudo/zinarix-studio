@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { UsageReport, UsageRowView } from '../../shared/api';
 import { pressable } from '../a11y';
 import { t } from '../i18n';
+import { errText } from '../errText';
+import { PanelState } from '../ui';
 import { formatMonth, formatUsd as usd } from '../format';
 import { ProviderLogo, providerColor as color } from './ProviderLogo';
 import { api, refreshSettings, setState } from '../store';
@@ -25,7 +27,16 @@ export function UsagePanel() {
   const [budgetError, setBudgetError] = useState<string | null>(null);
   const close = () => setState({ modal: null });
 
-  const load = async () => setReport(await api().ai.usage());
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = async () => {
+    try {
+      setReport(await api().ai.usage());
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(errText(e));
+    }
+  };
   useEffect(() => {
     void load();
   }, []);
@@ -59,7 +70,19 @@ export function UsagePanel() {
   if (!report) {
     return (
       <ModalShell onClose={close} className="usage" label={t('usageTitle')}>
-        <span aria-busy="true">…</span>
+        {loadError !== null ? (
+          <PanelState
+            kind="error"
+            message={t('panelLoadFailed')}
+            detail={loadError}
+            onRetry={() => {
+              setLoadError(null);
+              void load();
+            }}
+          />
+        ) : (
+          <PanelState kind="loading" />
+        )}
       </ModalShell>
     );
   }

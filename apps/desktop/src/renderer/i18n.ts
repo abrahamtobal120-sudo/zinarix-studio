@@ -2460,6 +2460,12 @@ const es = {
   toastRegion: 'Notificaciones',
   // Rediseño F1.4.8
   uiPanelDetails: 'Detalles',
+  // Rediseño F2.2.3
+  panelLoadFailed: 'No se pudo cargar esta sección.',
+  // Rediseño F2.2.4
+  svcSupabaseFailed: 'No se pudo consultar Supabase.',
+  svcVercelFailed: 'No se pudo consultar Vercel.',
+  svcGitFailed: 'No se pudo leer el estado de Git.',
 } as const;
 
 export type Key = keyof typeof es;
@@ -4904,6 +4910,12 @@ const en: Record<Key, string> = {
   toastRegion: 'Notifications',
   // Rediseño F1.4.8
   uiPanelDetails: 'Details',
+  // Rediseño F2.2.3
+  panelLoadFailed: 'Could not load this section.',
+  // Rediseño F2.2.4
+  svcSupabaseFailed: 'Could not reach Supabase.',
+  svcVercelFailed: 'Could not reach Vercel.',
+  svcGitFailed: 'Could not read the Git status.',
 };
 
 export type Lang = 'es' | 'en';
