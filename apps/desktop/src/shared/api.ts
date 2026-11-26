@@ -341,6 +341,29 @@ export interface Prefs {
   windowEffects: boolean;
   /** Fase 5A: background tasks that run at the same time (1–8; the rest wait in the queue). */
   taskParallel: number;
+  // Rediseño F1.5.1: accessibility and interface preferences (docs/rediseno, table 0.7).
+  /** Less movement: follow the system, always or never. */
+  reduceMotion: 'system' | 'on' | 'off';
+  /** Size of the interface text, in percent (80–200 in steps of 10). */
+  fontScale: number;
+  /** Colours of states (ok, danger, diff) for a kind of colour blindness. */
+  colorVision: 'none' | 'protan' | 'deutan' | 'tritan';
+  /** Use the high-contrast theme while the system asks for high contrast. */
+  followSystemContrast: boolean;
+  focusRing: 'normal' | 'thick';
+  /** Bigger click targets (32 px instead of 24 px). */
+  largeTargets: boolean;
+  /** One-key shortcuts in the studios (video, paint, vector, 3D). */
+  singleKeyShortcuts: boolean;
+  /** How much the app tells screen readers. */
+  announce: 'off' | 'brief' | 'full';
+  /** Video Studio: captions on by default when exporting. */
+  captionsDefault: boolean;
+  showVersionInStatusBar: boolean;
+  /** Developer mode. */
+  devMode: boolean;
+  /** Experimental features: flag name -> on. */
+  flags: Record<string, boolean>;
 }
 
 /** Steps of the interface size (Ver > Acercar / Alejar and Settings). */
@@ -367,6 +390,18 @@ export const DEFAULT_PREFS: Prefs = {
   helperModel: 'qwen2.5:1.5b',
   windowEffects: true,
   taskParallel: 3,
+  reduceMotion: 'system',
+  fontScale: 100,
+  colorVision: 'none',
+  followSystemContrast: true,
+  focusRing: 'normal',
+  largeTargets: false,
+  singleKeyShortcuts: true,
+  announce: 'brief',
+  captionsDefault: false,
+  showVersionInStatusBar: false,
+  devMode: false,
+  flags: {},
 };
 
 export interface GitFileView {

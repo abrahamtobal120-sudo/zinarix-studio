@@ -201,6 +201,7 @@ import {
 } from './testing.js';
 import { ExtensionStore } from './extensions/store.js';
 import { HelperService, MODEL_NAME } from './helper.js';
+import { uiPrefsShape } from './prefsSchema.js';
 import { gitMention, webMention } from './mentions.js';
 import { VideoService, fromStored, readLut, toStored } from './video.js';
 import { CURSOR_MAX_BYTES, cursorFile } from '../shared/videoZoom.js';
@@ -2419,6 +2420,7 @@ function registerIpc(): void {
       helperModel: z.string().regex(MODEL_NAME),
       windowEffects: z.boolean(),
       taskParallel: z.number().int().min(1).max(8),
+      ...uiPrefsShape,
     })
     .partial();
   handle('app:prefs', z.tuple([]), () => prefs());
