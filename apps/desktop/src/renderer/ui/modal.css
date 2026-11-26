@@ -1,0 +1,104 @@
+/* Modal (redesign F1.4.4). Only tokens. The backdrop keeps the old `.modal-backdrop` class, so the
+ * look of the veil still comes from styles/07-modals.css. */
+
+/* These two rules correct `.modal-backdrop`, which lives in the `features` layer: a rule in
+ * `components` could never win over it. The doubled class makes them win whatever the load order. */
+@layer features {
+  /* The veil starts under the title bar: up there a click drags the window, it never reached the
+   * backdrop. */
+  .modal-backdrop.ui-modal-backdrop {
+    top: var(--safe-top);
+  }
+  /* Same distance from the top of the window as before the veil moved down. */
+  .modal-backdrop.ui-modal-backdrop-top {
+    padding-top: max(0px, calc(8vh - var(--safe-top)));
+  }
+  .modal-backdrop.ui-modal-backdrop-full {
+    align-items: stretch;
+    padding: var(--space-4);
+  }
+}
+
+@layer components {
+  .ui-modal {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-width: 94vw;
+    max-height: calc(100vh - 16vh);
+    background: var(--bg-2);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-4);
+    animation: ui-modal-in var(--motion-medium) var(--ease-enter);
+  }
+  .ui-modal-sm {
+    width: 400px;
+  }
+  .ui-modal-md {
+    width: 560px;
+  }
+  .ui-modal-lg {
+    width: 820px;
+  }
+  .ui-modal-full {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+  }
+
+  .ui-modal-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+  }
+  .ui-modal-heading {
+    flex: 1;
+    min-width: 0;
+  }
+  .ui-modal-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .ui-modal-desc {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .ui-modal-close {
+    flex: none;
+  }
+  .ui-modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+  .ui-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
+  @keyframes ui-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--motion-distance));
+    }
+  }
+  @keyframes ui-modal-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  /* Reduced motion: a short fade instead of the slide. */
+  [data-motion='reduce'] .ui-modal {
+    animation: ui-modal-fade var(--motion-micro) linear;
+  }
+}

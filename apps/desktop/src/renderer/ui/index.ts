@@ -21,6 +21,8 @@ export { Menu } from './Menu';
 export type { MenuItem } from './Menu';
 export { ContextMenu } from './ContextMenu';
 export { Dialog, DialogClose, DialogDescription } from './Dialog';
+export { Modal } from './Modal';
+export type { ModalProps, ModalSize } from './Modal';
 export {
   ToastViewport,
   pushToast,
