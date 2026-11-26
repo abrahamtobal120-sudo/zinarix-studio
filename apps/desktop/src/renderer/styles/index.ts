@@ -25,5 +25,6 @@ import './20-a11y.css';
 import './21-side-panel.css';
 import './22-security-tab.css';
 import './23-error-boundary.css';
+import './24-contrast.css';
 // Outside every layer, on purpose: see the comment at the top of the file.
 import './overrides.css';

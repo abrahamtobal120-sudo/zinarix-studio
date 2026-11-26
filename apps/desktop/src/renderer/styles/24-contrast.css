@@ -1,0 +1,81 @@
+/* System contrast preferences (F1.3.2). Layer `features`; the order of the layers is declared
+ * once, at the top of ui/tokens.css. Both blocks only act when the system asks for them. */
+@layer features {
+  /* Windows contrast themes: the system replaces every color, so a control that told itself
+   * apart with a fill needs a line instead. Outlines, not borders: no box changes size. */
+  @media (forced-colors: active) {
+    button,
+    [role='button'],
+    input,
+    select,
+    textarea,
+    .ui-btn,
+    .ui-icon-btn,
+    .ui-input,
+    .ui-textarea,
+    .ui-select-el,
+    .ui-checkbox,
+    .ui-switch,
+    .tab,
+    [role='tab'],
+    .ui-tabs-trigger,
+    .theme-card,
+    .tool-card,
+    [class$='-card'] {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+    button:disabled,
+    input:disabled,
+    select:disabled,
+    textarea:disabled,
+    [aria-disabled='true'] {
+      outline-color: GrayText;
+    }
+
+    /* The chosen row, tab or card: a thicker line in the system highlight color, since its
+     * background is gone. */
+    .tree-row.selected,
+    .tree-row.active,
+    [role='option'][aria-selected='true'],
+    [role='row'][aria-selected='true'],
+    [role='treeitem'][aria-selected='true'],
+    [role='tab'][aria-selected='true'],
+    .tab.active,
+    .ui-tabs-trigger[data-state='active'],
+    .ui-menu-item[data-highlighted],
+    .theme-card.on {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+
+    /* Keyboard focus stays the strongest mark. */
+    :focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+
+    /* Real colors are the content here: color samples and the video picture. */
+    input[type='color'],
+    .theme-preview,
+    .vs-fx-swatch,
+    .hw-swatch,
+    .ie-swatch-pick,
+    .pv-swatches > *,
+    .q3-swatches > *,
+    .vs-canvas {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* "More contrast" without a forced palette: stronger borders and no shadows. !important
+   * because custom themes set --border on <html style>, which a plain rule cannot override. */
+  @media (prefers-contrast: more) {
+    :root {
+      --border: var(--fg-dim) !important;
+      --shadow-color: transparent !important;
+      --shadow: none !important;
+      --elev: none !important;
+    }
+  }
+}
