@@ -7,7 +7,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 9      |
-| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 4      |
+| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 5      |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
 | 5    | Animaciones y microinteracciones                       | 20      | 0      |
@@ -15,7 +15,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 7    | Versión detallada y modo desarrollador                 | 18      | 0      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **13** |
+|      | **Total**                                              | **167** | **14** |
 
 ---
 
@@ -1105,7 +1105,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.3.3 — Video y 3D: nada por cuadro que no haga falta
 
-- [ ] Hecha
+- [x] Hecha (6f09c2c+8c461ae) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F1.1.1
 - **Archivos:** `components/video/player.ts` (67–75, 144), `components/video/Timeline.tsx` (259–274, 345, 379, `ClipView` cerca de la 813), `components/video/Inspector.tsx` (422), `components/video/AiPanel.tsx` (208), `components/three/Studio3D.tsx` (73, 131–145), `components/three/viewport3d.ts` (100–103), `components/OfflineGames.tsx` (98–107)
