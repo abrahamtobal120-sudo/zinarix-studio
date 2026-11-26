@@ -29,7 +29,7 @@
     font-size: var(--text-xs);
     background: var(--code-bg);
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     user-select: all;
   }
   .hw-row-btns {
@@ -193,7 +193,7 @@
     text-align: left;
     font-size: var(--text-xs);
     padding: 2px var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     cursor: pointer;
   }
   .hw-problem:hover:not(:disabled) {
@@ -226,7 +226,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     background: var(--code-bg);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
     overflow: auto;
     white-space: pre-wrap;
@@ -295,7 +295,7 @@
     max-height: 260px;
     overflow: auto;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .hw-board {
     display: flex;
@@ -330,7 +330,7 @@
   .hw-seg {
     display: inline-flex;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     overflow: hidden;
   }
   .hw-seg > button {
@@ -373,7 +373,7 @@
     resize: vertical;
     overflow: hidden;
     background: var(--code-bg);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .hw-plotarea canvas {
     display: block;
@@ -400,7 +400,7 @@
     align-items: center;
     gap: 4px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: none;
     color: var(--fg);
     font: inherit;
@@ -472,7 +472,7 @@
   }
   .hw-libres {
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
   }
   .hw-libdesc {

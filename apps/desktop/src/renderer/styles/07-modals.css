@@ -22,7 +22,7 @@
     width: min(640px, 90vw);
     background: var(--bg-2);
     border: 1px solid var(--border);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     border-radius: var(--radius-lg);
     padding: 6px;
     display: flex;
@@ -50,7 +50,7 @@
     gap: 8px;
     align-items: center;
     padding: 6px 10px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
     cursor: pointer;
     white-space: nowrap;
   }
@@ -95,7 +95,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     overflow: hidden;
   }
   .providers-list {
@@ -192,7 +192,7 @@
     background: var(--bg-2);
     border: 1px solid var(--focus);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     padding: 10px;
     display: flex;
     flex-direction: column;
@@ -219,7 +219,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     padding: 16px 22px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     max-height: 80vh;
     overflow: auto;
   }
@@ -236,9 +236,9 @@
     background: var(--bg-3);
     border: 1px solid var(--border);
     border-left: 3px solid var(--brand);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     padding: 9px 16px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
     animation: toast-in 0.18s ease-out;
   }
   ::-webkit-scrollbar {

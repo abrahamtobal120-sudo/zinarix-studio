@@ -27,7 +27,7 @@
     width: 100%;
     aspect-ratio: 2 / 1;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--vs-stage);
     overflow: hidden;
   }

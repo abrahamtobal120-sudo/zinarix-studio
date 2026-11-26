@@ -162,7 +162,7 @@
     border: 1px solid var(--border);
     background: var(--bg-3);
     color: var(--fg-strong);
-    box-shadow: var(--elev);
+    box-shadow: var(--elevation-2);
     font-size: var(--text-sm);
     font-weight: 500;
     white-space: nowrap;
@@ -316,7 +316,7 @@
     color: var(--fg);
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     height: 28px;
     padding: 0 6px;
     min-width: 0;

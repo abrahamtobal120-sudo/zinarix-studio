@@ -34,7 +34,7 @@
     background: var(--bg);
     color: var(--fg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1);
     font: inherit;
     font-size: var(--text-xs);
@@ -54,7 +54,7 @@
     background: var(--bg);
     color: var(--fg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 2px var(--space-1);
     font-size: var(--text-xs);
   }
@@ -62,7 +62,7 @@
     display: block;
     width: 100%;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .skp-files {
     list-style: none;
@@ -86,7 +86,7 @@
     padding: 2px var(--space-1);
     background: none;
     border: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     color: var(--fg);
     font-size: var(--text-xs);
     text-align: left;
@@ -129,7 +129,7 @@
     position: relative;
     height: 220px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg);
     overflow: hidden;
   }

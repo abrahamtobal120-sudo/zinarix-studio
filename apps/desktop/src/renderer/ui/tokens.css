@@ -61,16 +61,16 @@
     --syn-tag: #7aa8f0;
     --syn-attr: #a8d4f5;
     --syn-regexp: #e08a8a;
-    --shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    --shadow: var(--elevation-4); /* deprecated: remove in F8.5.1 */
     --brand-1: #2f6fdb;
     --brand-2: #2563eb;
     --brand: #5b9bff;
     --brand-grad: linear-gradient(135deg, #2f6fdb, #2563eb);
-    --radius: 3px;
-    --radius-sm: 2px;
+    --radius: var(--radius-md); /* deprecated: remove in F8.5.1 */
+    --radius-sm: var(--radius-xs); /* deprecated: remove in F8.5.1 */
     --ring: 0 0 0 2px color-mix(in srgb, var(--focus) 38%, transparent);
     --sel-soft: color-mix(in srgb, var(--brand) 18%, transparent);
-    --elev: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --elev: var(--elevation-2); /* deprecated: remove in F8.5.1 */
     /* WhatsApp green, with dark text on it (white on #25d366 is 1.98:1). */
     --wa: #25d366;
     --wa-fg: #0b1a10;
@@ -111,16 +111,16 @@
     --syn-tag: #116329;
     --syn-attr: #0550ae;
     --syn-regexp: #7a3e9d;
-    --shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    --shadow: var(--elevation-4); /* deprecated: remove in F8.5.1 */
     --brand-1: #1f5fd0;
     --brand-2: #2563eb;
     --brand: #1f5fd0;
     --brand-grad: linear-gradient(135deg, #1f5fd0, #2563eb);
-    --radius: 3px;
-    --radius-sm: 2px;
+    --radius: var(--radius-md); /* deprecated: remove in F8.5.1 */
+    --radius-sm: var(--radius-xs); /* deprecated: remove in F8.5.1 */
     --ring: 0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent);
     --sel-soft: color-mix(in srgb, var(--brand) 14%, transparent);
-    --elev: 0 2px 8px rgba(0, 0, 0, 0.1);
+    --elev: var(--elevation-2); /* deprecated: remove in F8.5.1 */
     --focus: #1f5fd0;
     --sel: #dde8ff;
     /* WhatsApp green: darker in light themes so text and white-on-green pass AA. */

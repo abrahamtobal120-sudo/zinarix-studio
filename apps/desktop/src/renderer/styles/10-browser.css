@@ -463,7 +463,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     padding: 20px 24px;
     position: relative;
   }
@@ -548,7 +548,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     padding: 20px 24px;
     position: relative;
   }

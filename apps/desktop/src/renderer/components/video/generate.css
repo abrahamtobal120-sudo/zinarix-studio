@@ -7,9 +7,9 @@
     padding: 10px;
     margin: 6px 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
     background: var(--bg-2);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
   }
   .vs-gen-head {
     display: flex;

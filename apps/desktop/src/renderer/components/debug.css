@@ -17,8 +17,8 @@
     pointer-events: auto;
     background: var(--bg-3);
     border: 1px solid var(--border);
-    box-shadow: var(--elev);
-    border-radius: var(--radius);
+    box-shadow: var(--elevation-2);
+    border-radius: var(--radius-md);
     padding: 2px 4px;
   }
   .dbg-toolbar {

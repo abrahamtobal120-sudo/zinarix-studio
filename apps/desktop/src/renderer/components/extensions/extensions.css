@@ -11,7 +11,7 @@
     background: var(--bg);
     color: var(--fg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     font: inherit;
     font-size: var(--text-sm);
   }
@@ -67,7 +67,7 @@
     flex: none;
     width: 32px;
     height: 32px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     object-fit: contain;
   }
   .ext-icon-none {

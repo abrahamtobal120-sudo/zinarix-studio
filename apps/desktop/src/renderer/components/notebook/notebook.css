@@ -31,7 +31,7 @@
     height: 26px;
     padding: 0 var(--space-2);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: none;
     color: var(--fg);
     font-size: var(--text-sm);
@@ -60,7 +60,7 @@
     background: var(--bg-3);
     color: var(--fg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .nb-kernel {
     display: inline-flex;
@@ -93,7 +93,7 @@
     margin: var(--space-2) var(--space-3) 0;
     padding: var(--space-2) var(--space-3);
     border: 1px solid var(--warn);
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
     background: var(--bg-2);
     font-size: var(--text-sm);
   }
@@ -102,7 +102,7 @@
     margin: var(--space-1) 0;
     padding: var(--space-1) var(--space-2);
     background: var(--code-bg);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     font-family: var(--font-mono);
     user-select: all;
   }
@@ -122,7 +122,7 @@
     gap: var(--space-1);
     padding: var(--space-1) 0;
     border-left: 3px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     outline: none;
   }
   .nb-cell.selected {
@@ -178,7 +178,7 @@
     gap: 1px;
     padding: 1px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg-2);
     box-shadow: var(--elevation-1);
   }
@@ -208,7 +208,7 @@
   .nb-editor {
     min-height: 28px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--code-bg);
     overflow: hidden;
   }
@@ -253,7 +253,7 @@
   .nb-collapsed {
     margin-top: var(--space-1);
     border: 1px dashed var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: none;
     color: var(--fg-dim);
     font-size: var(--text-xs);
@@ -281,7 +281,7 @@
     border-left: 3px solid var(--danger);
     background: color-mix(in srgb, var(--danger) 8%, transparent);
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .nb-out-note {
     color: var(--fg-dim);
@@ -370,7 +370,7 @@
   }
   .nb-more {
     border: 1px dashed var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: none;
     color: var(--accent);
     font-size: var(--text-xs);
@@ -404,7 +404,7 @@
     font-size: var(--text-xs);
     color: var(--fg-dim);
     background: var(--hover);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 0 6px;
   }
   .nb-vars-filter {

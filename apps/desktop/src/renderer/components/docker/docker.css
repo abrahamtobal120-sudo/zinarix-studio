@@ -26,7 +26,7 @@
     color: var(--fg-dim);
     font-size: var(--text-xs);
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     cursor: pointer;
   }
   .dk-tab:hover {
@@ -199,7 +199,7 @@
     margin: var(--space-1) var(--space-2) 0;
     padding: 0 var(--space-2);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     color: var(--fg-dim);
     background: var(--bg);
   }

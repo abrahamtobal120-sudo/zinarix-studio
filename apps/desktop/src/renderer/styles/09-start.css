@@ -48,7 +48,7 @@
     font-size: var(--text-xl);
     color: var(--fg-strong);
     text-align: center;
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
   }
   .recent {
     width: min(520px, 80%);
@@ -89,7 +89,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     padding: 18px 22px;
     position: relative;
     user-select: text;

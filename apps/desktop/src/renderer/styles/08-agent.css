@@ -182,7 +182,7 @@
     border-radius: 50%;
     background: var(--bg-3);
     border: 1px solid var(--border);
-    box-shadow: var(--elev);
+    box-shadow: var(--elevation-2);
     animation: fade-in 0.15s ease-out;
   }
   .chat-to-bottom:hover {
@@ -200,7 +200,7 @@
     align-items: center;
     gap: 3px;
     padding: 1px 7px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg-3);
     border: 1px solid var(--border);
   }
@@ -276,7 +276,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     display: flex;
     flex-direction: column;
     overflow: hidden;

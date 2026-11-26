@@ -32,7 +32,7 @@
     max-width: 200px;
     height: 24px;
     padding: 0 4px 0 9px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     cursor: pointer;
     letter-spacing: 0;
     font-size: var(--text-sm);
@@ -80,7 +80,7 @@
     width: 18px;
     height: 18px;
     padding: 0;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: transparent;
     color: inherit;
     opacity: 0;
@@ -96,7 +96,7 @@
   }
   .term-split {
     display: inline-flex;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .term-split:hover {
     background: var(--hover);
@@ -141,7 +141,7 @@
     align-items: center;
     gap: 8px;
     padding: 5px 8px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .term-shell-menu button > span:first-of-type {
     flex: 1;

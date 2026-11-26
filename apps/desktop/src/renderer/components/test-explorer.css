@@ -178,7 +178,7 @@
     border: none;
     background: none;
     color: var(--fg-dim);
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
   }
 
   .te-actions button:hover:not(:disabled) {

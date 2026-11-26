@@ -407,7 +407,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     padding: 14px 16px;
     display: flex;
     flex-direction: column;

@@ -24,7 +24,7 @@
     font-size: var(--text-sm);
     line-height: var(--leading-tight);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     cursor: pointer;
     white-space: nowrap;
     transition:
@@ -111,7 +111,7 @@
     color: var(--fg);
     background: var(--bg-2);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1-5) var(--space-2);
     outline: none;
   }
@@ -201,7 +201,7 @@
     color: var(--fg-strong);
     background: var(--bg-3);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     box-shadow: var(--elevation-2);
     animation: ui-fade-in var(--duration-fast) var(--ease-enter);
   }
@@ -352,7 +352,7 @@
     font-size: var(--text-2xs);
     font-weight: 600;
     line-height: 1;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     white-space: nowrap;
   }
   .ui-badge-neutral {

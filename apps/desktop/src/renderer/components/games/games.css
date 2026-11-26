@@ -130,7 +130,7 @@
   .gm-tag {
     font-size: var(--text-2xs);
     padding: 0 var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg-3);
     color: var(--fg-dim);
     white-space: nowrap;
@@ -188,7 +188,7 @@
   }
   .gm-shot {
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 0;
     background: var(--bg-3);
     cursor: zoom-out;
@@ -207,7 +207,7 @@
   }
   .gm-scene {
     padding: 1px var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .gm-scene:hover {
     background: var(--hover);
@@ -229,7 +229,7 @@
     text-align: left;
     font-size: var(--text-xs);
     padding: 2px var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     cursor: pointer;
   }
   .gm-problem:hover:not(:disabled) {
@@ -263,7 +263,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     background: var(--code-bg);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
     max-height: 260px;
     min-height: 48px;
@@ -287,7 +287,7 @@
     column-gap: var(--space-1);
     align-items: center;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
     cursor: pointer;
     font-size: var(--text-xs);
@@ -523,7 +523,7 @@
     color: var(--fg);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 0 var(--space-1);
     cursor: text;
     word-break: break-word;
@@ -548,7 +548,7 @@
     height: 18px;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: transparent;
     cursor: pointer;
     flex: none;

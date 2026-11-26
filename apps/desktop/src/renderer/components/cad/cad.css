@@ -117,7 +117,7 @@
     align-items: center;
     background: var(--bg-3);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 2px var(--space-1);
     opacity: 0.92;
   }
@@ -139,7 +139,7 @@
     gap: 2px;
     padding: var(--space-2);
     border: 1px solid var(--danger);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg-3);
     color: var(--fg);
     font-size: var(--text-xs);
@@ -192,7 +192,7 @@
   }
   .cad-group {
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
     margin: 0;
     display: flex;
@@ -225,7 +225,7 @@
     background: var(--bg-2);
     color: var(--fg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 2px var(--space-1);
     font-size: var(--text-xs);
   }
@@ -503,7 +503,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .cad-file:hover {
     background: var(--hover);
@@ -551,7 +551,7 @@
     gap: var(--space-1);
     padding: var(--space-1);
     border: 1px solid var(--ok);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .cad-slice-warn {
     flex-basis: 100%;
@@ -576,7 +576,7 @@
     gap: 2px;
     padding: var(--space-1);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .cad-printer .cad-hint {
     padding: 0;
@@ -653,7 +653,7 @@
     padding: 2px var(--space-2);
     background: var(--bg-3);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     font-size: var(--text-xs);
     opacity: 0.95;
   }

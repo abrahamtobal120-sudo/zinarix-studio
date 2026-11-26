@@ -11,7 +11,7 @@
     color: var(--fg);
     background: var(--bg-4);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 5px 11px;
     cursor: pointer;
     transition:
@@ -73,7 +73,7 @@
     color: var(--fg);
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 6px 9px;
     outline: none;
     user-select: text;
@@ -94,7 +94,7 @@
     color: var(--fg);
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     min-height: 26px;
     padding: 2px 6px;
     outline: none;

@@ -376,7 +376,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--elev);
+    box-shadow: var(--elevation-2);
   }
   .welcome-row {
     display: flex;
@@ -384,7 +384,7 @@
     align-items: center;
     padding: 7px 10px;
     cursor: pointer;
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
     color: var(--fg-dim);
     transition:
       background 0.12s ease,
