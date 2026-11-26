@@ -1,4 +1,5 @@
 import type { ThemeId } from '../shared/api';
+import type { Key } from './i18n';
 import { monaco } from './monaco';
 
 /**
@@ -44,7 +45,11 @@ export type ThemeVars = Record<RequiredVar, string>;
 
 export interface ThemeDef {
   label: string;
+  /** Translated name (i18n key); themes without one show `label` in every language. */
+  labelKey?: Key;
   dark: boolean;
+  /** Monaco theme the editor colors sit on. Default: vs-dark or vs, by `dark`. */
+  monacoBase?: monaco.editor.BuiltinTheme;
   /** Overrides of the CSS variables declared in ui/tokens.css (:root). Empty for the base themes. */
   vars: Readonly<Record<string, string>>;
   /** Editor colors (Monaco), on top of vs / vs-dark. */
@@ -54,7 +59,7 @@ export interface ThemeDef {
 
 /** A custom theme: same shape, but every required variable must be present. */
 export interface CustomThemeDef extends ThemeDef {
-  vars: ThemeVars;
+  vars: ThemeVars & Readonly<Record<string, string>>;
 }
 
 export type CustomThemeId = Exclude<ThemeId, 'dark' | 'light'>;
@@ -66,6 +71,8 @@ const grad = (a: string, b: string): string => `linear-gradient(135deg, ${a}, ${
  * text colors (--fg, --fg-dim, --danger, --ok, --warn, --info, --brand) >= 4.5:1 on --bg,
  * --status-fg on --status and --accent-fg on --accent >= 4.5:1, white on --brand-1/--brand-2
  * (primary buttons) >= 4.5:1 and --focus >= 3:1 on --bg.
+ * The two high contrast themes (hc-dark, hc-light) go further: text >= 7:1 on every surface,
+ * --border equal to --fg and no shadows.
  */
 export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
   midnight: {
@@ -331,6 +338,97 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       { token: 'type', foreground: '953800' },
     ],
   },
+  'hc-dark': {
+    label: 'Alto contraste oscuro',
+    labelKey: 'themeHcDark',
+    dark: true,
+    monacoBase: 'hc-black',
+    vars: {
+      '--bg': '#000000',
+      '--bg-2': '#000000',
+      '--bg-3': '#0d0d0d',
+      '--bg-4': '#1a1a1a',
+      '--activity': '#000000',
+      '--border': '#ffffff',
+      '--fg': '#ffffff',
+      '--fg-dim': '#e0e0e0',
+      '--fg-strong': '#ffffff',
+      '--accent': '#ffd400',
+      '--accent-hover': '#ffe14d',
+      '--accent-fg': '#000000',
+      '--focus': '#00e5ff',
+      '--sel': '#002b33',
+      '--hover': '#1f1f1f',
+      '--status': '#000000',
+      '--status-fg': '#ffffff',
+      '--danger': '#ffa3a3',
+      '--ok': '#6dff9c',
+      '--warn': '#ffb86b',
+      '--info': '#7cd4ff',
+      '--code-bg': '#000000',
+      '--brand': '#ffd400',
+      // Primary buttons draw white text on these: a deep blue keeps it above 7:1.
+      '--brand-1': '#0041c2',
+      '--brand-2': '#0041c2',
+      '--brand-grad': grad('#0041c2', '#0041c2'),
+      // The accent is already a text color here (14.6:1 on black); no mix with --fg-strong.
+      '--accent-text': '#ffd400',
+      '--ring': '0 0 0 2px var(--focus)',
+      // No shadows: the borders separate the surfaces.
+      '--shadow-color': 'transparent',
+      '--shadow': 'none',
+      '--elev': 'none',
+    },
+    editor: {
+      'editor.background': '#000000',
+      'editor.foreground': '#ffffff',
+      'editorGutter.background': '#000000',
+      'minimap.background': '#000000',
+    },
+  },
+  'hc-light': {
+    label: 'Alto contraste claro',
+    labelKey: 'themeHcLight',
+    dark: false,
+    monacoBase: 'hc-light',
+    vars: {
+      '--bg': '#ffffff',
+      '--bg-2': '#ffffff',
+      '--bg-3': '#f5f5f5',
+      '--bg-4': '#ebebeb',
+      '--activity': '#ffffff',
+      '--border': '#000000',
+      '--fg': '#000000',
+      '--fg-dim': '#262626',
+      '--fg-strong': '#000000',
+      '--accent': '#0000c8',
+      '--accent-hover': '#00009e',
+      '--accent-fg': '#ffffff',
+      '--focus': '#b5007f',
+      '--sel': '#d6e4ff',
+      '--hover': '#e8e8e8',
+      '--status': '#ffffff',
+      '--status-fg': '#000000',
+      '--danger': '#8f0000',
+      '--ok': '#004d14',
+      '--warn': '#5c3600',
+      '--info': '#003a80',
+      '--code-bg': '#ffffff',
+      '--brand': '#0000c8',
+      '--brand-1': '#0000c8',
+      '--brand-2': '#0000c8',
+      '--brand-grad': grad('#0000c8', '#0000c8'),
+      '--accent-text': '#0000c8',
+      '--ring': '0 0 0 2px var(--focus)',
+      '--shadow-color': 'transparent',
+      '--shadow': 'none',
+      '--elev': 'none',
+    },
+    editor: {
+      'editor.background': '#ffffff',
+      'editor.foreground': '#000000',
+    },
+  },
 };
 
 export const THEMES: Record<ThemeId, ThemeDef> = {
@@ -411,7 +509,7 @@ function defineMonacoThemes(): void {
   defined = true;
   for (const [id, th] of Object.entries(THEMES)) {
     monaco.editor.defineTheme(`zs-${id}`, {
-      base: th.dark ? 'vs-dark' : 'vs',
+      base: th.monacoBase ?? (th.dark ? 'vs-dark' : 'vs'),
       inherit: true,
       rules: th.rules ?? [],
       colors: th.editor,
@@ -426,12 +524,18 @@ export function monacoTheme(id: ThemeId): string {
   return `zs-${THEMES[id] ? id : 'dark'}`;
 }
 
+/** The variables the last applyThemeColors() wrote on <html>, to take back on the next one. */
+let appliedVars: string[] = [];
+
 /** Applies the app colors (CSS variables) and the editor theme. */
 export function applyThemeColors(id: ThemeId): void {
   const th = extTheme ?? THEMES[id] ?? THEMES.dark;
   const root = document.documentElement;
   root.dataset.theme = th.dark ? 'dark' : 'light';
-  root.removeAttribute('style');
+  // Only the previous theme's variables: the style attribute also carries other settings
+  // (--font-scale), which a theme change must not wipe.
+  for (const k of appliedVars) root.style.removeProperty(k);
+  appliedVars = Object.keys(th.vars);
   for (const [k, v] of Object.entries(th.vars)) root.style.setProperty(k, v);
   monaco.editor.setTheme(monacoTheme(id));
   // Canvas views (the 3D viewport) can't read CSS variables live: tell them to repaint.

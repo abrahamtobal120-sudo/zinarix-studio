@@ -2453,6 +2453,9 @@ const es = {
   crCatReliability: 'Fiabilidad',
   crCatMaintainability: 'Mantenimiento',
   gitReviewAi: 'Revisar cambios con IA (local, rama o PR)',
+  // Rediseño F1.3.1
+  themeHcDark: 'Alto contraste oscuro',
+  themeHcLight: 'Alto contraste claro',
 } as const;
 
 export type Key = keyof typeof es;
@@ -4890,6 +4893,9 @@ const en: Record<Key, string> = {
   crCatReliability: 'Reliability',
   crCatMaintainability: 'Maintainability',
   gitReviewAi: 'Review changes with AI (local, branch or PR)',
+  // Rediseño F1.3.1
+  themeHcDark: 'High contrast dark',
+  themeHcLight: 'High contrast light',
 };
 
 export type Lang = 'es' | 'en';

@@ -283,6 +283,8 @@ export const THEME_IDS = [
   'nord',
   'solarized-light',
   'github-light',
+  'hc-dark',
+  'hc-light',
 ] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
