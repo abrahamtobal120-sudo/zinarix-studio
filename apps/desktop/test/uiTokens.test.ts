@@ -223,17 +223,36 @@ describe('ui tokens: motion, color and radius guards (F1.2.6)', () => {
   // Regenerate the baseline after CSS edits that move or fix offenders:
   //   UI_TOKENS_UPDATE=1 npx vitest run apps/desktop/test/uiTokens.test.ts
   it('every transition and animation takes its duration from var(--motion-*) or var(--duration-*)', () => {
-    const found = declarations(/(?<![\w-])(?:transition|animation)\s*:[^;}]*/g)
-      .filter(([, text]) => /(?<![\w-])\d*\.?\d+m?s\b/.test(text))
-      .map(([w, text]) => `${w} ${text}`);
+    const found = declarations(/(?<![\w-])(?:transition|animation)\s*:[^;}]*/g).filter(([, text]) =>
+      /(?<![\w-])\d*\.?\d+m?s\b/.test(text),
+    );
+    // Key = `file|normalized declaration` (no line number), value = how many times it appears.
+    const current: Record<string, number> = {};
+    const where: Record<string, string[]> = {};
+    for (const [loc, text] of found) {
+      const key = `${loc.slice(0, loc.lastIndexOf(':'))}|${text.trim()}`;
+      current[key] = (current[key] ?? 0) + 1;
+      (where[key] ??= []).push(loc);
+    }
+    const sorted = (o: Record<string, number>) =>
+      Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     if (process.env.UI_TOKENS_UPDATE) {
-      writeFileSync(BASELINE, JSON.stringify(found, null, 2) + '\n');
+      writeFileSync(BASELINE, JSON.stringify(sorted(current), null, 2) + '\n');
       return;
     }
-    const baseline = new Set<string>(JSON.parse(readFileSync(BASELINE, 'utf8')) as string[]);
-    const current = new Set(found);
-    // A new offender fails; a baseline entry that no longer exists fails too, so the list only shrinks.
-    expect([...current].filter((e) => !baseline.has(e))).toEqual([]);
-    expect([...baseline].filter((e) => !current.has(e))).toEqual([]);
+    const baseline = JSON.parse(readFileSync(BASELINE, 'utf8')) as Record<string, number>;
+    const regen = 'UI_TOKENS_UPDATE=1 npx vitest run apps/desktop/test/uiTokens.test.ts';
+    // More occurrences than the list allows = new offender. Fewer (or gone) = stale list: it only shrinks.
+    const added = Object.keys(current)
+      .filter((k) => current[k]! > (baseline[k] ?? 0))
+      .map((k) => `${k} (now ${current[k]}, list ${baseline[k] ?? 0}) at ${where[k]!.join(', ')}`);
+    const stale = Object.keys(baseline)
+      .filter((k) => (current[k] ?? 0) < baseline[k]!)
+      .map((k) => `${k} (list ${baseline[k]}, now ${current[k] ?? 0})`);
+    expect(
+      added,
+      `New hard-coded durations: use var(--motion-*)/var(--duration-*) (or regenerate with ${regen})`,
+    ).toEqual([]);
+    expect(stale, `Entries fixed or gone: regenerate the list with ${regen}`).toEqual([]);
   });
 });
