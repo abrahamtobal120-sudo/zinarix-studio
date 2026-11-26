@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import type { Clip, MediaItem, Track, VideoProject } from '../../../shared/video';
 import {
   addMarker,
@@ -36,6 +45,7 @@ import {
   importPaths,
   seek,
   setV,
+  subscribeV,
   useV,
   vPrompt,
 } from './videoStore';
@@ -255,23 +265,21 @@ export function Timeline() {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  // Keep the playhead in view while playing.
-  useEffect(() => {
-    let raf = 0;
-    const follow = () => {
-      const s = getV();
-      const el = scroll.current;
-      if (el && s.playing) {
+  // Keep the playhead in view while playing. The player moves the playhead once per frame, so
+  // following the store needs no loop of its own (and nothing runs while paused).
+  useEffect(
+    () =>
+      subscribeV(() => {
+        const s = getV();
+        const el = scroll.current;
+        if (!el || !s.playing) return;
         const x = s.playhead * s.zoom;
         const w = el.clientWidth - HEAD_W;
         if (x < el.scrollLeft || x > el.scrollLeft + w - 40)
           el.scrollLeft = Math.max(0, x - w * 0.1);
-      }
-      raf = requestAnimationFrame(follow);
-    };
-    raf = requestAnimationFrame(follow);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+      }),
+    [],
+  );
 
   /** Timeline time at a viewport x. */
   const timeAt = (clientX: number): number => {
@@ -396,6 +404,20 @@ export function Timeline() {
     window.addEventListener('mouseup', up);
   };
 
+  // ClipView is memoized: its handlers and its view range keep their identity between renders,
+  // so a drag (one state change per mouse move) redraws only the clips that move.
+  const downRef = useRef(startClipDrag);
+  downRef.current = startClipDrag;
+  const onClipDown = useCallback(
+    (e: React.MouseEvent, c: Clip, edge: 'left' | 'right' | null) => downRef.current(e, c, edge),
+    [],
+  );
+  const onClipMenu = useCallback((e: React.MouseEvent, c: Clip) => {
+    e.preventDefault();
+    if (!getV().selection.includes(c.id)) setV({ selection: [c.id] });
+    setMenu({ x: e.clientX, y: e.clientY, clip: c });
+  }, []);
+
   /** Track id of the lane under the pointer. */
   const trackUnder = (x: number, y: number): string | null => {
     for (const el of document.elementsFromPoint(x, y)) {
@@ -432,6 +454,7 @@ export function Timeline() {
   // Only the clips in (or near) the visible range are drawn.
   const t0 = Math.max(0, view.left / zoom - 2);
   const t1 = (view.left + view.width) / zoom + 2;
+  const clipView = useMemo(() => ({ t0, t1 }), [t0, t1]);
   const dragInvalid = drag?.kind === 'move' && !drag.valid;
 
   return (
@@ -491,13 +514,9 @@ export function Timeline() {
                       zoom={zoom}
                       selected={sel.has(c.id)}
                       invalid={dragInvalid && drag.ids.has(c.id)}
-                      view={{ t0, t1 }}
-                      onDown={startClipDrag}
-                      onMenu={(e) => {
-                        e.preventDefault();
-                        if (!sel.has(c.id)) setV({ selection: [c.id] });
-                        setMenu({ x: e.clientX, y: e.clientY, clip: c });
-                      }}
+                      view={clipView}
+                      onDown={onClipDown}
+                      onMenu={onClipMenu}
                     />
                   ))}
               </div>
@@ -779,7 +798,7 @@ function SnapLine({ x }: { x: number }) {
   return <div className="vs-snapline" style={{ transform: `translateX(${x}px)` }} />;
 }
 
-function ClipView({
+const ClipView = memo(function ClipView({
   clip,
   media,
   track,
@@ -798,7 +817,7 @@ function ClipView({
   invalid: boolean;
   view: { t0: number; t1: number };
   onDown: (e: React.MouseEvent, c: Clip, edge: 'left' | 'right' | null) => void;
-  onMenu: (e: React.MouseEvent) => void;
+  onMenu: (e: React.MouseEvent, c: Clip) => void;
 }) {
   const thumb = useV((s) => s.thumbs[clip.mediaId]);
   const wave = useV((s) => s.waves[clip.mediaId]);
@@ -814,7 +833,7 @@ function ClipView({
       className={`vs-clip vs-clip-${kind} ${clip.ramp ? 'vs-clip-ramp' : ''} ${selected ? 'selected' : ''} ${invalid ? 'invalid' : ''} ${media?.missing ? 'vs-missing' : ''}`}
       style={{ left, width }}
       onMouseDown={(e) => onDown(e, clip, null)}
-      onContextMenu={onMenu}
+      onContextMenu={(e) => onMenu(e, clip)}
       title={name ? `${name} · ${clipDur(clip).toFixed(2)} s` : ''}
     >
       {showStrip && media && (
@@ -874,7 +893,7 @@ function ClipView({
       <div className="vs-trim vs-trim-r" onMouseDown={(e) => onDown(e, clip, 'right')} />
     </div>
   );
-}
+});
 
 /** Thumbnail tiles; each shows the frame at its source time (24-frame sprite). */
 function Filmstrip({

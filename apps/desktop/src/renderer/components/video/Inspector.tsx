@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Clip, Ease, KeyProp, Transform, VideoProject } from '../../../shared/video';
 import { rampGroup } from '../../../shared/videoRamp';
 import type {
@@ -65,7 +65,7 @@ import { type VideoKey, fmtBytes, fmtDuration, kindLabel, tv } from './strings';
 import { RampSection } from './RampSection';
 import { AutoZoomSection } from './AutoZoomSection';
 import { ProxySettings } from './ProxySettings';
-import { commit, commitMerged, getV, seek, setV, useV } from './videoStore';
+import { commit, commitMerged, getV, seek, setV, subscribeV, useV } from './videoStore';
 
 export function Inspector() {
   const project = useV((s) => s.project);
@@ -418,8 +418,36 @@ const SLIDERS: {
   { prop: 'opacity', id: 'vs-to', min: 0, max: 1, step: 0.01, unit: '%', factor: 100 },
 ];
 
+/** How often the inspector re-reads the playhead while it plays (4 times a second). */
+const PLAYHEAD_READ_MS = 250;
+let coarsePlayhead = 0;
+let coarseReadAt = 0;
+/** Paused, the exact playhead; playing, the last timed reading (refreshed by the subscription). */
+function readCoarsePlayhead(): number {
+  const s = getV();
+  if (!s.playing) coarsePlayhead = s.playhead;
+  return coarsePlayhead;
+}
+function subscribeCoarsePlayhead(l: () => void): () => void {
+  return subscribeV(() => {
+    const now = performance.now();
+    if (now - coarseReadAt >= PLAYHEAD_READ_MS) {
+      coarsePlayhead = getV().playhead;
+      coarseReadAt = now;
+    }
+    l();
+  });
+}
+/**
+ * The playhead for the inspector: exact while paused (scrubbing, stepping, the frame playback
+ * stopped on), re-read 4 times a second while playing so playback does not redraw it per frame.
+ */
+function useCoarsePlayhead(): number {
+  return useSyncExternalStore(subscribeCoarsePlayhead, readCoarsePlayhead);
+}
+
 function TransformSection({ clip }: { clip: Clip }) {
-  const playhead = useV((s) => s.playhead);
+  const playhead = useCoarsePlayhead();
   const t = keyTimeFor(clip, playhead);
   const inside = playhead >= clip.start && playhead <= clipEnd(clip);
   const tr = transformAt(clip, t);

@@ -27,7 +27,7 @@ import { gradedLayer, gradePending, onLutLoaded } from './colorGrade';
 import { textCanvas, textStops } from './textDraw';
 import { layerPlacement } from '../../../shared/videoPreview';
 import { usesTypewriter } from '../../../shared/videoTypewriter';
-import { getV, playUrl, setV } from './videoStore';
+import { getV, playUrl, setV, subscribeV } from './videoStore';
 
 type El = HTMLVideoElement | HTMLAudioElement;
 
@@ -41,6 +41,10 @@ const DRIFT = 0.2;
 /** Clips this close ahead get their element ready (seeked) before the playhead reaches them. */
 const PRELOAD = 2;
 const MAX_ELEMENTS = 24;
+/** While a layer waits for its frame, keep polling this long; after that only events wake the loop. */
+const PENDING_POLL = 2000;
+/** Media element events after which a paused frame may need its elements synced or repainted. */
+const MEDIA_EVENTS = ['loadedmetadata', 'loadeddata', 'canplay', 'seeked', 'error'] as const;
 
 export class Player {
   private els = new Map<string, { el: El; mediaId: string; url: string; used: number }>();
@@ -52,32 +56,59 @@ export class Player {
   private lastDrawKey = '';
   /** Edits (transform, fades…) repaint a paused frame too. */
   private lastProject: VideoProject | null = null;
-  private stopped = false;
+  private stopped = true;
   /** Since when a layer has been waiting for its frame (seek / load), 0 when none is. */
   private waitingSince = 0;
+  /** Since when the loop has been kept alive only to poll a waiting layer, 0 when it is not. */
+  private pendingSince = 0;
+  private offStore: (() => void) | null = null;
+
+  /**
+   * The loop runs on demand: one frame per wake, and it keeps itself going only while playing,
+   * while an animation preview loops or (for a moment) while a layer waits for its picture.
+   * Paused and settled, nothing runs until the store, a media element or a LUT wakes it.
+   */
+  private wake = (): void => {
+    if (this.stopped || this.raf) return;
+    this.raf = requestAnimationFrame(this.loop);
+  };
+
+  private loop = (): void => {
+    this.raf = 0;
+    if (this.stopped) return;
+    this.tick();
+  };
 
   /** Repaint when a LUT finishes loading (its clips were drawn ungraded meanwhile). */
-  private offLut = onLutLoaded(() => (this.lastDrawKey = ''));
+  private offLut = onLutLoaded(() => {
+    this.lastDrawKey = '';
+    this.wake();
+  });
 
   attach(canvas: HTMLCanvasElement | null): void {
     this.canvas = canvas;
     this.lastDrawKey = '';
+    this.wake();
   }
 
   start(): void {
     this.stopped = false;
-    const loop = () => {
-      if (this.stopped) return;
-      this.tick();
-      this.raf = requestAnimationFrame(loop);
-    };
-    this.raf = requestAnimationFrame(loop);
+    this.offStore?.();
+    // Any change (seek, edit, quality, a proxy getting ready…) may need a new frame.
+    this.offStore = subscribeV(() => {
+      this.pendingSince = 0;
+      this.wake();
+    });
+    this.wake();
   }
 
   dispose(): void {
     this.stopped = true;
+    this.offStore?.();
+    this.offStore = null;
     this.offLut();
     cancelAnimationFrame(this.raf);
+    this.raf = 0;
     for (const { el } of this.els.values()) {
       el.pause();
       el.removeAttribute('src');
@@ -104,6 +135,7 @@ export class Player {
       el.crossOrigin = 'anonymous';
       el.preload = 'auto';
       if (el instanceof HTMLVideoElement) el.playsInline = true;
+      for (const ev of MEDIA_EVENTS) el.addEventListener(ev, this.wake);
       el.src = url;
       e = { el, mediaId: c.mediaId, url, used: performance.now() };
       this.els.set(c.id, e);
@@ -124,7 +156,10 @@ export class Player {
       img = new Image();
       img.crossOrigin = 'anonymous';
       img.src = url;
-      img.onload = () => (this.lastDrawKey = '');
+      img.onload = () => {
+        this.lastDrawKey = '';
+        this.wake();
+      };
       this.images.set(mediaId, img);
     }
     return img;
@@ -144,7 +179,13 @@ export class Player {
       } else setV({ playhead: t });
     }
     this.syncElements(p, t, s.playing && s.rate > 0 ? s.rate : 0);
-    this.draw(p, t);
+    const pending = this.draw(p, t);
+    const now = performance.now();
+    if (!pending) this.pendingSince = 0;
+    else if (!this.pendingSince) this.pendingSince = now;
+    const live = getV();
+    if (live.playing || live.fxPreview || (pending && now - this.pendingSince < PENDING_POLL))
+      this.wake();
   }
 
   private syncElements(p: VideoProject, t: number, rate: number): void {
@@ -203,9 +244,10 @@ export class Player {
     }
   }
 
-  private draw(p: VideoProject, t: number): void {
+  /** Paints the frame at `t`. True when some layer was not ready (the frame must be retried). */
+  private draw(p: VideoProject, t: number): boolean {
     const cv = this.canvas;
-    if (!cv) return;
+    if (!cv) return false;
     const s = getV();
     const W = Math.max(2, Math.round(p.width * s.quality));
     const H = Math.max(2, Math.round(p.height * s.quality));
@@ -217,7 +259,7 @@ export class Player {
       resized = true;
     }
     const ctx = cv.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return false;
     // Paused on the same frame with every layer ready: nothing to repaint.
     const layers: {
       c: Clip;
@@ -266,7 +308,7 @@ export class Player {
       }
     }
     const key = `${pv ? `pv${pk.toFixed(3)}|` : ''}${t.toFixed(4)}|${W}x${H}|${layers.map((l) => `${l.c.id}:${l.ready}:${gradePending(l.c.color)}`).join(',')}`;
-    if (!s.playing && key === this.lastDrawKey && p === this.lastProject) return;
+    if (!s.playing && key === this.lastDrawKey && p === this.lastProject) return false;
     this.lastProject = p;
     const allReady = layers.every((l) => l.ready);
     this.lastDrawKey = allReady ? key : '';
@@ -275,7 +317,7 @@ export class Player {
     if (!allReady) {
       const now = performance.now();
       if (!this.waitingSince) this.waitingSince = now;
-      if (now - this.waitingSince < 400 && !resized) return;
+      if (now - this.waitingSince < 400 && !resized) return true;
     } else this.waitingSince = 0;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
@@ -306,5 +348,6 @@ export class Player {
       ctx.drawImage(graded ?? l.src, -dw / 2, -dh / 2, dw, dh);
       ctx.restore();
     }
+    return !allReady;
   }
 }

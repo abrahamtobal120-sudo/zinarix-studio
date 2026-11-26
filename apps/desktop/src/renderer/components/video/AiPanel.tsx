@@ -204,22 +204,30 @@ function TranscriptSection({ media }: { media: MediaItem }) {
     }
   };
 
-  // The playhead's word, highlighted while it plays.
-  const playhead = useV((s) => s.playhead);
-  const atSrc = (() => {
-    const c = project.clips.find(
+  // The playhead's word, highlighted while it plays. The selector gives the word(s) under the
+  // playhead (their indexes, as text), not the playhead itself: playback redraws the list only
+  // when it reaches another word, not on every frame.
+  const nowKey = useV((s) => {
+    if (!words.length) return '';
+    const t = s.playhead;
+    const c = s.project.clips.find(
       (x) =>
         x.mediaId === media.id &&
         !isText(x) &&
-        playhead >= x.start &&
-        playhead < x.start + (x.out - x.in) / speedOf(x),
+        t >= x.start &&
+        t < x.start + (x.out - x.in) / speedOf(x),
     );
-    return c ? c.in + (playhead - c.start) * speedOf(c) : null;
-  })();
+    if (!c) return '';
+    const src = c.in + (t - c.start) * speedOf(c);
+    const at: number[] = [];
+    for (let i = 0; i < words.length; i++) if (src >= words[i]!.s && src < words[i]!.e) at.push(i);
+    return at.join(',');
+  });
+  const nowWords = useMemo(() => new Set(nowKey ? nowKey.split(',').map(Number) : []), [nowKey]);
   useEffect(() => {
-    if (atSrc === null) return;
+    if (!nowKey) return;
     listRef.current?.querySelector('.vs-ai-word.now')?.scrollIntoView({ block: 'nearest' });
-  }, [atSrc]);
+  }, [nowKey]);
 
   return (
     <section className="vs-easy-sec" aria-label={ta('sttTitle')}>
@@ -293,7 +301,7 @@ function TranscriptSection({ media }: { media: MediaItem }) {
             {words.map((w, i) => {
               const gone = !isUsed(w.s, w.e);
               const picked = !!sel && i >= sel.a && i <= sel.b;
-              const now = atSrc !== null && atSrc >= w.s && atSrc < w.e;
+              const now = nowWords.has(i);
               return (
                 <span
                   key={i}

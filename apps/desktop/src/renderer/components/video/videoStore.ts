@@ -144,6 +144,11 @@ export function setV(patch: Partial<VState> | ((s: VState) => Partial<VState>)):
 export function getV(): VState {
   return state;
 }
+/** Runs `l` after every change, for code outside React (the player, the timeline's follow). */
+export function subscribeV(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
 export function useV<T>(select: (s: VState) => T): T {
   return useSyncExternalStore(
     (l) => {
