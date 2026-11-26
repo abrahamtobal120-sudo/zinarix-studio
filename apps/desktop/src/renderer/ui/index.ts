@@ -17,6 +17,7 @@ export type { TabItem } from './Tabs';
 export { Tooltip, TooltipProvider } from './Tooltip';
 export { Menu } from './Menu';
 export type { MenuItem } from './Menu';
+export { ContextMenu } from './ContextMenu';
 export { Dialog, DialogClose, DialogDescription } from './Dialog';
 export {
   ToastViewport,

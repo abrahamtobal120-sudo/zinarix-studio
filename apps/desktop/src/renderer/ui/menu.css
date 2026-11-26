@@ -1,0 +1,32 @@
+/* Menu and ContextMenu (redesign F1.4.5): what the checkbox, radio and danger rows add. Only
+ * tokens. The base look of .ui-menu and .ui-menu-item lives in ui.css. */
+@layer components {
+  .ui-menu-item {
+    min-height: var(--target-min);
+  }
+
+  /* The mark of a checked row sits in the icon column, so labels stay aligned. Radix mounts the
+   * indicator only while the row is checked. */
+  .ui-menu-check {
+    width: 9px;
+    height: 5px;
+    margin-bottom: 2px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+  }
+  .ui-menu-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: currentColor;
+  }
+
+  .ui-menu-item.is-danger[data-highlighted] {
+    color: var(--danger);
+  }
+
+  .ui-menu-heading {
+    user-select: none;
+  }
+}
