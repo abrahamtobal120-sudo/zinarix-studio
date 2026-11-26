@@ -90,6 +90,10 @@
   }
 
   /* ---- Density: compact rows for small screens ---- */
+  :root[data-density='compact'] {
+    --control-h: calc(24px * var(--font-scale));
+    --row-h: calc(22px * var(--font-scale));
+  }
   :root[data-density='compact'] .activity {
     height: 32px;
   }

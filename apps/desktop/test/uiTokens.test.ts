@@ -77,6 +77,12 @@ describe('ui tokens', () => {
     expect(sizes).toHaveLength(10);
   });
 
+  it('every size of the type scale follows --font-scale', () => {
+    const sizes = [...tokens.matchAll(/^\s*(--text-[\w-]+):\s*([^;]+);/gm)];
+    expect(sizes).toHaveLength(10);
+    expect(sizes.filter((m) => !m[2]!.includes('var(--font-scale)')).map((m) => m[1])).toEqual([]);
+  });
+
   it('the dark and light themes are declared once, in tokens.css', () => {
     expect(tokens.match(/:root\[data-theme='dark'\]\s*\{/g)).toHaveLength(1);
     // --bg is the first variable of a theme: one Dark block and one Light block, nowhere else.
