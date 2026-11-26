@@ -1,0 +1,21 @@
+/* Tooltip (redesign F1.4.7). Only tokens. The base look of .ui-tooltip lives in ui.css; the rules
+ * here carry [data-ui] so they win over it whatever the order the two files load in. */
+@layer components {
+  .ui-tooltip[data-ui] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    animation: ui-fade-in var(--motion-short) var(--ease-enter);
+  }
+  .ui-tooltip-kbd {
+    flex: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .ui-tooltip[data-ui] {
+      animation-duration: var(--motion-micro);
+    }
+  }
+  :root[data-motion='reduce'] .ui-tooltip[data-ui] {
+    animation-duration: var(--motion-micro);
+  }
+}

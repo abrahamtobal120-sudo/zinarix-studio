@@ -1,6 +1,7 @@
 import { forwardRef } from 'react';
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { Tooltip } from './Tooltip';
+import type { TooltipSide } from './Tooltip';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md';
@@ -82,30 +83,50 @@ type IconButtonName =
 export type IconButtonProps = Omit<ButtonProps, 'children' | 'start' | 'aria-label'> &
   IconButtonName & {
     icon: ReactNode;
-    /** Extra text for the tooltip, such as the shortcut. */
+    /** Tooltip text. Defaults to the accessible name; `false` shows none. */
+    tooltip?: ReactNode | false;
+    /** Keyboard shortcut drawn in the tooltip, such as "Ctrl+S". */
+    shortcut?: string;
+    /** Side of the button the tooltip opens on. */
+    tooltipSide?: TooltipSide;
+    /** Extra text for the tooltip, after the name. */
     hint?: ReactNode;
   };
 
 /**
  * A square button with only an icon, at least --target-min wide and tall. Its name is mandatory
- * (the compiler enforces it) and doubles as the tooltip.
+ * (the compiler enforces it) and doubles as the tooltip unless `tooltip` says otherwise.
  */
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { label, 'aria-label': ariaLabel, icon, hint, variant = 'ghost', className, ...rest },
+  {
+    label,
+    'aria-label': ariaLabel,
+    icon,
+    tooltip,
+    shortcut,
+    tooltipSide,
+    hint,
+    variant = 'ghost',
+    className,
+    ...rest
+  },
   ref,
 ) {
   const name = ariaLabel ?? label ?? '';
+  const text = tooltip === false ? null : (tooltip ?? name);
   return (
     <Tooltip
       content={
-        hint ? (
+        text && hint ? (
           <>
-            {name} {hint}
+            {text} {hint}
           </>
         ) : (
-          name
+          text
         )
       }
+      shortcut={shortcut}
+      side={tooltipSide}
     >
       <Button
         ref={ref}

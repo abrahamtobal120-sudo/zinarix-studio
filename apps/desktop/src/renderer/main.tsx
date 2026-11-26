@@ -6,6 +6,7 @@ import './styles';
 import { App } from './App';
 import { ErrorBoundary, reportError } from './components/ErrorBoundary';
 import { lang } from './i18n';
+import { TooltipProvider } from './ui/Tooltip';
 
 // index.html says "es"; the page takes the language the UI is actually shown in.
 document.documentElement.lang = lang;
@@ -17,7 +18,9 @@ window.addEventListener('unhandledrejection', (e) => reportError('promise', e.re
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary scope="app" root>
-      <App />
+      <TooltipProvider delayDuration={400} skipDelayDuration={150}>
+        <App />
+      </TooltipProvider>
     </ErrorBoundary>
   </StrictMode>,
 );
