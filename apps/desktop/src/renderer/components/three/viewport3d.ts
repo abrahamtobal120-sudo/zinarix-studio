@@ -58,6 +58,7 @@ export class Viewport {
   private readonly camProxy = new PerspectiveCamera(40, 16 / 9, 0.1, 0.8);
   private readonly disposeEnv: () => void;
   private raf = 0;
+  private disposed = false;
   private dragging = false;
   private down: { x: number; y: number } | null = null;
   private scene3d: Scene3D | null = null;
@@ -89,6 +90,10 @@ export class Viewport {
       this.controls.enabled = !this.dragging;
     });
     this.gizmo.addEventListener('objectChange', () => this.emitTransform());
+    // Rendering is on demand: the orbit view (while it moves or its damping settles) and the
+    // gizmo (hover, drag) ask for frames; nothing runs while the view is still.
+    this.controls.addEventListener('change', this.invalidate);
+    this.gizmo.addEventListener('change', this.invalidate);
     this.applyTheme();
     window.addEventListener(THEME_EVENT, this.applyTheme);
     this.camHelper = new CameraHelper(this.camProxy);
@@ -96,13 +101,21 @@ export class Viewport {
     scene.add(this.camHelper);
     canvas.addEventListener('pointerdown', this.onDown);
     canvas.addEventListener('pointerup', this.onUp);
-    this.builder.onChange = () => this.attach();
-    const loop = () => {
-      this.raf = requestAnimationFrame(loop);
-      this.frame();
+    this.builder.onChange = () => {
+      this.attach();
+      this.invalidate();
     };
-    loop();
+    this.frame();
   }
+
+  /** Asks for one frame (several requests before it runs make one). */
+  private invalidate = () => {
+    if (this.raf || this.disposed) return;
+    this.raf = requestAnimationFrame(() => {
+      this.raf = 0;
+      this.frame();
+    });
+  };
 
   /** The grid takes the app's colors: the center lines as dim text, the rest as borders. */
   private applyTheme = () => {
@@ -120,9 +133,11 @@ export class Viewport {
     onHelperLayer(grid);
     scene.add(grid);
     this.grid = grid;
+    this.invalidate();
   };
 
   private frame() {
+    // While the view still moves (damping), update() fires 'change', which asks for the next frame.
     this.controls.update();
     if (this.scene3d) poseCamera(this.renderCam, this.scene3d, this.time);
     this.renderCam.aspect = this.editorCam.aspect;
@@ -151,6 +166,7 @@ export class Viewport {
     this.gizmo.camera = this.editorCam;
     this.gizmo.enabled = !viewCam;
     this.attach();
+    this.invalidate();
   }
 
   private attach() {
@@ -217,6 +233,8 @@ export class Viewport {
     this.canvas.style.height = `${h}px`;
     this.editorCam.aspect = aspect;
     this.editorCam.updateProjectionMatrix();
+    // Resizing clears the canvas: paint now, not a frame later (no blank flash).
+    this.frame();
     return { w, h };
   }
 
@@ -236,9 +254,11 @@ export class Viewport {
     const dir = this.editorCam.position.clone().sub(this.controls.target).normalize();
     this.controls.target.copy(target);
     this.editorCam.position.copy(target.clone().add(dir.multiplyScalar(6)));
+    this.invalidate();
   }
 
   dispose(): void {
+    this.disposed = true;
     cancelAnimationFrame(this.raf);
     window.removeEventListener(THEME_EVENT, this.applyTheme);
     this.grid?.dispose();

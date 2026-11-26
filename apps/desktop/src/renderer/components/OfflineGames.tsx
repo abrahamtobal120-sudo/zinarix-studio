@@ -86,7 +86,10 @@ function GameCanvas({ game }: { game: GameId }) {
   );
 }
 
-/** Shared loop: keyboard/pointer input, pause when the canvas loses focus. */
+/**
+ * Shared loop: keyboard/pointer input, pause when the canvas loses focus. Paused, the loop is
+ * stopped (the last frame stays on the canvas); focusing the canvas again starts it.
+ */
 function loop(
   canvas: HTMLCanvasElement,
   step: (dt: number) => void,
@@ -96,12 +99,11 @@ function loop(
 ): () => void {
   let raf = 0;
   let last = performance.now();
-  let paused = false;
   const held = new Set<string>();
   const frame = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (!paused) step(dt);
+    step(dt);
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
@@ -119,14 +121,16 @@ function loop(
   };
   // Focus elsewhere: keyup never arrives, so release everything and pause.
   const blur = () => {
-    paused = true;
+    cancelAnimationFrame(raf);
+    raf = 0;
     for (const k of held) onKey(k, false);
     held.clear();
     onPointer(0, false, false);
   };
   const focus = () => {
-    paused = false;
+    if (raf) return;
     last = performance.now();
+    raf = requestAnimationFrame(frame);
   };
   const y = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();

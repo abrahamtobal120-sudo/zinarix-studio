@@ -2,7 +2,7 @@
  * Fase 14: the 3D editor, a full-window layer over the app. Outline on the left, viewport in
  * the middle, inspector on the right, playhead and keys below, render dialog on top.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   CAMERA_PROPS,
   EASES_3D,
@@ -70,7 +70,6 @@ export function Studio3D() {
   const vp = useRef<Viewport | null>(null);
   const [glError, setGlError] = useState(false);
   const scene = use3((s) => s.scene);
-  const time = use3((s) => s.time);
   const selected = use3((s) => s.selected);
   const viewCam = use3((s) => s.viewCam);
   const gizmo = use3((s) => s.gizmo);
@@ -112,9 +111,11 @@ export function Studio3D() {
     };
   }, []);
 
+  // The playhead reaches the viewport through <ViewportTime>, so playback (one store change per
+  // frame) does not redraw this whole tree.
   useEffect(() => {
-    vp.current?.update(scene, time, selected === 'camera' ? null : selected, viewCam, gizmo);
-  }, [scene, time, selected, viewCam, gizmo]);
+    vp.current?.update(scene, get3().time, selected === 'camera' ? null : selected, viewCam, gizmo);
+  }, [scene, selected, viewCam, gizmo]);
 
   // Canvas size follows its box at the scene's aspect.
   useEffect(() => {
@@ -234,6 +235,7 @@ export function Studio3D() {
             />
           </div>
           <QuickTools3D />
+          <ViewportTime vp={vp} />
           <div className="s3-watermark" aria-hidden>
             <img src="./logo.svg" alt="" />
             Zinarix 3D
@@ -264,6 +266,22 @@ export function Studio3D() {
       )}
     </div>
   );
+}
+
+/** Poses the viewport at the playhead. Draws nothing: only this redraws per frame of playback. */
+function ViewportTime({ vp }: { vp: RefObject<Viewport | null> }) {
+  const time = use3((s) => s.time);
+  useEffect(() => {
+    const s = get3();
+    vp.current?.update(
+      s.scene,
+      time,
+      s.selected === 'camera' ? null : s.selected,
+      s.viewCam,
+      s.gizmo,
+    );
+  }, [time, vp]);
+  return null;
 }
 
 function ToolBtn(p: {
@@ -810,16 +828,16 @@ function Vec(p: {
 function Inspector({ getView }: { getView: () => { position: Vec3; target: Vec3 } | undefined }) {
   const s = use3((x) => x.scene);
   const sel = use3((x) => x.selected);
-  const t = use3((x) => x.time);
   const n = sel && sel !== 'camera' ? s.nodes.find((x) => x.id === sel) : undefined;
+  // The panels that show values at the playhead read it themselves (the scene settings do not).
   return (
     <aside className="s3-insp" aria-label="Inspector">
       {sel === null ? (
         <SceneSettings s={s} />
       ) : sel === 'camera' ? (
-        <CameraPanel s={s} t={t} getView={getView} />
+        <CameraPanel s={s} getView={getView} />
       ) : n ? (
-        <NodePanel n={n} s={s} t={t} />
+        <NodePanel n={n} s={s} />
       ) : (
         <p className="s3-empty">{t3('nothing')}</p>
       )}
@@ -902,13 +920,12 @@ function SceneSettings({ s }: { s: Scene3D }) {
 
 function CameraPanel({
   s,
-  t,
   getView,
 }: {
   s: Scene3D;
-  t: number;
   getView: () => { position: Vec3; target: Vec3 } | undefined;
 }) {
+  const t = use3((x) => x.time);
   const c = cameraNow(s.camera, t);
   const edit = (p: CameraProp, v: number) =>
     commit({ ...s, camera: setCameraProp(s.camera, p, v, t, s.fps) }, `cam:${p}`);
@@ -964,7 +981,8 @@ function CameraPanel({
   );
 }
 
-function NodePanel({ n, s, t }: { n: Node3D; s: Scene3D; t: number }) {
+function NodePanel({ n, s }: { n: Node3D; s: Scene3D }) {
+  const t = use3((x) => x.time);
   const pose = poseAt(n, t);
   const edit = (fn: (x: Node3D) => Node3D, field: string) =>
     commitNode(n.id, fn, `${field}:${n.id}`);
@@ -1145,9 +1163,29 @@ function NodePanel({ n, s, t }: { n: Node3D; s: Scene3D; t: number }) {
   );
 }
 
+/** The playhead as text. With <TimeSlider>, the only parts of the key bar that follow playback. */
+function TimeNow() {
+  const t = use3((x) => x.time);
+  return <span className="s3-time">{fmtTime(t)}</span>;
+}
+
+function TimeSlider({ duration, step }: { duration: number; step: number }) {
+  const t = use3((x) => x.time);
+  return (
+    <input
+      type="range"
+      min={0}
+      max={duration}
+      step={step}
+      value={t}
+      aria-label="Tiempo"
+      onChange={(e) => set3({ time: Number(e.target.value), playing: false })}
+    />
+  );
+}
+
 function KeyBar() {
   const s = use3((x) => x.scene);
-  const t = use3((x) => x.time);
   const sel = use3((x) => x.selected);
   const playing = use3((x) => x.playing);
   const marks = keyTimes(s, sel ?? undefined);
@@ -1159,17 +1197,9 @@ function KeyBar() {
         title={playing ? t3('pause') : t3('play')}
         onClick={() => set3({ playing: !playing })}
       />
-      <span className="s3-time">{fmtTime(t)}</span>
+      <TimeNow />
       <div className="s3-track">
-        <input
-          type="range"
-          min={0}
-          max={s.duration}
-          step={frame}
-          value={t}
-          aria-label="Tiempo"
-          onChange={(e) => set3({ time: Number(e.target.value), playing: false })}
-        />
+        <TimeSlider duration={s.duration} step={frame} />
         {marks.map((k) => (
           <button
             key={k}
@@ -1194,13 +1224,14 @@ function KeyBar() {
 /** Curve of the selected object's keys at the playhead (hidden when there is none there). */
 function CurvePick() {
   const s = use3((x) => x.scene);
-  const t = use3((x) => x.time);
   const sel = use3((x) => x.selected);
   const n = sel && sel !== 'camera' ? s.nodes.find((x) => x.id === sel) : undefined;
   const keys = (sel === 'camera' ? s.camera.keys : n?.keys) as Keys<string> | undefined;
-  const now = easeAt(keys, t, s.fps);
+  // Subscribed to the curve at the playhead, not to the playhead: it only changes at a key.
+  const now = use3((x) => easeAt(keys, x.time, s.fps));
   if (!now) return null;
   const pick = (ease: Ease3D) => {
+    const t = get3().time;
     if (sel === 'camera') {
       const k = withEaseAt(s.camera.keys, t, s.fps, ease);
       commit({ ...s, camera: { ...s.camera, ...(k ? { keys: k } : {}) } }, t3('editCurve'));
