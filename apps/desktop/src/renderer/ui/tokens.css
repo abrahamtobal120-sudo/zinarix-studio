@@ -159,13 +159,21 @@
     --elevation-4: 0 6px 18px var(--shadow-color);
 
     /* ---- Motion ---- */
-    --duration-instant: 60ms;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
-    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-    --ease-enter: cubic-bezier(0, 0, 0, 1);
-    --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+    --motion-micro: 80ms; /* hover, press, focus */
+    --motion-short: 140ms; /* menus, tooltips, toasts, tabs */
+    --motion-medium: 220ms; /* modals, panels, switching chats */
+    --motion-long: 360ms; /* full-window studios, developer mode unlock */
+    /* Old names, kept as aliases of the four above. */
+    --duration-instant: var(--motion-micro);
+    --duration-fast: var(--motion-short);
+    --duration-normal: var(--motion-medium);
+    --duration-slow: var(--motion-long);
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* changes in place */
+    --ease-enter: cubic-bezier(0, 0, 0, 1); /* what appears */
+    --ease-exit: cubic-bezier(0.3, 0, 1, 1); /* what leaves (70 % of the enter duration) */
+    --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* success, drop, unlock */
+    --motion-distance: 8px; /* how far an entering element travels */
+    --press-scale: 0.97; /* pressed controls */
 
     /* ---- Layers. Local stacking inside a component may use 1–10; anything above uses a name.
      The values keep the order the app already had, so nothing moves in front of something else. */
