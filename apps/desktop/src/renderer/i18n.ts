@@ -2468,6 +2468,22 @@ const es = {
   svcSupabaseFailed: 'No se pudo consultar Supabase.',
   svcVercelFailed: 'No se pudo consultar Vercel.',
   svcGitFailed: 'No se pudo leer el estado de Git.',
+  // Rediseño F2.1.1
+  ebAreaFailed: 'Falló {area}',
+  ebCopyDetail: 'Copiar detalle',
+  ebVersion: 'Versión {version}',
+  ebAreaGeneric: 'esta parte de la app',
+  ebAreaApp: 'Zinarix Studio',
+  ebAreaActivitybar: 'la barra de actividad',
+  ebAreaDesign: 'el modo diseño',
+  ebAreaSidebar: 'el panel lateral',
+  ebAreaEditor: 'el editor',
+  ebAreaPanel: 'el panel inferior',
+  ebAreaChat: 'el chat',
+  ebAreaStatusbar: 'la barra de estado',
+  ebAreaModals: 'la ventana de diálogo',
+  ebAreaVideo: 'Video Studio',
+  ebAreaHelper: 'el asistente',
 } as const;
 
 export type Key = keyof typeof es;
@@ -4920,6 +4936,22 @@ const en: Record<Key, string> = {
   svcSupabaseFailed: 'Could not reach Supabase.',
   svcVercelFailed: 'Could not reach Vercel.',
   svcGitFailed: 'Could not read the Git status.',
+  // Rediseño F2.1.1
+  ebAreaFailed: 'Failed: {area}',
+  ebCopyDetail: 'Copy detail',
+  ebVersion: 'Version {version}',
+  ebAreaGeneric: 'this part of the app',
+  ebAreaApp: 'Zinarix Studio',
+  ebAreaActivitybar: 'the activity bar',
+  ebAreaDesign: 'design mode',
+  ebAreaSidebar: 'the side panel',
+  ebAreaEditor: 'the editor',
+  ebAreaPanel: 'the bottom panel',
+  ebAreaChat: 'the chat',
+  ebAreaStatusbar: 'the status bar',
+  ebAreaModals: 'the dialog',
+  ebAreaVideo: 'Video Studio',
+  ebAreaHelper: 'the helper',
 };
 
 export type Lang = 'es' | 'en';

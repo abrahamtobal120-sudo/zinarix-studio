@@ -1,6 +1,7 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { api } from '../store';
-import { t } from '../i18n';
+import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
+import { api, getState } from '../store';
+import { t, type Key } from '../i18n';
+import { Button, PanelState, pushToast } from '../ui';
 
 interface Props {
   /** Name of the area, for the log ("chat", "editor", "sidebar:git"…). */
@@ -9,13 +10,50 @@ interface Props {
   resetKey?: unknown;
   /** The whole app failed: offer to reload the window instead of retrying one area. */
   root?: boolean;
-  /** Areas that are not a visible box (dialogs, floating helpers) show nothing when they fail. */
+  /**
+   * Areas that are not a visible box (dialogs, floating helpers): when they fail they draw
+   * nothing in place, but a notice says what failed and offers "Retry".
+   */
   silent?: boolean;
+  /** Readable name of the area; by default it comes from `scope`. */
+  label?: string;
+  /** Called on every caught error (developer mode counts them). */
+  onError?: (error: Error) => void;
   children: ReactNode;
 }
 
 interface State {
   error: Error | null;
+  /** Retries in a row that failed again; at MAX_RETRIES "Retry" becomes "Reload the window". */
+  failedRetries: number;
+  /** App version, for the detail the user copies (root also shows it). */
+  version: string;
+}
+
+/** After this many failed retries in a row, retrying is pointless: offer to reload. */
+export const MAX_RETRIES = 3;
+/** A retry that stays up this long counts as fixed: the next failure starts a new count. */
+const HEALTHY_MS = 3000;
+
+/** Readable name of each area, by the part of `scope` before ':'. */
+const AREA: Record<string, Key> = {
+  app: 'ebAreaApp',
+  activitybar: 'ebAreaActivitybar',
+  design: 'ebAreaDesign',
+  sidebar: 'ebAreaSidebar',
+  editor: 'ebAreaEditor',
+  panel: 'ebAreaPanel',
+  chat: 'ebAreaChat',
+  statusbar: 'ebAreaStatusbar',
+  modals: 'ebAreaModals',
+  video: 'ebAreaVideo',
+  helper: 'ebAreaHelper',
+};
+
+/** "el chat", "the side bar"… for a scope; unknown scopes get "this part of the app". */
+export function areaName(scope: string): string {
+  const key = AREA[scope.split(':')[0] ?? ''];
+  return t(key ?? 'ebAreaGeneric');
 }
 
 /** Sends an error of the interface to the app's log file. Never throws. */
@@ -31,49 +69,151 @@ export function reportError(scope: string, error: unknown, extra = ''): void {
   }
 }
 
+function knownVersion(): string {
+  try {
+    return getState().settings.version;
+  } catch {
+    return '';
+  }
+}
+
 /**
  * C1: an error while rendering one area (a panel, the chat, the editor) stays in that area:
  * the rest of the app keeps working, the error goes to the log file, and the user can retry.
  * Without it React unmounts the whole tree and the window goes blank, unsaved files included.
  */
 export class ErrorBoundary extends Component<Props, State> {
-  override state: State = { error: null };
+  override state: State = { error: null, failedRetries: 0, version: knownVersion() };
+  private retrying = false;
+  private healthyTimer: ReturnType<typeof setTimeout> | undefined;
+  private componentStack = '';
+  private readonly primary = createRef<HTMLButtonElement>();
 
-  static getDerivedStateFromError(error: Error): State {
+  static getDerivedStateFromError(error: Error): Partial<State> {
     return { error };
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
-    reportError(this.props.scope, error, info.componentStack ?? '');
+    clearTimeout(this.healthyTimer);
+    this.componentStack = info.componentStack ?? '';
+    reportError(this.props.scope, error, this.componentStack);
+    const failedRetries = this.retrying ? this.state.failedRetries + 1 : this.state.failedRetries;
+    this.retrying = false;
+    this.setState({ failedRetries });
+    try {
+      this.props.onError?.(error);
+    } catch {
+      // a broken counter must not break the boundary
+    }
+    if (!this.state.version) void this.loadVersion();
+    if (this.props.silent) this.notify(failedRetries);
+    // The error view is already in the page here (React drew it before calling this).
+    else this.primary.current?.focus();
   }
 
-  override componentDidUpdate(prev: Props): void {
-    if (this.state.error && prev.resetKey !== this.props.resetKey) this.setState({ error: null });
+  override componentDidUpdate(prev: Props, prevState: State): void {
+    if (this.state.error && prev.resetKey !== this.props.resetKey) {
+      this.retrying = false;
+      this.setState({ error: null, failedRetries: 0 });
+      return;
+    }
+    // The retry rendered: if it stays up for a while, the next failure starts a new count.
+    if (!this.state.error && prevState.error && this.state.failedRetries > 0) {
+      clearTimeout(this.healthyTimer);
+      this.healthyTimer = setTimeout(() => {
+        if (!this.state.error) this.setState({ failedRetries: 0 });
+      }, HEALTHY_MS);
+    }
   }
+
+  override componentWillUnmount(): void {
+    clearTimeout(this.healthyTimer);
+  }
+
+  private async loadVersion(): Promise<void> {
+    try {
+      const about = await api().app.about();
+      if (about?.version) this.setState({ version: about.version });
+    } catch {
+      // no bridge: the detail goes without a version
+    }
+  }
+
+  private readonly retry = (): void => {
+    this.retrying = true;
+    this.setState({ error: null });
+  };
+
+  private readonly reload = (): void => location.reload();
+
+  /** C-07: a silent area that fails says so, instead of just not appearing. */
+  private notify(failedRetries: number): void {
+    const exhausted = failedRetries >= MAX_RETRIES;
+    pushToast(t('ebAreaFailed', { area: this.label() }), {
+      kind: 'error',
+      action: exhausted
+        ? { label: t('panelReload'), run: this.reload }
+        : { label: t('panelRetry'), run: this.retry },
+    });
+  }
+
+  private label(): string {
+    return this.props.label ?? areaName(this.props.scope);
+  }
+
+  /** What "Copy detail" puts on the clipboard: message, stack, scope and app version. */
+  detail(): string {
+    const { error, version } = this.state;
+    if (!error) return '';
+    return [
+      `${error.name}: ${error.message}`,
+      `scope: ${this.props.scope}`,
+      `version: ${version || 'unknown'}`,
+      '',
+      error.stack ?? '',
+      this.componentStack,
+    ]
+      .join('\n')
+      .trim();
+  }
+
+  private readonly copyDetail = (): void => {
+    void navigator.clipboard
+      ?.writeText(this.detail())
+      .then(() => pushToast(t('copied'), { kind: 'ok' }))
+      .catch(() => undefined);
+  };
 
   override render(): ReactNode {
-    const { error } = this.state;
+    const { error, failedRetries, version } = this.state;
     if (!error) return this.props.children;
     if (this.props.silent) return null;
+    const root = !!this.props.root;
+    const reload = root || failedRetries >= MAX_RETRIES;
     return (
-      <div
-        className={this.props.root ? 'error-boundary error-boundary-root' : 'error-boundary'}
-        role="alert"
-      >
-        <div className="error-boundary-title">{t(this.props.root ? 'appCrash' : 'panelCrash')}</div>
-        <div className="error-boundary-hint">{t('panelCrashHint')}</div>
-        <pre className="error-boundary-detail">{error.message}</pre>
+      <div className={root ? 'error-boundary error-boundary-root' : 'error-boundary'}>
+        <PanelState
+          kind="error"
+          message={
+            <>
+              <div className="error-boundary-title">
+                {root ? t('appCrash') : t('ebAreaFailed', { area: this.label() })}
+              </div>
+              <div className="error-boundary-hint">{t('panelCrashHint')}</div>
+              {root && version && (
+                <div className="error-boundary-hint">{t('ebVersion', { version })}</div>
+              )}
+            </>
+          }
+          detail={error.message}
+        />
         <div className="error-boundary-actions">
-          {this.props.root ? (
-            <button className="primary" onClick={() => location.reload()}>
-              {t('panelReload')}
-            </button>
-          ) : (
-            <button className="primary" onClick={() => this.setState({ error: null })}>
-              {t('panelRetry')}
-            </button>
-          )}
-          <button
+          <Button ref={this.primary} variant="primary" onClick={reload ? this.reload : this.retry}>
+            {t(reload ? 'panelReload' : 'panelRetry')}
+          </Button>
+          <Button onClick={this.copyDetail}>{t('ebCopyDetail')}</Button>
+          <Button
+            variant="ghost"
             onClick={() =>
               void api()
                 .app.exportDiagnostics()
@@ -81,7 +221,7 @@ export class ErrorBoundary extends Component<Props, State> {
             }
           >
             {t('exportDiagnostics')}
-          </button>
+          </Button>
         </div>
       </div>
     );
