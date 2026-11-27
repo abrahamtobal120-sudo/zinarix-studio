@@ -1,0 +1,124 @@
+/* List and ListRow (Redesign F1.4.10). Only tokens. */
+@layer components {
+  .ui-list {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ui-list-item {
+    display: block;
+    min-width: 0;
+  }
+
+  .ui-list-row {
+    --ui-row-depth: 0;
+
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: 100%;
+    height: var(--row-h);
+    flex-shrink: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0 var(--space-2);
+    padding-inline-start: calc(var(--space-2) + var(--ui-row-depth) * var(--space-4));
+    font: inherit;
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
+    text-align: start;
+    color: var(--fg);
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+    user-select: none;
+  }
+  .ui-list-row:hover {
+    background: var(--hover);
+  }
+  /* Selected is more than a color: the row also gets a bar on its leading edge. */
+  .ui-list-row.is-selected {
+    background: var(--sel);
+    color: var(--fg-strong);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .ui-list-row:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+  .ui-list-row.is-disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .ui-list-row.is-disabled:hover {
+    background: transparent;
+  }
+
+  .ui-list-row-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 16px;
+    color: var(--fg-dim);
+  }
+  .ui-list-row.is-selected .ui-list-row-icon {
+    color: inherit;
+  }
+  .ui-list-row-text {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    flex: 1;
+    min-width: 0;
+  }
+  .ui-list-row-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ui-list-row-subtitle {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+  }
+  .ui-list-row-meta {
+    flex-shrink: 0;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    white-space: nowrap;
+  }
+
+  /* Actions keep their place (the row does not jump) and show up on hover or with the focus
+   * inside the row. While hidden they are out of the tab order, so Tab from a row reaches only
+   * the actions of that row. */
+  .ui-list-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-0-5);
+    flex-shrink: 0;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity var(--motion-micro) var(--ease-standard);
+  }
+  .ui-list-row:hover .ui-list-row-actions,
+  .ui-list-row:focus-within .ui-list-row-actions {
+    visibility: visible;
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion='full']) .ui-list-row-actions {
+      transition: none;
+    }
+  }
+  :root[data-motion='reduce'] .ui-list-row-actions {
+    transition: none;
+  }
+}

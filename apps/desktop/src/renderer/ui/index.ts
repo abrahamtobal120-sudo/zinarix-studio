@@ -46,4 +46,6 @@ export { Panel } from './Panel';
 export type { PanelProps } from './Panel';
 export { PanelState } from './PanelState';
 export type { PanelStateProps } from './PanelState';
+export { List, ListRow } from './ListRow';
+export type { ListProps, ListRowProps } from './ListRow';
 export { portalContainer } from './portal';
