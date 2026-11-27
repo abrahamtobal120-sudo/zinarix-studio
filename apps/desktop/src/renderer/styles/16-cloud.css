@@ -64,20 +64,13 @@
     color: var(--ok);
   }
   .vc-logbox {
-    margin: 0 8px 8px;
+    margin: 0 var(--space-2) var(--space-2);
   }
   .vc-log-bar {
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 0 4px;
-  }
-  .vc-log-bar button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 6px;
-    font-size: var(--text-xs);
+    gap: var(--space-1);
+    padding: var(--space-0-5) 0 var(--space-1);
   }
   .vc-log-err {
     color: var(--danger);
