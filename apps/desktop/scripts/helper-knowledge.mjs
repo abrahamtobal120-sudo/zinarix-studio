@@ -114,7 +114,7 @@ function activityBar(chromeTsx, es) {
   return lines.join('\n');
 }
 
-/** Sections and switches of the Settings screen (Settings.tsx). */
+/** Sections and switches of the Settings screen (Settings.tsx and components/settings/). */
 function settingsList(settingsTsx, es) {
   const sections = [...settingsTsx.matchAll(/nav\('(\w+)',\s*([^,]+),/g)].map((m) =>
     label(m[2], es),
@@ -198,7 +198,17 @@ export function buildKnowledge() {
       es,
     ),
     '## Opciones de Ajustes (Archivo > Ajustes…, Ctrl+,)',
-    settingsList(src('renderer/components/Settings.tsx'), es),
+    settingsList(
+      [
+        src('renderer/components/Settings.tsx'),
+        // The sections that live in their own files (Rediseño F4.11).
+        ...readdirSync(join(appDir, 'src', 'renderer', 'components', 'settings'))
+          .filter((f) => /\.tsx?$/.test(f))
+          .sort()
+          .map((f) => src(`renderer/components/settings/${f}`)),
+      ].join('\n'),
+      es,
+    ),
   ].join('\n\n');
 
   // [path, source, weight, text]: the user guide ranks first, developer docs last (they talk
