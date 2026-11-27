@@ -7,7 +7,6 @@
   "components/chat/composer.css|transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease": 1,
   "components/chat/composer.css|transition: border-color 0.13s ease, box-shadow 0.13s ease": 1,
   "components/chat/composer.css|transition: transform 0.15s ease": 1,
-  "components/code-review.css|transition: width 0.2s ease": 1,
   "components/debug.css|animation: dbg-pulse 1.4s ease-in-out infinite": 1,
   "components/design/design.css|animation: dz-spin 0.8s linear infinite": 1,
   "components/design/design.css|transition: transform 0.12s ease": 1,
