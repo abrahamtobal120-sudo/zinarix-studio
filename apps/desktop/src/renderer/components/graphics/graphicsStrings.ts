@@ -226,6 +226,16 @@ const es = {
   sym_xy: '4 lados',
   pasted: 'Pegado: muévelo y presiona Enter.',
   emptySel: 'No hay nada en la selección.',
+  // Rediseño F4.13.2
+  tools: 'Herramientas',
+  zoomOut: 'Alejar',
+  zoomIn: 'Acercar',
+  zoom100: 'Zoom {n} %: volver al 100 %',
+  canvasLabel: 'Lienzo del diseño',
+  layerRename: 'Nombre de la capa',
+  gradientStop: 'Color {n} del degradado',
+  hexOf: '{what} en hexadecimal',
+  textAlign: 'Alineación del texto',
 };
 
 const en: typeof es = {
@@ -450,6 +460,16 @@ const en: typeof es = {
   sym_xy: '4 sides',
   pasted: 'Pasted: move it and press Enter.',
   emptySel: 'There is nothing in the selection.',
+  // Rediseño F4.13.2
+  tools: 'Tools',
+  zoomOut: 'Zoom out',
+  zoomIn: 'Zoom in',
+  zoom100: 'Zoom {n} %: back to 100 %',
+  canvasLabel: 'Design canvas',
+  layerRename: 'Layer name',
+  gradientStop: 'Gradient colour {n}',
+  hexOf: '{what} in hexadecimal',
+  textAlign: 'Text alignment',
 };
 
 export type KeyG = keyof typeof es;
