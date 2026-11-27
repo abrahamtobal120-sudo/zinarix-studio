@@ -1,7 +1,15 @@
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n';
+import {
+  animate,
+  canAnimate,
+  motionDistance,
+  motionMs,
+  reducedMotion,
+  usePresence,
+} from '../motion';
 import { IconButton } from './Button';
 import { portalContainer } from './portal';
 import './modal.css';
@@ -21,6 +29,31 @@ export function focusables(root: HTMLElement | null): HTMLElement[] {
 const stack: object[] = [];
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'full';
+
+/** How long the way out lasts: 70 % of the box' entry, or a short fade with reduced motion. */
+export function modalExitMs(): number {
+  return reducedMotion() ? motionMs('micro') : Math.round(motionMs('medium') * 0.7);
+}
+
+/**
+ * F5.2.3b: the way out. The veil fades (the box inside fades with it) while the box sinks and
+ * shrinks back to where it came from. Both stay as they end (`fill: forwards`) until removed.
+ * The veil stops answering the pointer and the keyboard at once: leaving never blocks a click.
+ * With reduced motion animate() keeps only the fade, in --motion-micro.
+ */
+function playExit(veil: HTMLElement, box: HTMLElement | null): Promise<void> {
+  veil.dataset.state = 'closed';
+  veil.setAttribute('aria-hidden', 'true');
+  veil.inert = true;
+  veil.style.pointerEvents = 'none';
+  const ms = Math.round(motionMs('medium') * 0.7);
+  const opts = { duration: ms, easing: 'exit', fill: 'forwards' } as const;
+  const away = `translateY(${motionDistance()}px) scale(0.96)`;
+  return Promise.all([
+    animate(veil, [{ opacity: 1 }, { opacity: 0 }], opts),
+    animate(box, [{ transform: 'none' }, { transform: away }], opts),
+  ]).then(() => {});
+}
 
 export type ModalProps = {
   onClose: () => void;
@@ -51,6 +84,11 @@ export type ModalProps = {
   bare?: boolean;
   /** Mount in the shared #ui-portal (default) or in place (`false`). */
   portal?: boolean;
+  /**
+   * Default true. A caller that keeps the Modal mounted and passes `false` gets the way out
+   * played before it unmounts. A caller that simply stops rendering it gets the same way out.
+   */
+  open?: boolean;
   children?: ReactNode;
 };
 
@@ -63,6 +101,8 @@ export type ModalProps = {
  * - A click on the backdrop calls `onBackdrop` (default `onClose`; `null` = does nothing).
  * - With several modals open, only the top one answers the keyboard.
  * - While a confirmation (`.confirm-dialog`) is open on top, the keys belong to it.
+ * - Closing plays a short way out (F5.2.3b) on an inert, hidden copy of the veil; the focus goes
+ *   back and the keys are released at once, not when the animation ends.
  *
  * The focus and keyboard handling is the one ModalShell always had, not Radix' Dialog: a Radix
  * modal traps the focus, turns off pointer events and hides everything outside it, which breaks
@@ -85,8 +125,12 @@ export function Modal({
   style,
   bare = false,
   portal = true,
+  open = true,
   children,
 }: ModalProps) {
+  const { mounted, state } = usePresence(open, modalExitMs());
+  const isOpen = state === 'open';
+  const veil = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
@@ -103,6 +147,7 @@ export function Modal({
   });
 
   useEffect(() => {
+    if (!isOpen) return;
     const me = {};
     stack.push(me);
     const root = box.current;
@@ -146,7 +191,51 @@ export function Modal({
       // Back to where the user was (if it is still there).
       if (before && before.isConnected && before !== document.body) before.focus();
     };
-  }, [before]);
+  }, [before, isOpen]);
+
+  // open={false}: play the way out on the mounted nodes; usePresence unmounts when it is over.
+  // Opening again before that drops the half-played exit.
+  useLayoutEffect(() => {
+    const v = veil.current;
+    if (!v) return;
+    if (!isOpen) {
+      void playExit(v, box.current);
+      return;
+    }
+    for (const el of [v, box.current]) el?.getAnimations?.().forEach((a) => a.cancel());
+    v.removeAttribute('data-state');
+    v.removeAttribute('aria-hidden');
+    v.inert = false;
+    v.style.pointerEvents = '';
+  }, [isOpen]);
+
+  // The caller stopped rendering the Modal while it was open: React has just removed the veil
+  // from the page. Put that same node back, hidden and inert, play the way out, and remove it.
+  // Layout cleanup (not a passive one) so nothing is painted in between; checked a microtask
+  // later so StrictMode's rehearsal unmount, which leaves the node in place, does nothing.
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const v = veil.current;
+    const b = box.current;
+    const parent = v?.parentNode;
+    if (!v || !parent || !canAnimate()) return;
+    return () => {
+      const next = v.nextSibling;
+      queueMicrotask(() => {
+        if (v.isConnected || !parent.isConnected) return;
+        // The copy must not answer for the dialog: no role, no ids that a new one may reuse.
+        b?.removeAttribute('role');
+        for (const el of v.querySelectorAll('[id]')) el.removeAttribute('id');
+        playExit(v, b).then(
+          () => v.remove(),
+          () => v.remove(),
+        );
+        parent.insertBefore(v, next && next.parentNode === parent ? next : null);
+      });
+    };
+  }, [isOpen]);
+
+  if (!mounted) return null;
 
   const backdrop = onBackdrop === undefined ? (dismissable ? onClose : null) : onBackdrop;
   const nameId = labelledBy ?? (!bare && title ? titleId : undefined);
@@ -166,7 +255,11 @@ export function Modal({
     .join(' ');
 
   const node = (
-    <div className={backdropClass} onMouseDown={() => backdrop?.()}>
+    <div
+      ref={veil}
+      className={backdropClass}
+      onMouseDown={() => (isOpen ? backdrop?.() : undefined)}
+    >
       <div
         ref={box}
         className={boxClass}
