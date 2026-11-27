@@ -21,7 +21,7 @@ import { pressable } from '../a11y';
 import { t } from '../i18n';
 import { api, toast } from '../store';
 import { isWriteSql, sqlExcerpt } from '../sqlSafety';
-import { Button, Checkbox, IconButton, Input, PanelState, Textarea } from '../ui';
+import { Button, Checkbox, IconButton, Input, PanelState, Select, Tabs, Textarea } from '../ui';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
@@ -683,6 +683,8 @@ const isView = (v: string | null): v is View => GC_TABS.some((x) => x[0] === v);
 /** Google Cloud panel: "Sign in with Google" once, then every API of the user's projects. */
 export function GCloudPanel() {
   const [st, setSt] = useState<GCloudStatus | null>(null);
+  // A status call that failed: an error with "Retry", never an endless "loading".
+  const [statusErr, setStatusErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [client, setClient] = useState({ id: '', secret: '' });
@@ -695,18 +697,34 @@ export function GCloudPanel() {
   });
   useEffect(() => localStorage.setItem(VIEW_KEY, view), [view]);
 
+  // The last action that failed, shown in place until the next one (the toast alone goes away).
+  const [actErr, setActErr] = useState<{ name: string; msg: string } | null>(null);
   const act = async (name: string, f: () => Promise<void>) => {
     setBusy(name);
+    setActErr(null);
     try {
       await f();
     } catch (e) {
       toast(errText(e));
+      setActErr({ name, msg: errText(e) });
     } finally {
       setBusy(null);
     }
   };
+  const errFor = (...names: string[]) =>
+    actErr && names.includes(actErr.name) ? (
+      <div className="sb-act-err" role="alert">
+        <Icon name="warning" size={13} /> {actErr.msg}
+      </div>
+    ) : null;
 
-  const refresh = useCallback(() => void api().gcloud.status().then(setSt), []);
+  const refresh = useCallback(() => {
+    setStatusErr(null);
+    void api()
+      .gcloud.status()
+      .then(setSt)
+      .catch((e: unknown) => setStatusErr(errText(e)));
+  }, []);
   useEffect(refresh, [refresh]);
 
   const loadProjects = useCallback(() => {
@@ -753,28 +771,41 @@ export function GCloudPanel() {
       <span className="panel-title">Google Cloud</span>
       <span className="sidebar-actions">
         {st?.connected && (
-          <button title={t('gitRefresh')} aria-label={t('gitRefresh')} onClick={loadProjects}>
-            <Icon name="refresh" size={15} />
-          </button>
+          <IconButton
+            aria-label={t('gitRefresh')}
+            icon={<Icon name="refresh" size={15} />}
+            onClick={loadProjects}
+          />
         )}
-        <button
-          title="console.cloud.google.com"
+        <IconButton
           aria-label={t('gcOpenConsole')}
+          hint="console.cloud.google.com"
+          icon={<Icon name="external" size={15} />}
           onClick={() => open(project ? `${CONSOLE}/home/dashboard?project=${project}` : CONSOLE)}
-        >
-          <Icon name="external" size={15} />
-        </button>
+        />
       </span>
     </div>
   );
+
+  if (!st && statusErr) {
+    return (
+      <div className="explorer">
+        {title}
+        <PanelState
+          kind="error"
+          message={t('gcStatusFailed')}
+          detail={statusErr}
+          onRetry={refresh}
+        />
+      </div>
+    );
+  }
 
   if (!st) {
     return (
       <div className="explorer">
         {title}
-        <div className="git-clean">
-          <Icon name="clock" size={13} className="spin-slow" /> {t('vcLoading')}
-        </div>
+        <PanelState kind="loading" label={t('vcLoading')} />
       </div>
     );
   }
@@ -793,56 +824,61 @@ export function GCloudPanel() {
         <div className="sidebar-empty vc-connect">
           <p>{t('gcIntro')}</p>
           <p className="vc-hint">{t('gcSetupHint')}</p>
-          <button className="link" onClick={() => open(`${CONSOLE}/apis/credentials`)}>
+          <Button variant="ghost" onClick={() => open(`${CONSOLE}/apis/credentials`)}>
             {t('mlGoogleConsole')}
-          </button>
-          <input
+          </Button>
+          <Input
             value={client.id}
             aria-label={t('gcClientId')}
             placeholder={`${t('gcClientId')} (…apps.googleusercontent.com)`}
             onChange={(e) => setClient({ ...client, id: e.target.value })}
           />
-          <input
+          <Input
             type="password"
             value={client.secret}
             aria-label={t('gcClientSecret')}
             placeholder={`${t('gcClientSecret')} (GOCSPX-…)`}
             onChange={(e) => setClient({ ...client, secret: e.target.value })}
           />
-          <button
-            className="primary"
-            disabled={client.id.trim().length < 10 || busy !== null}
+          <Button
+            variant="primary"
+            loading={busy === 'client'}
+            disabled={client.id.trim().length < 10 || (busy !== null && busy !== 'client')}
             onClick={save}
           >
-            {busy === 'client' ? '…' : t('mlGoogleSave')}
-          </button>
+            {t('mlGoogleSave')}
+          </Button>
+          {errFor('client')}
         </div>
       </div>
     );
   }
 
   const account = (
-    <AccountSwitch
-      icon={<Icon name="cloud" size={12} />}
-      label={st.user ?? 'Google Cloud'}
-      accounts={st.accounts}
-      active={st.active}
-      busy={busy !== null}
-      onUse={(id) =>
-        void act('use', async () => {
-          setProjects(null);
-          setSt(await api().gcloud.useAccount(id));
-        })
-      }
-      onAdd={() => setAdding(true)}
-      onLogout={async () => {
-        if (await confirmDialog(t('gcLogoutConfirm'), { danger: true }))
-          void act('logout', async () => {
+    <>
+      <AccountSwitch
+        icon={<Icon name="cloud" size={12} />}
+        label={st.user ?? 'Google Cloud'}
+        accounts={st.accounts}
+        active={st.active}
+        busy={busy !== null}
+        onUse={(id) =>
+          void act('use', async () => {
             setProjects(null);
-            setSt(await api().gcloud.logout());
-          });
-      }}
-    />
+            setSt(await api().gcloud.useAccount(id));
+          })
+        }
+        onAdd={() => setAdding(true)}
+        onLogout={async () => {
+          if (await confirmDialog(t('gcLogoutConfirm'), { danger: true }))
+            void act('logout', async () => {
+              setProjects(null);
+              setSt(await api().gcloud.logout());
+            });
+        }}
+      />
+      {errFor('use', 'logout')}
+    </>
   );
 
   if (!adding && !st.connected && st.offline) {
@@ -853,9 +889,9 @@ export function GCloudPanel() {
         <div className="sidebar-empty vc-connect">
           <p>{t('svcOffline', { name: 'Google Cloud' })}</p>
           <p className="vc-hint">{st.offline}</p>
-          <button className="primary" disabled={busy !== null} onClick={refresh}>
+          <Button variant="primary" disabled={busy !== null} onClick={refresh}>
             {t('svcRetry')}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -872,14 +908,20 @@ export function GCloudPanel() {
         {title}
         <div className="sidebar-empty vc-connect">
           <p>{adding ? t('acctAddIntro') : st.accounts.length ? t('gcExpired') : t('gcIntro')}</p>
-          <button className="primary" disabled={busy !== null} onClick={login}>
+          <Button
+            variant="primary"
+            loading={busy === 'login'}
+            disabled={busy !== null && busy !== 'login'}
+            onClick={login}
+          >
             {busy === 'login' ? t('mlGoogleWaiting') : t('gcLogin')}
-          </button>
+          </Button>
+          {errFor('login')}
           <p className="vc-hint">{t('gcLoginHint')}</p>
           {adding && (
-            <button className="link" onClick={() => setAdding(false)}>
+            <Button variant="ghost" onClick={() => setAdding(false)}>
               {t('acctCancel')}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -890,11 +932,11 @@ export function GCloudPanel() {
     <div className="explorer git-panel">
       {title}
       {account}
-      <div className="vc-toolbar">
-        <select
+      <div className="vc-toolbar gc-project">
+        <Select
           value={project}
           disabled={!projects?.length}
-          title={t('gcProject')}
+          aria-label={t('gcProject')}
           onChange={(e) => setProject(e.target.value)}
         >
           {!projects && <option value={project}>…</option>}
@@ -904,31 +946,34 @@ export function GCloudPanel() {
               {p.name === p.id ? p.id : `${p.name} (${p.id})`}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
-      {projErr && <ErrorBox msg={projErr} />}
-      {preparing && (
-        <div className="git-clean">
-          <Icon name="clock" size={13} className="spin-slow" /> {t('gcPreparing')}
-        </div>
+      {projErr && <ErrorBox msg={projErr} onRetry={loadProjects} />}
+      {!projects && !projErr && <PanelState kind="loading" />}
+      {projects?.length === 0 && (
+        <PanelState
+          kind="empty"
+          icon={<Icon name="cloud" size={20} />}
+          title={t('gcNoProjects')}
+          action={
+            <Button onClick={() => open(`${CONSOLE}/projectcreate`)}>{t('gcOpenConsole')}</Button>
+          }
+        />
       )}
+      {preparing && <PanelState kind="loading" label={t('gcPreparing')} />}
       {projects && project && !preparing && (
-        <>
-          <div className="gc-tabs" role="tablist">
-            {GC_TABS.map(([id, label, icon]) => (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={view === id}
-                className={view === id ? 'on' : ''}
-                title={label()}
-                onClick={() => setView(id)}
-              >
-                <Icon name={icon} size={14} />
-                <span>{label()}</span>
-              </button>
-            ))}
-          </div>
+        <Tabs
+          className="gc-tabs"
+          label="Google Cloud"
+          overflow="menu"
+          value={view}
+          onValueChange={(v) => setView(v as View)}
+          items={GC_TABS.map(([id, label, icon]) => ({
+            value: id,
+            label: label(),
+            icon: <Icon name={icon} size={14} />,
+          }))}
+        >
           {view === 'apis' && <ApisView key={project} project={project} />}
           {view === 'bigquery' && <BigQueryView key={project} project={project} />}
           {view === 'storage' && <StorageView key={project} project={project} />}
@@ -941,7 +986,7 @@ export function GCloudPanel() {
               kind={view as GCloudResourceKind}
             />
           )}
-        </>
+        </Tabs>
       )}
     </div>
   );

@@ -734,42 +734,18 @@
   .gc-err-link {
     padding: 0 var(--space-3) var(--space-2);
   }
-  /* Tabs of the Google Cloud panel: a grid that wraps, so every service fits a narrow sidebar. */
+  /* The tabs fill the panel; the selected service's list scrolls inside it. */
   .gc-tabs {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-    gap: 4px;
-    margin: 6px 10px 8px;
-  }
-  .gc-tabs button {
+    flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    padding: 6px 4px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--fg-dim);
-    font-size: var(--text-xs);
-    line-height: 1.1;
-    cursor: pointer;
-    min-width: 0;
+    min-height: 0;
   }
-  .gc-tabs button span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .gc-tabs button:hover {
-    color: var(--fg);
-    background: var(--bg-3);
-  }
-  .gc-tabs button.on {
-    color: var(--fg);
-    background: var(--bg-4);
-    border-color: var(--accent);
+  .gc-tabs > .ui-tabs-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
   .gc-detail {
     word-break: break-word;

@@ -67,8 +67,9 @@ describe('F4.12.4 Google Cloud panel', () => {
     expect(screen.getByRole('checkbox')).toBeTruthy();
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('kaput');
+    const before = services.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: /reintentar|retry/i }));
-    await waitFor(() => expect(services).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(services).toHaveBeenCalledTimes(before + 1));
   });
 
   it('APIs: loading, then empty', async () => {
@@ -81,11 +82,37 @@ describe('F4.12.4 Google Cloud panel', () => {
     expect(await screen.findByText(/no hay nada|has nothing/i)).toBeTruthy();
   });
 
-  it('the service views have no raw controls left', async () => {
+  it('a failed status is an error with Retry, not an endless "loading"', async () => {
+    const st = vi.fn().mockImplementation(boom);
+    setOmni({ gcloud: { status: st } });
+    render(<GCloudPanel />);
+    expect((await screen.findByRole('alert')).textContent).toMatch(/google cloud/i);
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /reintentar|retry/i }));
+    await waitFor(() => expect(st).toHaveBeenCalledTimes(2));
+  });
+
+  it('services are real tabs and the project picker is named', async () => {
+    connected({ logs: vi.fn().mockResolvedValue([]) });
+    render(<GCloudPanel />);
+    expect(await screen.findByRole('combobox', { name: /proyecto|project/i })).toBeTruthy();
+    const apis = await screen.findByRole('tab', { name: 'APIs' });
+    expect(apis.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel')).toBeTruthy();
+  });
+
+  it('a failed project list is an error with Retry', async () => {
+    const projects = vi.fn().mockImplementation(boom);
+    connected({ projects });
+    render(<GCloudPanel />);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /reintentar|retry/i }));
+    await waitFor(() => expect(projects).toHaveBeenCalledTimes(2));
+  });
+
+  it('the file has no raw controls left', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('apps/desktop/src/renderer/components/GCloudPanel.tsx', 'utf8');
-    const end = src.indexOf('export function GCloudPanel');
-    expect(end).toBeGreaterThan(0);
-    expect(src.slice(0, end).match(/<(button|input|select|textarea)\b/g)).toBeNull();
+    expect(src.match(/<(button|input|select|textarea)\b/g)).toBeNull();
   });
 });

@@ -2596,6 +2596,16 @@ const es = {
   stConnectBody: 'Elige un proveedor o un modelo local para chatear y editar con IA.',
   // Rediseño F4.12.4
   gcStatusFailed: 'No se pudo consultar Google Cloud.',
+  // Rediseño F4.7.1
+  scanPresetsLabel: 'Puertos a revisar',
+  // Rediseño F4.11.3
+  setQuizHint:
+    'Responde otra vez las preguntas de inicio para adaptar los paneles y la ayuda a ti.',
+  setQuizRepeat: 'Repetir cuestionario',
+  setMoreThemes: 'Más temas…',
+  setKeysColCommand: 'Comando',
+  setKeysColKeys: 'Atajo',
+  setOwnerKeys: 'Claves (dueño)',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5176,6 +5186,15 @@ const en: Record<Key, string> = {
   stConnectBody: 'Pick a provider or a local model to chat and edit with AI.',
   // Rediseño F4.12.4
   gcStatusFailed: 'Could not reach Google Cloud.',
+  // Rediseño F4.7.1
+  scanPresetsLabel: 'Ports to scan',
+  // Rediseño F4.11.3
+  setQuizHint: 'Answer the getting started questions again to adapt the panels and the help to you.',
+  setQuizRepeat: 'Repeat questionnaire',
+  setMoreThemes: 'More themes…',
+  setKeysColCommand: 'Command',
+  setKeysColKeys: 'Shortcut',
+  setOwnerKeys: 'Keys (owner)',
 };
 
 export type Lang = 'es' | 'en';
