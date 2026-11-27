@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { openLink } from '../../links';
 import { api, toast, useStore } from '../../store';
 import { t as ti } from '../../i18n';
-import { PanelState } from '../../ui';
+import { Button, IconButton, Input, PanelState, Select } from '../../ui';
 import { Icon } from '../Icon';
 import { runInTerminal } from '../Terminal';
 import {
@@ -137,9 +137,11 @@ export function MobilePanel() {
       <div className="sidebar-title">
         <span className="panel-title">{tm('title')}</span>
         <span className="sidebar-actions">
-          <button title={tm('refresh')} aria-label={tm('refresh')} onClick={() => void load(true)}>
-            <Icon name="refresh" size={15} />
-          </button>
+          <IconButton
+            aria-label={tm('refresh')}
+            icon={<Icon name="refresh" size={15} />}
+            onClick={() => void load(true)}
+          />
         </span>
       </div>
       {loadError !== null ? (
@@ -168,13 +170,16 @@ export function MobilePanel() {
                   className={`mb-device ${chosen?.serial === d.serial ? 'on' : ''}`}
                   key={d.serial}
                 >
-                  <label className="mb-dname" title={d.serial}>
+                  <div className="mb-dname" title={d.serial}>
                     {ready.length > 1 && d.state === 'device' && (
-                      <input
-                        type="radio"
-                        name="mb-target"
-                        checked={chosen?.serial === d.serial}
-                        onChange={() => setTarget(d.serial)}
+                      <IconButton
+                        size="sm"
+                        aria-label={tm('useDevice', { device: d.model })}
+                        pressed={chosen?.serial === d.serial}
+                        icon={
+                          <Icon name={chosen?.serial === d.serial ? 'check' : 'square'} size={12} />
+                        }
+                        onClick={() => setTarget(d.serial)}
                       />
                     )}
                     <Icon name={d.emulator ? 'monitor' : 'smartphone'} size={13} />
@@ -185,40 +190,43 @@ export function MobilePanel() {
                         ? ` · ${d.state === 'offline' ? tm('offline') : d.state}`
                         : ''}
                     </span>
-                  </label>
+                  </div>
                   {d.state === 'unauthorized' && (
                     <div className="hw-hint">{tm('unauthorized')}</div>
                   )}
                   {d.state === 'device' && (
                     <div className="hw-row-btns">
                       {tools.scrcpy && (
-                        <button
-                          className="btn hw-small"
+                        <Button
+                          size="sm"
                           title={tm('mirrorTip')}
                           onClick={() => void api().mobile.mirror(d.serial).catch(fail)}
                         >
                           <Icon name="eye" size={12} /> {tm('mirror')}
-                        </button>
+                        </Button>
                       )}
-                      <button
-                        className="btn ghost hw-small"
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         title={tm('screenTip')}
                         onClick={() => setView({ kind: 'screen', device: d })}
                       >
                         <Icon name="smartphone" size={12} /> {tm('screen')}
-                      </button>
-                      <button
-                        className="btn ghost hw-small"
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setView({ kind: 'apps', device: d })}
                       >
                         <Icon name="apps" size={12} /> {tm('apps')}
-                      </button>
-                      <button
-                        className="btn ghost hw-small"
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setView({ kind: 'logcat', device: d })}
                       >
                         <Icon name="scroll" size={12} /> {tm('logcat')}
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </div>
@@ -239,8 +247,8 @@ export function MobilePanel() {
                 avds.map((avd) => (
                   <div className="mb-avd" key={avd}>
                     <span className="mb-avdname">{avd.replace(/_/g, ' ')}</span>
-                    <button
-                      className="btn hw-small"
+                    <Button
+                      size="sm"
                       onClick={() =>
                         void api()
                           .mobile.startEmulator(avd)
@@ -249,7 +257,7 @@ export function MobilePanel() {
                       }
                     >
                       {tm('start')}
-                    </button>
+                    </Button>
                   </div>
                 ))
               )}
@@ -274,23 +282,21 @@ export function MobilePanel() {
                       <span title={p.dir || '.'}>{p.name}</span>
                     </div>
                     <div className="hw-row-btns">
-                      <button className="btn hw-small" onClick={() => void runProject(p, 'run')}>
+                      <Button size="sm" onClick={() => void runProject(p, 'run')}>
                         <Icon name="continue" size={12} /> {tm('run')}
-                      </button>
-                      <button
-                        className="btn ghost hw-small"
-                        onClick={() => void runProject(p, 'build')}
-                      >
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => void runProject(p, 'build')}>
                         <Icon name="wrench" size={12} /> {tm('build')}
-                      </button>
+                      </Button>
                       {p.kind !== 'android' && (
-                        <button
-                          className="btn ghost hw-small"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           title={tools.platform === 'darwin' ? tm('iosTipMac') : tm('iosTipCloud')}
                           onClick={() => void runProject(p, 'ios')}
                         >
                           {tm('ios')}
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -316,38 +322,42 @@ export function MobilePanel() {
             {!tools.adb && <div className="hw-hint">{tm('sdkHelp')}</div>}
             <div className="hw-row-btns">
               {!tools.sdk && (
-                <button
-                  className="btn ghost hw-small"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => openLink('https://developer.android.com/studio')}
                 >
                   {tm('getStudio')}
-                </button>
+                </Button>
               )}
               {!tools.adb && (
-                <button
-                  className="btn ghost hw-small"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() =>
                     openLink('https://developer.android.com/tools/releases/platform-tools')
                   }
                 >
                   {tm('getTools')}
-                </button>
+                </Button>
               )}
               {!tools.scrcpy && (
-                <button
-                  className="btn ghost hw-small"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => openLink('https://github.com/Genymobile/scrcpy#get-the-app')}
                 >
                   {tm('getScrcpy')}
-                </button>
+                </Button>
               )}
               {!tools.flutter && projects.some((p) => p.kind === 'flutter') && (
-                <button
-                  className="btn ghost hw-small"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => openLink('https://docs.flutter.dev/get-started/install')}
                 >
                   {tm('getFlutter')}
-                </button>
+                </Button>
               )}
             </div>
             {tools.platform !== 'darwin' && <div className="hw-hint">{tm('iosNote')}</div>}
@@ -421,46 +431,38 @@ function LogcatView({ device, onBack }: { device: MobileDevice; onBack: () => vo
   return (
     <div className="explorer hw-panel mb-panel">
       <div className="sidebar-title">
-        <button className="icon-btn" title={tm('back')} aria-label={tm('back')} onClick={onBack}>
-          <Icon name="back" size={15} />
-        </button>
+        <IconButton
+          aria-label={tm('back')}
+          icon={<Icon name="back" size={15} />}
+          onClick={onBack}
+        />
         <span className="panel-title mb-ltitle" title={device.serial}>
           {tm('logcat')} · {device.model}
         </span>
         <div className="spacer" />
-        <button
-          className="icon-btn"
-          title={paused ? tm('resume') : tm('pause')}
+        <IconButton
           aria-label={paused ? tm('resume') : tm('pause')}
+          icon={<Icon name={paused ? 'continue' : 'pause'} size={14} />}
           onClick={() => setPaused(!paused)}
-        >
-          <Icon name={paused ? 'continue' : 'pause'} size={14} />
-        </button>
-        <button
-          className="icon-btn"
-          title={tm('clear')}
+        />
+        <IconButton
           aria-label={tm('clear')}
+          icon={<Icon name="trash" size={14} />}
           onClick={() => setLines([])}
-        >
-          <Icon name="trash" size={14} />
-        </button>
+        />
       </div>
       <div className="mb-lfilters">
-        <select
+        <Select
           aria-label={tm('level')}
           value={level}
+          options={LOG_LEVELS.map((l) => ({ value: l, label: tm(`level${l}` as KeyMb) }))}
           onChange={(e) => {
             setLevel(e.target.value as LogLevel);
             localStorage.setItem('zs.mb.level', e.target.value);
           }}
-        >
-          {LOG_LEVELS.map((l) => (
-            <option key={l} value={l}>
-              {tm(`level${l}` as KeyMb)}
-            </option>
-          ))}
-        </select>
-        <input
+        />
+        <Input
+          className="mb-lsearch"
           value={query}
           placeholder={tm('search')}
           aria-label={tm('search')}

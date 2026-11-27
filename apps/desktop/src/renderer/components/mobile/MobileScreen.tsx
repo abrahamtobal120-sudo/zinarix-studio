@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { confirmDialog } from '../../confirm';
 import { api, openFile, toast, useStore } from '../../store';
+import { Button, Checkbox, IconButton, Input, PanelState } from '../../ui';
 import { Icon } from '../Icon';
 import {
   toDevicePoint,
@@ -199,42 +200,36 @@ export function ScreenView({
   return (
     <div className="explorer hw-panel mb-panel">
       <div className="sidebar-title">
-        <button className="icon-btn" title={tm('back')} aria-label={tm('back')} onClick={onBack}>
-          <Icon name="back" size={15} />
-        </button>
+        <IconButton
+          aria-label={tm('back')}
+          icon={<Icon name="back" size={15} />}
+          onClick={onBack}
+        />
         <span className="panel-title mb-ltitle" title={device.serial}>
           {device.model}
         </span>
         <div className="spacer" />
-        <button
-          className="icon-btn"
-          title={live ? tm('screenPause') : tm('screenLive')}
+        <IconButton
           aria-label={live ? tm('screenPause') : tm('screenLive')}
-          aria-pressed={live}
+          pressed={live}
+          icon={<Icon name={live ? 'pause' : 'continue'} size={14} />}
           onClick={() => setLive(!live)}
-        >
-          <Icon name={live ? 'pause' : 'continue'} size={14} />
-        </button>
+        />
         {root && (
-          <button
-            className="icon-btn"
-            title={tm('shotSave')}
+          <IconButton
             aria-label={tm('shotSave')}
             disabled={!url}
+            icon={<Icon name="download" size={14} />}
             onClick={() => void save()}
-          >
-            <Icon name="download" size={14} />
-          </button>
+          />
         )}
         {scrcpy && (
-          <button
-            className="icon-btn"
-            title={tm('mirrorTip')}
+          <IconButton
             aria-label={tm('mirror')}
+            tooltip={tm('mirrorTip')}
+            icon={<Icon name="eye" size={14} />}
             onClick={() => void api().mobile.mirror(device.serial).catch(fail)}
-          >
-            <Icon name="eye" size={14} />
-          </button>
+          />
         )}
       </div>
       <div className="mb-screenwrap">
@@ -282,38 +277,34 @@ export function ScreenView({
       </div>
       <div className="mb-nav" role="toolbar" aria-label={tm('navBar')}>
         {NAV.map((n) => (
-          <button
+          <IconButton
             key={n.key}
-            className="icon-btn"
-            title={tm(n.label)}
             aria-label={tm(n.label)}
+            icon={<Icon name={n.icon} size={15} />}
             onClick={() => void send({ kind: 'key', key: n.key }, tm(n.label))}
-          >
-            <Icon name={n.icon} size={15} />
-          </button>
+          />
         ))}
         <span className="mb-navsep" />
-        <button
-          className="btn ghost hw-small"
-          title={tm('volDown')}
+        <IconButton
+          size="sm"
+          aria-label={tm('volDown')}
+          icon={<span aria-hidden="true">−</span>}
           onClick={() => void send({ kind: 'key', key: 'volume_down' }, tm('volDown'))}
-        >
-          −
-        </button>
-        <button
-          className="btn ghost hw-small"
-          title={tm('volUp')}
+        />
+        <IconButton
+          size="sm"
+          aria-label={tm('volUp')}
+          icon={<span aria-hidden="true">+</span>}
           onClick={() => void send({ kind: 'key', key: 'volume_up' }, tm('volUp'))}
-        >
-          +
-        </button>
-        <button
-          className="btn ghost hw-small"
+        />
+        <Button
+          variant="ghost"
+          size="sm"
           title={tm('powerTip')}
           onClick={() => void send({ kind: 'key', key: 'power' }, tm('power'))}
         >
           {tm('power')}
-        </button>
+        </Button>
       </div>
       <div className="mb-screeninfo hw-dim">
         {live ? tm('fps', { fps: fps.toFixed(1) }) : tm('paused')}
@@ -331,14 +322,18 @@ export function AppsView({ device, onBack }: { device: MobileDevice; onBack: () 
   const [query, setQuery] = useState('');
   const [apks, setApks] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  // A failed listing is an error with "Retry", never "no apps".
+  const [loadErr, setLoadErr] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setPkgs(null);
-    setPkgs(
-      await api()
-        .mobile.packages(device.serial, !system)
-        .catch((e) => (fail(e), [] as string[])),
-    );
+    setLoadErr(null);
+    try {
+      setPkgs(await api().mobile.packages(device.serial, !system));
+    } catch (e) {
+      setLoadErr(errText(e));
+      setPkgs([]);
+    }
   }, [device.serial, system]);
   useEffect(() => {
     void load();
@@ -398,21 +393,20 @@ export function AppsView({ device, onBack }: { device: MobileDevice; onBack: () 
   return (
     <div className="explorer hw-panel mb-panel">
       <div className="sidebar-title">
-        <button className="icon-btn" title={tm('back')} aria-label={tm('back')} onClick={onBack}>
-          <Icon name="back" size={15} />
-        </button>
+        <IconButton
+          aria-label={tm('back')}
+          icon={<Icon name="back" size={15} />}
+          onClick={onBack}
+        />
         <span className="panel-title mb-ltitle" title={device.serial}>
           {tm('apps')} · {device.model}
         </span>
         <div className="spacer" />
-        <button
-          className="icon-btn"
-          title={tm('refresh')}
+        <IconButton
           aria-label={tm('refresh')}
+          icon={<Icon name="refresh" size={14} />}
           onClick={() => void load()}
-        >
-          <Icon name="refresh" size={14} />
-        </button>
+        />
       </div>
       <div className="hw-body">
         {root && (
@@ -428,13 +422,14 @@ export function AppsView({ device, onBack }: { device: MobileDevice; onBack: () 
                   <span className="mb-apkname" title={a}>
                     {a}
                   </span>
-                  <button
-                    className="btn hw-small"
-                    disabled={!!busy}
+                  <Button
+                    size="sm"
+                    disabled={!!busy && busy !== `apk:${a}`}
+                    loading={busy === `apk:${a}`}
                     onClick={() => void install(a)}
                   >
                     {busy === `apk:${a}` ? tm('installing') : tm('install')}
-                  </button>
+                  </Button>
                 </div>
               ))
             )}
@@ -442,23 +437,29 @@ export function AppsView({ device, onBack }: { device: MobileDevice; onBack: () 
         )}
         <div className="hw-section">
           <div className="mb-lfilters">
-            <input
+            <Input
+              className="mb-lsearch"
               value={query}
               placeholder={tm('appSearch')}
               aria-label={tm('appSearch')}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <label className="mb-sys">
-              <input
-                type="checkbox"
-                checked={system}
-                onChange={(e) => setSystem(e.target.checked)}
-              />{' '}
-              {tm('systemApps')}
-            </label>
+            <Checkbox
+              className="mb-sys"
+              label={tm('systemApps')}
+              checked={system}
+              onCheckedChange={setSystem}
+            />
           </div>
-          {pkgs === null ? (
-            <div className="hw-dim">{tm('loading')}</div>
+          {loadErr !== null ? (
+            <PanelState
+              kind="error"
+              message={tm('appsFailed')}
+              detail={loadErr}
+              onRetry={() => void load()}
+            />
+          ) : pkgs === null ? (
+            <PanelState kind="loading" label={tm('loading')} />
           ) : !shown.length ? (
             <div className="hw-hint">{tm('noApps')}</div>
           ) : (
@@ -469,42 +470,38 @@ export function AppsView({ device, onBack }: { device: MobileDevice; onBack: () 
                     {p}
                   </span>
                   <span className="mb-appbtns">
-                    <button
-                      className="icon-btn"
-                      title={tm('appLaunch')}
+                    <IconButton
+                      size="sm"
                       aria-label={`${tm('appLaunch')} ${p}`}
+                      tooltip={tm('appLaunch')}
                       disabled={!!busy}
+                      icon={<Icon name="continue" size={12} />}
                       onClick={() => void act(p, 'launch')}
-                    >
-                      <Icon name="continue" size={12} />
-                    </button>
-                    <button
-                      className="icon-btn"
-                      title={tm('appStop')}
+                    />
+                    <IconButton
+                      size="sm"
                       aria-label={`${tm('appStop')} ${p}`}
+                      tooltip={tm('appStop')}
                       disabled={!!busy}
+                      icon={<Icon name="pause" size={12} />}
                       onClick={() => void act(p, 'stop')}
-                    >
-                      <Icon name="pause" size={12} />
-                    </button>
-                    <button
-                      className="icon-btn"
-                      title={tm('appClear')}
+                    />
+                    <IconButton
+                      size="sm"
                       aria-label={`${tm('appClear')} ${p}`}
+                      tooltip={tm('appClear')}
                       disabled={!!busy}
+                      icon={<Icon name="refresh" size={12} />}
                       onClick={() => void act(p, 'clear')}
-                    >
-                      <Icon name="refresh" size={12} />
-                    </button>
-                    <button
-                      className="icon-btn"
-                      title={tm('appUninstall')}
+                    />
+                    <IconButton
+                      size="sm"
                       aria-label={`${tm('appUninstall')} ${p}`}
+                      tooltip={tm('appUninstall')}
                       disabled={!!busy}
+                      icon={<Icon name="trash" size={12} />}
                       onClick={() => void act(p, 'uninstall')}
-                    >
-                      <Icon name="trash" size={12} />
-                    </button>
+                    />
                   </span>
                 </li>
               ))}
@@ -537,9 +534,15 @@ export function WifiConnect({ onConnected }: { onConnected: () => void }) {
   };
   if (!open)
     return (
-      <button className="btn ghost hw-small mb-wifibtn" onClick={() => setOpen(true)}>
-        <Icon name="wifi" size={12} /> {tm('wifi')}
-      </button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mb-wifibtn"
+        start={<Icon name="wifi" size={12} />}
+        onClick={() => setOpen(true)}
+      >
+        {tm('wifi')}
+      </Button>
     );
   return (
     <form
@@ -550,13 +553,13 @@ export function WifiConnect({ onConnected }: { onConnected: () => void }) {
       }}
     >
       <div className="hw-hint">{tm('wifiHelp')}</div>
-      <input
+      <Input
         value={addr}
         placeholder="192.168.1.20:37099"
         aria-label={tm('wifiAddr')}
         onChange={(e) => setAddr(e.target.value)}
       />
-      <input
+      <Input
         value={code}
         inputMode="numeric"
         maxLength={6}
@@ -565,16 +568,18 @@ export function WifiConnect({ onConnected }: { onConnected: () => void }) {
         onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
       />
       <div className="hw-row-btns">
-        <button
-          className="btn hw-small"
+        <Button
+          variant="primary"
+          size="sm"
           type="submit"
-          disabled={busy || !addr.trim() || (!!code && code.length !== 6)}
+          loading={busy}
+          disabled={!busy && (!addr.trim() || (!!code && code.length !== 6))}
         >
           {code ? tm('wifiPair') : tm('wifiConnect')}
-        </button>
-        <button className="btn ghost hw-small" type="button" onClick={() => setOpen(false)}>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => setOpen(false)}>
           {tm('cancel')}
-        </button>
+        </Button>
       </div>
     </form>
   );
