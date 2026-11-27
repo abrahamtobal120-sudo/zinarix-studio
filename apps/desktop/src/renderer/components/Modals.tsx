@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
 import type { CustomProviderSpec, OmniApi, ProviderView } from '../../shared/api';
-import { commands } from '../commands';
 import { pressable } from '../a11y';
 import { t } from '../i18n';
 import { openLink } from '../links';
@@ -35,6 +34,7 @@ import { ProviderLogo } from './ProviderLogo';
 import { LicensePanel, Onboarding, UpgradeModal, WhatsNew, afterQuiz } from './Plan';
 import { Questionnaire } from './Questionnaire';
 import { Licenses } from './Licenses';
+import { ShortcutsDialog } from './ShortcutsDialog';
 
 const close = () => setState({ modal: null });
 
@@ -910,23 +910,5 @@ function InputBox() {
 }
 
 function Shortcuts() {
-  return (
-    <ModalShell onClose={close} className="shortcuts" labelledBy="shortcuts-title">
-      <h2 id="shortcuts-title">{t('shortcuts')}</h2>
-      <table>
-        <tbody>
-          {commands()
-            .filter((c) => c.keys)
-            .map((c) => (
-              <tr key={c.id}>
-                <td>{c.label}</td>
-                <td>
-                  <kbd>{c.keys}</kbd>
-                </td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </ModalShell>
-  );
+  return <ShortcutsDialog onClose={close} />;
 }

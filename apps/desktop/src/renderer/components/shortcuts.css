@@ -1,0 +1,49 @@
+@layer features {
+  /* Redesign F3.2.2: the shortcuts dialog. */
+  .shortcuts-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+  .shortcuts-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .shortcuts-table caption {
+    padding-bottom: var(--space-1);
+    text-align: start;
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .shortcuts-table th {
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+    border-bottom: 1px solid var(--border);
+    text-align: start;
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--fg-dim);
+  }
+  .shortcuts-table td {
+    padding: var(--space-1) var(--space-2) var(--space-1) 0;
+    vertical-align: middle;
+  }
+  .shortcuts-table th:last-child,
+  .shortcuts-table td:last-child {
+    width: 40%;
+  }
+  .shortcuts-keys {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .shortcuts-section {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-md);
+  }
+  .shortcuts-none {
+    margin: 0;
+    color: var(--fg-dim);
+  }
+}
