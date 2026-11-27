@@ -6,8 +6,8 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
-| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 19     |
-| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 6      |
+| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 21     |
+| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 10     |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
 | 5    | Animaciones y microinteracciones                       | 20      | 0      |
@@ -15,7 +15,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 7    | Versión detallada y modo desarrollador                 | 18      | 3      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **28** |
+|      | **Total**                                              | **167** | **34** |
 
 ---
 
@@ -774,7 +774,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.8 — Panel y sus tres estados
 
-- [ ] Hecha
+- [x] Hecha (a14fb53) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/Panel.tsx` (NUEVO), `ui/PanelState.tsx` (NUEVO), `ui/Skeleton.tsx`, `ui/EmptyState.tsx`, `ui/panel.css` (NUEVO), `ui/index.ts`, `i18n.ts`, `test/ui/primitives.test.tsx`
@@ -791,7 +791,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.9 — Spinner, ProgressBar, Badge y Kbd
 
-- [ ] Hecha
+- [x] Hecha (080c7f0) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/Spinner.tsx` (NUEVO), `ui/ProgressBar.tsx` (NUEVO), `ui/Badge.tsx`, `ui/Kbd.tsx`, `ui/feedback.css` (NUEVO), `ui/index.ts`, `test/ui/primitives.test.tsx`
@@ -968,7 +968,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.2.1 — Nada flotante dentro de la barra de título
 
-- [ ] Hecha
+- [x] Hecha (198a5a4) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.6
 - **Archivos:** `components/video/fase4.css` (`.vs-rec-bar` en la 130, `.vs-rec-countdown` en la 191), `components/video/video.css` (`.vs-dialog-bg` en la 1209), `styles/09-start.css` (`.drop-overlay`), `test/titlebarSafe.test.ts` (NUEVO)
@@ -1005,7 +1005,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.2.3 — Fin de las cargas infinitas
 
-- [ ] Hecha
+- [x] Hecha (f0344ef) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.8
 - **Archivos:** `components/Usage.tsx` (línea 28), `components/mobile/MobilePanel.tsx` (52–54 y 134–135), `components/sketchup/SketchupPanel.tsx` (160–164 y 282–283)
@@ -1021,7 +1021,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.2.4 — Un fallo no es "vacío": servicios
 
-- [ ] Hecha
+- [x] Hecha (75f448f) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.8
 - **Archivos:** `components/SupabasePanel.tsx` (268, 303–306, 756), `components/VercelPanel.tsx` (296, 302, 390–393), `components/docker/DockerPanel.tsx` (64–66), `components/GitPanel.tsx` (89)
@@ -1038,7 +1038,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.2.5 — Un fallo no es "vacío": herramientas y seguridad
 
-- [ ] Hecha
+- [x] Hecha (ab10263) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.8
 - **Archivos:** `components/cad/CadPanel.tsx` (22–38), `components/games/GamesPanel.tsx` (97–108), `components/hardware/HardwarePanel.tsx` (62–75), `components/graphics/GraphicsPanel.tsx` (75, 290), `components/SecuritySection.tsx` (121–128, 360–365)
