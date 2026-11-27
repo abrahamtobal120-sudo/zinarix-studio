@@ -551,64 +551,6 @@
     outline-offset: 1px;
   }
 
-  /* Long conversations: messages far off screen skip layout and paint until scrolled near
-   (the browser remembers their last size, so the scroll position and "stick to bottom"
-   keep working). The last messages - the one streaming among them - always render. */
-  .chat-scroll > .turn:not(:nth-last-child(-n + 4)) {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 160px;
-  }
-
-  /* Images pasted / dropped into the chat */
-  .chat-images {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 6px 8px 0;
-  }
-  .chat-image {
-    position: relative;
-    width: 56px;
-    height: 56px;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    border: 1px solid var(--border);
-    background: var(--bg-4);
-  }
-  .chat-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .chat-image button {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    padding: 1px;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--black) 60%, transparent);
-    color: var(--on-color);
-    border: none;
-    line-height: 0;
-    cursor: pointer;
-  }
-  .turn-images {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 6px;
-    justify-content: flex-end;
-  }
-  .turn-images img {
-    max-width: 180px;
-    max-height: 140px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
-    object-fit: contain;
-    background: var(--bg-4);
-  }
-
   /* In-app confirmation (confirmDialog): above any other modal. */
   .confirm-backdrop {
     z-index: var(--z-confirm);

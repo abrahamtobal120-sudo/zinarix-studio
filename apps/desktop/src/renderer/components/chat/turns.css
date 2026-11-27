@@ -1,0 +1,465 @@
+@layer features {
+  /* Chat messages and their Markdown, in one place (F4.1.2). */
+
+  .turn-reasoning {
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+    margin-bottom: 8px;
+    border-left: 2px solid var(--border);
+    padding-left: 10px;
+  }
+  .turn-reasoning.live summary {
+    animation: reasoning-pulse 1.6s ease-in-out infinite;
+  }
+  .turn-reasoning-count {
+    opacity: 0.7;
+  }
+  .turn-reasoning-body {
+    max-height: 320px;
+    overflow-y: auto;
+    margin-top: 6px;
+    padding-right: 6px;
+  }
+  .turn-reasoning-body.full {
+    max-height: none;
+  }
+  .turn-reasoning-more {
+    margin-top: 4px;
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: var(--text-xs);
+    color: var(--accent, inherit);
+    cursor: pointer;
+  }
+  .md-h1 {
+    font-size: var(--text-lg);
+  }
+  .md blockquote {
+    border-left: 3px solid var(--border);
+    margin: 6px 0;
+    padding-left: 10px;
+    color: var(--fg-dim);
+  }
+  .code-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    background: var(--bg-3);
+    padding: 3px 4px 3px 8px;
+  }
+  .code-lang {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+  }
+  .code-actions {
+    display: flex;
+    gap: 2px;
+  }
+  .code-actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    font-size: var(--text-xs);
+    padding: 2px 7px;
+    color: var(--fg-dim);
+  }
+  .code-actions button:hover {
+    color: var(--fg);
+    background: var(--hover);
+  }
+  .turn-notice,
+  .turn-error,
+  .turn-reasoning summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .turn-reasoning summary {
+    cursor: pointer;
+  }
+  .turn-context {
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    margin-top: 3px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: flex-end;
+  }
+  .turn-context-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 7px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+  }
+  .turn-model {
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .turn:hover .turn-actions,
+  .turn:last-child .turn-actions {
+    opacity: 1;
+  }
+  .turn-actions.user {
+    justify-content: flex-end;
+  }
+  .turn-actions button:hover {
+    background: var(--hover);
+    color: var(--fg);
+  }
+  .turn-user,
+  .turn-error,
+  .turn-notice,
+  .md p,
+  .md li,
+  .md blockquote,
+  .md-h,
+  .md code {
+    overflow-wrap: anywhere;
+  }
+  .code-block pre code {
+    background: none;
+    padding: 0;
+    white-space: pre;
+    overflow-wrap: normal;
+  }
+  .chat-panes > .chat-session > .chat-scroll {
+    min-height: 0;
+  }
+  .md code,
+  .code-lang {
+    font-family: var(--font-mono);
+  }
+  /* User messages: a compact bubble on the right, as wide as its text. */
+  .turn.user {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  /* Assistant: model name as a small header, answer below. */
+  .turn.assistant .turn-model {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg-strong);
+    margin-bottom: 6px;
+  }
+  .md {
+    color: var(--fg);
+  }
+  .md > :last-child {
+    margin-bottom: 0;
+  }
+  .md > .md-h:first-child {
+    margin-top: 0;
+  }
+  .md-list li::marker {
+    color: var(--fg-dim);
+  }
+  .md code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--fg) 10%, transparent);
+    color: var(--fg-strong);
+  }
+  .md a {
+    color: var(--focus);
+    text-decoration: none;
+  }
+  .md a:hover {
+    text-decoration: underline;
+  }
+  .code-block {
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin: 10px 0 12px;
+    border-radius: var(--radius-md);
+  }
+  .code-block pre {
+    margin: 0;
+    background: var(--code-bg);
+    overflow-x: auto;
+    padding: 10px 12px;
+    font-size: var(--text-base);
+    line-height: 1.55;
+  }
+  /* Tables: words stay whole; a wide table scrolls inside its own box. */
+  .md-table {
+    overflow-x: auto;
+    margin: 10px 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .md-table th,
+  .md-table td {
+    text-align: left;
+    vertical-align: top;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    padding: 7px 10px;
+    /* break-word (not anywhere): a word never splits mid-letter; long tables scroll instead. */
+    overflow-wrap: break-word;
+    word-break: normal;
+    min-width: 92px;
+  }
+  .md-table th + th,
+  .md-table td + td {
+    border-left: 1px solid var(--border);
+  }
+  .md-table tr:last-child td {
+    border-bottom: none;
+  }
+  .md-table th {
+    background: var(--bg-3);
+    color: var(--fg-strong);
+    font-weight: 600;
+  }
+  .md-table tbody tr:nth-child(even) td {
+    background: color-mix(in srgb, var(--fg) 3%, transparent);
+  }
+  .turn-notice,
+  .turn-error {
+    padding: 7px 10px;
+    margin: 6px 0;
+    border-radius: var(--radius-md);
+    font-size: var(--text-base);
+    line-height: 1.45;
+  }
+  .turn-notice {
+    color: var(--warn);
+    font-size: var(--text-sm);
+    background: color-mix(in srgb, var(--warn) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  }
+  .turn-error {
+    color: var(--danger);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  }
+  .turn-meta {
+    color: var(--fg-dim);
+    margin-top: 8px;
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  /* A narrow chat (two side by side) wraps its actions instead of squeezing them. */
+  .turn-actions {
+    display: flex;
+    opacity: 0;
+    transition: opacity 0.15s;
+    flex-wrap: wrap;
+    margin-top: 2px;
+    gap: 2px;
+  }
+  .turn-actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    white-space: nowrap;
+    padding: 2px 7px;
+    border-radius: var(--radius-md);
+  }
+  /* Markdown extras: numbered lists, nested lists, rules and small headings. */
+  .md ol.md-list {
+    list-style: decimal;
+  }
+  .md ul.md-list {
+    list-style: disc;
+  }
+  .md-list .md-list {
+    margin: 3px 0 4px;
+  }
+  .md-list ul.md-list {
+    list-style: circle;
+  }
+  .md-list .code-block {
+    margin: 6px 0 8px;
+  }
+  .md-li-text {
+    margin-top: 2px;
+  }
+  .md-hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 16px 0;
+  }
+  .md-h3 {
+    font-size: var(--text-md);
+  }
+  .md-h4,
+  .md-h5,
+  .md-h6 {
+    font-size: var(--text-md);
+    color: var(--fg);
+  }
+  @container (max-width: 480px) {
+    .turn-actions .turn-action-label {
+      display: none;
+    }
+    .turn-actions button {
+      padding: 4px 6px;
+    }
+  }
+  /* Table columns size to their text up to a cap; wider tables scroll sideways. */
+  .md-table table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-base);
+    line-height: 1.45;
+    width: max-content;
+    min-width: 100%;
+  }
+  .md-table .md-cell {
+    max-width: 360px;
+  }
+  .md-table th .md-cell {
+    max-width: 200px;
+  }
+  .chat-wide .chat-scroll {
+    padding-inline: max(16px, calc((100% - 760px) / 2));
+  }
+  /* More air between blocks so long answers read in sections, not one wall of text. */
+  .chat-scroll {
+    flex: 1;
+    overflow-y: auto;
+    user-select: text;
+    overflow-x: hidden;
+    padding: 12px 16px 16px;
+    font-size: var(--text-md);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    container-type: inline-size;
+    line-height: 1.65;
+  }
+  .md p {
+    white-space: pre-wrap;
+    margin: 0 0 12px;
+  }
+  .md-h {
+    font-weight: 600;
+    color: var(--fg-strong);
+    line-height: 1.35;
+    margin: 24px 0 8px;
+  }
+  .md-h2 {
+    font-size: var(--text-lg);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .md-list {
+    padding-left: 22px;
+    margin: 0 0 14px;
+  }
+  .md-list li {
+    margin: 5px 0;
+  }
+  .md-table,
+  .code-block {
+    margin: 12px 0 16px;
+  }
+  .turn {
+    min-width: 0;
+    margin: 0 0 22px;
+    margin-bottom: 28px;
+  }
+  .turn-user {
+    border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+    white-space: pre-wrap;
+    max-width: 88%;
+    margin-left: 0;
+    padding: 9px 13px;
+    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg);
+    line-height: 1.5;
+    color: var(--fg-strong);
+    background: var(--bg-3);
+    border-color: var(--border);
+  }
+  /* A bold line on its own reads as a small label: space above, close to its text below. */
+  .md p.md-label {
+    margin: 18px 0 4px;
+    color: var(--fg-strong);
+  }
+  .md > p.md-label:first-child {
+    margin-top: 0;
+  }
+  /* Long conversations: messages far off screen skip layout and paint until scrolled near
+   (the browser remembers their last size, so the scroll position and "stick to bottom"
+   keep working). The last messages - the one streaming among them - always render. */
+  .chat-scroll > .turn:not(:nth-last-child(-n + 4)) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 160px;
+  }
+  /* Images pasted / dropped into the chat */
+  .chat-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px 0;
+  }
+  .chat-image {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--bg-4);
+  }
+  .chat-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .chat-image button {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    padding: 1px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--black) 60%, transparent);
+    color: var(--on-color);
+    border: none;
+    line-height: 0;
+    cursor: pointer;
+  }
+  .turn-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+    justify-content: flex-end;
+  }
+  .turn-images img {
+    max-width: 180px;
+    max-height: 140px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    object-fit: contain;
+    background: var(--bg-4);
+  }
+  .turn:focus-within .turn-actions {
+    opacity: 1;
+  }
+}

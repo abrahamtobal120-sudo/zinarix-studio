@@ -139,18 +139,13 @@
   }
   .tool-actions button,
   .tool-web,
-  .turn-notice,
-  .turn-error,
   .agent-changes,
-  .agent-changes button,
-  .turn-reasoning summary {
+  .agent-changes button {
     display: inline-flex;
     align-items: center;
     gap: 5px;
   }
-  .turn-reasoning summary {
-    cursor: pointer;
-  }
+
   .chat-wrap {
     position: relative;
   }
@@ -174,21 +169,7 @@
     background: var(--sel-soft);
     border-color: var(--brand);
   }
-  .turn-context {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    justify-content: flex-end;
-  }
-  .turn-context-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    padding: 1px 7px;
-    border-radius: var(--radius-xs);
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-  }
+
   .term-pick {
     display: inline-grid;
     place-items: center;

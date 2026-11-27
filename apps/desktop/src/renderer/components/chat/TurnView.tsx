@@ -9,6 +9,7 @@ import { Markdown } from '../Markdown';
 import { PlanBar } from '../AgentPlan';
 import { ToolCard } from './ToolCard';
 import { EDIT_TOOLS, contextLabel, stepsOf, type Turn, type TurnActions } from './types';
+import './turns.css';
 
 /**
  * The model's reasoning: open (and following the end) while it thinks, collapsible after,

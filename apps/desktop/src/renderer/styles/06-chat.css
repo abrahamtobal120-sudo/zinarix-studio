@@ -7,12 +7,7 @@
     flex-direction: column;
     height: 100%;
   }
-  .chat-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 8px 14px;
-    user-select: text;
-  }
+
   /* Empty chat: a short list of ideas resting on the message box, like a command list. The
    connect / offline states (which carry the logo) stay centred. */
   .chat-empty {
@@ -68,73 +63,13 @@
     margin: 4px auto 12px;
     font-size: var(--text-sm);
   }
-  .turn {
-    margin: 10px 0 16px;
-  }
-  .turn-user {
-    background: var(--sel-soft);
-    border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
-    padding: 8px 11px;
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg);
-    margin-left: 18px;
-    white-space: pre-wrap;
-  }
-  .turn-context {
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    margin-top: 3px;
-  }
-  .turn-model {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    margin-bottom: 4px;
-  }
-  .turn-notice {
-    color: var(--warn);
-    font-size: var(--text-sm);
-  }
-  .turn-error {
-    color: var(--danger);
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .turn-meta {
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    margin-top: 4px;
-  }
-  .turn-reasoning {
-    font-size: var(--text-sm);
-    color: var(--fg-dim);
-    margin-bottom: 8px;
-    border-left: 2px solid var(--border);
-    padding-left: 10px;
-  }
-  .turn-reasoning.live summary {
-    animation: reasoning-pulse 1.6s ease-in-out infinite;
-  }
+
   @keyframes reasoning-pulse {
     50% {
       opacity: 0.55;
     }
   }
-  .turn-reasoning-count {
-    opacity: 0.7;
-  }
-  .turn-reasoning-body {
-    max-height: 320px;
-    overflow-y: auto;
-    margin-top: 6px;
-    padding-right: 6px;
-  }
-  .turn-reasoning-body.full {
-    max-height: none;
-  }
+
   /* "Compactar chat": the summary that replaces the compacted messages. */
   .compact-card {
     font-size: var(--text-sm);
@@ -161,15 +96,7 @@
     color: var(--accent, inherit);
     cursor: pointer;
   }
-  .turn-reasoning-more {
-    margin-top: 4px;
-    background: none;
-    border: none;
-    padding: 0;
-    font-size: var(--text-xs);
-    color: var(--accent, inherit);
-    cursor: pointer;
-  }
+
   .typing {
     display: inline-flex;
     gap: 4px;
@@ -280,91 +207,6 @@
     text-overflow: ellipsis;
   }
 
-  /* markdown */
-  .md p {
-    margin: 6px 0;
-    white-space: pre-wrap;
-  }
-  .md code {
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    background: var(--bg-4);
-    padding: 0 4px;
-    border-radius: var(--radius-xs);
-  }
-  .md-h {
-    font-weight: 600;
-    margin: 10px 0 4px;
-    color: var(--fg-strong);
-  }
-  .md-h1 {
-    font-size: var(--text-lg);
-  }
-  .md-h2 {
-    font-size: var(--text-lg);
-  }
-  .md-list {
-    margin: 4px 0;
-    padding-left: 20px;
-  }
-  .md blockquote {
-    border-left: 3px solid var(--border);
-    margin: 6px 0;
-    padding-left: 10px;
-    color: var(--fg-dim);
-  }
-  .md a {
-    color: var(--focus);
-  }
-  .code-block {
-    margin: 8px 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    overflow: hidden;
-  }
-  .code-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    background: var(--bg-3);
-    padding: 3px 4px 3px 8px;
-  }
-  .code-lang {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-family: var(--font-mono);
-  }
-  .code-actions {
-    display: flex;
-    gap: 2px;
-  }
-  .code-actions button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: transparent;
-    font-size: var(--text-xs);
-    padding: 2px 7px;
-    color: var(--fg-dim);
-  }
-  .code-actions button:hover {
-    color: var(--fg);
-    background: var(--hover);
-  }
-  .code-block pre {
-    margin: 0;
-    padding: 8px 10px;
-    background: var(--code-bg);
-    overflow-x: auto;
-  }
-  .code-block pre code {
-    background: none;
-    padding: 0;
-    white-space: pre;
-  }
   .syn-comment {
     color: var(--syn-comment);
     font-style: italic;

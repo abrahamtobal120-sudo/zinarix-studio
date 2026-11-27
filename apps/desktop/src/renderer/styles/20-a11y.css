@@ -38,7 +38,6 @@
   .ch-item:focus-within .ch-actions {
     display: flex;
   }
-  .turn:focus-within .turn-actions,
   .chat-tab:focus-within .chat-tab-x,
   .chat-list-item:focus-within .chat-tab-x,
   .chat-list-folder:focus-within button,

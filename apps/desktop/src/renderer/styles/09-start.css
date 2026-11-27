@@ -332,11 +332,7 @@
     gap: 10px;
     min-width: 0;
   }
-  .turn-model {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+
   .provider-title {
     display: flex;
     align-items: center;
