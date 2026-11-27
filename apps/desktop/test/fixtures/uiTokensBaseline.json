@@ -64,8 +64,6 @@
   "styles/15-onboarding.css|animation: toast-in 0.2s ease-out": 1,
   "styles/15-onboarding.css|transition: border-color 0.15s, transform 0.15s": 1,
   "styles/18-mail.css|animation: phone-pulse 1.4s ease-in-out infinite": 1,
-  "styles/18-mail.css|transition: background 0.15s": 1,
-  "styles/18-mail.css|transition: transform 0.15s": 1,
   "styles/19-whatsapp.css|animation: watch-blink 1s ease-in-out infinite": 1,
   "styles/19-whatsapp.css|transition: background 0.15s": 1,
   "styles/19-whatsapp.css|transition: transform 0.15s": 1,

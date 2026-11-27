@@ -1,6 +1,7 @@
 import { t } from '../../i18n';
 import { updatePrefs, useStore } from '../../store';
-import { Toggle } from './Toggle';
+import { Select } from '../../ui';
+import { SettingRow, Toggle } from './Toggle';
 
 /** How the code editor behaves: tabs, wrapping, minimap, line numbers, formatting and saving. */
 export function EditorSection() {
@@ -8,19 +9,13 @@ export function EditorSection() {
   return (
     <>
       <h3>{t('setEditor')}</h3>
-      <label className="settings-field">
-        <span>{t('setTabSize')}</span>
-        <select
+      <SettingRow label={t('setTabSize')}>
+        <Select
           value={prefs.tabSize}
           onChange={(e) => void updatePrefs({ tabSize: Number(e.target.value) })}
-        >
-          {[2, 4, 8].map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={[2, 4, 8].map((n) => ({ value: String(n), label: n }))}
+        />
+      </SettingRow>
       <Toggle
         label={t('setWordWrap')}
         checked={prefs.wordWrap}

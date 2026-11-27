@@ -6,6 +6,7 @@ import { confirmDialog } from '../../confirm';
 import { qrEncode } from '../../qr';
 import { api, setState, toast, useStore } from '../../store';
 import { Icon } from '../Icon';
+import { Switch } from '../../ui';
 import { Toggle } from './Toggle';
 
 /** QR of a link, drawn as SVG on white so any phone camera reads it. */
@@ -119,15 +120,12 @@ export function PhoneSection() {
           </span>
           <span className="settings-hint">{t('phoneEnableHint')}</span>
         </span>
-        <label className="phone-switch">
-          <input
-            type="checkbox"
-            checked={status.running}
-            disabled={busy}
-            onChange={(e) => void toggle(e.target.checked)}
-          />
-          <span />
-        </label>
+        <Switch
+          aria-label={t('phoneEnable')}
+          checked={status.running}
+          disabled={busy}
+          onCheckedChange={(on) => void toggle(on)}
+        />
       </div>
 
       {status.running && (

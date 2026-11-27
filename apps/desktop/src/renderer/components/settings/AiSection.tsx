@@ -4,6 +4,7 @@ import { api, refreshSettings, setState, updatePrefs, useStore } from '../../sto
 import { Icon } from '../Icon';
 import { HelperSettings } from '../helper/HelperSettings';
 import { SuggestionSettings } from '../SuggestionSettings';
+import { Button } from '../../ui';
 import { Toggle } from './Toggle';
 
 const close = () => setState({ modal: null });
@@ -22,9 +23,9 @@ export function AiSection() {
         onChange={(v) => void updatePrefs({ inlineCompletions: v })}
       />
       <div className="settings-sub">
-        <button onClick={() => setState({ modal: { kind: 'models', role: 'inline' } })}>
+        <Button onClick={() => setState({ modal: { kind: 'models', role: 'inline' } })}>
           {t('setInlineModel')}: {settings.roles.inline ?? settings.defaultModel ?? t('noModel')}
-        </button>
+        </Button>
       </div>
       <SuggestionSettings />
       <Toggle
@@ -34,9 +35,12 @@ export function AiSection() {
         onChange={(v) => void updatePrefs({ projectRules: v })}
       />
       <div className="settings-sub">
-        <button onClick={() => (close(), void runCommand('ai.rules'))}>
-          <Icon name="scroll" size={13} /> {t('rulesEdit')}
-        </button>
+        <Button
+          start={<Icon name="scroll" size={13} />}
+          onClick={() => (close(), void runCommand('ai.rules'))}
+        >
+          {t('rulesEdit')}
+        </Button>
       </div>
       <Toggle
         label={t('setLocalOnly')}
