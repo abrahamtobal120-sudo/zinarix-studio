@@ -1,7 +1,7 @@
 // Builds the knowledge of "Ayuda de Zinarix" (the help assistant): the hand-written user guide
 // (knowledge/guia-zinarix.md), the app docs (.md/es, .md/en, README.md) and a reference that is
-// generated from the code itself (menus of main.ts, commands of commands.ts, panels of
-// Chrome.tsx and options of Settings.tsx, with their Spanish labels from i18n.ts), cut into
+// generated from the code itself (menus of main.ts, commands of commands.ts, panels of the
+// activity bar in layout/ and options of Settings.tsx, with their Spanish labels from i18n.ts), cut into
 // small chunks. Written to dist/helper/knowledge.json, which ships inside the app (dist/**).
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -84,7 +84,7 @@ function commandList(commandsTs, es) {
 }
 
 /**
- * Buttons of the activity bar (Chrome.tsx): the `items` it defines (view('git', t('gitTitle')…)
+ * Buttons of the activity bar (layout/useBarItems.ts, ActivityBar.tsx, AppsPanel.tsx): the `items` it defines (view('git', t('gitTitle')…)
  * or tool('chat', t('chat')…)), in the order the bar shows them, plus the "Más" panel rows.
  * Best effort: when the bar is written differently the section just lists less.
  */
@@ -191,7 +191,12 @@ export function buildKnowledge() {
     'Todos estos comandos se encuentran en la Paleta de comandos (Ctrl+Shift+P) escribiendo su nombre.',
     commandList(src('renderer/commands.ts'), es),
     '## Iconos de la barra de actividad (columna de la izquierda)',
-    activityBar(src('renderer/components/Chrome.tsx'), es),
+    activityBar(
+      ['useBarItems.ts', 'ActivityBar.tsx', 'AppsPanel.tsx']
+        .map((f) => src(`renderer/layout/${f}`))
+        .join('\n'),
+      es,
+    ),
     '## Opciones de Ajustes (Archivo > Ajustes…, Ctrl+,)',
     settingsList(src('renderer/components/Settings.tsx'), es),
   ].join('\n\n');
