@@ -1,0 +1,53 @@
+/* Color vision modes (F6.3.3). a11yPrefs.ts writes data-cv="protan" | "deutan" | "tritan" on
+ * <html> from the colorVision preference. The state colors swap to a pair that people with that
+ * kind of color blindness tell apart, and that also differ in lightness (so they still differ in
+ * gray): blue / orange for protan and deutan, teal / magenta for tritan. The values live in
+ * ui/tokens.css (--cv-*), one set for dark themes and one for light ones.
+ *
+ * `!important` on purpose: the custom themes write --ok, --danger… inline on <html>
+ * (themes.ts applyThemeColors), and only an important declaration beats an inline one. The
+ * derived tokens (--sev-*, --diff-*) follow because they are built from these.
+ *
+ * The second half is not tied to the mode: git marks in the editor margin get a shape of their
+ * own, so they never depend on color alone. */
+@layer features {
+  :root:is([data-cv='protan'], [data-cv='deutan']) {
+    --ok: var(--cv-pd-ok) !important;
+    --danger: var(--cv-pd-danger) !important;
+    --warn: var(--cv-pd-warn) !important;
+    --diff-add: color-mix(in srgb, var(--cv-pd-tint-ok) 18%, transparent) !important;
+    --diff-del: color-mix(in srgb, var(--cv-pd-tint-danger) 18%, transparent) !important;
+    --vs-audio: var(--cv-pd-vs-audio) !important;
+    --vs-clip-audio: var(--cv-pd-vs-clip-audio) !important;
+  }
+  :root[data-cv='tritan'] {
+    --ok: var(--cv-t-ok) !important;
+    --danger: var(--cv-t-danger) !important;
+    --warn: var(--cv-t-warn) !important;
+    --diff-add: color-mix(in srgb, var(--cv-t-tint-ok) 18%, transparent) !important;
+    --diff-del: color-mix(in srgb, var(--cv-t-tint-danger) 18%, transparent) !important;
+    --vs-audio: var(--cv-t-vs-audio) !important;
+    --vs-clip-audio: var(--cv-t-vs-clip-audio) !important;
+  }
+
+  /* Git marks beside the line numbers (gitGutter.ts): a solid bar for added lines, a dotted bar
+   * for modified ones and a triangle pointing at the gap for deleted ones. Their size and place
+   * come from styles/overrides.css, which is outside every layer: an important declaration in
+   * a layer wins over it. */
+  .monaco-editor .zx-git.zx-git-mod {
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--accent) 0 3px,
+      transparent 3px 5px
+    ) !important;
+  }
+  .monaco-editor .zx-git.zx-git-del {
+    border: 0 !important;
+    background: linear-gradient(to bottom right, var(--danger) 50%, transparent 50%) left top / 7px
+      7px no-repeat !important;
+  }
+  .monaco-editor .zx-git.zx-git-del.below {
+    background: linear-gradient(to top right, var(--danger) 50%, transparent 50%) left bottom / 7px
+      7px no-repeat !important;
+  }
+}

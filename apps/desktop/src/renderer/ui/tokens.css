@@ -51,6 +51,20 @@
     /* Diff tints: added and removed lines. */
     --diff-add: color-mix(in srgb, var(--ok) 18%, transparent);
     --diff-del: color-mix(in srgb, var(--danger) 18%, transparent);
+    /* Color vision modes (F6.3.3, styles/25-color-vision.css). pd = protan and deutan
+     (blue / orange), t = tritan (teal / magenta). Each pair is 4.5:1 or more on the --bg of every
+     dark theme and its two colors differ by 0.15 or more in relative luminance. */
+    --cv-pd-ok: #8ac4ff;
+    --cv-pd-danger: #e88a1a;
+    --cv-pd-warn: #f0d35a;
+    --cv-t-ok: #4fe0d0;
+    --cv-t-danger: #ff6fd8;
+    --cv-t-warn: #ff8f7a;
+    /* Hues for the diff tints (the text colors above are too dark in light themes). */
+    --cv-pd-tint-ok: #3d8fff;
+    --cv-pd-tint-danger: #e88a1a;
+    --cv-t-tint-ok: #19b3a3;
+    --cv-t-tint-danger: #e04cbd;
     --code-bg: #181818;
     /* Code colours in the chat (the editor takes its own from the Monaco theme). */
     --syn-comment: #7f8c98;
@@ -102,6 +116,18 @@
     /* Diff tints: added and removed lines. */
     --diff-add: color-mix(in srgb, var(--ok) 18%, transparent);
     --diff-del: color-mix(in srgb, var(--danger) 18%, transparent);
+    /* Color vision modes: the light pairs must sit far apart in luminance and still reach 4.5:1
+     on white, so the "ok" side is nearly black (blue or teal black). */
+    --cv-pd-ok: #00103a;
+    --cv-pd-danger: #b65400;
+    --cv-pd-warn: #6b5600;
+    --cv-t-ok: #001616;
+    --cv-t-danger: #ca2a95;
+    --cv-t-warn: #8f3a10;
+    --cv-pd-tint-ok: #1f6fe0;
+    --cv-pd-tint-danger: #d26a00;
+    --cv-t-tint-ok: #0f9a8a;
+    --cv-t-tint-danger: #ca2a95;
     --code-bg: #f6f8fa;
     --syn-comment: #5f6b76;
     --syn-string: #0a3069;
@@ -291,6 +317,12 @@
     --vs-clip-missing: repeating-linear-gradient(135deg, #6b3a3a 0 8px, #522c2c 8px 16px);
     --vs-playhead: #ff4d5e;
     --vs-keyframe: #e5b33a;
+    /* Audio clips in the color vision modes: amber beside the purple and blue clips (protan,
+     deutan), rose beside the blue ones (tritan). */
+    --cv-pd-vs-audio: #d9a030;
+    --cv-pd-vs-clip-audio: linear-gradient(180deg, #a8701a, #87590f);
+    --cv-t-vs-audio: #e0609a;
+    --cv-t-vs-clip-audio: linear-gradient(180deg, #a8406e, #87325a);
   }
 
   :root[data-theme='light'] {

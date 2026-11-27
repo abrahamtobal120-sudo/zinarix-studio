@@ -205,6 +205,41 @@ describe('contrast in every theme (F1.3.3)', () => {
   }
 });
 
+// F6.3.3: in each color vision mode the state colors tell themselves apart by lightness too.
+describe('color vision modes (F6.3.3)', () => {
+  const CV_CSS = readFileSync(
+    fileURLToPath(new URL('../src/renderer/styles/25-color-vision.css', import.meta.url)),
+    'utf8',
+  );
+  const MODES = { protan: 'pd', deutan: 'pd', tritan: 't' } as const;
+
+  it('protan and deutan take the blue / orange set, tritan the teal / magenta one', () => {
+    const pd = /:root:is\(\[data-cv='protan'\], \[data-cv='deutan'\]\) \{([^}]*)\}/.exec(CV_CSS);
+    const tr = /:root\[data-cv='tritan'\] \{([^}]*)\}/.exec(CV_CSS);
+    for (const [m, set] of [
+      [pd, 'pd'],
+      [tr, 't'],
+    ] as const) {
+      expect(m, set).toBeTruthy();
+      for (const k of ['ok', 'danger', 'warn'])
+        expect(m![1]).toContain(`--${k}: var(--cv-${set}-${k}) !important;`);
+      expect(m![1]).toMatch(/--diff-add: [^;]+!important;/);
+      expect(m![1]).toMatch(/--diff-del: [^;]+!important;/);
+    }
+  });
+
+  for (const [mode, set] of Object.entries(MODES))
+    for (const id of THEME_IDS) {
+      it(`${mode} in ${id}: --ok and --danger 0.15 apart in luminance, all 4.5:1 on --bg`, () => {
+        const v = resolvedVars(id);
+        const [ok, danger, warn] = ['ok', 'danger', 'warn'].map((k) => v[`--cv-${set}-${k}`]!);
+        expect(Math.abs(luminance(ok!) - luminance(danger!))).toBeGreaterThanOrEqual(0.15);
+        for (const c of [ok!, danger!, warn!])
+          expect(contrast(c, v['--bg']!), `${c} on ${v['--bg']}`).toBeGreaterThanOrEqual(TEXT);
+      });
+    }
+});
+
 describe('high contrast themes', () => {
   for (const id of ['hc-dark', 'hc-light'] as const) {
     const v = CUSTOM_THEMES[id].vars as Record<string, string>;

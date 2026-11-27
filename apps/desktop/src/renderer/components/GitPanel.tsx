@@ -25,10 +25,14 @@ import { mountedRows, rowRange, useListWindow, useRowHeight } from '../virtualLi
 /** Height of a history row in the stylesheet, used until one is on screen to be measured. */
 const COMMIT_ROW = 44;
 
-/** Letter and color class for a porcelain status. */
-function badge(f: GitFileView, staged: boolean): { letter: string; cls: string } {
-  if (f.conflict) return { letter: '!', cls: 'conflict' };
-  if (f.untracked) return { letter: 'U', cls: 'added' };
+/**
+ * Letter, color class and spoken word for a porcelain status. The letter (and the line through a
+ * deleted name) carries the meaning on screen, the word for screen readers: never the color
+ * alone (F6.3.3).
+ */
+function badge(f: GitFileView, staged: boolean): { letter: string; cls: string; word: string } {
+  if (f.conflict) return { letter: '!', cls: 'conflict', word: t('gitStConflict') };
+  if (f.untracked) return { letter: 'U', cls: 'added', word: t('gitStUntracked') };
   const c = staged ? f.index : f.work;
   const map: Record<string, [string, string]> = {
     M: ['M', 'modified'],
@@ -39,7 +43,13 @@ function badge(f: GitFileView, staged: boolean): { letter: string; cls: string }
     T: ['T', 'modified'],
   };
   const [letter, cls] = map[c] ?? [c, 'modified'];
-  return { letter, cls };
+  const words: Record<string, Key> = {
+    modified: 'gitStModified',
+    added: 'gitStAdded',
+    deleted: 'gitStDeleted',
+    renamed: 'gitStRenamed',
+  };
+  return { letter, cls, word: t(words[cls]!) };
 }
 
 /** Translated text for the operation in progress (busy ids are internal). */
@@ -305,7 +315,10 @@ export function GitPanel() {
             <span aria-hidden="true">{isStaged ? '−' : '+'}</span>
           </button>
         </span>
-        <span className={`git-badge ${b.cls}`}>{b.letter}</span>
+        <span className={`git-badge ${b.cls}`} title={b.word}>
+          <span aria-hidden="true">{b.letter}</span>
+          <span className="ui-sr-only">{b.word}</span>
+        </span>
       </div>
     );
   };
@@ -873,7 +886,12 @@ export function GitPanel() {
                     )}
                   </span>
                 )}
-                {b.current && <span className="git-badge added">●</span>}
+                {b.current && (
+                  <span className="git-badge added" title={t('gitStCurrent')}>
+                    <span aria-hidden="true">●</span>
+                    <span className="ui-sr-only">{t('gitStCurrent')}</span>
+                  </span>
+                )}
               </div>
             ))}
           {hasRemote && (

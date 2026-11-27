@@ -2609,6 +2609,11 @@ const es = {
   // Rediseño F4.11.3c
   phoneQrLabel: 'Código QR del enlace {url}',
   phoneWhere: 'Cómo se conecta el celular',
+  // Rediseño F4.11.3d
+  mcpLoadError: 'No se pudo leer el estado de los servidores MCP.',
+  knowledgeLoadError: 'No se pudo cargar la lista.',
+  cloudLoadError: 'No se pudo leer el estado de la nube.',
+  cloudSupabaseError: 'No se pudo leer tu cuenta de Supabase.',
   // Rediseño F4.2.2
   reviewLoadError: 'No se pudieron cargar los cambios de esta respuesta.',
   rewindLoading: 'Cargando los archivos que se restaurarían…',
@@ -2648,6 +2653,10 @@ const es = {
   gitStUntracked: 'sin seguimiento',
   gitStConflict: 'en conflicto',
   gitStCurrent: 'rama actual',
+  // Rediseño F4.13.4
+  runDetectFailed: 'No se pudo revisar cómo se ejecuta este proyecto.',
+  runStartFailed: 'No se pudo iniciar: {err}',
+  teDiscoverFailed: 'No se pudieron buscar las pruebas.',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5241,6 +5250,11 @@ const en: Record<Key, string> = {
   // Rediseño F4.11.3c
   phoneQrLabel: 'QR code of the link {url}',
   phoneWhere: 'How the phone connects',
+  // Rediseño F4.11.3d
+  mcpLoadError: 'Could not read the status of the MCP servers.',
+  knowledgeLoadError: 'Could not load the list.',
+  cloudLoadError: 'Could not read the status of the cloud.',
+  cloudSupabaseError: 'Could not read your Supabase account.',
   // Rediseño F4.2.2
   reviewLoadError: 'Could not load the changes of this answer.',
   rewindLoading: 'Loading the files that would be restored…',
@@ -5280,6 +5294,10 @@ const en: Record<Key, string> = {
   gitStUntracked: 'untracked',
   gitStConflict: 'conflicted',
   gitStCurrent: 'current branch',
+  // Rediseño F4.13.4
+  runDetectFailed: 'Could not check how this project runs.',
+  runStartFailed: 'Could not start: {err}',
+  teDiscoverFailed: 'Could not look for the tests.',
 };
 
 export type Lang = 'es' | 'en';

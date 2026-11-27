@@ -2,6 +2,9 @@
  * B7: git marks in the editor margin. Each editor shows, beside the line numbers, which lines
  * were added (green), modified (blue) or deleted (red) since the version git has in its index,
  * and can jump between the changes or put one back.
+ * Each kind also has its own shape (styles/25-color-vision.css, F6.3.3): a solid bar for added,
+ * a dotted bar for modified and a triangle for deleted lines, and a tooltip that names it, so
+ * the marks never depend on color alone.
  */
 import * as monaco from 'monaco-editor';
 import { gutterMarks, nextMark, type GutterMark } from '../shared/gitGutter';
