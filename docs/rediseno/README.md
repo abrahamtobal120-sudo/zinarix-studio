@@ -7,15 +7,15 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 21     |
-| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 10     |
+| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 12     |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
 | 5    | Animaciones y microinteracciones                       | 20      | 0      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 3      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **34** |
+|      | **Total**                                              | **167** | **38** |
 
 ---
 
@@ -1054,7 +1054,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.2.6 — La paleta y "abrir rápido" como diálogos de verdad
 
-- [ ] Hecha
+- [x] Hecha (107f648) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.4
 - **Archivos:** `components/Palette.tsx` (línea 349), `components/QuickPick.tsx` (línea 80), `components/palette.css`, `test/palette.test.ts`
@@ -1147,7 +1147,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.3.5 — Explorador y paleta sin trabajo repetido
 
-- [ ] Hecha
+- [x] Hecha (2b6b940+f69320f) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F2.2.6
 - **Archivos:** `components/Explorer.tsx` (220–240, 453–456), `components/Palette.tsx` (278–292)
@@ -3121,7 +3121,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.3.1 — Lógica del desbloqueo
 
-- [ ] Hecha
+- [x] Hecha (b1b39fe) — verificado
 - **Agente:** DEV
 - **Depende de:** F1.1.1
 - **Archivos:** `shared/devUnlock.ts` (NUEVO), `test/devUnlock.test.ts` (NUEVO)
@@ -3158,7 +3158,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.3.3 — Canales `dev:*` protegidos en el proceso principal
 
-- [ ] Hecha
+- [x] Hecha (b6d7629) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F1.5.1, F7.1.2
 - **Archivos:** `main/devTools.ts` (NUEVO), `main/main.ts`, `shared/api.ts`, `preload/preload.ts`, `test/ipc-contract.test.ts`, `test/devMode.test.ts` (NUEVO)
