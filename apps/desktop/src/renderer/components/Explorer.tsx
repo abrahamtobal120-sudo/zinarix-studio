@@ -1,5 +1,13 @@
 import { diskPath } from '../diskPath';
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { DirEntry } from '../../shared/api';
 import { t } from '../i18n';
 import { confirmDialog } from '../confirm';
@@ -25,6 +33,9 @@ import { rowRange, scrollToRow } from '../virtualList';
 
 /** Height of a .tree-row (03-layout.css): the tree only mounts the rows on screen. */
 const ROW = 24;
+
+type FileRow = { e: DirEntry; depth: number; parent: string };
+type Row = FileRow | { err: string; depth: number; dir: string };
 
 interface Menu {
   x: number;
@@ -130,6 +141,27 @@ export function Explorer() {
     el.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
   }, [menu]);
 
+  // Rows in screen order (the tree is flat in the DOM; nesting is told with aria-level). Only
+  // a change in the folders' content or in which are open walks the tree again: scrolling just
+  // moves the visible range.
+  const { rows, items, itemIndex } = useMemo(() => {
+    const rows: Row[] = [];
+    const walk = (dir: string, depth: number) => {
+      const err = loadErr[dir];
+      if (err !== undefined) {
+        rows.push({ err, depth, dir });
+        return;
+      }
+      for (const e of children[dir] ?? []) {
+        rows.push({ e, depth, parent: dir });
+        if (e.dir && open.has(e.path)) walk(e.path, depth + 1);
+      }
+    };
+    walk('', 0);
+    const items = rows.filter((r): r is FileRow => 'e' in r);
+    return { rows, items, itemIndex: new Map(items.map((r, i) => [r.e.path, i])) };
+  }, [children, open, loadErr]);
+
   if (!workspace) {
     return (
       <div className="sidebar-empty">
@@ -215,28 +247,10 @@ export function Explorer() {
     }
   };
 
-  // Rows in screen order (the tree is flat in the DOM; nesting is told with aria-level).
-  type FileRow = { e: DirEntry; depth: number; parent: string };
-  type Row = FileRow | { err: string; depth: number; dir: string };
-  const rows: Row[] = [];
-  const walk = (dir: string, depth: number) => {
-    const err = loadErr[dir];
-    if (err !== undefined) {
-      rows.push({ err, depth, dir });
-      return;
-    }
-    for (const e of children[dir] ?? []) {
-      rows.push({ e, depth, parent: dir });
-      if (e.dir && open.has(e.path)) walk(e.path, depth + 1);
-    }
-  };
-  walk('', 0);
-  const items = rows.filter((r): r is FileRow => 'e' in r);
   // Roving tabindex: only one row is in the Tab order.
   const current =
     items.find((r) => r.e.path === focused) ?? items.find((r) => r.e.path === selected) ?? items[0];
 
-  const itemIndex = new Map(items.map((r, i) => [r.e.path, i]));
   const range = rowRange(view.row * ROW, view.height, ROW, rows.length);
 
   const focusRow = (path: string) => {
