@@ -2,12 +2,12 @@
 
 Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Zinarix Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
 
-**Estado general:** Fase 1 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
+**Estado general:** Fases 1 y 2 terminadas; 3, 4, 5 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
-| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 12     |
+| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
 | 5    | Animaciones y microinteracciones                       | 20      | 1      |
@@ -15,7 +15,7 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **42** |
+|      | **Total**                                              | **167** | **45** |
 
 ---
 
@@ -436,6 +436,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 - **F1.3.3, a revisar en la VA de la Fase 1:** `--border` sube a 3:1 en los 8 temas (líneas más marcadas); GitHub claro cambia la barra de estado a clara; `--danger` se aclara en temas oscuros, y `--on-color` blanco sobre `--danger`/`--ok` (`.ui-btn-danger` y ~36 usos) queda por debajo de 4.5:1: hay que darles un relleno sólido propio.
 - **F1.3.1:** `Settings.tsx` aún pinta el nombre fijo del tema; usar `labelKey` en F4.11.x. Los temas de extensiones no definen `--info`.
 - **2026-11-25 · Modo de ejecución:** el usuario pidió ejecutar todo el plan en automático, sin intervenir. La orquestadora reparte con sus propios subagentes (no con `delegate_to_ai`, que cuesta crédito y pide aprobación) y no espera visto bueno al cerrar las Fases 3 y 4. Fusionar en `main`, etiquetar y publicar (F9.1.2–F9.1.4) sigue necesitando aprobación.
+- **2026-11-26 · Fases 1 y 2 cerradas.** Pendiente de F6.3.5: `.ui-btn-danger` en oscuro da 2.51:1 (texto `--on-color` sobre `--danger`); es lo único que impide "contrast 0" en la galería. `ListRow` con acciones dentro de un `listbox` puede dar `nested-interactive` en axe (F8.1.2): en ese caso usar `role="list"`. `Modal` ignora `size` con `bare` (la paleta sigue a 640 px). F2.1.1 ofrece "Recargar la ventana" tras 3 _reintentos_ fallidos (constante `MAX_RETRIES`). El nuevo `fallback` de `lazy.tsx` también se ve en Video Studio, 3D, WhatsApp y Playground (pasar `null` si molesta). La clave `panelCrash` de `i18n.ts` quedó sin uso (F8.5.1).
 
 ---
 
@@ -894,7 +895,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.1.1 — Barrera de error rediseñada
 
-- [ ] Hecha
+- [x] Hecha (1344033) — verificado
 - **Agente:** COMP
 - **Depende de:** F1.4.6, F1.4.8
 - **Archivos:** `components/ErrorBoundary.tsx`, `styles/23-error-boundary.css`, `i18n.ts`, `test/ui/errorBoundary.test.tsx` (NUEVO)
@@ -914,7 +915,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.1.2 — Barreras más finas
 
-- [ ] Hecha
+- [x] Hecha (a2cacd0+73c1980+4cb8072) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F2.1.1
 - **Archivos:** `components/Chat.tsx` (render de cada `ChatSession`, líneas 2082–2089), `components/chat/TurnView.tsx`, `components/Editor.tsx`, `components/Terminal.tsx`, `components/Settings.tsx`
@@ -933,7 +934,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.1.3 — Esqueleto mientras carga un panel diferido
 
-- [ ] Hecha
+- [x] Hecha (d51ebb2) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.8
 - **Archivos:** `lazy.tsx`, `App.tsx` (líneas 61–90)
