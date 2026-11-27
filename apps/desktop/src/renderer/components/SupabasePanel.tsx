@@ -26,7 +26,7 @@ import { api, askText, setState, toast, useStore } from '../store';
 import { openLink } from '../links';
 import { isWriteSql, sqlExcerpt } from '../sqlSafety';
 import { runInTerminal } from './Terminal';
-import { PanelState } from '../ui';
+import { Button, Field, IconButton, Input, PanelState, Select } from '../ui';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
@@ -159,9 +159,18 @@ function ago(ms: number): string {
   return t('vcDays', { n: Math.floor(s / 86400) });
 }
 
+/** The message of an action that failed, drawn beside what failed (the toast goes away). */
+function ActError({ msg }: { msg: string }) {
+  return (
+    <div className="sb-act-err" role="alert">
+      <Icon name="warning" size={13} /> {msg}
+    </div>
+  );
+}
+
 /** Query result as a small scrollable grid. */
 function Grid({ r }: { r: SupabaseQueryResult }) {
-  if (!r.columns.length) return <div className="git-clean">{t('sbNoRows', { ms: r.ms })}</div>;
+  if (!r.columns.length) return <PanelState kind="empty" title={t('sbNoRows', { ms: r.ms })} />;
   return (
     <>
       <div className="sb-grid">
@@ -191,9 +200,9 @@ function Grid({ r }: { r: SupabaseQueryResult }) {
           ? t('sbRowsOf', { n: r.rows.length, total: r.total, ms: r.ms })
           : t('sbRows', { n: r.total, ms: r.ms })}
         {r.rows.length > 0 && (
-          <button className="link" onClick={() => copy(toCsv(r), t('sbCsvCopied'))}>
+          <Button variant="ghost" size="sm" onClick={() => copy(toCsv(r), t('sbCsvCopied'))}>
             {t('sbCopyCsv')}
-          </button>
+          </Button>
         )}
       </div>
     </>
@@ -257,13 +266,19 @@ function SupabaseBody({ reset }: { reset: () => void }) {
   const [tplKind, setTplKind] = useState<SupabaseEmailKind>('confirmation');
   const [tplDraft, setTplDraft] = useState<{ subject: string; content: string } | null>(null);
   const [mailTo, setMailTo] = useState({ email: '', redirect: '' });
+  // The last action that failed, shown in place until the next one (the toast alone goes away).
+  const [actErr, setActErr] = useState<{ label: string; target?: string; msg: string } | null>(
+    null,
+  );
 
-  const act = async (label: string, fn: () => Promise<unknown>) => {
+  const act = async (label: string, fn: () => Promise<unknown>, target?: string) => {
     setBusy(label);
+    setActErr(null);
     try {
       await fn();
     } catch (e) {
       toast(errText(e));
+      setActErr({ label, target, msg: errText(e) });
     } finally {
       setBusy(null);
     }
@@ -369,6 +384,7 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     setPreview(null);
     setResult(null);
     setHealth([]);
+    setActErr(null);
     if (!ref) return;
     void api()
       .supabase.health(ref)
@@ -584,30 +600,34 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     setView('sql');
   };
 
+  /** The failure of one of these actions (on this target, when given), drawn in place. */
+  const errFor = (labels: string[], target?: string) =>
+    actErr &&
+    labels.includes(actErr.label) &&
+    (target === undefined || actErr.target === target) ? (
+      <ActError msg={actErr.msg} />
+    ) : null;
+
   const title = (
     <div className="sidebar-title">
       <span className="panel-title">Supabase</span>
       <span className="sidebar-actions">
         {ref && (
-          <button
-            title={t('gitRefresh')}
+          <IconButton
             aria-label={t('gitRefresh')}
+            icon={<Icon name="refresh" size={15} />}
             onClick={() => {
               loadProjects();
               void loadTab();
             }}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
+          />
         )}
         {st?.connected && (
-          <button
-            title="supabase.com"
+          <IconButton
             aria-label="supabase.com"
+            icon={<Icon name="external" size={15} />}
             onClick={() => open(ref ? `${DASH}/project/${ref}` : `${DASH}/projects`)}
-          >
-            <Icon name="external" size={15} />
-          </button>
+          />
         )}
       </span>
     </div>
@@ -631,44 +651,45 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     return (
       <div className="explorer">
         {title}
-        <div className="git-clean">
-          <Icon name="clock" size={13} className="spin-slow" /> {t('sbLoading')}
-        </div>
+        <PanelState kind="loading" label={t('sbLoading')} />
       </div>
     );
   }
 
   const account = (
-    <AccountSwitch
-      icon={<Icon name="supabase" size={12} />}
-      label={
-        st.orgs.map((o) => o.name).join(', ') ||
-        st.accounts.find((a) => a.id === st.active)?.label ||
-        'Supabase'
-      }
-      title={st.source === 'cli' ? t('sbFromCli') : t('vcFromApp')}
-      accounts={st.accounts}
-      active={st.active}
-      busy={busy !== null}
-      onUse={(id) =>
-        void act('use', async () => {
-          await api().supabase.useAccount(id);
-          reset();
-        })
-      }
-      onAdd={() => setAdding(true)}
-      onLogout={
-        st.source === 'app'
-          ? async () => {
-              if (await confirmDialog(t('sbLogoutConfirm'), { danger: true }))
-                void act('logout', async () => {
-                  await api().supabase.logout();
-                  reset();
-                });
-            }
-          : undefined
-      }
-    />
+    <>
+      <AccountSwitch
+        icon={<Icon name="supabase" size={12} />}
+        label={
+          st.orgs.map((o) => o.name).join(', ') ||
+          st.accounts.find((a) => a.id === st.active)?.label ||
+          'Supabase'
+        }
+        title={st.source === 'cli' ? t('sbFromCli') : t('vcFromApp')}
+        accounts={st.accounts}
+        active={st.active}
+        busy={busy !== null}
+        onUse={(id) =>
+          void act('use', async () => {
+            await api().supabase.useAccount(id);
+            reset();
+          })
+        }
+        onAdd={() => setAdding(true)}
+        onLogout={
+          st.source === 'app'
+            ? async () => {
+                if (await confirmDialog(t('sbLogoutConfirm'), { danger: true }))
+                  void act('logout', async () => {
+                    await api().supabase.logout();
+                    reset();
+                  });
+              }
+            : undefined
+        }
+      />
+      {errFor(['use', 'logout'])}
+    </>
   );
 
   if (!adding && !st.connected && st.offline) {
@@ -679,13 +700,15 @@ function SupabaseBody({ reset }: { reset: () => void }) {
         <div className="sidebar-empty vc-connect">
           <p>{t('svcOffline', { name: 'Supabase' })}</p>
           <p className="vc-hint">{st.offline}</p>
-          <button
-            className="primary"
-            disabled={busy !== null}
+          <Button
+            variant="primary"
+            loading={busy === 'recheck'}
+            disabled={busy !== null && busy !== 'recheck'}
             onClick={() => void act('recheck', async () => setSt(await api().supabase.status()))}
           >
-            {busy === 'recheck' ? '…' : t('svcRetry')}
-          </button>
+            {t('svcRetry')}
+          </Button>
+          {errFor(['recheck'])}
         </div>
       </div>
     );
@@ -704,33 +727,43 @@ function SupabaseBody({ reset }: { reset: () => void }) {
         {!adding && st.accounts.length > 1 && account}
         <div className="sidebar-empty vc-connect">
           <p>{adding ? t('acctAddIntro') : st.source ? t('sbTokenRejected') : t('sbIntro')}</p>
-          <input
-            type="password"
-            value={token}
-            placeholder="sbp_…"
-            onChange={(e) => setToken(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && token.trim()) connect();
-            }}
-          />
-          <button className="primary" disabled={!token.trim() || busy !== null} onClick={connect}>
-            {busy === 'token' ? '…' : t('vcConnect')}
-          </button>
+          <Field
+            label={t('sbTokenLabel')}
+            error={actErr?.label === 'token' ? actErr.msg : undefined}
+          >
+            <Input
+              type="password"
+              value={token}
+              placeholder="sbp_…"
+              onChange={(e) => setToken(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && token.trim()) connect();
+              }}
+            />
+          </Field>
+          <Button
+            variant="primary"
+            loading={busy === 'token'}
+            disabled={!token.trim() || (busy !== null && busy !== 'token')}
+            onClick={connect}
+          >
+            {t('vcConnect')}
+          </Button>
           {adding && (
-            <button className="link" onClick={() => setAdding(false)}>
+            <Button variant="ghost" onClick={() => setAdding(false)}>
               {t('acctCancel')}
-            </button>
+            </Button>
           )}
-          <button className="link" onClick={() => open(`${DASH}/account/tokens`)}>
+          <Button variant="ghost" onClick={() => open(`${DASH}/account/tokens`)}>
             {t('vcCreateToken')}
-          </button>
+          </Button>
           {!adding && (
             <>
               <p className="vc-hint">{st.cli ? t('sbCliHint') : t('sbCliMissing')}</p>
-              <button onClick={() => inTerminal(st.cli, 'login')}>{t('sbCliLogin')}</button>
-              <button className="link" onClick={() => void loadStatus()}>
+              <Button onClick={() => inTerminal(st.cli, 'login')}>{t('sbCliLogin')}</Button>
+              <Button variant="ghost" onClick={() => void loadStatus()}>
                 {t('vcRecheck')}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -752,24 +785,26 @@ function SupabaseBody({ reset }: { reset: () => void }) {
             <Icon name="supabase" size={15} /> {workspace ? t('sbNotLinked') : t('vcNoFolder')}
           </div>
           <div className="git-connect-actions">
-            <button className="primary" onClick={() => open(`${DASH}/new`)}>
+            <Button variant="primary" onClick={() => open(`${DASH}/new`)}>
               {t('sbNewProject')}
-            </button>
-            {workspace && <button onClick={() => inTerminal(st.cli, 'link')}>{t('sbLink')}</button>}
+            </Button>
+            {workspace && <Button onClick={() => inTerminal(st.cli, 'link')}>{t('sbLink')}</Button>}
           </div>
         </div>
         <div className="vc-toolbar">
           {st.orgs.length > 1 && (
-            <select value={org} onChange={(e) => setOrg(e.target.value)} title={t('sbOrg')}>
-              <option value="">{t('sbAllOrgs')}</option>
-              {st.orgs.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              aria-label={t('sbOrg')}
+              value={org}
+              onChange={(e) => setOrg(e.target.value)}
+              options={[
+                { value: '', label: t('sbAllOrgs') },
+                ...st.orgs.map((o) => ({ value: o.id, label: o.name })),
+              ]}
+            />
           )}
-          <input
+          <Input
+            aria-label={t('vcFilter')}
             value={filter}
             placeholder={t('vcFilter')}
             onChange={(e) => setFilter(e.target.value)}
@@ -789,7 +824,19 @@ function SupabaseBody({ reset }: { reset: () => void }) {
               onRetry={loadProjects}
             />
           )}
-          {projects?.length === 0 && <div className="git-clean">{t('sbNoProjects')}</div>}
+          {projects === null && !projectsErr && <PanelState kind="loading" />}
+          {projects?.length === 0 && (
+            <PanelState
+              kind="empty"
+              icon={<Icon name="supabase" size={20} />}
+              title={t('sbNoProjects')}
+              action={
+                <Button variant="primary" onClick={() => open(`${DASH}/new`)}>
+                  {t('sbNewProject')}
+                </Button>
+              }
+            />
+          )}
           {shown.map((p) => (
             <div
               key={p.ref}

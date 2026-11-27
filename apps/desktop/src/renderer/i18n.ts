@@ -2486,10 +2486,30 @@ const es = {
   ebAreaHelper: 'el asistente',
   // Rediseño F2.1.3
   lazyLoadFailed: 'No se pudo cargar este panel',
+  // Rediseño F1.4.11
+  galTitle: 'Galería de componentes',
+  galTheme: 'Tema de la vista previa',
+  galAction: 'Acción',
+  galOn: 'Activado',
+  galDisabled: 'Desactivado',
+  galLoading: 'Cargando',
+  galLabel: 'Etiqueta',
+  galHint: 'Una pista corta',
+  galPlaceholder: 'Escribe aquí…',
+  galError: 'Algo salió mal',
+  galSample: 'Texto de ejemplo',
+  galOption: 'Opción {n}',
+  galMenu: 'Menú',
+  galContext: 'Clic derecho aquí',
+  galEmpty: 'Nada por aquí todavía',
   // Rediseño F4.12.1
   sbTokenLabel: 'Token de acceso',
   sbTabsLabel: 'Secciones del proyecto',
   sbTabFailed: 'No se pudo cargar esta sección.',
+  // Rediseño F2.1.2
+  ebItemFailed: 'No se pudo mostrar este mensaje',
+  ebCopyText: 'Copiar texto',
+  ebAreaSettings: 'esta sección de Ajustes',
 } as const;
 
 export type Key = keyof typeof es;
@@ -4960,10 +4980,30 @@ const en: Record<Key, string> = {
   ebAreaHelper: 'the helper',
   // Rediseño F2.1.3
   lazyLoadFailed: 'Could not load this panel',
+  // Rediseño F1.4.11
+  galTitle: 'Component gallery',
+  galTheme: 'Preview theme',
+  galAction: 'Action',
+  galOn: 'On',
+  galDisabled: 'Disabled',
+  galLoading: 'Loading',
+  galLabel: 'Label',
+  galHint: 'A short hint',
+  galPlaceholder: 'Type here…',
+  galError: 'Something went wrong',
+  galSample: 'Sample text',
+  galOption: 'Option {n}',
+  galMenu: 'Menu',
+  galContext: 'Right-click here',
+  galEmpty: 'Nothing here yet',
   // Rediseño F4.12.1
   sbTokenLabel: 'Access token',
   sbTabsLabel: 'Project sections',
   sbTabFailed: 'Could not load this section.',
+  // Rediseño F2.1.2
+  ebItemFailed: 'Could not show this message',
+  ebCopyText: 'Copy text',
+  ebAreaSettings: 'this Settings section',
 };
 
 export type Lang = 'es' | 'en';

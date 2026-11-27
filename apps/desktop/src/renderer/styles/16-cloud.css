@@ -23,7 +23,8 @@
     flex: 1;
     min-width: 0;
   }
-  .vc-toolbar select {
+  .vc-toolbar > select,
+  .vc-toolbar > .ui-select {
     max-width: 45%;
   }
   .vc-right {
