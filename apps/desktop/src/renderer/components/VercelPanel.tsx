@@ -16,7 +16,7 @@ import { api, setState, toast, useStore } from '../store';
 import { openLink } from '../links';
 import { askAgent } from './Chat';
 import { runInTerminal } from './Terminal';
-import { PanelState } from '../ui';
+import { Button, Field, IconButton, Input, PanelState, Select } from '../ui';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
@@ -137,28 +137,37 @@ function DeployLog({
         )}
         <span className="spacer" />
         {dep.state === 'ERROR' && (
-          <button className="primary" title={t('vcFixAiTitle')} onClick={onFix}>
-            <Icon name="wrench" size={12} /> {t('vcFixAi')}
-          </button>
+          <Button
+            variant="primary"
+            size="sm"
+            start={<Icon name="wrench" size={12} />}
+            title={t('vcFixAiTitle')}
+            onClick={onFix}
+          >
+            {t('vcFixAi')}
+          </Button>
         )}
-        <button
-          title={t('vcCopyLog')}
+        <IconButton
+          size="sm"
           aria-label={t('vcCopyLog')}
+          icon={<Icon name="copy" size={12} />}
           disabled={!text}
           onClick={() => {
             void navigator.clipboard.writeText(text ?? '');
             toast(t('vcLogCopied'));
           }}
-        >
-          <Icon name="copy" size={12} />
-        </button>
-        <button title={t('vcCloseLog')} aria-label={t('vcCloseLog')} onClick={onClose}>
-          <Icon name="x" size={12} />
-        </button>
+        />
+        <IconButton
+          size="sm"
+          aria-label={t('vcCloseLog')}
+          icon={<Icon name="x" size={12} />}
+          onClick={onClose}
+        />
       </div>
-      <pre className="vc-logs" ref={box}>
+      {text === null && <PanelState kind="loading" rows={2} />}
+      <pre className="vc-logs" ref={box} hidden={text === null}>
         {text === null
-          ? '…'
+          ? null
           : text.split('\n').map((line, i) => (
               <div
                 key={i}
@@ -230,6 +239,15 @@ const BUSY_LABEL: Record<string, () => string> = {
 };
 const busyText = (id: string) => (BUSY_LABEL[id] ?? (() => t('sbBusyWorking')))();
 
+/** The message of an action that failed, drawn beside what failed (the toast goes away). */
+function ActError({ msg }: { msg: string }) {
+  return (
+    <div className="sb-act-err" role="alert">
+      <Icon name="warning" size={13} /> {msg}
+    </div>
+  );
+}
+
 /** Placeholder of a hidden secret value. */
 const MASK = '••••';
 /** Hides what is typed in a textarea (Chromium honours it like a password field). */
@@ -271,31 +289,38 @@ function VercelBody({ reset }: { reset: () => void }) {
   /** Secret values (env form and .env import) are hidden until asked. */
   const [showValues, setShowValues] = useState(false);
   const eye = (
-    <button
-      type="button"
+    <IconButton
+      variant="secondary"
       aria-label={showValues ? t('uiSecretHide') : t('uiSecretShow')}
-      title={showValues ? t('uiSecretHide') : t('uiSecretShow')}
-      aria-pressed={showValues}
+      pressed={showValues}
+      icon={<Icon name={showValues ? 'eyeOff' : 'eye'} size={14} />}
       onClick={() => setShowValues((v) => !v)}
-    >
-      <Icon name={showValues ? 'eyeOff' : 'eye'} size={14} />
-    </button>
+    />
   );
   const [envFilter, setEnvFilter] = useState('');
   const [depFilter, setDepFilter] = useState('');
   const [settings, setSettings] = useState<VercelSettings | null>(null);
   const [settingsDraft, setSettingsDraft] = useState<VercelSettings | null>(null);
 
+  // The last action that failed, shown in place until the next one (the toast alone goes away).
+  const [actErr, setActErr] = useState<{ label: string; msg: string } | null>(null);
+
   const act = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(label);
+    setActErr(null);
     try {
       await fn();
     } catch (e) {
       toast(errText(e));
+      setActErr({ label, msg: errText(e) });
     } finally {
       setBusy(null);
     }
   };
+
+  /** The failure of one of these actions, drawn in place. */
+  const errFor = (...labels: string[]) =>
+    actErr && labels.includes(actErr.label) ? <ActError msg={actErr.msg} /> : null;
 
   const loadStatus = useCallback(() => {
     setStatusErr(null);
@@ -426,25 +451,21 @@ function VercelBody({ reset }: { reset: () => void }) {
       <span className="panel-title">Vercel</span>
       <span className="sidebar-actions">
         {pick && (
-          <button
-            title={t('gitRefresh')}
+          <IconButton
             aria-label={t('gitRefresh')}
+            icon={<Icon name="refresh" size={15} />}
             onClick={() => {
               void loadDeps();
               loadInfo();
             }}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
+          />
         )}
         {st?.connected && (
-          <button
-            title="vercel.com"
+          <IconButton
             aria-label="vercel.com"
+            icon={<Icon name="external" size={15} />}
             onClick={() => open('https://vercel.com/dashboard')}
-          >
-            <Icon name="external" size={15} />
-          </button>
+          />
         )}
       </span>
     </div>
@@ -468,40 +489,41 @@ function VercelBody({ reset }: { reset: () => void }) {
     return (
       <div className="explorer">
         {title}
-        <div className="git-clean">
-          <Icon name="clock" size={13} className="spin-slow" /> {t('vcLoading')}
-        </div>
+        <PanelState kind="loading" label={t('vcLoading')} />
       </div>
     );
   }
 
   const account = (
-    <AccountSwitch
-      icon={<Icon name="vercel" size={12} />}
-      label={st.user ?? st.accounts.find((a) => a.id === st.active)?.label ?? 'Vercel'}
-      title={st.source === 'cli' ? t('vcFromCli') : t('vcFromApp')}
-      accounts={st.accounts}
-      active={st.active}
-      busy={busy !== null}
-      onUse={(id) =>
-        void act('use', async () => {
-          await api().vercel.useAccount(id);
-          reset();
-        })
-      }
-      onAdd={() => setAdding(true)}
-      onLogout={
-        st.source === 'app'
-          ? async () => {
-              if (await confirmDialog(t('vcLogoutConfirm'), { danger: true }))
-                void act('logout', async () => {
-                  await api().vercel.logout();
-                  reset();
-                });
-            }
-          : undefined
-      }
-    />
+    <>
+      <AccountSwitch
+        icon={<Icon name="vercel" size={12} />}
+        label={st.user ?? st.accounts.find((a) => a.id === st.active)?.label ?? 'Vercel'}
+        title={st.source === 'cli' ? t('vcFromCli') : t('vcFromApp')}
+        accounts={st.accounts}
+        active={st.active}
+        busy={busy !== null}
+        onUse={(id) =>
+          void act('use', async () => {
+            await api().vercel.useAccount(id);
+            reset();
+          })
+        }
+        onAdd={() => setAdding(true)}
+        onLogout={
+          st.source === 'app'
+            ? async () => {
+                if (await confirmDialog(t('vcLogoutConfirm'), { danger: true }))
+                  void act('logout', async () => {
+                    await api().vercel.logout();
+                    reset();
+                  });
+              }
+            : undefined
+        }
+      />
+      {errFor('use', 'logout')}
+    </>
   );
 
   if (!adding && !st.connected && st.offline) {
@@ -512,13 +534,15 @@ function VercelBody({ reset }: { reset: () => void }) {
         <div className="sidebar-empty vc-connect">
           <p>{t('svcOffline', { name: 'Vercel' })}</p>
           <p className="vc-hint">{st.offline}</p>
-          <button
-            className="primary"
-            disabled={busy !== null}
+          <Button
+            variant="primary"
+            loading={busy === 'recheck'}
+            disabled={busy !== null && busy !== 'recheck'}
             onClick={() => void act('recheck', async () => setSt(await api().vercel.status()))}
           >
-            {busy === 'recheck' ? '…' : t('svcRetry')}
-          </button>
+            {t('svcRetry')}
+          </Button>
+          {errFor('recheck')}
         </div>
       </div>
     );
@@ -537,33 +561,43 @@ function VercelBody({ reset }: { reset: () => void }) {
         {!adding && st.accounts.length > 1 && account}
         <div className="sidebar-empty vc-connect">
           <p>{adding ? t('acctAddIntro') : st.source ? t('vcTokenRejected') : t('vcIntro')}</p>
-          <input
-            type="password"
-            value={token}
-            placeholder={t('vcTokenPh')}
-            onChange={(e) => setToken(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && token.trim()) connect();
-            }}
-          />
-          <button className="primary" disabled={!token.trim() || busy !== null} onClick={connect}>
-            {busy === 'token' ? '…' : t('vcConnect')}
-          </button>
+          <Field
+            label={t('sbTokenLabel')}
+            error={actErr?.label === 'token' ? actErr.msg : undefined}
+          >
+            <Input
+              type="password"
+              value={token}
+              placeholder={t('vcTokenPh')}
+              onChange={(e) => setToken(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && token.trim()) connect();
+              }}
+            />
+          </Field>
+          <Button
+            variant="primary"
+            loading={busy === 'token'}
+            disabled={!token.trim() || (busy !== null && busy !== 'token')}
+            onClick={connect}
+          >
+            {t('vcConnect')}
+          </Button>
           {adding && (
-            <button className="link" onClick={() => setAdding(false)}>
+            <Button variant="ghost" onClick={() => setAdding(false)}>
               {t('acctCancel')}
-            </button>
+            </Button>
           )}
-          <button className="link" onClick={() => open('https://vercel.com/account/tokens')}>
+          <Button variant="ghost" onClick={() => open('https://vercel.com/account/tokens')}>
             {t('vcCreateToken')}
-          </button>
+          </Button>
           {!adding && (
             <>
               <p className="vc-hint">{st.cli ? t('vcCliHint') : t('vcCliMissing')}</p>
-              <button onClick={() => inTerminal(st.cli, 'login')}>{t('vcCliLogin')}</button>
-              <button className="link" onClick={() => void loadStatus()}>
+              <Button onClick={() => inTerminal(st.cli, 'login')}>{t('vcCliLogin')}</Button>
+              <Button variant="ghost" onClick={() => void loadStatus()}>
                 {t('vcRecheck')}
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -587,30 +621,28 @@ function VercelBody({ reset }: { reset: () => void }) {
           <div className="git-connect-actions">
             {workspace && (
               <>
-                <button className="primary" onClick={() => void deploy(false, st.cli)}>
+                <Button variant="primary" onClick={() => void deploy(false, st.cli)}>
                   {t('vcDeployNew')}
-                </button>
-                <button onClick={() => inTerminal(st.cli, 'link')}>{t('vcLink')}</button>
+                </Button>
+                <Button onClick={() => inTerminal(st.cli, 'link')}>{t('vcLink')}</Button>
               </>
             )}
           </div>
         </div>
         <div className="vc-toolbar">
           {st.teams.length > 0 && (
-            <select
+            <Select
+              aria-label={t('vcScope')}
               value={scope ?? ''}
               onChange={(e) => loadProjects(e.target.value || null)}
-              title={t('vcScope')}
-            >
-              <option value="">{st.user}</option>
-              {st.teams.map((tm) => (
-                <option key={tm.id} value={tm.id}>
-                  {tm.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: st.user ?? '' },
+                ...st.teams.map((tm) => ({ value: tm.id, label: tm.name })),
+              ]}
+            />
           )}
-          <input
+          <Input
+            aria-label={t('vcFilter')}
             value={filter}
             placeholder={t('vcFilter')}
             onChange={(e) => setFilter(e.target.value)}
@@ -633,7 +665,25 @@ function VercelBody({ reset }: { reset: () => void }) {
               }}
             />
           )}
-          {projects?.length === 0 && <div className="git-clean">{t('vcNoProjects')}</div>}
+          {projects === null && !projectsErr && <PanelState kind="loading" />}
+          {projects?.length === 0 && (
+            <PanelState
+              kind="empty"
+              icon={<Icon name="vercel" size={20} />}
+              title={t('vcNoProjects')}
+              action={
+                workspace ? (
+                  <Button variant="primary" onClick={() => void deploy(false, st.cli)}>
+                    {t('vcDeployNew')}
+                  </Button>
+                ) : (
+                  <Button onClick={() => open('https://vercel.com/dashboard')}>
+                    {t('vcDashboard')}
+                  </Button>
+                )
+              }
+            />
+          )}
           {shown.map((p) => (
             <div
               key={p.id}
