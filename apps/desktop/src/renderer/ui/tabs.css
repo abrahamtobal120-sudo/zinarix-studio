@@ -84,6 +84,7 @@
   .ui-tab > .ui-tabs-trigger:focus-visible {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: calc(var(--focus-width) * -1);
+    animation: ui-focus-fade var(--motion-micro) var(--ease-enter);
   }
   .ui-tab > .ui-tabs-trigger:has(+ .ui-tab-close) {
     padding-right: var(--space-1);
@@ -155,6 +156,17 @@
     border-radius: var(--radius-xs);
     white-space: nowrap;
     cursor: pointer;
+    /* F5.4.1: hover in --motion-micro; a press scales like a button. */
+    transition:
+      background var(--motion-micro) var(--ease-standard),
+      color var(--motion-micro) var(--ease-standard),
+      transform var(--motion-micro) var(--ease-standard);
+  }
+  .ui-segment:active:not(:disabled) {
+    transform: scale(var(--press-scale));
+  }
+  html[data-motion='reduce'] .ui-segment:active:not(:disabled) {
+    transform: none;
   }
   .ui-segmented-md > .ui-segment {
     height: var(--control-h-sm);
@@ -175,7 +187,8 @@
   }
   .ui-segment:focus-visible {
     outline: var(--focus-width) solid var(--focus);
-    outline-offset: 1px;
+    outline-offset: 2px;
+    animation: ui-focus-ring var(--motion-micro) var(--ease-enter);
   }
   .ui-segment:disabled {
     opacity: 0.55;

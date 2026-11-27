@@ -34,9 +34,31 @@
     border-radius: var(--radius-xs);
     cursor: pointer;
     user-select: none;
+    position: relative;
+    isolation: isolate;
   }
-  .ui-list-row:hover {
+  /* F5.4.1: hover and press change only the fill (rows do not scale). The fill is a layer under
+   * the content that fades in --motion-micro, so only opacity animates. */
+  .ui-list-row::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
     background: var(--hover);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--motion-micro) var(--ease-standard);
+  }
+  .ui-list-row:hover::before {
+    opacity: 1;
+  }
+  .ui-list-row:active:not(.is-disabled)::before {
+    background: var(--sel);
+    opacity: 1;
+  }
+  .ui-list-row.is-selected:not(:active)::before {
+    opacity: 0;
   }
   /* Selected is more than a color: the row also gets a bar on its leading edge. */
   .ui-list-row.is-selected {
@@ -47,13 +69,14 @@
   .ui-list-row:focus-visible {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: calc(var(--focus-width) * -1);
+    animation: ui-focus-fade var(--motion-micro) var(--ease-enter);
   }
   .ui-list-row.is-disabled {
     opacity: 0.55;
     cursor: default;
   }
-  .ui-list-row.is-disabled:hover {
-    background: transparent;
+  .ui-list-row.is-disabled:hover::before {
+    opacity: 0;
   }
 
   .ui-list-row-icon {

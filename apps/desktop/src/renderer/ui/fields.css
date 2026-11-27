@@ -16,6 +16,14 @@
     box-shadow: none;
     outline: var(--focus-width) solid var(--focus);
     outline-offset: -1px;
+    animation: ui-focus-fade var(--motion-micro) var(--ease-enter);
+  }
+  /* F5.4.1: an invalid field shakes once, also while it has the focus. */
+  .ui-input[data-ui][aria-invalid='true']:focus-visible,
+  .ui-select-el[aria-invalid='true']:focus-visible {
+    animation:
+      m-shake var(--motion-short) var(--ease-enter),
+      ui-focus-fade var(--motion-micro) var(--ease-enter);
   }
 
   /* ---- Select ---- */
@@ -38,9 +46,11 @@
     padding: 0 var(--space-6) 0 var(--space-2);
     outline: none;
     cursor: pointer;
+    transition: border-color var(--motion-micro) var(--ease-standard);
   }
   .ui-select-el[aria-invalid='true'] {
     border-color: var(--danger);
+    animation: m-shake var(--motion-short) var(--ease-enter);
   }
   .ui-select-el:disabled {
     opacity: 0.55;
@@ -87,6 +97,7 @@
   .ui-switch:focus-visible {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: 2px;
+    animation: ui-focus-ring var(--motion-micro) var(--ease-enter);
   }
   .ui-checkbox:disabled,
   .ui-switch:disabled {
@@ -121,6 +132,20 @@
     border-right: 2px solid var(--accent-fg);
     border-bottom: 2px solid var(--accent-fg);
     transform: rotate(45deg);
+    /* F5.4.1: the tick is drawn, its short stroke first and then the long one. It is a border,
+     * not an SVG path, so clip-path stands in for stroke-dashoffset. */
+    animation: ui-check-draw var(--motion-short) var(--ease-enter);
+  }
+  @keyframes ui-check-draw {
+    0% {
+      clip-path: inset(calc(100% - 2px) 100% 0 0);
+    }
+    40% {
+      clip-path: inset(calc(100% - 2px) 0 0 0);
+    }
+    100% {
+      clip-path: inset(0);
+    }
   }
   .ui-checkbox:indeterminate::after {
     content: '';
@@ -149,7 +174,8 @@
     aspect-ratio: 1;
     background: var(--fg-dim);
     border-radius: var(--radius-full);
-    transition: transform var(--motion-micro) var(--ease-standard);
+    /* F5.4.1: the thumb slides with a little overshoot. */
+    transition: transform var(--motion-short) var(--ease-spring);
   }
   .ui-switch:checked {
     background: var(--accent);
@@ -159,7 +185,17 @@
     background: var(--accent-fg);
     transform: translateX(calc(12px * var(--font-scale)));
   }
-  [data-motion='reduce'] .ui-switch::after {
+  html[data-motion='reduce'] .ui-switch::after {
     transition: none;
+  }
+  html[data-motion='reduce'] .ui-checkbox:checked::after {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
+  html[data-motion='reduce'] .ui-select-el[aria-invalid='true'] {
+    animation: none;
+  }
+  html[data-motion='reduce']
+    :is(.ui-input[data-ui], .ui-select-el)[aria-invalid='true']:focus-visible {
+    animation: ui-focus-fade var(--motion-micro) var(--ease-enter);
   }
 }
