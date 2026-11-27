@@ -5,17 +5,44 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    animation: ui-fade-in var(--motion-short) var(--ease-enter);
+    /* F5.2.3: no animation by default. Radix says "instant-open" when the pointer goes from one
+     * tooltip straight to the next: that one just appears. */
+    animation: none;
+  }
+  /* The first tooltip fades in while it travels 2px away from its control. */
+  .ui-tooltip[data-ui][data-state='delayed-open'] {
+    animation: ui-tooltip-in var(--motion-micro) var(--ease-enter);
+  }
+  .ui-tooltip[data-ui][data-state='closed'] {
+    animation: m-fade-out calc(var(--motion-micro) * 0.7) var(--ease-exit) forwards;
+  }
+  .ui-tooltip[data-ui][data-side='top'] {
+    --ui-tip-y: 2px;
+  }
+  .ui-tooltip[data-ui][data-side='bottom'] {
+    --ui-tip-y: -2px;
+  }
+  .ui-tooltip[data-ui][data-side='left'] {
+    --ui-tip-x: 2px;
+  }
+  .ui-tooltip[data-ui][data-side='right'] {
+    --ui-tip-x: -2px;
+  }
+  @keyframes ui-tooltip-in {
+    from {
+      opacity: 0;
+      transform: translate(var(--ui-tip-x, 0), var(--ui-tip-y, 0));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
   }
   .ui-tooltip-kbd {
     flex: none;
   }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not([data-motion='full']) .ui-tooltip[data-ui] {
-      animation-duration: var(--motion-micro);
-    }
-  }
-  :root[data-motion='reduce'] .ui-tooltip[data-ui] {
-    animation-duration: var(--motion-micro);
+  /* Reduced motion: the same short fade, without the travel. */
+  html[data-motion='reduce'] .ui-tooltip[data-ui][data-state='delayed-open'] {
+    animation-name: m-fade-in;
   }
 }

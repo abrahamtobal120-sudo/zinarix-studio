@@ -29,4 +29,33 @@
   .ui-menu-heading {
     user-select: none;
   }
+
+  /* F5.2.3: a menu grows out of the edge it opens from (Radix gives that point as a variable)
+   * and shrinks back in 70 % of the time; Radix keeps it mounted until the exit ends. */
+  .ui-menu[data-state] {
+    transform-origin: var(
+      --radix-dropdown-menu-content-transform-origin,
+      var(--radix-context-menu-content-transform-origin, top left)
+    );
+  }
+  .ui-menu[data-state='open'] {
+    animation: m-scale-in var(--motion-short) var(--ease-enter);
+  }
+  .ui-menu[data-state='closed'] {
+    animation: m-scale-out calc(var(--motion-short) * 0.7) var(--ease-exit) forwards;
+  }
+  /* A menu that opens sideways (a submenu) slides out of its row instead. */
+  .ui-menu[data-state='open'][data-side='right'] {
+    animation-name: m-slide-in-left;
+  }
+  .ui-menu[data-state='open'][data-side='left'] {
+    animation-name: m-slide-in-right;
+  }
+  html[data-motion='reduce'] .ui-menu[data-state='open'],
+  html[data-motion='reduce'] .ui-menu[data-state='open'][data-side] {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
+  html[data-motion='reduce'] .ui-menu[data-state='closed'] {
+    animation: m-fade-out var(--motion-micro) linear forwards;
+  }
 }

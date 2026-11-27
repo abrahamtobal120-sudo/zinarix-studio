@@ -9,6 +9,18 @@
     align-items: stretch;
     padding: var(--space-4);
   }
+  /* F5.2.3: the veil fades in; the box comes in on its own (below). */
+  .modal-backdrop.ui-modal-backdrop {
+    animation: m-fade-in var(--motion-short) var(--ease-enter);
+  }
+  /* The command palette drops in from above. */
+  .quick-pick.palette {
+    animation: m-drop-in var(--motion-short) var(--ease-enter);
+  }
+  html[data-motion='reduce'] .modal-backdrop.ui-modal-backdrop,
+  html[data-motion='reduce'] .quick-pick.palette {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
 }
 
 @layer components {
@@ -23,6 +35,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     box-shadow: var(--elevation-4);
+    /* F5.2.3: it grows from 0.96 while it rises --motion-distance, with a fade. */
     animation: ui-modal-in var(--motion-medium) var(--ease-enter);
   }
   .ui-modal-sm {
@@ -78,19 +91,19 @@
     border-top: 1px solid var(--border);
   }
 
+  /* m-scale-in and m-rise-in at once: two animations on `transform` would not add up. */
   @keyframes ui-modal-in {
     from {
       opacity: 0;
-      transform: translateY(var(--motion-distance));
+      transform: translateY(var(--motion-distance)) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
-  @keyframes ui-modal-fade {
-    from {
-      opacity: 0;
-    }
-  }
-  /* Reduced motion: a short fade instead of the slide. */
-  [data-motion='reduce'] .ui-modal {
-    animation: ui-modal-fade var(--motion-micro) linear;
+  /* Reduced motion: a short fade instead of the slide and the growth. */
+  html[data-motion='reduce'] .ui-modal {
+    animation: m-fade-in var(--motion-micro) linear;
   }
 }
