@@ -1,0 +1,73 @@
+import { useRef } from 'react';
+
+/** Pixels a separator moves per arrow key press. */
+const SASH_STEP = 16;
+
+/**
+ * Drag handle that resizes a neighbour. `onStart` runs when a drag (or a key press) begins,
+ * so the owner can sync its stored size with the size actually shown; `onDrag` then gets
+ * the movement since the previous call (the owner adds it with a functional setState, so
+ * every move builds on the latest size). Focusable: ←/→ (or ↑/↓) move it SASH_STEP px.
+ */
+export function Sash({
+  dir,
+  label,
+  onStart,
+  onDrag,
+}: {
+  dir: 'x' | 'y';
+  label: string;
+  onStart?: () => void;
+  onDrag: (delta: number) => void;
+}) {
+  const last = useRef(0);
+  return (
+    <div
+      className={`sash sash-${dir}`}
+      role="separator"
+      // A vertical bar (between columns) resizes horizontally, and the other way round.
+      aria-orientation={dir === 'x' ? 'vertical' : 'horizontal'}
+      aria-label={label}
+      title={label}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        const back = dir === 'x' ? 'ArrowLeft' : 'ArrowUp';
+        const fwd = dir === 'x' ? 'ArrowRight' : 'ArrowDown';
+        if (e.key !== back && e.key !== fwd) return;
+        e.preventDefault();
+        onStart?.();
+        onDrag(e.key === fwd ? SASH_STEP : -SASH_STEP);
+      }}
+      // Pointer capture: the separator keeps getting the moves (and the release) even when the
+      // cursor passes over an iframe (mail, design) or leaves the window, so the drag neither
+      // stops halfway nor stays stuck after letting go.
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const el = e.currentTarget;
+        el.setPointerCapture(e.pointerId);
+        onStart?.();
+        last.current = dir === 'x' ? e.clientX : e.clientY;
+        const cls = dir === 'x' ? 'dragging' : 'dragging-y';
+        const move = (ev: PointerEvent) => {
+          const now = dir === 'x' ? ev.clientX : ev.clientY;
+          if (now === last.current) return;
+          onDrag(now - last.current);
+          last.current = now;
+        };
+        const up = () => {
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('pointerup', up);
+          el.removeEventListener('pointercancel', up);
+          el.removeEventListener('lostpointercapture', up);
+          document.body.classList.remove(cls);
+        };
+        document.body.classList.add(cls);
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+        el.addEventListener('lostpointercapture', up);
+      }}
+    />
+  );
+}

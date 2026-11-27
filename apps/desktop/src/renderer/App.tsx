@@ -1,25 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { runCommand } from './commands';
 import { ChatPanel, runPhoneAction, setPhoneTarget } from './components/Chat';
-import { ActivityBar, AppsPanel, StatusBar } from './components/Chrome';
+import { ActivityBar, StatusBar } from './components/Chrome';
 import { EditorArea } from './components/Editor';
-import { Explorer } from './components/Explorer';
-import { GitPanel } from './components/GitPanel';
-import { Icon } from './components/Icon';
 import { comboFromEvent } from './keys';
 import { Modals } from './components/Modals';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { NoticeBanner, UpdateBanner, introOnStart, noticeSeen } from './components/Plan';
-import { RunPanel } from './components/RunPanel';
-import { DebugPanel } from './components/DebugPanel';
-import { TestExplorer } from './components/TestExplorer';
-import { SearchView } from './components/Search';
 import { TerminalPanel } from './components/Terminal';
 import { VideoStudioHost } from './components/video/VideoHost';
 import { HelperBubble } from './components/helper/HelperBubble';
-import { isStudioFile } from './components/video/videoCommands';
-import { getV as getVideo, openStudio } from './components/video/videoStore';
 import {
   api,
   applyTheme,
@@ -28,7 +19,6 @@ import {
   openBrowserTab,
   refreshGitBadge,
   refreshLicense,
-  openDropped,
   refreshModels,
   refreshSettings,
   setState,
@@ -54,114 +44,16 @@ import { tl } from './layout/i18nLayout';
 import { useV } from './components/video/videoStore';
 import './layout/layout.css';
 import { TitleBar } from './layout/TitleBar';
+import { Sash } from './layout/Sash';
+import { DropOverlay } from './layout/DropOverlay';
+import { SideView } from './layout/SideView';
 import { focusRegionById, trackRegionFocus, type RegionId } from './layout/regions';
 import './layout/titlebar.css';
 import { lazyNamed } from './lazy';
 import { startExtensions } from './extensions';
 
-// C2: loaded the first time they are shown (see lazy.tsx).
-const MailPanel = lazyNamed(() => import('./components/MailPanel'), 'MailPanel');
-const WatchPanel = lazyNamed(() => import('./components/WatchPanel'), 'WatchPanel');
-const AutomationsPanel = lazyNamed(
-  () => import('./components/automations/AutomationsPanel'),
-  'AutomationsPanel',
-);
-const DockerPanel = lazyNamed(() => import('./components/docker/DockerPanel'), 'DockerPanel');
-const ExtensionsPanel = lazyNamed(
-  () => import('./components/extensions/ExtensionsPanel'),
-  'ExtensionsPanel',
-);
-const HardwarePanel = lazyNamed(
-  () => import('./components/hardware/HardwarePanel'),
-  'HardwarePanel',
-);
-const GamesPanel = lazyNamed(() => import('./components/games/GamesPanel'), 'GamesPanel');
-const CadPanel = lazyNamed(() => import('./components/cad/CadPanel'), 'CadPanel');
-const SketchupPanel = lazyNamed(
-  () => import('./components/sketchup/SketchupPanel'),
-  'SketchupPanel',
-);
-const MobilePanel = lazyNamed(() => import('./components/mobile/MobilePanel'), 'MobilePanel');
-const GraphicsPanel = lazyNamed(
-  () => import('./components/graphics/GraphicsPanel'),
-  'GraphicsPanel',
-);
-const SupabasePanel = lazyNamed(() => import('./components/SupabasePanel'), 'SupabasePanel');
-const VercelPanel = lazyNamed(() => import('./components/VercelPanel'), 'VercelPanel');
-const GCloudPanel = lazyNamed(() => import('./components/GCloudPanel'), 'GCloudPanel');
+// C2: loaded the first time it is shown (see lazy.tsx).
 const DesignPanel = lazyNamed(() => import('./components/DesignPanel'), 'DesignPanel');
-
-/** Pixels a separator moves per arrow key press. */
-const SASH_STEP = 16;
-
-/**
- * Drag handle that resizes a neighbour. `onStart` runs when a drag (or a key press) begins,
- * so the owner can sync its stored size with the size actually shown; `onDrag` then gets
- * the movement since the previous call (the owner adds it with a functional setState, so
- * every move builds on the latest size). Focusable: ←/→ (or ↑/↓) move it SASH_STEP px.
- */
-function Sash({
-  dir,
-  label,
-  onStart,
-  onDrag,
-}: {
-  dir: 'x' | 'y';
-  label: string;
-  onStart?: () => void;
-  onDrag: (delta: number) => void;
-}) {
-  const last = useRef(0);
-  return (
-    <div
-      className={`sash sash-${dir}`}
-      role="separator"
-      // A vertical bar (between columns) resizes horizontally, and the other way round.
-      aria-orientation={dir === 'x' ? 'vertical' : 'horizontal'}
-      aria-label={label}
-      title={label}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        const back = dir === 'x' ? 'ArrowLeft' : 'ArrowUp';
-        const fwd = dir === 'x' ? 'ArrowRight' : 'ArrowDown';
-        if (e.key !== back && e.key !== fwd) return;
-        e.preventDefault();
-        onStart?.();
-        onDrag(e.key === fwd ? SASH_STEP : -SASH_STEP);
-      }}
-      // Pointer capture: the separator keeps getting the moves (and the release) even when the
-      // cursor passes over an iframe (mail, design) or leaves the window, so the drag neither
-      // stops halfway nor stays stuck after letting go.
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.preventDefault();
-        const el = e.currentTarget;
-        el.setPointerCapture(e.pointerId);
-        onStart?.();
-        last.current = dir === 'x' ? e.clientX : e.clientY;
-        const cls = dir === 'x' ? 'dragging' : 'dragging-y';
-        const move = (ev: PointerEvent) => {
-          const now = dir === 'x' ? ev.clientX : ev.clientY;
-          if (now === last.current) return;
-          onDrag(now - last.current);
-          last.current = now;
-        };
-        const up = () => {
-          el.removeEventListener('pointermove', move);
-          el.removeEventListener('pointerup', up);
-          el.removeEventListener('pointercancel', up);
-          el.removeEventListener('lostpointercapture', up);
-          document.body.classList.remove(cls);
-        };
-        document.body.classList.add(cls);
-        el.addEventListener('pointermove', move);
-        el.addEventListener('pointerup', up);
-        el.addEventListener('pointercancel', up);
-        el.addEventListener('lostpointercapture', up);
-      }}
-    />
-  );
-}
 
 /** Room the editor keeps between the side bar and the chat, so neither squeezes it flat. */
 const CENTER_MIN = 360;
@@ -219,80 +111,6 @@ function SkipLinks({ editor, chat }: { editor: boolean; chat: boolean }) {
     <div className="skip-links">
       {editor && link('editor', t('rgSkipEditor'))}
       {chat && link('chat', t('rgSkipChat'))}
-    </div>
-  );
-}
-
-/** Drop a folder (or a file) anywhere in the window to open it. Capture phase so the editor
- *  does not swallow the drop as text. Own component: the "dragging" state re-renders only
- *  the overlay. */
-function DropOverlay() {
-  const [dragging, setDragging] = useState(false);
-  useEffect(() => {
-    let depth = 0;
-    // Images dropped on the chat's message box are attachments (Chat.tsx), not a folder to open.
-    const onChatBox = (e: DragEvent) =>
-      e.target instanceof Element &&
-      Boolean(e.target.closest('.chat-input')) &&
-      [...(e.dataTransfer?.items ?? [])].some(
-        (i) => i.kind === 'file' && i.type.startsWith('image/'),
-      );
-    // Video Studio takes its own drops (media library, timeline).
-    const onStudio = () => {
-      const v = getVideo();
-      return v.open && !v.minimized;
-    };
-    const hasFiles = (e: DragEvent) =>
-      Boolean(e.dataTransfer?.types.includes('Files')) && !onChatBox(e) && !onStudio();
-    const enter = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      depth++;
-      setDragging(true);
-    };
-    const leave = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      depth = Math.max(0, depth - 1);
-      if (!depth) setDragging(false);
-    };
-    const over = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-    };
-    const drop = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      depth = 0;
-      setDragging(false);
-      const file = e.dataTransfer?.files[0];
-      if (!file) return;
-      const path = api().app.pathForFile(file);
-      // A video, an audio file or a video project opens Video Studio.
-      if (path && isStudioFile(path)) void openStudio(path);
-      else if (path) void openDropped(path);
-    };
-    window.addEventListener('dragenter', enter, true);
-    window.addEventListener('dragleave', leave, true);
-    window.addEventListener('dragover', over, true);
-    window.addEventListener('drop', drop, true);
-    return () => {
-      window.removeEventListener('dragenter', enter, true);
-      window.removeEventListener('dragleave', leave, true);
-      window.removeEventListener('dragover', over, true);
-      window.removeEventListener('drop', drop, true);
-    };
-  }, []);
-  if (!dragging) return null;
-  return (
-    <div className="drop-overlay">
-      <div className="drop-box">
-        <div className="drop-icon">
-          <Icon name="folder" size={30} />
-        </div>
-        {t('dropRelease')}
-      </div>
     </div>
   );
 }
@@ -610,49 +428,7 @@ export function App() {
               style={max === 'side' ? { flex: 1, borderRight: 'none' } : { width: sideShown }}
             >
               <ErrorBoundary scope={`sidebar:${sidebar}`} resetKey={sidebar}>
-                {sidebar === 'explorer' || sidebar === 'search' ? (
-                  <Explorer />
-                ) : sidebar === 'git' ? (
-                  <GitPanel />
-                ) : sidebar === 'run' ? (
-                  <RunPanel />
-                ) : sidebar === 'debug' ? (
-                  <DebugPanel />
-                ) : sidebar === 'testing' ? (
-                  <TestExplorer />
-                ) : sidebar === 'docker' ? (
-                  <DockerPanel />
-                ) : sidebar === 'extensions' ? (
-                  <ExtensionsPanel />
-                ) : sidebar === 'hardware' ? (
-                  <HardwarePanel />
-                ) : sidebar === 'mobile' ? (
-                  <MobilePanel />
-                ) : sidebar === 'games' ? (
-                  <GamesPanel />
-                ) : sidebar === 'cad' ? (
-                  <CadPanel />
-                ) : sidebar === 'sketchup' ? (
-                  <SketchupPanel />
-                ) : sidebar === 'graphics' ? (
-                  <GraphicsPanel />
-                ) : sidebar === 'vercel' ? (
-                  <VercelPanel />
-                ) : sidebar === 'supabase' ? (
-                  <SupabasePanel />
-                ) : sidebar === 'gcloud' ? (
-                  <GCloudPanel />
-                ) : sidebar === 'mail' ? (
-                  <MailPanel />
-                ) : sidebar === 'watch' ? (
-                  <WatchPanel />
-                ) : sidebar === 'automations' ? (
-                  <AutomationsPanel />
-                ) : sidebar === 'apps' ? (
-                  <AppsPanel />
-                ) : (
-                  <SearchView />
-                )}
+                <SideView view={sidebar} />
               </ErrorBoundary>
             </aside>
             {!max && (
