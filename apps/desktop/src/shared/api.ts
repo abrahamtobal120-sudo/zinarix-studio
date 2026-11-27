@@ -288,6 +288,97 @@ export interface AboutInfo extends AboutText {
   packaged: boolean;
 }
 
+/** What `dev:reset` can put back to its defaults (F7.4.7). */
+export const DEV_RESET_KINDS = ['cache', 'layout', 'prefs'] as const;
+export type DevResetKind = (typeof DEV_RESET_KINDS)[number];
+
+/** Failures of the main process `dev:simulate` can cause on purpose (F7.4.8). */
+export const DEV_SIMULATE_KINDS = ['main-error', 'main-rejection', 'slow-ipc'] as const;
+export type DevSimulateKind = (typeof DEV_SIMULATE_KINDS)[number];
+
+/** Sections of the developer diagnostic bundle (F7.4.9). */
+export const DEV_BUNDLE_SECTIONS = [
+  'about',
+  'prefs',
+  'flags',
+  'layout',
+  'perf',
+  'requests',
+  'errors',
+  'log',
+  'system',
+] as const;
+export type DevBundleSection = (typeof DEV_BUNDLE_SECTIONS)[number];
+
+/** What `dev:exportBundle` writes; `layout` and `perf` live in the renderer, which sends them. */
+export interface DevBundleOptions {
+  sections: DevBundleSection[];
+  /** Include `prefs.keybindings`. */
+  keybindings: boolean;
+  /** Only build it: return its text and size, write nothing. */
+  preview?: boolean;
+  layout?: unknown;
+  perf?: unknown;
+}
+
+export interface DevBundleResult {
+  /** Where it was saved; null when cancelled or previewed. */
+  path: string | null;
+  bytes: number;
+  /** The JSON text, when previewed. */
+  text?: string;
+}
+
+/** Memory and CPU of one process of the app (`app.getAppMetrics()`, summed up). */
+export interface DevProcessMetricView {
+  pid: number;
+  /** Browser (main), Tab (renderer), GPU, Utility… */
+  type: string;
+  name?: string;
+  memoryKb: number;
+  cpuPercent: number;
+}
+
+/** `dev:metrics` (F7.4.4). */
+export interface DevMetricsView {
+  processes: DevProcessMetricView[];
+  /** process.memoryUsage() of the main process, in bytes. */
+  main: {
+    rss: number;
+    heapTotal: number;
+    heapUsed: number;
+    external: number;
+    arrayBuffers: number;
+  };
+}
+
+/**
+ * One request to an AI provider (`dev:requests`, F7.4.5). Exactly these 17 fields: never
+ * headers, bodies, messages, keys or full URLs.
+ */
+export interface DevRequestView {
+  id: string;
+  startedAt: number;
+  provider: string;
+  model: string;
+  role: 'chat' | 'agent' | 'edit';
+  /** Host name only: no path, no query. */
+  host: string;
+  /** HTTP status, or 'error' when there was no response. */
+  status: number | 'error';
+  /** Redacted error class, at most 200 characters. */
+  errorKind: string | null;
+  durationMs: number;
+  firstTokenMs: number | null;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  costUsd: number;
+  streamed: boolean;
+  toolCalls: number;
+  retries: number;
+}
+
 /** Color themes: the two base ones plus extra palettes (see renderer/themes.ts). */
 export const THEME_IDS = [
   'dark',
@@ -1355,7 +1446,9 @@ export type AppEvent =
   /** Fase 14: the agent reads / edits / renders the scene open in the 3D editor (agentDone). */
   | { type: 'scene3d:edit'; requestId: string; name: string; args: Record<string, unknown> }
   /** Fase 14: progress of a 3D model generation (Replicate). */
-  | { type: 'gen3d'; requestId: string; event: Gen3DEvent };
+  | { type: 'gen3d'; requestId: string; event: Gen3DEvent }
+  /** Developer mode: a new line of the log, already redacted (while `dev.logFollow(true)`). */
+  | { type: 'dev:log'; line: string };
 
 export interface Render3DResult {
   path: string;
@@ -2931,6 +3024,25 @@ export interface OmniApi {
     /** The task's unified diff against its base commit (uncommitted work included). */
     diff(id: string): Promise<string>;
   };
+  /**
+   * Developer mode (Fase 7 of the redesign). Every call rejects with "dev mode is off" unless
+   * `prefs.devMode` is true in the main process.
+   */
+  dev: {
+    /** The last `n` lines of the log (1–2000), redacted. */
+    logTail(n: number): Promise<string[]>;
+    /** Starts (true) or stops sending this window `dev:log` events. */
+    logFollow(on: boolean): Promise<void>;
+    metrics(): Promise<DevMetricsView>;
+    /** Requests to AI providers kept in memory (newest last). */
+    requests(): Promise<DevRequestView[]>;
+    requestsClear(): Promise<void>;
+    /** Opens DevTools of this window, detached. */
+    openDevTools(): Promise<void>;
+    reset(what: DevResetKind): Promise<void>;
+    simulate(kind: DevSimulateKind): Promise<void>;
+    exportBundle(opts: DevBundleOptions): Promise<DevBundleResult>;
+  };
   on(listener: (ev: AppEvent) => void): () => void;
 }
 
@@ -3507,6 +3619,15 @@ export const CHANNELS = [
   'build:recent',
   'build:deploy',
   'build:deployState',
+  'dev:logTail',
+  'dev:logFollow',
+  'dev:metrics',
+  'dev:requests',
+  'dev:requestsClear',
+  'dev:openDevTools',
+  'dev:reset',
+  'dev:simulate',
+  'dev:exportBundle',
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 

@@ -38,6 +38,17 @@ describe('IPC contract', () => {
     expect(wrapper).toMatch(/schema\.parse\(args\)/);
   });
 
+  it('every dev:* handler checks developer mode in main before anything else', () => {
+    const dev = CHANNELS.filter((c) => c.startsWith('dev:'));
+    expect(dev.length).toBeGreaterThan(0);
+    for (const ch of dev) {
+      const at = main.indexOf(`handle('${ch}',`);
+      const body = main.slice(at, main.indexOf('\n  });', at));
+      expect(body, ch).toMatch(/=>\s*\{\s*devGuard\(\);/);
+    }
+    expect(main).toMatch(/const devGuard = \(\) => assertDevMode\(prefs\(\)\.devMode\)/);
+  });
+
   it('the preload exposes exactly the whitelisted channels and nothing raw', () => {
     const exposed = [...preload.matchAll(/call\('([^']+)'\)/g)].map((m) => m[1]).sort();
     expect(exposed).toEqual([...CHANNELS].sort());

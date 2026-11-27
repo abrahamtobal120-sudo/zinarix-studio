@@ -666,6 +666,18 @@ const api: OmniApi = {
     deploy: call('build:deploy') as OmniApi['build']['deploy'],
     deployState: call('build:deployState') as OmniApi['build']['deployState'],
   },
+  // Developer mode: main answers only while prefs.devMode is on.
+  dev: {
+    logTail: call('dev:logTail') as OmniApi['dev']['logTail'],
+    logFollow: call('dev:logFollow') as OmniApi['dev']['logFollow'],
+    metrics: call('dev:metrics') as OmniApi['dev']['metrics'],
+    requests: call('dev:requests') as OmniApi['dev']['requests'],
+    requestsClear: call('dev:requestsClear') as OmniApi['dev']['requestsClear'],
+    openDevTools: call('dev:openDevTools') as OmniApi['dev']['openDevTools'],
+    reset: call('dev:reset') as OmniApi['dev']['reset'],
+    simulate: call('dev:simulate') as OmniApi['dev']['simulate'],
+    exportBundle: call('dev:exportBundle') as OmniApi['dev']['exportBundle'],
+  },
   on(listener) {
     eventListeners.add(listener);
     return () => {

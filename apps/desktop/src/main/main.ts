@@ -57,12 +57,16 @@ import type {
 import { UI_ZOOM_STEPS } from '../shared/api.js';
 import {
   DEFAULT_PREFS,
+  DEV_BUNDLE_SECTIONS,
+  DEV_RESET_KINDS,
+  DEV_SIMULATE_KINDS,
   EVENT_CHANNEL,
   GCLOUD_KINDS,
   PHONE_PREF_KEYS,
   THEME_IDS,
 } from '../shared/api.js';
 import { AiService, describeError } from './ai.js';
+import { DevTools, assertDevMode } from './devTools.js';
 import type { Scope } from './ai.js';
 import {
   Git,
@@ -1057,6 +1061,7 @@ function setPrefs(patch: Partial<Prefs>): Prefs {
     for (const h of lspHosts.values()) void h.restart();
   ai.useRules = next.projectRules;
   if (patch.taskParallel !== undefined) tasks?.setMaxParallel(patch.taskParallel);
+  if (patch.devMode === false) dev.disabled();
   applyZoom();
   return next;
 }
@@ -1318,6 +1323,16 @@ function handle<A extends z.ZodTuple>(
 
 /** Cloud sync with the user's own Supabase (set up in registerIpc). */
 let cloud: CloudSync | undefined;
+
+/** Developer mode (`dev:*` channels): the work is in devTools.ts. */
+const dev = new DevTools<Win>({
+  devMode: () => prefs().devMode === true,
+  prefs,
+  about: () => aboutInfo(),
+  send,
+});
+/** First line of every `dev:*` handler: the mode is checked here, in main, on every call. */
+const devGuard = () => assertDevMode(prefs().devMode);
 
 function registerIpc(): void {
   handle('workspace:current', z.tuple([]), (w) => w.workspace?.info() ?? null);
@@ -2921,6 +2936,51 @@ function registerIpc(): void {
   // "Exportar diagnóstico": versions and the end of the log, in a file the user chooses.
   handle('app:exportDiagnostics', z.tuple([]), (w) => exportDiagnostics(w.win));
   handle('app:about', z.tuple([]), () => aboutInfo());
+
+  // Developer mode. Each handler checks the mode first; DevTools checks it again.
+  handle('dev:logTail', z.tuple([z.number().int().min(1).max(2000)]), (w, n) => {
+    devGuard();
+    return dev.logTail(w, n);
+  });
+  handle('dev:logFollow', z.tuple([z.boolean()]), (w, on) => {
+    devGuard();
+    return dev.logFollow(w, on);
+  });
+  handle('dev:metrics', z.tuple([]), (w) => {
+    devGuard();
+    return dev.metrics(w);
+  });
+  handle('dev:requests', z.tuple([]), (w) => {
+    devGuard();
+    return dev.requests(w);
+  });
+  handle('dev:requestsClear', z.tuple([]), (w) => {
+    devGuard();
+    return dev.requestsClear(w);
+  });
+  handle('dev:openDevTools', z.tuple([]), (w) => {
+    devGuard();
+    return dev.openDevTools(w);
+  });
+  handle('dev:reset', z.tuple([z.enum(DEV_RESET_KINDS)]), (w, what) => {
+    devGuard();
+    return dev.reset(w, what);
+  });
+  handle('dev:simulate', z.tuple([z.enum(DEV_SIMULATE_KINDS)]), (w, kind) => {
+    devGuard();
+    return dev.simulate(w, kind);
+  });
+  const bundleOpts = z.object({
+    sections: z.array(z.enum(DEV_BUNDLE_SECTIONS)).max(DEV_BUNDLE_SECTIONS.length),
+    keybindings: z.boolean(),
+    preview: z.boolean().optional(),
+    layout: z.json().optional(),
+    perf: z.json().optional(),
+  });
+  handle('dev:exportBundle', z.tuple([bundleOpts]), (w, opts) => {
+    devGuard();
+    return dev.exportBundle(w, opts);
+  });
 
   handle('phone:status', z.tuple([]), (w) => {
     // A reloaded window learns again that the phone works on it.
@@ -6080,6 +6140,7 @@ async function createWindow(
     }
     w.workspace?.dispose();
     for (const f of w.chatFolders.values()) f.dispose();
+    dev.forget(w);
     wins.delete(w.id);
     if (phoneOwner === w) {
       // Another window stays open: the phone keeps working, now through that one.
