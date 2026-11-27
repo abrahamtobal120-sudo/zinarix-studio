@@ -3,6 +3,7 @@ import { LSP_LANGUAGES, installCommand, type LspStatus } from '../../shared/lsp'
 import { tl } from '../i18nLsp';
 import { lspStatuses, onLspStatus } from '../lsp';
 import { api, getDoc, setState, toast, useStore } from '../store';
+import { Button, Tooltip } from '../ui';
 import { Icon } from './Icon';
 import { runInTerminal } from './Terminal';
 import './lsp-status.css';
@@ -78,20 +79,24 @@ export function LspStatusItem() {
 
   return (
     <div className="lsp-status" ref={box}>
-      <button
-        type="button"
-        className={`status-item lsp-trigger ${status.state}`}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        title={text}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon
-          name={status.state === 'missing' || status.state === 'error' ? 'warning' : 'code'}
-          size={13}
-        />{' '}
-        {status.state === 'ready' ? status.server : text}
-      </button>
+      <Tooltip content={text}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`status-item lsp-trigger ${status.state}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          start={
+            <Icon
+              name={status.state === 'missing' || status.state === 'error' ? 'warning' : 'code'}
+              size={13}
+            />
+          }
+          onClick={() => setOpen((o) => !o)}
+        >
+          {status.state === 'ready' ? status.server : text}
+        </Button>
+      </Tooltip>
       {open && (
         <div className="lsp-pop" role="dialog" aria-label={text}>
           {status.state === 'ready' && (

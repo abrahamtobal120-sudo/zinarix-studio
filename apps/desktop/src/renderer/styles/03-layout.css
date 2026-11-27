@@ -779,4 +779,78 @@
     background: var(--diff-add);
     color: var(--fg-strong);
   }
+
+  /* ---------- status bar ---------- */
+  .status-bar {
+    height: 24px;
+    background: var(--status);
+    color: var(--status-fg);
+    display: flex;
+    align-items: center;
+    font-size: var(--text-sm);
+    flex-shrink: 0;
+    border-top: 1px solid var(--border);
+  }
+  .status-item {
+    padding: 0 8px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--motion-micro) var(--ease-standard);
+    /* As a ui/ Button: the bar's text and color, no frame, and the bar's height (not the
+       button's minimum target: the bar is one row of text). */
+    flex-shrink: 0;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .status-item:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -2px;
+  }
+  /* Text with no action (cursor position, file type). */
+  .status-text {
+    padding: 0 8px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  /* "Project" on the left, "Editor and AI" on the right: they never shrink, so the bar can tell
+     when they no longer fit and hide the low-priority items (data-prio, see StatusBar.tsx). */
+  .status-group {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .status-bar > .spacer {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .status-slot {
+    display: contents;
+  }
+  .status-bar:is([data-hide='1'], [data-hide='2'], [data-hide='3'], [data-hide='4'])
+    [data-prio='1'],
+  .status-bar:is([data-hide='2'], [data-hide='3'], [data-hide='4']) [data-prio='2'],
+  .status-bar:is([data-hide='3'], [data-hide='4']) [data-prio='3'],
+  .status-bar[data-hide='4'] [data-prio='4'] {
+    display: none;
+  }
+  .status-item:hover {
+    background: color-mix(in srgb, var(--status-fg) 12%, transparent);
+  }
+  .status-item.local {
+    background: var(--success-solid);
+    color: var(--on-color);
+  }
 }

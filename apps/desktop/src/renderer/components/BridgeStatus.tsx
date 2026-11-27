@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BridgeState } from '../../shared/api';
 import { api, toast } from '../store';
+import { Button, Tooltip } from '../ui';
 import { Icon } from './Icon';
 import { t3, type Key3D } from './three/strings3d';
 import './bridge-status.css';
@@ -68,17 +69,20 @@ export function BridgeStatus() {
     );
   return (
     <div className="bridge-status" ref={box}>
-      <button
-        type="button"
-        className={`status-item bridge-trigger${on ? ' on' : ' off'}`}
-        title={t3('bridgeHint')}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        disabled={state === undefined}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name="plug" size={13} /> {t3('bridge')}
-      </button>
+      <Tooltip content={t3('bridgeHint')}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`status-item bridge-trigger${on ? ' on' : ' off'}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          disabled={state === undefined}
+          start={<Icon name="plug" size={13} />}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {t3('bridge')}
+        </Button>
+      </Tooltip>
       {open && state && (
         <div
           className="bridge-pop"

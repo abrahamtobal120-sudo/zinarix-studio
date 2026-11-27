@@ -465,33 +465,4 @@
   .syn-regexp {
     color: var(--syn-regexp);
   }
-
-  /* ---------- status bar ---------- */
-  .status-bar {
-    height: 24px;
-    background: var(--status);
-    color: var(--status-fg);
-    display: flex;
-    align-items: center;
-    font-size: var(--text-sm);
-    flex-shrink: 0;
-    border-top: 1px solid var(--border);
-  }
-  .status-item {
-    padding: 0 8px;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background 0.12s ease;
-  }
-  .status-item:hover {
-    background: color-mix(in srgb, var(--status-fg) 12%, transparent);
-  }
-  .status-item.local {
-    background: var(--success-solid);
-    color: var(--on-color);
-  }
 }
