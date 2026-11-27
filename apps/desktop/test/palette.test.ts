@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createElement } from 'react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { QuickPick } from '../src/renderer/components/QuickPick';
 import {
   bumpRecent,
   frecency,
@@ -107,5 +111,68 @@ describe('rankItems', () => {
       'other',
       'used',
     ]);
+  });
+});
+
+// Rediseño F2.2.6: the quick pick (and the palette, same Modal) is a real dialog.
+describe('QuickPick dialog', () => {
+  beforeAll(() => {
+    // jsdom lays nothing out, so every element would look hidden to the focus trap.
+    HTMLElement.prototype.getClientRects = function () {
+      return [{}] as unknown as DOMRectList;
+    };
+    HTMLElement.prototype.scrollIntoView = () => {};
+  });
+  afterEach(cleanup);
+
+  function open(onClose = vi.fn()) {
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    const items = [
+      { id: 'a', label: 'alpha' },
+      { id: 'b', label: 'beta' },
+    ];
+    const view = render(
+      createElement(QuickPick, {
+        placeholder: 'Pick',
+        items,
+        onPick: () => {},
+        onClose,
+        footer: createElement('button', { type: 'button' }, 'more'),
+      }),
+    );
+    return { outside, onClose, view };
+  }
+
+  it('is a named modal dialog that keeps the combobox pattern', () => {
+    open();
+    const dialog = screen.getByRole('dialog', { name: 'Pick' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const box = screen.getByRole('combobox');
+    expect(document.activeElement).toBe(box);
+    expect(box.getAttribute('aria-activedescendant')).toBe(screen.getAllByRole('option')[0]!.id);
+  });
+
+  it('Tab and Shift+Tab stay inside', () => {
+    open();
+    const box = screen.getByRole('combobox');
+    const more = screen.getByText('more');
+    more.focus();
+    fireEvent.keyDown(more, { key: 'Tab' });
+    expect(document.activeElement).toBe(box);
+    fireEvent.keyDown(box, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(more);
+  });
+
+  it('Esc closes from any element and the focus goes back', () => {
+    const { outside, onClose, view } = open();
+    const more = screen.getByText('more');
+    more.focus();
+    fireEvent.keyDown(more, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    act(() => view.unmount());
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
   });
 });

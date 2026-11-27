@@ -28,6 +28,7 @@ import {
   toast,
   useStore,
 } from '../store';
+import { Modal } from '../ui';
 import { fileIcon } from './icons';
 import { fuzzy } from './QuickPick';
 import { fuzzyMarks } from './Search';
@@ -301,12 +302,17 @@ export function Palette({ initial = '' }: { initial?: string }) {
     setRecent(next);
     saveRecent(next);
     close();
-    try {
-      const p = r.run();
-      if (p instanceof Promise) p.catch((e: unknown) => toast(String((e as Error)?.message ?? e)));
-    } catch (e) {
-      toast(String((e as Error)?.message ?? e));
-    }
+    // Run once the dialog is gone and has given the focus back, so whatever the row focuses
+    // (the editor, a chat, another modal) keeps it.
+    setTimeout(() => {
+      try {
+        const p = r.run();
+        if (p instanceof Promise)
+          p.catch((e: unknown) => toast(String((e as Error)?.message ?? e)));
+      } catch (e) {
+        toast(String((e as Error)?.message ?? e));
+      }
+    }, 0);
   };
 
   const setScope = (s: PaletteScope) => {
@@ -346,95 +352,103 @@ export function Palette({ initial = '' }: { initial?: string }) {
   };
 
   return (
-    <div className="modal-backdrop" onMouseDown={close}>
-      <div className="quick-pick palette" onMouseDown={(e) => e.stopPropagation()}>
-        <input
-          ref={input}
-          autoFocus
-          role="combobox"
-          aria-expanded={true}
-          aria-autocomplete="list"
-          aria-controls={`${uid}-list`}
-          aria-activedescendant={shown[index] ? optId(index) : undefined}
-          aria-label={tpal('palPlaceholder')}
-          value={query}
-          placeholder={tpal('palPlaceholder')}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') close();
-            else if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              setIndex((i) => Math.min(i + 1, shown.length - 1));
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              setIndex((i) => Math.max(i - 1, 0));
-            } else if (e.key === 'PageDown') {
-              e.preventDefault();
-              setIndex((i) => Math.min(i + 10, shown.length - 1));
-            } else if (e.key === 'PageUp') {
-              e.preventDefault();
-              setIndex((i) => Math.max(i - 10, 0));
-            } else if (e.key === 'Enter' && shown[index]) {
-              e.preventDefault();
-              pick(shown[index]!);
-            }
-          }}
-        />
-        <div
-          className="pick-list"
-          ref={list}
-          id={`${uid}-list`}
-          role="listbox"
-          aria-label={tpal('palPlaceholder')}
-        >
-          {shown.map((r, i) => {
-            const g = groupOf(r);
-            const prev = i > 0 ? groupOf(shown[i - 1]!) : undefined;
-            return (
-              <div key={r.id} role="presentation">
-                {g && !text && (i === 0 || prev !== g) && (
-                  <div className="pick-group" role="presentation">
-                    {g}
-                  </div>
-                )}
-                <div
-                  id={optId(i)}
-                  role="option"
-                  aria-selected={i === index}
-                  className={`pick-item ${i === index ? 'active' : ''}`}
-                  onMouseEnter={() => setIndex(i)}
-                  onClick={() => pick(r)}
-                >
-                  {r.icon && <span className="qo-icon">{r.icon}</span>}
-                  <span className="pick-label">{text ? fuzzyMarks(text, r.label) : r.label}</span>
-                  {r.detail && <span className="pick-detail">{r.detail}</span>}
-                  {r.hint && <span className="pick-hint">{r.hint}</span>}
+    <Modal
+      bare
+      portal={false}
+      size="md"
+      onClose={close}
+      className="quick-pick palette"
+      labelledBy={`${uid}-title`}
+    >
+      <h2 id={`${uid}-title`} className="ui-sr-only">
+        {tpal('palPlaceholder')}
+      </h2>
+      <input
+        ref={input}
+        autoFocus
+        role="combobox"
+        aria-expanded={true}
+        aria-autocomplete="list"
+        aria-controls={`${uid}-list`}
+        aria-activedescendant={shown[index] ? optId(index) : undefined}
+        aria-label={tpal('palPlaceholder')}
+        value={query}
+        placeholder={tpal('palPlaceholder')}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          // Esc is the dialog's: it closes from anywhere inside it.
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setIndex((i) => Math.min(i + 1, shown.length - 1));
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setIndex((i) => Math.max(i - 1, 0));
+          } else if (e.key === 'PageDown') {
+            e.preventDefault();
+            setIndex((i) => Math.min(i + 10, shown.length - 1));
+          } else if (e.key === 'PageUp') {
+            e.preventDefault();
+            setIndex((i) => Math.max(i - 10, 0));
+          } else if (e.key === 'Enter' && shown[index]) {
+            e.preventDefault();
+            pick(shown[index]!);
+          }
+        }}
+      />
+      <div
+        className="pick-list"
+        ref={list}
+        id={`${uid}-list`}
+        role="listbox"
+        aria-label={tpal('palPlaceholder')}
+      >
+        {shown.map((r, i) => {
+          const g = groupOf(r);
+          const prev = i > 0 ? groupOf(shown[i - 1]!) : undefined;
+          return (
+            <div key={r.id} role="presentation">
+              {g && !text && (i === 0 || prev !== g) && (
+                <div className="pick-group" role="presentation">
+                  {g}
                 </div>
+              )}
+              <div
+                id={optId(i)}
+                role="option"
+                aria-selected={i === index}
+                className={`pick-item ${i === index ? 'active' : ''}`}
+                onMouseEnter={() => setIndex(i)}
+                onClick={() => pick(r)}
+              >
+                {r.icon && <span className="qo-icon">{r.icon}</span>}
+                <span className="pick-label">{text ? fuzzyMarks(text, r.label) : r.label}</span>
+                {r.detail && <span className="pick-detail">{r.detail}</span>}
+                {r.hint && <span className="pick-hint">{r.hint}</span>}
               </div>
-            );
-          })}
-          {shown.length === 0 && (
-            <div className="pick-empty" role="status">
-              {empty ?? t('noResults')}
             </div>
-          )}
-        </div>
-        <div className="pick-footer palette-scopes" role="group">
-          {scopes.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={`palette-scope ${s === scope ? 'on' : ''}`}
-              aria-pressed={s === scope}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => setScope(s)}
-            >
-              {prefixOf(s) && <kbd>{prefixOf(s)}</kbd>}
-              {scopeLabel[s]}
-            </button>
-          ))}
-        </div>
+          );
+        })}
+        {shown.length === 0 && (
+          <div className="pick-empty" role="status">
+            {empty ?? t('noResults')}
+          </div>
+        )}
       </div>
-    </div>
+      <div className="pick-footer palette-scopes" role="group">
+        {scopes.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={`palette-scope ${s === scope ? 'on' : ''}`}
+            aria-pressed={s === scope}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setScope(s)}
+          >
+            {prefixOf(s) && <kbd>{prefixOf(s)}</kbd>}
+            {scopeLabel[s]}
+          </button>
+        ))}
+      </div>
+    </Modal>
   );
 }
