@@ -184,4 +184,46 @@ describe('F4.12.2 Supabase panel', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
   });
+
+  it('secrets: empty has an action that opens the labelled form', async () => {
+    linked({
+      tables: vi.fn().mockResolvedValue([]),
+      secrets: vi.fn().mockResolvedValue([]),
+    });
+    render(<SupabasePanel />);
+    await openTab(/secretos|secrets/i);
+    expect(await screen.findByText(/no hay secretos|no secrets/i)).toBeTruthy();
+    const adds = screen.getAllByRole('button', { name: /nuevo secreto|new secret/i });
+    fireEvent.click(adds[adds.length - 1]!);
+    expect(screen.getByLabelText(/se guarda cifrado|stored encrypted/i)).toBeTruthy();
+    expect(screen.getByRole('button', { name: /mostrar valor|show value/i })).toBeTruthy();
+  });
+
+  it('storage: a failed file list is shown under that bucket', async () => {
+    linked({
+      tables: vi.fn().mockResolvedValue([]),
+      buckets: vi.fn().mockResolvedValue([{ id: 'b1', name: 'media', public: false }]),
+      files: vi.fn().mockImplementation(boom),
+    });
+    render(<SupabasePanel />);
+    await openTab('Storage');
+    fireEvent.click(await screen.findByText('media'));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('kaput');
+    expect(alert.previousElementSibling?.textContent).toContain('media');
+  });
+
+  it('result grids name their columns with scope="col"', async () => {
+    linked({
+      tables: vi.fn().mockResolvedValue([]),
+      query: vi
+        .fn()
+        .mockResolvedValue({ columns: ['a', 'b'], rows: [['1', null]], total: 1, ms: 2 }),
+    });
+    render(<SupabasePanel />);
+    await openTab('SQL');
+    fireEvent.click(await screen.findByRole('button', { name: /ejecutar|run/i }));
+    const headers = await screen.findAllByRole('columnheader');
+    expect(headers.map((h) => h.getAttribute('scope'))).toEqual(['col', 'col']);
+  });
 });

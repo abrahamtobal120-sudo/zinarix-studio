@@ -209,6 +209,14 @@
     font-size: var(--text-xs);
     overflow-wrap: anywhere;
   }
+  .sb-secret-value {
+    display: flex;
+    gap: var(--space-1-5);
+  }
+  .sb-secret-value > .ui-input {
+    flex: 1;
+    min-width: 0;
+  }
   .sb-act-err .icon {
     flex: none;
     margin-top: var(--space-0-5);

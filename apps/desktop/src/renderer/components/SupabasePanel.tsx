@@ -188,7 +188,9 @@ function Grid({ r }: { r: SupabaseQueryResult }) {
           <thead>
             <tr>
               {r.columns.map((c) => (
-                <th key={c}>{c}</th>
+                <th key={c} scope="col">
+                  {c}
+                </th>
               ))}
             </tr>
           </thead>
@@ -605,12 +607,16 @@ function SupabaseBody({ reset }: { reset: () => void }) {
   const saveSecret = () => {
     if (!ref || !secretForm?.name.trim()) return;
     const f = secretForm;
-    void act('secret', async () => {
-      await api().supabase.setSecret(ref, f.name.trim(), f.value);
-      setSecretForm(null);
-      toast(t('vcEnvSaved', { key: f.name.trim() }));
-      setSecrets(await api().supabase.secrets(ref));
-    });
+    void act(
+      'secret',
+      async () => {
+        await api().supabase.setSecret(ref, f.name.trim(), f.value);
+        setSecretForm(null);
+        toast(t('vcEnvSaved', { key: f.name.trim() }));
+        setSecrets(await api().supabase.secrets(ref));
+      },
+      'form',
+    );
   };
 
   const toggleRls = async (tb: SupabaseTableView) => {
@@ -1192,10 +1198,10 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                                   <table>
                                     <thead>
                                       <tr>
-                                        <th>{t('sbColName')}</th>
-                                        <th>{t('sbColType')}</th>
-                                        <th>{t('sbColNullable')}</th>
-                                        <th>{t('sbColDefault')}</th>
+                                        <th scope="col">{t('sbColName')}</th>
+                                        <th scope="col">{t('sbColType')}</th>
+                                        <th scope="col">{t('sbColNullable')}</th>
+                                        <th scope="col">{t('sbColDefault')}</th>
                                       </tr>
                                     </thead>
                                     <tbody>
@@ -1690,27 +1696,29 @@ function SupabaseBody({ reset }: { reset: () => void }) {
             <div className="tree git-list">
               <div className="git-gh-hint">{t('sbSecretsHint')}</div>
               <div className="git-connect-actions vc-env-actions">
-                <button
-                  className="primary"
+                <Button
+                  variant="primary"
+                  start={<Icon name="plus" size={14} />}
                   onClick={() => setSecretForm(secretForm ? null : { name: '', value: '' })}
                 >
-                  <Icon name="plus" size={14} /> {t('sbSecretAdd')}
-                </button>
+                  {t('sbSecretAdd')}
+                </Button>
                 {workspace && (
-                  <button
+                  <Button
+                    start={<Icon name="insert" size={14} />}
                     title={t('sbSecretsFileTitle')}
                     onClick={async () => {
                       if (await confirmDialog(t('sbSecretsFileConfirm')))
                         inTerminal(st.cli, 'secrets set --env-file supabase/functions/.env');
                     }}
                   >
-                    <Icon name="insert" size={14} /> .env
-                  </button>
+                    .env
+                  </Button>
                 )}
               </div>
               {secretForm && (
                 <div className="vc-form">
-                  <input
+                  <Input
                     value={secretForm.name}
                     placeholder={t('phSecretName')}
                     aria-label={t('phSecretName')}
@@ -1720,9 +1728,8 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                       setSecretForm({ ...secretForm, name: e.target.value.replace(/[^\w]/g, '_') })
                     }
                   />
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <input
-                      style={{ flex: 1, minWidth: 0 }}
+                  <div className="sb-secret-value">
+                    <Input
                       type={showSecret ? 'text' : 'password'}
                       value={secretForm.value}
                       placeholder={t('vcEnvValue')}
@@ -1731,29 +1738,41 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                       autoComplete="off"
                       onChange={(e) => setSecretForm({ ...secretForm, value: e.target.value })}
                     />
-                    <button
-                      type="button"
+                    <IconButton
+                      variant="secondary"
                       aria-label={showSecret ? t('uiSecretHide') : t('uiSecretShow')}
-                      title={showSecret ? t('uiSecretHide') : t('uiSecretShow')}
-                      aria-pressed={showSecret}
+                      pressed={showSecret}
+                      icon={<Icon name={showSecret ? 'eyeOff' : 'eye'} size={14} />}
                       onClick={() => setShowSecret((v) => !v)}
-                    >
-                      <Icon name={showSecret ? 'eyeOff' : 'eye'} size={14} />
-                    </button>
+                    />
                   </div>
+                  {errFor(['secret'], 'form')}
                   <div className="git-connect-actions">
-                    <button
-                      className="primary"
-                      disabled={!secretForm.name.trim() || busy !== null}
+                    <Button
+                      variant="primary"
+                      disabled={!secretForm.name.trim() || (busy !== null && busy !== 'secret')}
+                      loading={busy === 'secret'}
                       onClick={saveSecret}
                     >
                       {t('vcEnvSave')}
-                    </button>
-                    <button onClick={() => setSecretForm(null)}>{t('vcEnvCancel')}</button>
+                    </Button>
+                    <Button onClick={() => setSecretForm(null)}>{t('vcEnvCancel')}</Button>
                   </div>
                 </div>
               )}
-              {secrets?.length === 0 && <div className="git-clean">{t('sbNoSecrets')}</div>}
+              {secrets === null && !tabErr && <PanelState kind="loading" />}
+              {secrets?.length === 0 && (
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="key" size={20} />}
+                  title={t('sbNoSecrets')}
+                  action={
+                    <Button onClick={() => setSecretForm({ name: '', value: '' })}>
+                      {t('sbSecretAdd')}
+                    </Button>
+                  }
+                />
+              )}
               {secrets?.map((name) => {
                 const builtIn = /^SUPABASE_/.test(name);
                 return (
@@ -1764,16 +1783,16 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                     <span className="git-name">{name}</span>
                     {!builtIn && (
                       <span className="git-row-actions">
-                        <button
-                          title={t('vcEnvEdit')}
+                        <IconButton
+                          size="sm"
                           aria-label={t('vcEnvEdit')}
+                          icon={<Icon name="edit" size={13} />}
                           onClick={() => setSecretForm({ name, value: '' })}
-                        >
-                          <Icon name="edit" size={13} />
-                        </button>
-                        <button
-                          title={t('vcEnvDelete')}
+                        />
+                        <IconButton
+                          size="sm"
                           aria-label={t('vcEnvDelete')}
+                          icon={<Icon name="trash" size={13} />}
                           onClick={async () => {
                             if (
                               !(await confirmDialog(t('vcEnvDeleteConfirm', { key: name }), {
@@ -1781,28 +1800,48 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                               }))
                             )
                               return;
-                            void act('secret', async () => {
-                              await api().supabase.deleteSecret(ref, name);
-                              setSecrets(await api().supabase.secrets(ref));
-                            });
+                            void act(
+                              'secret',
+                              async () => {
+                                await api().supabase.deleteSecret(ref, name);
+                                setSecrets(await api().supabase.secrets(ref));
+                              },
+                              'delete',
+                            );
                           }}
-                        >
-                          <Icon name="trash" size={13} />
-                        </button>
+                        />
                       </span>
                     )}
                   </div>
                 );
               })}
-              <button className="link git-fetch" onClick={() => open(`${dash}/functions/secrets`)}>
+              {errFor(['secret'], 'delete')}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="git-fetch"
+                onClick={() => open(`${dash}/functions/secrets`)}
+              >
                 {t('sbSecretsDash')}
-              </button>
+              </Button>
             </div>
           )}
 
           {view === 'storage' && (
             <div className="tree git-list">
-              {buckets?.length === 0 && <div className="git-clean">{t('sbNoBuckets')}</div>}
+              {buckets === null && !tabErr && <PanelState kind="loading" />}
+              {buckets?.length === 0 && (
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="folder" size={20} />}
+                  title={t('sbNoBuckets')}
+                  action={
+                    <Button onClick={() => open(`${dash}/storage/buckets`)}>
+                      {t('sbDashboard')}
+                    </Button>
+                  }
+                />
+              )}
               {buckets?.map((b) => (
                 <div key={b.id}>
                   <div
@@ -1810,8 +1849,11 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                     {...pressable(() =>
                       files?.bucket === b.id
                         ? setFiles(null)
-                        : void act('files', async () =>
-                            setFiles({ bucket: b.id, r: await api().supabase.files(ref, b.id) }),
+                        : void act(
+                            'files',
+                            async () =>
+                              setFiles({ bucket: b.id, r: await api().supabase.files(ref, b.id) }),
+                            b.id,
                           ),
                     )}
                   >
@@ -1824,29 +1866,28 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                     </span>
                     <span className="git-row-actions" onClick={(e) => e.stopPropagation()}>
                       {b.public && (
-                        <button
-                          title={t('sbBucketUrl')}
+                        <IconButton
+                          size="sm"
                           aria-label={t('sbBucketUrl')}
+                          icon={<Icon name="copy" size={13} />}
                           onClick={() =>
                             copy(
                               `https://${ref}.supabase.co/storage/v1/object/public/${encodeURIComponent(b.name)}/`,
                             )
                           }
-                        >
-                          <Icon name="copy" size={13} />
-                        </button>
+                        />
                       )}
-                      <button
-                        title={t('sbDashboard')}
+                      <IconButton
+                        size="sm"
                         aria-label={t('sbDashboard')}
+                        icon={<Icon name="external" size={13} />}
                         onClick={() =>
                           open(`${dash}/storage/buckets/${encodeURIComponent(b.name)}`)
                         }
-                      >
-                        <Icon name="external" size={13} />
-                      </button>
+                      />
                     </span>
                   </div>
+                  {errFor(['files'], b.id)}
                   {files?.bucket === b.id && <Grid r={files.r} />}
                 </div>
               ))}
