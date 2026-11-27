@@ -1,7 +1,8 @@
 import './debug.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { DebugConfig, DebugFrame, DebugVariable } from '../../shared/devtools';
 import { pressable } from '../a11y';
+import { shortcutMap } from '../commands';
 import {
   addWatch,
   children,
@@ -37,32 +38,39 @@ import { Icon, type IconName } from './Icon';
  */
 export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
   const state = useDebug((v) => v.state);
+  // The shortcuts come from the command table, so the user's own ones show here too.
+  const custom = useStore((s) => s.prefs.keybindings);
+  const shortcuts = useMemo(() => shortcutMap(custom), [custom]);
   if (state === 'idle') return null;
   const btn = (
     cls: string,
     icon: IconName,
     label: string,
-    keys: string,
+    command: string,
     tip: string,
     run: () => void,
     disabled = false,
-  ) => (
-    <button
-      className={`dbg-tb-${cls}`}
-      title={`${label} (${keys})\n${tip}`}
-      aria-label={`${label} (${keys})`}
-      disabled={disabled}
-      onClick={run}
-    >
-      <Icon name={icon} size={labelled ? 16 : 15} />
-      {labelled && (
-        <>
-          <span className="dbg-tb-label">{label}</span>
-          <kbd className="dbg-tb-keys">{keys}</kbd>
-        </>
-      )}
-    </button>
-  );
+  ) => {
+    const keys = shortcuts[command];
+    const named = keys ? `${label} (${keys})` : label;
+    return (
+      <button
+        className={`dbg-tb-${cls}`}
+        title={`${named}\n${tip}`}
+        aria-label={named}
+        disabled={disabled}
+        onClick={run}
+      >
+        <Icon name={icon} size={labelled ? 16 : 15} />
+        {labelled && (
+          <>
+            <span className="dbg-tb-label">{label}</span>
+            {keys && <kbd className="dbg-tb-keys">{keys}</kbd>}
+          </>
+        )}
+      </button>
+    );
+  };
   const stopped = state === 'stopped';
   return (
     <div
@@ -71,14 +79,30 @@ export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
       aria-label={td('dbgTitle')}
     >
       {stopped
-        ? btn('go', 'continue', td('dbgContinue'), 'F5', td('dbgTipContinue'), cont)
-        : btn('go', 'pause', td('dbgPause'), 'F6', td('dbgTipPause'), pause, state !== 'running')}
-      {btn('step', 'stepOver', td('dbgStepOver'), 'F10', td('dbgTipStepOver'), stepOver, !stopped)}
+        ? btn('go', 'continue', td('dbgContinue'), 'debug.start', td('dbgTipContinue'), cont)
+        : btn(
+            'go',
+            'pause',
+            td('dbgPause'),
+            'debug.pause',
+            td('dbgTipPause'),
+            pause,
+            state !== 'running',
+          )}
+      {btn(
+        'step',
+        'stepOver',
+        td('dbgStepOver'),
+        'debug.stepOver',
+        td('dbgTipStepOver'),
+        stepOver,
+        !stopped,
+      )}
       {btn(
         'step',
         'stepInto',
         td('dbgStepIntoShort'),
-        'F11',
+        'debug.stepInto',
         td('dbgTipStepInto'),
         stepInto,
         !stopped,
@@ -87,7 +111,7 @@ export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
         'step',
         'stepOut',
         td('dbgStepOutShort'),
-        'Shift+F11',
+        'debug.stepOut',
         td('dbgTipStepOut'),
         stepOut,
         !stopped,
@@ -96,11 +120,11 @@ export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
         'restart',
         'refresh',
         td('dbgRestart'),
-        'Ctrl+Shift+F5',
+        'debug.restart',
         td('dbgTipRestart'),
         restartDebug,
       )}
-      {btn('stop', 'stop', td('dbgStop'), 'Shift+F5', td('dbgTipStop'), stopDebug)}
+      {btn('stop', 'stop', td('dbgStop'), 'debug.stop', td('dbgTipStop'), stopDebug)}
     </div>
   );
 }

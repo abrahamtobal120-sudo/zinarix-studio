@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// Redesign F3.2.2: one place for the shortcuts. The dialog reads the command table, so a shortcut
-// changed in Settings shows in it.
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+// Redesign F3.2.2: one place for the shortcuts. The dialog and the debugger toolbar read the
+// command table, so a shortcut changed in Settings shows in both.
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => {
@@ -38,6 +38,35 @@ vi.mock('../../src/renderer/commands', () => ({
       const own = fake.state.prefs.keybindings[c.id];
       return own ? { ...c, keys: own } : c;
     }),
+  shortcutMap: (custom: Record<string, string>) => ({
+    ...Object.fromEntries(BASE.flatMap((c) => (c.keys ? [[c.id, c.keys]] : []))),
+    ...custom,
+  }),
+}));
+vi.mock('../../src/renderer/debug', () => ({
+  useDebug: (sel: (v: { state: string }) => unknown) => sel({ state: 'stopped' }),
+  addWatch() {},
+  children() {},
+  cont() {},
+  getDebug: () => ({ state: 'stopped' }),
+  loadConfigs() {},
+  pause() {},
+  refreshWatches() {},
+  removeAllBreakpoints() {},
+  removeWatch() {},
+  restartDebug() {},
+  scopes() {},
+  selectFrame() {},
+  setCondition() {},
+  setLogMessage() {},
+  setConfigIndex() {},
+  startDebug() {},
+  stepInto() {},
+  stepOut() {},
+  stepOver() {},
+  stopDebug() {},
+  toggleBreakpoint() {},
+  useWatchValues: () => ({}),
 }));
 vi.mock('../../src/renderer/store', async () => {
   const { useSyncExternalStore } = await import('react');
@@ -65,6 +94,7 @@ import {
   matches,
   ShortcutsDialog,
 } from '../../src/renderer/components/ShortcutsDialog';
+import { DebugToolbar } from '../../src/renderer/components/DebugPanel';
 
 beforeAll(() => {
   // jsdom lays nothing out, so every element would look hidden to the focus trap.
@@ -127,5 +157,16 @@ describe('shortcuts dialog', () => {
     expect(categoryOf('file.save')).toBe('scCatFiles');
     expect(categoryOf('quickOpen')).toBe('scCatFiles');
     expect(categoryOf('something')).toBe('scCatOther');
+  });
+});
+
+describe('debugger toolbar', () => {
+  it('takes its shortcuts from the command table, also the user own ones', () => {
+    render(<DebugToolbar labelled />);
+    const cont = () => screen.getAllByRole('button')[0]!;
+    expect(cont().getAttribute('aria-label')).toMatch(/\(F5\)$/);
+    act(() => fake.set({ prefs: { keybindings: { 'debug.start': 'Ctrl+F5' } } }));
+    expect(cont().getAttribute('aria-label')).toMatch(/\(Ctrl\+F5\)$/);
+    expect(cont().getAttribute('title')).toMatch(/\(Ctrl\+F5\)/);
   });
 });

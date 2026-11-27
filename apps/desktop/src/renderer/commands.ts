@@ -79,6 +79,16 @@ export function commands(): Command[] {
   return baseCommands().map((c) => (custom[c.id] ? { ...c, keys: custom[c.id] } : c));
 }
 
+/**
+ * Redesign F3.2.2: the shortcut of each command right now (the user's own one, else the built-in
+ * one), so labels and tooltips never write a key by hand.
+ */
+export function shortcutMap(custom = getState().prefs.keybindings): Record<string, string> {
+  const out = defaultKeys();
+  for (const [id, keys] of Object.entries(custom)) if (keys) out[id] = keys;
+  return out;
+}
+
 /** Opens (or creates from a template) the project rules file. */
 async function editRules(): Promise<void> {
   if (!getState().workspace) return toast(t('noFolder'));
