@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 6      |
-| 4    | Rediseño panel por panel                               | 41      | 1      |
+| 4    | Rediseño panel por panel                               | 41      | 5      |
 | 5    | Animaciones y microinteracciones                       | 20      | 7      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **58** |
+|      | **Total**                                              | **167** | **62** |
 
 ---
 
@@ -1928,7 +1928,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.12.1 — Supabase, parte 1 (conexión, proyectos y tablas)
 
-- [ ] Hecha
+- [x] Hecha (ad9ff28+8469de5) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F2.2.4
 - **Archivos:** `components/SupabasePanel.tsx` (líneas 1–1200)
@@ -1944,7 +1944,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.12.2 — Supabase, parte 2 (SQL, funciones, almacenamiento y resto)
 
-- [ ] Hecha
+- [x] Hecha (52fbc77+39b5779+5aeedd9) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F4.12.1
 - **Archivos:** `components/SupabasePanel.tsx` (línea 1200 al final)
@@ -1960,7 +1960,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.12.3 — Vercel
 
-- [ ] Hecha
+- [x] Hecha (9f23750+78e7927+ec67a42+6e5cbb1) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F2.2.4
 - **Archivos:** `components/VercelPanel.tsx`
@@ -1976,7 +1976,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.12.4 — Google Cloud
 
-- [ ] Hecha
+- [x] Hecha (741e260+f5e07af) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.8
 - **Archivos:** `components/GCloudPanel.tsx`
