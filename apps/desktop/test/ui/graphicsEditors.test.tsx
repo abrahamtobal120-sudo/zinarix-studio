@@ -3,6 +3,7 @@
 // the shapes menu of the vector editor works with the keyboard.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { PaintView } from '../../src/renderer/components/paint/PaintView';
 import { VectorEditor } from '../../src/renderer/components/vector/VectorEditor';
 
 vi.mock('../../src/renderer/monaco', () => ({}));
@@ -66,5 +67,35 @@ describe('VectorEditor', () => {
     await tick();
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+});
+
+/** window.omni for PaintView: reading the drawing fails, or never ends. */
+function paintApi(read: () => Promise<unknown>): void {
+  (window as unknown as { omni: unknown }).omni = {
+    workspace: { readFile: read, readBytes: read },
+    on: () => () => {},
+  };
+}
+
+describe('PaintView', () => {
+  it('shows a load failure as an alert with Retry', async () => {
+    paintApi(() => Promise.reject(new Error('kaput')));
+    render(<PaintView path="C:/a.zdraw" />);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/kaput/);
+    expect(screen.getByRole('button', { name: /reintentar|retry/i })).toBeTruthy();
+  });
+
+  it('names every swatch and tool button', () => {
+    paintApi(() => new Promise(() => {}));
+    const { container } = render(<PaintView path="C:/a.zdraw" />);
+    expect(unnamed(container)).toEqual([]);
+    expect(screen.getByRole('button', { name: /^(rojo|red) #e74c3c$/i })).toBeTruthy();
+    const tools = screen.getByRole('radiogroup', { name: /herramientas|tools/i });
+    const on = [...tools.querySelectorAll('[role="radio"]')].filter(
+      (r) => r.getAttribute('aria-checked') === 'true',
+    );
+    expect(on).toHaveLength(1);
   });
 });

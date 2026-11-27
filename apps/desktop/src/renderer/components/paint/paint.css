@@ -10,8 +10,8 @@
   .pv-bar {
     display: flex;
     align-items: center;
-    gap: 3px;
-    padding: 4px 8px;
+    gap: var(--space-0-5);
+    padding: var(--space-1) var(--space-2);
     border-bottom: 1px solid var(--border);
     background: var(--bg-2);
     flex-wrap: wrap;
@@ -19,41 +19,20 @@
   .pv-bar .spacer {
     flex: 1;
   }
+  .pv-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-0-5);
+  }
   .pv-sep {
     width: 1px;
     height: 18px;
-    margin: 0 6px;
+    margin: 0 var(--space-1-5);
     background: var(--border);
   }
   .pv-dim {
-    margin-left: 8px;
+    margin-left: var(--space-2);
     color: var(--fg-dim);
-  }
-  .pv button {
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    color: inherit;
-    padding: 3px 8px;
-    font-size: var(--text-sm);
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-    min-width: 28px;
-  }
-  .pv button:hover:not(:disabled) {
-    background: var(--hover);
-  }
-  .pv button.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-color);
-  }
-  .pv button:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-  .pv button.danger:hover:not(:disabled) {
-    background: var(--danger);
-    color: var(--on-color);
   }
   .pv-body {
     flex: 1;
@@ -69,6 +48,11 @@
     outline: none;
     touch-action: none;
     cursor: crosshair;
+  }
+  /* The canvas takes the tool keys: show where the focus is (M-10). */
+  .pv-stage:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
   }
   .pv-stage.tool-brush,
   .pv-stage.tool-eraser {
@@ -108,6 +92,7 @@
     inset: 0;
     display: grid;
     place-items: center;
+    padding: var(--space-6);
     color: var(--fg-dim);
   }
   .pv-side {
@@ -116,108 +101,98 @@
     overflow-y: auto;
     border-left: 1px solid var(--border);
     background: var(--bg-2);
-    padding: 4px 12px 16px;
+    padding: var(--space-1) var(--space-3) var(--space-4);
   }
   .pv-side section {
-    padding: 8px 0;
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border);
   }
   .pv-side section:last-child {
     border-bottom: none;
   }
   .pv-side h4 {
-    margin: 4px 0 6px;
+    margin: var(--space-1) 0 var(--space-1-5);
     font-size: var(--text-sm);
     font-weight: 600;
   }
   .pv-row {
     display: flex;
     align-items: center;
-    gap: 4px;
-    margin: 4px 0;
+    gap: var(--space-1);
+    margin: var(--space-1) 0;
   }
   .pv-wrap {
     flex-wrap: wrap;
   }
-  .pv input[type='color'] {
+  .pv .ui-input[type='color'] {
     width: 44px;
     height: 30px;
     padding: 0;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
     background: none;
     cursor: pointer;
   }
   .pv-swatches {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
-    gap: 3px;
-    margin-top: 6px;
+    gap: var(--space-0-5);
+    margin-top: var(--space-1-5);
   }
-  .pv .pv-swatches button {
+  .pv .pv-swatches .ui-btn {
+    width: auto;
     min-width: 0;
-    height: 22px;
+    height: var(--target-min);
     padding: 0;
     border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
   }
-  .pv .pv-swatches button.on {
-    outline: 2px solid var(--accent);
+  .pv .pv-swatches .ui-btn.on {
+    outline: var(--focus-width) solid var(--accent);
     outline-offset: 1px;
   }
   .pv-slider {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 0 6px;
-    margin: 6px 0;
+    gap: 0 var(--space-1-5);
+    margin: var(--space-1-5) 0;
     color: var(--fg-dim);
   }
   .pv-val {
     font-variant-numeric: tabular-nums;
   }
-  .pv-slider input {
+  /* A range is drawn by the browser: no field box around it. */
+  .pv-slider .ui-input {
     grid-column: 1 / -1;
     width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     accent-color: var(--accent);
   }
   .pv-label {
-    margin-top: 6px;
+    margin-top: var(--space-1-5);
     color: var(--fg-dim);
   }
   .pv-check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 3px 0;
+    margin: var(--space-0-5) 0;
   }
   .pv-field {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 4px 0 8px;
-    color: var(--fg-dim);
-  }
-  .pv-field select {
-    flex: 1;
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    color: var(--fg);
-    padding: 2px 6px;
-    border-radius: var(--radius-xs);
-    font-size: var(--text-sm);
+    margin: var(--space-1) 0 var(--space-2);
   }
   .pv-layers {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    margin: 6px 0;
+    gap: var(--space-0-5);
+    margin: var(--space-1-5) 0;
     max-height: 320px;
     overflow-y: auto;
   }
   .pv-layer {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 4px;
+    gap: var(--space-1-5);
+    padding: var(--space-0-5) var(--space-1);
     border-radius: var(--radius-xs);
     cursor: pointer;
     border: 1px solid transparent;
@@ -228,12 +203,6 @@
   .pv-layer.on {
     background: var(--sel);
     border-color: var(--accent);
-  }
-  .pv .pv-eye {
-    background: transparent;
-    border: none;
-    min-width: 20px;
-    padding: 0;
   }
   .pv-thumb {
     flex-shrink: 0;
@@ -247,14 +216,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .pv-layer input {
+  .pv-layer .ui-input {
     flex: 1;
     min-width: 0;
-    background: var(--bg-3);
-    color: var(--fg);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-xs);
-    font: inherit;
+    height: var(--control-h-sm);
+    border-color: var(--accent);
   }
   .pv-tag {
     font-size: var(--text-2xs);
@@ -310,7 +276,7 @@
     cursor: nesw-resize;
   }
   .pv-hint {
-    margin: 2px 0 6px;
+    margin: var(--space-0-5) 0 var(--space-1-5);
     color: var(--fg-dim);
     font-size: var(--text-xs);
     line-height: 1.4;
@@ -318,11 +284,11 @@
   .pv-brushes {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 3px;
-    margin-bottom: 6px;
+    gap: var(--space-0-5);
+    margin-bottom: var(--space-1-5);
   }
-  .pv .pv-brushes button {
-    padding: 3px 4px;
+  .pv .pv-brushes .ui-btn {
+    padding-inline: var(--space-1);
     font-size: var(--text-xs);
   }
 }

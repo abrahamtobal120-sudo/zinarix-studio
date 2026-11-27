@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as RKeyboardEvent, ReactNode } from 'react';
 import { Icon } from '../Icon';
+import { Button, Checkbox, Field, IconButton, Input, PanelState, Select } from '../../ui';
 import { confirmDialog } from '../../confirm';
 import { api, onDiskChange, registerViewerSaver, setTabDirty, toast } from '../../store';
 import { isTypingTarget, uniqueName } from '../../../shared/graphics';
@@ -110,6 +111,11 @@ const SWATCHES = [
   '#c0392b',
   '#16a085',
 ];
+/** "Rojo #e74c3c": a swatch is never named by its color alone. */
+function swatchName(c: string): string {
+  const name = SWATCHES.includes(c) ? tg(`sw_${c.slice(1)}` as KeyG) : tg('colorCustom');
+  return `${name} ${c}`;
+}
 const MAX_HISTORY_BYTES = 600 * 1024 * 1024;
 let nextId = 1;
 
@@ -1394,58 +1400,86 @@ export function PaintView({
   };
 
   const showTool: Tool = st.alt && PAINTING.has(tool) ? 'picker' : tool;
-  if (error) return <div className="notice-pane">{error}</div>;
+  if (error) return <PanelState kind="error" message={error} onRetry={() => void load()} />;
   return (
     <div className="pv" onKeyDown={onKey}>
       <div className="pv-bar">
-        {(
-          [
-            ['brush', <Icon key="i" name="brush" size={15} />, 'brush'],
-            ['eraser', '⌫', 'eraser'],
-            ['bucket', <Icon key="i" name="bucket" size={15} />, 'bucket'],
-            ['picker', <Icon key="i" name="pipette" size={15} />, 'picker'],
-            ['rect', '⬚', 'selRect'],
-            ['lasso', <Icon key="i" name="lasso" size={15} />, 'selLasso'],
-            ['move', '✥', 'moveTool'],
-          ] as [Tool, ReactNode, KeyG][]
-        ).map(([id, icon, tip]) => (
-          <button
-            key={id}
-            className={showTool === id ? 'on' : ''}
-            title={tg(tip)}
-            onClick={() => pickTool(id)}
-          >
-            {icon}
-          </button>
-        ))}
+        <div className="pv-tools" role="radiogroup" aria-label={tg('tools')}>
+          {(
+            [
+              ['brush', <Icon key="i" name="brush" size={15} />, 'brush'],
+              ['eraser', '⌫', 'eraser'],
+              ['bucket', <Icon key="i" name="bucket" size={15} />, 'bucket'],
+              ['picker', <Icon key="i" name="pipette" size={15} />, 'picker'],
+              ['rect', '⬚', 'selRect'],
+              ['lasso', <Icon key="i" name="lasso" size={15} />, 'selLasso'],
+              ['move', '✥', 'moveTool'],
+            ] as [Tool, ReactNode, KeyG][]
+          ).map(([id, icon, tip]) => (
+            <IconButton
+              key={id}
+              size="sm"
+              icon={icon}
+              role="radio"
+              aria-checked={showTool === id}
+              variant={showTool === id ? 'primary' : 'ghost'}
+              aria-label={tg(tip)}
+              onClick={() => pickTool(id)}
+            />
+          ))}
+        </div>
         <span className="pv-sep" />
-        <button disabled={!st.undo.length} title="Ctrl+Z" onClick={undo}>
-          ↶
-        </button>
-        <button disabled={!st.redo.length} title="Ctrl+Y" onClick={redo}>
-          ↷
-        </button>
+        <IconButton
+          size="sm"
+          icon="↶"
+          aria-label={tg('undo')}
+          disabled={!st.undo.length}
+          onClick={undo}
+        />
+        <IconButton
+          size="sm"
+          icon="↷"
+          aria-label={tg('redo')}
+          disabled={!st.redo.length}
+          onClick={redo}
+        />
         <span className="pv-sep" />
-        <button onClick={() => zoomAt(0.8)}>−</button>
-        <button onClick={() => zoomAt(1 / st.zoom)}>{Math.round(st.zoom * 100)}%</button>
-        <button onClick={() => zoomAt(1.25)}>+</button>
-        <button onClick={fit}>{tg('zoomFit')}</button>
+        <IconButton size="sm" icon="−" aria-label={tg('zoomOut')} onClick={() => zoomAt(0.8)} />
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={tg('zoom100', { n: Math.round(st.zoom * 100) })}
+          onClick={() => zoomAt(1 / st.zoom)}
+        >
+          {Math.round(st.zoom * 100)}%
+        </Button>
+        <IconButton size="sm" icon="+" aria-label={tg('zoomIn')} onClick={() => zoomAt(1.25)} />
+        <Button size="sm" variant="ghost" onClick={fit}>
+          {tg('zoomFit')}
+        </Button>
         <span className="pv-dim">
           {tg('canvasSize')}: {st.w} × {st.h}
         </span>
         <div className="spacer" />
-        <button onClick={() => void exportPng()}>{tg('exportPng')}</button>
-        <button className="on" onClick={() => void saveDraw()}>
+        <Button size="sm" onClick={() => void exportPng()}>
+          {tg('exportPng')}
+        </Button>
+        <Button size="sm" variant="primary" onClick={() => void saveDraw()}>
           {tg('save').replace(/ \(.*\)/, '')}
           {st.dirty ? ' •' : ''}
-        </button>
-        {onClose && <button onClick={() => void close()}>{tg('close')}</button>}
+        </Button>
+        {onClose && (
+          <Button size="sm" onClick={() => void close()}>
+            {tg('close')}
+          </Button>
+        )}
       </div>
       <div className="pv-body">
         <div
           ref={stage}
           className={`pv-stage tool-${st.space ? 'hand' : showTool}`}
           tabIndex={0}
+          aria-label={tg('paintCanvas')}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
@@ -1464,25 +1498,44 @@ export function PaintView({
           {(showTool === 'brush' || showTool === 'eraser') && !st.space && (
             <div ref={cursor} className="pv-cursor" />
           )}
-          {!ready && <div className="pv-loading">{tg('loading')}</div>}
+          {!ready && (
+            <div className="pv-loading">
+              <PanelState kind="loading" label={tg('loading')} />
+            </div>
+          )}
         </div>
         <div className="pv-side">
           <section>
             <h4>{tg('color')}</h4>
             <div className="pv-row">
-              <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
-              <button title={tg('swap')} onClick={() => (setColor(color2), setColor2(color))}>
-                ⇄
-              </button>
-              <input type="color" value={color2} onChange={(e) => setColor2(e.target.value)} />
+              <Input
+                type="color"
+                aria-label={tg('color1')}
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+              />
+              <IconButton
+                size="sm"
+                icon="⇄"
+                aria-label={tg('swap')}
+                onClick={() => (setColor(color2), setColor2(color))}
+              />
+              <Input
+                type="color"
+                aria-label={tg('color2')}
+                value={color2}
+                onChange={(e) => setColor2(e.target.value)}
+              />
             </div>
-            <div className="pv-swatches">
+            <div className="pv-swatches" role="group" aria-label={tg('swatches')}>
               {[...recent, ...SWATCHES.filter((c) => !recent.includes(c))].slice(0, 24).map((c) => (
-                <button
+                <IconButton
                   key={c}
+                  icon={null}
                   className={c === color ? 'on' : ''}
+                  pressed={c === color}
                   style={{ background: c }}
-                  title={c}
+                  aria-label={swatchName(c)}
                   onClick={() => setColor(c)}
                 />
               ))}
@@ -1494,13 +1547,16 @@ export function PaintView({
               {tool === 'brush' && (
                 <div className="pv-brushes" role="radiogroup" aria-label={tg('brushKind')}>
                   {BRUSH_KINDS.map((b) => (
-                    <button
+                    <Button
                       key={b}
-                      className={brushKind === b ? 'on' : ''}
+                      size="sm"
+                      role="radio"
+                      aria-checked={brushKind === b}
+                      variant={brushKind === b ? 'primary' : 'secondary'}
                       onClick={() => setBrushKind(b)}
                     >
                       {tg(`brush_${b}` as KeyG)}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -1529,28 +1585,31 @@ export function PaintView({
                 suffix="%"
               />
               <div className="pv-label">{tg('pressure')}</div>
-              <label className="pv-check">
-                <input
-                  type="checkbox"
-                  checked={pSize}
-                  onChange={(e) => setPSize(e.target.checked)}
-                />{' '}
-                {tg('pressureSize')}
-              </label>
-              <label className="pv-check">
-                <input
-                  type="checkbox"
-                  checked={pFlow}
-                  onChange={(e) => setPFlow(e.target.checked)}
-                />{' '}
-                {tg('pressureFlow')}
-              </label>
+              <Checkbox
+                className="pv-check"
+                label={tg('pressureSize')}
+                checked={pSize}
+                onChange={(e) => setPSize(e.target.checked)}
+              />
+              <Checkbox
+                className="pv-check"
+                label={tg('pressureFlow')}
+                checked={pFlow}
+                onChange={(e) => setPFlow(e.target.checked)}
+              />
               <div className="pv-label">{tg('symmetry')}</div>
-              <div className="pv-row pv-wrap">
+              <div className="pv-row pv-wrap" role="radiogroup" aria-label={tg('symmetry')}>
                 {(['none', 'x', 'y', 'xy'] as Symmetry[]).map((m) => (
-                  <button key={m} className={sym === m ? 'on' : ''} onClick={() => setSym(m)}>
+                  <Button
+                    key={m}
+                    size="sm"
+                    role="radio"
+                    aria-checked={sym === m}
+                    variant={sym === m ? 'primary' : 'secondary'}
+                    onClick={() => setSym(m)}
+                  >
                     {tg(`sym_${m}` as KeyG)}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </section>
@@ -1560,18 +1619,26 @@ export function PaintView({
               <h4>{tg('selection')}</h4>
               <p className="pv-hint">{st.sel ? tg('selHint') : tg('noSelection')}</p>
               <div className="pv-row pv-wrap">
-                <button onClick={selectAll}>{tg('selAll')}</button>
-                <button disabled={!st.sel} onClick={deselect}>
+                <Button size="sm" onClick={selectAll}>
+                  {tg('selAll')}
+                </Button>
+                <Button size="sm" disabled={!st.sel} onClick={deselect}>
                   {tg('deselect')}
-                </button>
-                <button onClick={invertSel}>{tg('invertSel')}</button>
+                </Button>
+                <Button size="sm" onClick={invertSel}>
+                  {tg('invertSel')}
+                </Button>
               </div>
               <div className="pv-row pv-wrap">
-                <button onClick={selToLayer}>{tg('selToLayer')}</button>
-                <button onClick={selFill}>{tg('selFill')}</button>
-                <button className="danger" onClick={selClear}>
+                <Button size="sm" onClick={selToLayer}>
+                  {tg('selToLayer')}
+                </Button>
+                <Button size="sm" onClick={selFill}>
+                  {tg('selFill')}
+                </Button>
+                <Button size="sm" variant="danger" onClick={selClear}>
                   {tg('selClear')}
-                </button>
+                </Button>
               </div>
             </section>
           )}
@@ -1585,18 +1652,24 @@ export function PaintView({
                 </p>
               )}
               <div className="pv-row pv-wrap">
-                <button title={tg('flipH')} onClick={() => flipFloat('x')}>
-                  ⇋
-                </button>
-                <button title={tg('flipV')} onClick={() => flipFloat('y')}>
-                  ⇵
-                </button>
-                <button className="on" disabled={!st.float} onClick={commitFloat}>
+                <IconButton
+                  size="sm"
+                  icon="⇋"
+                  aria-label={tg('flipH')}
+                  onClick={() => flipFloat('x')}
+                />
+                <IconButton
+                  size="sm"
+                  icon="⇵"
+                  aria-label={tg('flipV')}
+                  onClick={() => flipFloat('y')}
+                />
+                <Button size="sm" variant="primary" disabled={!st.float} onClick={commitFloat}>
                   {tg('apply')}
-                </button>
-                <button disabled={!st.float} onClick={cancelFloat}>
+                </Button>
+                <Button size="sm" disabled={!st.float} onClick={cancelFloat}>
                   {tg('cancel')}
-                </button>
+                </Button>
               </div>
             </section>
           )}
@@ -1611,14 +1684,12 @@ export function PaintView({
                 onChange={setTolerance}
                 suffix="%"
               />
-              <label className="pv-check">
-                <input
-                  type="checkbox"
-                  checked={sampleAll}
-                  onChange={(e) => setSampleAll(e.target.checked)}
-                />{' '}
-                {tg('sampleAll')}
-              </label>
+              <Checkbox
+                className="pv-check"
+                label={tg('sampleAll')}
+                checked={sampleAll}
+                onChange={(e) => setSampleAll(e.target.checked)}
+              />
             </section>
           )}
           <section>
@@ -1645,19 +1716,16 @@ export function PaintView({
                     if (Math.abs(active.opacity - v / 100) > 1e-6) setMeta({ opacity: v / 100 });
                   }}
                 />
-                <label className="pv-field">
-                  <span>{tg('blend')}</span>
-                  <select
+                <Field label={tg('blend')} className="pv-field">
+                  <Select
                     value={active.blend}
                     onChange={(e) => setMeta({ blend: e.target.value as BlendMode })}
-                  >
-                    {BLEND_MODES.map((b) => (
-                      <option key={b} value={b}>
-                        {tg(`blend_${b}` as KeyG)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={BLEND_MODES.map((b) => ({
+                      value: b,
+                      label: tg(`blend_${b}` as KeyG),
+                    }))}
+                  />
+                </Field>
               </>
             )}
             <div className="pv-layers">
@@ -1674,17 +1742,19 @@ export function PaintView({
                     }}
                     onDoubleClick={() => setRenaming(l.id)}
                   >
-                    <button
+                    <IconButton
+                      size="sm"
                       className="pv-eye"
-                      title={tg('hide')}
+                      icon={l.visible ? '👁' : '◌'}
+                      aria-label={tg('hide')}
+                      pressed={!l.visible}
                       onClick={(e) => (e.stopPropagation(), setMeta({ visible: !l.visible }, i))}
-                    >
-                      {l.visible ? '👁' : '◌'}
-                    </button>
+                    />
                     <Thumb canvas={l.canvas} tick={st.undo.length + st.redo.length} />
                     {renaming === l.id ? (
-                      <input
+                      <Input
                         autoFocus
+                        aria-label={tg('layerRename')}
                         defaultValue={l.name}
                         onBlur={(e) => {
                           setRenaming(null);
@@ -1710,36 +1780,38 @@ export function PaintView({
                 ))}
             </div>
             <div className="pv-row pv-wrap">
-              <button title={tg('addLayer')} onClick={addLayer}>
-                ＋
-              </button>
-              <button title={tg('dupLayer')} onClick={dupLayer}>
-                ⧉
-              </button>
-              <button title={tg('mergeDown')} disabled={st.active < 1} onClick={mergeDown}>
-                ⤓
-              </button>
-              <button
-                title={tg('forward')}
+              <IconButton size="sm" icon="＋" aria-label={tg('addLayer')} onClick={addLayer} />
+              <IconButton size="sm" icon="⧉" aria-label={tg('dupLayer')} onClick={dupLayer} />
+              <IconButton
+                size="sm"
+                icon="⤓"
+                aria-label={tg('mergeDown')}
+                disabled={st.active < 1}
+                onClick={mergeDown}
+              />
+              <IconButton
+                size="sm"
+                icon="↑"
+                aria-label={tg('forward')}
                 disabled={st.active >= st.layers.length - 1}
                 onClick={() => moveLayer(1)}
-              >
-                ↑
-              </button>
-              <button title={tg('backward')} disabled={st.active < 1} onClick={() => moveLayer(-1)}>
-                ↓
-              </button>
-              <button title={tg('clearLayer')} onClick={clearLayer}>
-                ⌧
-              </button>
-              <button
-                title={tg('delLayer')}
-                className="danger"
+              />
+              <IconButton
+                size="sm"
+                icon="↓"
+                aria-label={tg('backward')}
+                disabled={st.active < 1}
+                onClick={() => moveLayer(-1)}
+              />
+              <IconButton size="sm" icon="⌧" aria-label={tg('clearLayer')} onClick={clearLayer} />
+              <IconButton
+                size="sm"
+                variant="danger"
+                icon="🗑"
+                aria-label={tg('delLayer')}
                 disabled={st.layers.length <= 1}
                 onClick={delLayer}
-              >
-                🗑
-              </button>
+              />
             </div>
           </section>
         </div>
@@ -1864,7 +1936,7 @@ function PvSlider({
         {value}
         {suffix}
       </span>
-      <input
+      <Input
         type="range"
         min={min}
         max={max}
