@@ -33,7 +33,7 @@ export interface Answers {
 
 export interface Profile {
   answers: Answers;
-  /** Activity bar keys (Chrome.tsx useBarItems) shown as buttons of their own. */
+  /** Activity bar keys (layout/useBarItems.ts) shown as buttons of their own, in bar order. */
   pinned: string[];
   /** The side panel to open when the questionnaire ends. */
   start: string | null;
@@ -128,6 +128,21 @@ export function saveProfile(p: Profile | null): void {
 
 export function setPinned(pinned: string[]): void {
   if (current) saveProfile({ ...current, pinned });
+}
+
+/** `list` with `key` moved to `to` (clamped to the ends); unchanged when `key` is not in it. */
+export function movePinned(list: string[], key: string, to: number): string[] {
+  const from = list.indexOf(key);
+  if (from < 0) return list;
+  const next = list.filter((k) => k !== key);
+  next.splice(Math.max(0, Math.min(next.length, to)), 0, key);
+  return next;
+}
+
+/** Pins `key` at the end, or removes it when it is pinned. Pinning stops at MAX_PINNED. */
+export function togglePinned(list: string[], key: string): string[] {
+  if (list.includes(key)) return list.filter((k) => k !== key);
+  return list.length < MAX_PINNED ? [...list, key] : list;
 }
 
 export function usePinned(): string[] {

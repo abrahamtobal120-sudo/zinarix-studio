@@ -26,8 +26,20 @@
   .activity-bar::-webkit-scrollbar {
     display: none;
   }
-  .activity-bar > .spacer {
+  /* The toolbar inside the landmark: one Tab stop, arrows move between the buttons. */
+  .activity-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    flex: 1 0 auto;
+  }
+  .activity-list > .spacer {
     flex: 1 0 10px;
+  }
+  /* A pinned button being dragged to a new place. */
+  .activity.is-dragging {
+    opacity: 0.5;
   }
   /* The button takes the whole width of the bar: the selected marker sits on its left edge
    (no negative offsets that the bar's overflow would cut), and a rounded "pill" behind the
@@ -151,41 +163,6 @@
     margin: 5px 12px;
     background: var(--border);
   }
-  /* Name of the button, to the right of the bar (fixed: the bar's overflow does not cut it). */
-  .activity-tip {
-    position: fixed;
-    left: calc(var(--bar-w) + 6px);
-    z-index: var(--z-tooltip);
-    transform: translateY(-50%);
-    padding: 5px 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
-    background: var(--bg-3);
-    color: var(--fg-strong);
-    box-shadow: var(--elevation-2);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    white-space: nowrap;
-    pointer-events: none;
-    animation: activity-tip-in 0.12s ease;
-  }
-  /* The shortcut of the button, next to its name. */
-  .activity-tip {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .activity-tip-keys {
-    padding: 1px 6px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: var(--bg-2);
-    color: var(--fg-dim);
-    font-family: inherit;
-    font-size: var(--text-2xs);
-    font-weight: 500;
-    line-height: 16px;
-  }
   @media (prefers-reduced-motion: reduce) {
     .activity.is-view::before,
     .activity .icon {
@@ -193,12 +170,6 @@
     }
     .activity:active .icon {
       transform: none;
-    }
-  }
-  @keyframes activity-tip-in {
-    from {
-      opacity: 0;
-      transform: translate(-4px, -50%);
     }
   }
   @media (max-height: 760px) {

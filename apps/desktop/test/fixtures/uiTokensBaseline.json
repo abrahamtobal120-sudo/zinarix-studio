@@ -74,7 +74,6 @@
   "styles/19-whatsapp.css|animation: watch-blink 1s ease-in-out infinite": 1,
   "styles/19-whatsapp.css|transition: background 0.15s": 1,
   "styles/19-whatsapp.css|transition: transform 0.15s": 1,
-  "styles/21-side-panel.css|animation: activity-tip-in 0.12s ease": 1,
   "styles/21-side-panel.css|transition: background 0.13s ease": 1,
   "styles/21-side-panel.css|transition: color 0.13s ease": 1,
   "styles/21-side-panel.css|transition: opacity 0.13s ease, transform 0.1s ease": 1,
