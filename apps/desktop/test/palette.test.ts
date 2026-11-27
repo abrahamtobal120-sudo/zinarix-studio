@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { QuickPick } from '../src/renderer/components/QuickPick';
 import {
   bumpRecent,
+  byLast,
   frecency,
   parseLine,
   parseQuery,
@@ -12,7 +13,54 @@ import {
   rankItems,
   readRecent,
   recentKey,
+  topUsed,
 } from '../src/shared/palette';
+
+// Redesign F3.2.1: the palette itself, with the store and the command table replaced.
+const fake = vi.hoisted(() => ({
+  state: {
+    chats: [],
+    models: [{ kind: 'chat', provider: 'p', id: 'm1', label: 'Model one' }],
+    workspace: null,
+    settings: { theme: 'dark', defaultModel: 'p/m1' },
+    modal: { kind: 'palette' } as unknown,
+  },
+  applyTheme: vi.fn(),
+  setTheme: vi.fn(async () => {}),
+  runCommand: vi.fn(),
+}));
+vi.mock('../src/renderer/monaco', () => ({
+  monaco: { editor: { setTheme() {}, defineTheme() {} }, languages: { SymbolKind: {} } },
+  languageFor: () => 'text',
+}));
+vi.mock('../src/renderer/commands', () => ({
+  commands: () => [
+    { id: 'view.toggleTheme', label: 'Theme', run() {} },
+    { id: 'file.save', label: 'Save', keys: 'Ctrl+S', run() {} },
+  ],
+  runCommand: fake.runCommand,
+}));
+vi.mock('../src/renderer/components/Search', () => ({
+  fuzzyMarks: (_q: string, s: string) => s,
+}));
+vi.mock('../src/renderer/store', () => ({
+  api: () => ({}),
+  applyTheme: fake.applyTheme,
+  setTheme: fake.setTheme,
+  chooseModel: vi.fn(),
+  dirtyCount: () => 0,
+  getEditor: () => null,
+  getState: () => fake.state,
+  newChat: vi.fn(),
+  openFile: vi.fn(async () => {}),
+  openToSide: vi.fn(),
+  selectChat: vi.fn(),
+  setState: (p: Record<string, unknown>) => Object.assign(fake.state, p),
+  toast: vi.fn(),
+  useStore: (sel: (s: typeof fake.state) => unknown) => sel(fake.state),
+}));
+
+import { Palette } from '../src/renderer/components/Palette';
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
@@ -174,5 +222,34 @@ describe('QuickPick dialog', () => {
     act(() => view.unmount());
     expect(document.activeElement).toBe(outside);
     outside.remove();
+  });
+});
+
+describe('palette rows (F3.2.1)', () => {
+  it('recent by the last pick, suggested by the count, per scope', () => {
+    const r = {
+      'commands:a': { n: 9, last: 1 },
+      'commands:b': { n: 1, last: 5 },
+      'commands:c': { n: 4, last: 3 },
+      'files:x': { n: 50, last: 9 },
+    };
+    expect(byLast(r, 'commands')).toEqual(['b', 'c', 'a']);
+    expect(topUsed(r, 'commands')).toEqual(['a', 'c', 'b']);
+    expect(topUsed(r, 'files')).toEqual(['x']);
+  });
+
+  it('draws the shortcut with keys and the key hints at the foot', () => {
+    HTMLElement.prototype.getClientRects = function () {
+      return [{}] as unknown as DOMRectList;
+    };
+    HTMLElement.prototype.scrollIntoView = () => {};
+    render(createElement(Palette, { initial: '>' }));
+    expect(document.querySelector('[data-ui="kbd"][aria-label="Ctrl+S"]')).toBeTruthy();
+    expect(document.querySelector('.palette-keys [aria-label="Esc"]')).toBeTruthy();
+  });
+
+  it('no results shows the empty state with the prefix hint', () => {
+    render(createElement(Palette, { initial: '>zzzzqqq' }));
+    expect(screen.getByRole('status').textContent).toMatch(/>/);
   });
 });

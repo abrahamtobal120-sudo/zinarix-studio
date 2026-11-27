@@ -3,12 +3,14 @@ import type { ReactNode } from 'react';
 import type { ConversationView } from '../../shared/api';
 import {
   bumpRecent,
+  byLast,
   parseLine,
   parseQuery,
   prefixOf,
   rankItems,
   readRecent,
   recentKey,
+  topUsed,
   type PaletteRecent,
   type PaletteScope,
 } from '../../shared/palette';
@@ -23,12 +25,13 @@ import {
   getState,
   newChat,
   openFile,
+  openToSide,
   selectChat,
   setState,
   toast,
   useStore,
 } from '../store';
-import { Modal } from '../ui';
+import { Button, Kbd, Modal, PanelState } from '../ui';
 import { fileIcon } from './icons';
 import { fuzzy } from './QuickPick';
 import { fuzzyMarks } from './Search';
@@ -54,10 +57,21 @@ interface Row {
   label: string;
   detail?: string;
   hint?: string;
+  /** Its keyboard shortcut, drawn with Kbd. */
+  keys?: string;
   group?: string;
+  /** Header with the query empty, when it is not the group ("Recent", "Suggested"). */
+  section?: string;
+  /** Where its pick is recorded, when not the scope listed (a suggested command among files). */
+  from?: { scope: PaletteScope; id: string };
   icon?: ReactNode;
   run: () => unknown;
+  /** Ctrl+Enter: open to the side (files). */
+  side?: () => unknown;
 }
+
+/** How many entries "Recent" and "Suggested" show with the query empty. */
+const SHORT = 5;
 
 const RECENT_KEY = 'zs.paletteRecent';
 
@@ -159,6 +173,7 @@ function baseRows(scope: PaletteScope, src: Sources): Row[] {
         icon: fileIcon(f),
         group: tpal('palFiles'),
         run: () => openFile(f),
+        side: () => openFile(f).then(() => openToSide(f)),
       }));
     case 'commands': {
       const all: Row[] = commands()
@@ -166,7 +181,7 @@ function baseRows(scope: PaletteScope, src: Sources): Row[] {
         .map((c) => ({
           id: c.id,
           label: c.label,
-          hint: c.keys,
+          keys: c.keys,
           group: /^(ai|chat)\./.test(c.id) ? tpal('palAi') : tpal('palCommands'),
           run: () => runCommand(c.id),
         }));
@@ -267,6 +282,53 @@ function rankRows(rows: Row[], scope: PaletteScope, text: string, recent: Palett
   return ranked.slice(0, scope === 'files' ? 100 : 300);
 }
 
+/**
+ * The query empty, for files and commands: "Recent" (the latest picks), then "Suggested" (the
+ * commands picked most), then the rest in their own order.
+ */
+function emptyRows(
+  rows: Row[],
+  scope: PaletteScope,
+  recent: PaletteRecent,
+  commandRows: () => Row[],
+): Row[] {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const late = byLast(recent, scope)
+    .filter((id) => byId.has(id))
+    .slice(0, SHORT);
+  const taken = new Set(late);
+  const cmds = scope === 'commands' ? byId : new Map(commandRows().map((r) => [r.id, r]));
+  const most = topUsed(recent, 'commands')
+    .filter((id) => cmds.has(id) && !(scope === 'commands' && taken.has(id)))
+    .slice(0, SHORT);
+  if (scope === 'commands') for (const id of most) taken.add(id);
+  const section = (r: Row, name: string): Row => ({ ...r, section: name });
+  return [
+    ...late.map((id) => section(byId.get(id)!, tpal('palRecent'))),
+    ...most.map((id) => {
+      const r = cmds.get(id)!;
+      // Among files the command row needs its own key and records the pick as a command.
+      const row: Row =
+        scope === 'commands' ? r : { ...r, id: `cmd:${r.id}`, from: { scope: 'commands', id } };
+      return section(row, tpal('palSuggested'));
+    }),
+    ...rows.filter((r) => !taken.has(r.id)).slice(0, scope === 'files' ? 100 : 300),
+  ];
+}
+
+/** How a scope's rows are listed: scored by the query, or "Recent" and "Suggested" without one. */
+function arrange(
+  rows: Row[],
+  scope: PaletteScope,
+  text: string,
+  recent: PaletteRecent,
+  commandRows: () => Row[],
+): Row[] {
+  return !text && (scope === 'files' || scope === 'commands')
+    ? emptyRows(rows, scope, recent, commandRows)
+    : rankRows(rows, scope, text, recent);
+}
+
 export function Palette({ initial = '' }: { initial?: string }) {
   const [query, setQuery] = useState(initial);
   const [index, setIndex] = useState(0);
@@ -314,35 +376,49 @@ export function Palette({ initial = '' }: { initial?: string }) {
   }, [scope, text]);
 
   // Built once per scope and source; typing only scores and sorts.
-  const base = useMemo(
-    () => baseRows(scope, { files, symbols, chats, saved }),
-    [scope, files, symbols, chats, saved],
-  );
+  const src = useMemo(() => ({ files, symbols, chats, saved }), [files, symbols, chats, saved]);
+  const base = useMemo(() => baseRows(scope, src), [scope, src]);
   const rows = useMemo(() => queryRows(base, scope, text, models), [base, scope, text, models]);
-  const shown = useMemo(() => rankRows(rows, scope, text, recent), [rows, scope, text, recent]);
+  const shown = useMemo(
+    () => arrange(rows, scope, text, recent, () => baseRows('commands', src)),
+    [rows, scope, text, recent, src],
+  );
   // The list may still be for an older query (typing goes first): Enter ranks the live one.
   const shownNow = (): Row[] => {
     if (query === deferred) return shown;
-    const b =
-      typed.scope === scope ? base : baseRows(typed.scope, { files, symbols, chats, saved });
-    return rankRows(queryRows(b, typed.scope, typed.text, models), typed.scope, typed.text, recent);
+    const b = typed.scope === scope ? base : baseRows(typed.scope, src);
+    return arrange(
+      queryRows(b, typed.scope, typed.text, models),
+      typed.scope,
+      typed.text,
+      recent,
+      () => baseRows('commands', src),
+    );
   };
 
-  useEffect(() => setIndex(0), [query]);
   useEffect(() => {
-    list.current?.querySelector('.pick-item.active')?.scrollIntoView({ block: 'nearest' });
+    list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [index]);
 
-  const pick = (r: Row, from: PaletteScope = scope) => {
-    const next = bumpRecent(recent, recentKey(from, r.id), Date.now());
+  const changeQuery = (q: string) => {
+    setQuery(q);
+    setIndex(0);
+  };
+
+  const remember = (key: string) => {
+    const next = bumpRecent(recent, key, Date.now());
     setRecent(next);
     saveRecent(next);
+  };
+
+  const pick = (r: Row, from: PaletteScope = scope, side = false) => {
+    remember(recentKey(r.from?.scope ?? from, r.from?.id ?? r.id));
     close();
     // Run once the dialog is gone and has given the focus back, so whatever the row focuses
     // (the editor, a chat, another modal) keeps it.
     setTimeout(() => {
       try {
-        const p = r.run();
+        const p = side && r.side ? r.side() : r.run();
         if (p instanceof Promise)
           p.catch((e: unknown) => toast(String((e as Error)?.message ?? e)));
       } catch (e) {
@@ -352,7 +428,7 @@ export function Palette({ initial = '' }: { initial?: string }) {
   };
 
   const setScope = (s: PaletteScope) => {
-    setQuery(prefixOf(s) + typed.text);
+    changeQuery(prefixOf(s) + typed.text);
     input.current?.focus();
   };
 
@@ -370,12 +446,8 @@ export function Palette({ initial = '' }: { initial?: string }) {
     return null;
   })();
 
-  // With an empty query the used-lately rows are marked as such (only for files and commands).
-  const recentIds = useMemo(() => {
-    if (text || (scope !== 'files' && scope !== 'commands')) return new Set<string>();
-    return new Set(rows.filter((r) => recent[recentKey(scope, r.id)]).map((r) => r.id));
-  }, [rows, recent, scope, text]);
-  const groupOf = (r: Row) => (recentIds.has(r.id) ? tpal('palRecent') : r.group);
+  const needle = text;
+  const headerOf = (r: Row) => r.section ?? r.group;
 
   const optId = (i: number) => `${uid}-opt-${i}`;
   const scopes: PaletteScope[] = ['files', 'commands', 'symbols', 'chats', 'line'];
@@ -386,6 +458,7 @@ export function Palette({ initial = '' }: { initial?: string }) {
     chats: tpal('palScopeChats'),
     line: tpal('palScopeLine'),
   };
+  const title = tpal('palPlaceholder');
 
   return (
     <Modal
@@ -397,7 +470,7 @@ export function Palette({ initial = '' }: { initial?: string }) {
       labelledBy={`${uid}-title`}
     >
       <h2 id={`${uid}-title`} className="ui-sr-only">
-        {tpal('palPlaceholder')}
+        {title}
       </h2>
       <input
         ref={input}
@@ -407,10 +480,10 @@ export function Palette({ initial = '' }: { initial?: string }) {
         aria-autocomplete="list"
         aria-controls={`${uid}-list`}
         aria-activedescendant={shown[index] ? optId(index) : undefined}
-        aria-label={tpal('palPlaceholder')}
+        aria-label={title}
         value={query}
-        placeholder={tpal('palPlaceholder')}
-        onChange={(e) => setQuery(e.target.value)}
+        placeholder={title}
+        onChange={(e) => changeQuery(e.target.value)}
         onKeyDown={(e) => {
           // Esc is the dialog's: it closes from anywhere inside it.
           if (e.key === 'ArrowDown') {
@@ -429,23 +502,18 @@ export function Palette({ initial = '' }: { initial?: string }) {
             const now = shownNow()[index];
             if (!now) return;
             e.preventDefault();
-            pick(now, typed.scope);
+            pick(now, typed.scope, e.ctrlKey || e.metaKey);
           }
         }}
       />
-      <div
-        className="pick-list"
-        ref={list}
-        id={`${uid}-list`}
-        role="listbox"
-        aria-label={tpal('palPlaceholder')}
-      >
+      <div className="pick-list" ref={list} id={`${uid}-list`} role="listbox" aria-label={title}>
         {shown.map((r, i) => {
-          const g = groupOf(r);
-          const prev = i > 0 ? groupOf(shown[i - 1]!) : undefined;
+          const g = headerOf(r);
+          const prev = i > 0 ? headerOf(shown[i - 1]!) : undefined;
+          const on = i === index;
           return (
             <div key={r.id} role="presentation">
-              {g && !text && (i === 0 || prev !== g) && (
+              {g && !needle && (i === 0 || prev !== g) && (
                 <div className="pick-group" role="presentation">
                   {g}
                 </div>
@@ -453,39 +521,81 @@ export function Palette({ initial = '' }: { initial?: string }) {
               <div
                 id={optId(i)}
                 role="option"
-                aria-selected={i === index}
-                className={`pick-item ${i === index ? 'active' : ''}`}
+                aria-selected={on}
+                className={`ui-list-row palette-row${on ? ' is-selected' : ''}`}
                 onMouseEnter={() => setIndex(i)}
                 onClick={() => pick(r)}
               >
-                {r.icon && <span className="qo-icon">{r.icon}</span>}
-                <span className="pick-label">{text ? fuzzyMarks(text, r.label) : r.label}</span>
-                {r.detail && <span className="pick-detail">{r.detail}</span>}
-                {r.hint && <span className="pick-hint">{r.hint}</span>}
+                {r.icon && (
+                  <span className="ui-list-row-icon" aria-hidden="true">
+                    {r.icon}
+                  </span>
+                )}
+                <span className="ui-list-row-text">
+                  <span className="ui-list-row-title">
+                    {needle ? fuzzyMarks(needle, r.label) : r.label}
+                  </span>
+                  {r.detail && <span className="ui-list-row-subtitle">{r.detail}</span>}
+                </span>
+                {r.hint && <span className="ui-list-row-meta">{r.hint}</span>}
+                {needle && r.group && <span className="ui-list-row-meta">{r.group}</span>}
+                {r.keys && <Kbd keys={r.keys} />}
               </div>
             </div>
           );
         })}
-        {shown.length === 0 && (
-          <div className="pick-empty" role="status">
-            {empty ?? t('noResults')}
-          </div>
-        )}
       </div>
-      <div className="pick-footer palette-scopes" role="group">
+      {shown.length === 0 &&
+        (empty ? (
+          <div className="pick-empty" role="status">
+            {empty}
+          </div>
+        ) : (
+          <div role="status">
+            <PanelState
+              kind="empty"
+              className="palette-empty"
+              title={t('noResults')}
+              hint={tpal('palEmptyHint')}
+            />
+          </div>
+        ))}
+      <div className="pick-footer palette-scopes" role="group" aria-label={tpal('palScopesLabel')}>
         {scopes.map((s) => (
-          <button
+          <Button
             key={s}
-            type="button"
-            className={`palette-scope ${s === typed.scope ? 'on' : ''}`}
-            aria-pressed={s === typed.scope}
+            variant="ghost"
+            size="sm"
+            className="palette-scope"
+            pressed={s === typed.scope}
+            start={prefixOf(s) ? <Kbd keys={prefixOf(s)} /> : undefined}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setScope(s)}
           >
-            {prefixOf(s) && <kbd>{prefixOf(s)}</kbd>}
             {scopeLabel[s]}
-          </button>
+          </Button>
         ))}
+      </div>
+      <div className="palette-keys" role="note" aria-label={tpal('palKeysLabel')}>
+        <span>
+          <Kbd keys="↑" />
+          <Kbd keys="↓" />
+          {tpal('palKeyMove')}
+        </span>
+        <span>
+          <Kbd keys="Enter" />
+          {tpal('palKeyOpen')}
+        </span>
+        {typed.scope === 'files' && (
+          <span>
+            <Kbd keys="Ctrl+Enter" />
+            {tpal('palKeySide')}
+          </span>
+        )}
+        <span>
+          <Kbd keys="Esc" />
+          {tpal('palKeyClose')}
+        </span>
       </div>
     </Modal>
   );

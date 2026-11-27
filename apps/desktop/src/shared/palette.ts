@@ -134,3 +134,26 @@ export function rankItems<T>(
 function bonus(use: number): number {
   return use > 0 ? Math.min(30, 10 + use * 2) : 0;
 }
+
+// Redesign F3.2.1: "Recent" and "Suggested" with the query empty.
+
+/** The ids picked in a scope, the latest first ("Recent"). */
+export function byLast(recent: PaletteRecent, scope: PaletteScope): string[] {
+  return entriesOf(recent, scope)
+    .sort(([, a], [, b]) => b.last - a.last)
+    .map(([id]) => id);
+}
+
+/** The ids picked in a scope, the most picked first ("Suggested"). */
+export function topUsed(recent: PaletteRecent, scope: PaletteScope): string[] {
+  return entriesOf(recent, scope)
+    .sort(([, a], [, b]) => b.n - a.n || b.last - a.last)
+    .map(([id]) => id);
+}
+
+function entriesOf(recent: PaletteRecent, scope: PaletteScope): [string, PaletteRecent[string]][] {
+  const head = `${scope}:`;
+  return Object.entries(recent)
+    .filter(([k]) => k.startsWith(head))
+    .map(([k, v]) => [k.slice(head.length), v]);
+}
