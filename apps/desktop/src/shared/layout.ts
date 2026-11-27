@@ -302,3 +302,101 @@ export function panelSideWidth(wanted: number | null, center: number): number {
   const hi = Math.max(lo, center - EDITOR_MIN_BESIDE_PANEL);
   return Math.max(lo, Math.min(hi, w));
 }
+
+// ---- Rediseño F3.1.2: the sizes of the window's columns, out of App.tsx ----
+
+/** Width of the activity bar at the left of the window. */
+export const ACTIVITY_W = 48;
+/** Room the editor keeps between the side bar and the chat, so neither squeezes it flat. */
+export const CENTER_MIN = 360;
+/** Height kept for the editor (and the status bar) above the bottom panel. */
+export const PANEL_ROOM = 180;
+export const PANEL_MIN = 100;
+/** Width of the list of chats (styles/ .chat-list). */
+export const CHAT_LIST_W = 230;
+
+/** The side bar's width before the user drags it: about a fifth of the window. */
+export function defaultSideWidth(winW: number): number {
+  return Math.round(Math.min(280, Math.max(200, winW * 0.18)));
+}
+
+/** The chat's width at launch: the dragged one (if it fits), else about a third of the window. */
+export function initialChatWidth(saved: number | null | undefined, winW: number): number {
+  if (saved) return Math.min(saved, winW - 200);
+  return Math.round(Math.min(640, Math.max(400, winW * 0.36)));
+}
+
+/** What decides the sizes: the window, the dragged sizes and which areas are showing. */
+export interface ShellInput {
+  winW: number;
+  winH: number;
+  /** Dragged sizes (the shown ones can be smaller on a narrow window). */
+  sideW: number;
+  chatW: number;
+  panelH: number;
+  panelSideW: number | null;
+  /** The side bar takes a column (not hidden, not in Zen, not replaced by the Panel de Edición). */
+  side: boolean;
+  /** The chat takes a column at the right (not the whole center). */
+  chat: boolean;
+  chatSplit: boolean;
+  chatList: boolean;
+  zen: boolean;
+}
+
+export interface ShellSizes {
+  /** Widest the side bar can be now. */
+  sideHi: number;
+  /** Side bar width shown (0 when it takes no column). */
+  sideShown: number;
+  chatLo: number;
+  chatHi: number;
+  chatShownW: number;
+  /** Tallest the bottom panel can be now. */
+  panelMax: number;
+  panelShownH: number;
+  /** Width of the editor column (bottom panel included when it sits at the right). */
+  centerW: number;
+  panelSideShown: number;
+}
+
+/**
+ * On a narrow window the side bar gives way first, then the chat, so the editor keeps
+ * CENTER_MIN. The dragged widths are kept and come back when the window grows.
+ */
+export function shellSizes(i: ShellInput): ShellSizes {
+  const room = i.winW - ACTIVITY_W - CENTER_MIN;
+  // Two chats side by side (and the list of chats) need their own room: below this
+  // each pane gets squeezed and its contents spill out.
+  const chatMin = (i.chatSplit ? 620 : 280) + (i.chatList ? CHAT_LIST_W : 0);
+  const sideHi = Math.max(
+    160,
+    Math.min(900, room - (i.chat ? Math.min(i.chatW, chatMin + 120) : 0)),
+  );
+  const sideShown = i.side ? Math.max(160, Math.min(i.sideW, sideHi)) : 0;
+  // The chat goes from its minimum up to leaving the editor 160px: the size the user drags
+  // to is the size shown (before, it was clamped again to keep the editor at 360px, so on
+  // 1366-1440px screens with the list or the split view the chat did not move at all).
+  const chatHi = Math.max(
+    280,
+    Math.min(i.chatSplit ? 1600 : 900, i.winW - ACTIVITY_W - sideShown - 160),
+  );
+  const chatLo = Math.min(chatMin, chatHi);
+  const chatShownW = Math.min(chatHi, Math.max(chatLo, i.chatW));
+  // The bottom panel never takes the whole window: the editor keeps PANEL_ROOM px.
+  const panelMax = Math.max(PANEL_MIN, i.winH - PANEL_ROOM);
+  const panelShownH = Math.max(PANEL_MIN, Math.min(i.panelH, panelMax));
+  const centerW = i.winW - (i.zen ? 0 : ACTIVITY_W) - sideShown - (i.chat ? chatShownW : 0);
+  const panelSideShown = panelSideWidth(i.panelSideW, centerW);
+  return {
+    sideHi,
+    sideShown,
+    chatLo,
+    chatHi,
+    chatShownW,
+    panelMax,
+    panelShownH,
+    centerW,
+    panelSideShown,
+  };
+}

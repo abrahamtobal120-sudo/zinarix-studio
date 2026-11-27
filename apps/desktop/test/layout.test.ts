@@ -13,6 +13,8 @@ import {
   PRESETS_VERSION,
   resetSpace,
   setSize,
+  shellSizes,
+  type ShellInput,
   SIDE_VIEWS,
   SPACES,
   switchSpace,
@@ -277,5 +279,121 @@ describe('regions', () => {
     expect(at()).toBe('editor');
     focusRegion(-1);
     expect(document.activeElement?.id).toBe('side2');
+  });
+});
+
+// Rediseño F3.1.2: the column sizes moved out of App.tsx keep every number.
+describe('shellSizes', () => {
+  const base = (winW: number, winH: number): ShellInput => ({
+    winW,
+    winH,
+    sideW: 250,
+    chatW: 500,
+    panelH: 260,
+    panelSideW: null,
+    side: true,
+    chat: true,
+    chatSplit: false,
+    chatList: false,
+    zen: false,
+  });
+
+  it('1024 px: the side bar gives way so the editor keeps its room', () => {
+    expect(shellSizes(base(1024, 728))).toEqual({
+      sideHi: 216,
+      sideShown: 216,
+      chatLo: 280,
+      chatHi: 600,
+      chatShownW: 500,
+      panelMax: 548,
+      panelShownH: 260,
+      centerW: 260,
+      panelSideShown: 200,
+    });
+  });
+
+  it('1440 px: the dragged sizes fit as they are', () => {
+    expect(shellSizes(base(1440, 900))).toEqual({
+      sideHi: 632,
+      sideShown: 250,
+      chatLo: 280,
+      chatHi: 900,
+      chatShownW: 500,
+      panelMax: 720,
+      panelShownH: 260,
+      centerW: 642,
+      panelSideShown: 257,
+    });
+  });
+
+  it('2560 px: the limits stop at their maximum', () => {
+    expect(shellSizes(base(2560, 1440))).toEqual({
+      sideHi: 900,
+      sideShown: 250,
+      chatLo: 280,
+      chatHi: 900,
+      chatShownW: 500,
+      panelMax: 1260,
+      panelShownH: 260,
+      centerW: 1762,
+      panelSideShown: 705,
+    });
+  });
+
+  it('matches the formula App.tsx used before, for every combination', () => {
+    // The code as it was in App.tsx (with CENTER_MIN 360, PANEL_ROOM 180, PANEL_MIN 100).
+    const before = (i: ShellInput) => {
+      const room = i.winW - 48 - 360;
+      const chatMin = (i.chatSplit ? 620 : 280) + (i.chatList ? 230 : 0);
+      const sideHi = Math.max(
+        160,
+        Math.min(900, room - (i.chat ? Math.min(i.chatW, chatMin + 120) : 0)),
+      );
+      const sideShown = i.side ? Math.max(160, Math.min(i.sideW, sideHi)) : 0;
+      const chatHi = Math.max(
+        280,
+        Math.min(i.chatSplit ? 1600 : 900, i.winW - 48 - sideShown - 160),
+      );
+      const chatLo = Math.min(chatMin, chatHi);
+      const chatShownW = Math.min(chatHi, Math.max(chatLo, i.chatW));
+      const panelMax = Math.max(100, i.winH - 180);
+      const panelShownH = Math.max(100, Math.min(i.panelH, panelMax));
+      const centerW = i.winW - (i.zen ? 0 : 48) - sideShown - (i.chat ? chatShownW : 0);
+      const panelSideShown = panelSideWidth(i.panelSideW, centerW);
+      return {
+        sideHi,
+        sideShown,
+        chatLo,
+        chatHi,
+        chatShownW,
+        panelMax,
+        panelShownH,
+        centerW,
+        panelSideShown,
+      };
+    };
+    const flags = [false, true];
+    for (const winW of [800, 1024, 1366, 1440, 1920, 2560])
+      for (const sideW of [160, 300, 900])
+        for (const chatW of [280, 640, 1400])
+          for (const side of flags)
+            for (const chat of flags)
+              for (const chatSplit of flags)
+                for (const chatList of flags)
+                  for (const zen of flags) {
+                    const i: ShellInput = {
+                      ...base(winW, 728),
+                      sideW,
+                      chatW,
+                      panelH: 900,
+                      panelSideW: sideW * 2,
+                      side,
+                      chat,
+                      chatSplit,
+                      chatList,
+                      zen,
+                    };
+                    expect(shellSizes(i)).toEqual(before(i));
+                  }
   });
 });

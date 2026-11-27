@@ -89,6 +89,36 @@
     height: 100%;
   }
 
+  /* ---- Rediseño F3.1.2: what App.tsx used to set with style={{…}} ---- */
+  .sidebar.sidebar-max {
+    flex: 1;
+    border-right: none;
+  }
+  .center.center-off,
+  .chat-wrap.chat-off,
+  .panel-host.panel-host-off {
+    display: none;
+  }
+  .chat-wrap {
+    display: flex;
+  }
+  .panel-host {
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-host.panel-host-right {
+    flex-direction: row;
+  }
+  .panel-host.panel-host-right:not(.panel-host-max) {
+    flex-shrink: 0;
+  }
+  .panel-host.panel-host-max,
+  .panel-wrap.panel-wrap-max {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+  }
+
   /* ---- Rediseño F3.1.1: skip links, shown only while focused ---- */
   .skip-links {
     position: fixed;

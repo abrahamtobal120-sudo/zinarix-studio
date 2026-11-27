@@ -31,15 +31,7 @@ import {
 } from './store';
 import { t } from './i18n';
 import { ToastViewport } from './ui';
-import { panelSideWidth } from '../shared/layout';
-import {
-  captureNow,
-  exitZen,
-  getLayout,
-  presetsChanged,
-  setLayoutSize,
-  useLayout,
-} from './layout/layoutStore';
+import { captureNow, exitZen, presetsChanged, useLayout } from './layout/layoutStore';
 import { tl } from './layout/i18nLayout';
 import { useV } from './components/video/videoStore';
 import './layout/layout.css';
@@ -47,6 +39,7 @@ import { TitleBar } from './layout/TitleBar';
 import { Sash } from './layout/Sash';
 import { DropOverlay } from './layout/DropOverlay';
 import { SideView } from './layout/SideView';
+import { useShellSizes } from './layout/useShellSizes';
 import { focusRegionById, trackRegionFocus, type RegionId } from './layout/regions';
 import './layout/titlebar.css';
 import { lazyNamed } from './lazy';
@@ -54,17 +47,6 @@ import { startExtensions } from './extensions';
 
 // C2: loaded the first time it is shown (see lazy.tsx).
 const DesignPanel = lazyNamed(() => import('./components/DesignPanel'), 'DesignPanel');
-
-/** Room the editor keeps between the side bar and the chat, so neither squeezes it flat. */
-const CENTER_MIN = 360;
-/** Height kept for the editor (and the status bar) above the bottom panel. */
-const PANEL_ROOM = 180;
-const PANEL_MIN = 100;
-
-/** The height the user last dragged the bottom panel to. */
-function initialPanelHeight(): number {
-  return getLayout().sizes.panel ?? 260;
-}
 
 /** Changed-files badge on the Git icon. Separate, so `fs:changed` bursts (an agent writing
  *  many files) do not re-render the whole app. */
@@ -76,20 +58,6 @@ function GitBadgeWatcher() {
     return () => clearTimeout(timer);
   }, [workspaceRoot, fsVersion]);
   return null;
-}
-
-/** The width the user last dragged the side bar to; otherwise a fifth of the window. */
-function initialSideWidth(): number {
-  const saved = getLayout().sizes.side;
-  if (saved) return saved;
-  return Math.round(Math.min(280, Math.max(200, window.innerWidth * 0.18)));
-}
-
-/** The width the user last dragged the chat to; otherwise about a third of the window. */
-function initialChatWidth(): number {
-  const saved = getLayout().sizes.chat;
-  if (saved) return Math.min(saved, window.innerWidth - 200);
-  return Math.round(Math.min(640, Math.max(400, window.innerWidth * 0.36)));
 }
 
 /** Rediseño F3.1.1: links at the very start, shown only when focused, that jump to an area. */
@@ -166,16 +134,10 @@ export function App() {
   const noTabs = useStore((s) => s.tabs.length === 0);
   // A dialog that failed is closed; opening another one shows it anew.
   const modalKind = useStore((s) => s.modal?.kind ?? null);
-  const [sideW, setSideW] = useState(initialSideWidth);
-  const [chatW, setChatW] = useState(initialChatWidth);
-  const [winW, setWinW] = useState(window.innerWidth);
-  const [winH, setWinH] = useState(window.innerHeight);
-  const [panelH, setPanelH] = useState(initialPanelHeight);
   const [terminalMounted, setTerminalMounted] = useState(false);
   const maxWanted = useStore((s) => s.maximized);
   const zen = useLayout((l) => l.zen);
   const panelRight = useLayout((l) => l.spaces[l.space].panelPosition === 'right');
-  const [panelSideW, setPanelSideW] = useState(() => getLayout().sizes.panelSide);
   // Only an area that is showing can fill the window.
   const max =
     (maxWanted === 'side' && sidebar) ||
@@ -190,69 +152,14 @@ export function App() {
   const panelOn = panelOpen && !zen;
   const chatWide = chatOpen && noTabs && !panelOn && !max && !design;
   const chatOn = chatOpen && (!zen || chatWide);
-  // On a narrow window the side bar gives way first, then the chat, so the editor keeps
-  // CENTER_MIN. The dragged widths are kept and come back when the window grows.
-  const room = winW - 48 - CENTER_MIN;
   const chatShown = chatOn && !chatWide;
-  // Two chats side by side (and the list of chats) need their own room: below this
-  // each pane gets squeezed and its contents spill out.
-  // The list of chats is 230px wide (styles/ .chat-list).
-  const chatMin = (chatSplit ? 620 : 280) + (chatList ? 230 : 0);
-  const sideHi = Math.max(
-    160,
-    Math.min(900, room - (chatShown ? Math.min(chatW, chatMin + 120) : 0)),
-  );
-  const sideShown = sideOn && !design ? Math.max(160, Math.min(sideW, sideHi)) : 0;
-  // The chat goes from its minimum up to leaving the editor 160px: the size the user drags
-  // to is the size shown (before, it was clamped again to keep the editor at 360px, so on
-  // 1366-1440px screens with the list or the split view the chat did not move at all).
-  const chatHi = Math.max(280, Math.min(chatSplit ? 1600 : 900, winW - 48 - sideShown - 160));
-  const chatLo = Math.min(chatMin, chatHi);
-  const chatShownW = Math.min(chatHi, Math.max(chatLo, chatW));
-  // Read by the drag handlers, which keep the closure of the render where the drag began.
-  const limits = useRef({ sideHi, chatLo, chatHi, center: 0 });
-  limits.current = { sideHi, chatLo, chatHi, center: 0 };
-  // The bottom panel never takes the whole window: the editor keeps PANEL_ROOM px.
-  const panelMax = Math.max(PANEL_MIN, winH - PANEL_ROOM);
-  const panelShownH = Math.max(PANEL_MIN, Math.min(panelH, panelMax));
-
-  // When the window shrinks so far that the editor would drop under CENTER_MIN, the list
-  // of chats closes (the conversation stays). Only on resize: opening the list on a narrow
-  // window is the user's choice.
-  const layout = useRef({ center: 0, chatList: false, chatShown: false });
-  const centerW = winW - (zen ? 0 : 48) - sideShown - (chatShown ? chatShownW : 0);
-  const panelSideShown = panelSideWidth(panelSideW, centerW);
-  limits.current.center = centerW;
-  layout.current = {
-    center: centerW,
+  const sz = useShellSizes({
+    side: Boolean(sideOn) && !design,
+    chat: chatShown,
+    chatSplit,
     chatList: Boolean(chatList),
-    chatShown,
-  };
-  const prevWinW = useRef(winW);
-  useEffect(() => {
-    const shrank = winW < prevWinW.current;
-    prevWinW.current = winW;
-    const l = layout.current;
-    if (shrank && l.chatShown && l.chatList && l.center < CENTER_MIN) setState({ chatList: false });
-  }, [winW]);
-
-  useEffect(() => {
-    // One layout pass per frame while the window is being resized.
-    let frame = 0;
-    const onResize = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        setWinW(window.innerWidth);
-        setWinH(window.innerHeight);
-      });
-    };
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
+    zen,
+  });
 
   useEffect(() => {
     if (panelOn) setTerminalMounted(true);
@@ -262,16 +169,6 @@ export function App() {
   useEffect(() => {
     if (maxWanted && !max) setState({ maximized: null });
   }, [maxWanted, max]);
-
-  // Two chats side by side need room: widen the panel (the user can still drag it).
-  useEffect(() => {
-    if (chatSplit) setChatW((w) => Math.max(w, Math.min(760, window.innerWidth * 0.55)));
-  }, [chatSplit]);
-
-  // The list of open chats takes room from the conversation: widen the panel for it.
-  useEffect(() => {
-    if (chatList) setChatW((w) => Math.max(w, Math.min(600, window.innerWidth * 0.45)));
-  }, [chatList]);
 
   // Shortcuts customised in Settings (the built-in ones live in the app menu).
   useEffect(() => {
@@ -291,37 +188,6 @@ export function App() {
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, []);
-
-  // Separators. A drag starts from the size actually shown (it can be smaller than the stored
-  // one on a narrow window), then each move adds its delta to the latest size; the result is
-  // clamped to what can actually be shown (so dragging past the limit leaves no dead zone on
-  // the way back) and remembered for the next launch.
-  const dragSide = (d: number) =>
-    setSideW((w) => {
-      const next = Math.min(limits.current.sideHi, Math.max(160, w + d));
-      setLayoutSize('side', next);
-      return next;
-    });
-  const dragChat = (d: number) =>
-    setChatW((w) => {
-      const { chatLo, chatHi } = limits.current;
-      const next = Math.min(chatHi, Math.max(chatLo, w - d));
-      setLayoutSize('chat', next);
-      return next;
-    });
-  const dragPanel = (d: number) =>
-    setPanelH((h) => {
-      const next = Math.min(panelMax, Math.max(PANEL_MIN, h - d));
-      setLayoutSize('panel', next);
-      return next;
-    });
-  // The panel at the right of the editor grows when its separator moves left.
-  const dragPanelSide = (d: number) =>
-    setPanelSideW((w) => {
-      const next = panelSideWidth((w ?? panelSideShown) - d, limits.current.center);
-      setLayoutSize('panelSide', next);
-      return next;
-    });
 
   useEffect(() => {
     void (async () => {
@@ -425,7 +291,7 @@ export function App() {
               className={max === 'side' ? 'sidebar sidebar-max' : 'sidebar'}
               aria-label={t('rgSidebar')}
               data-region="side"
-              style={max === 'side' ? { flex: 1, borderRight: 'none' } : { width: sideShown }}
+              style={max === 'side' ? undefined : { width: sz.sideShown }}
             >
               <ErrorBoundary scope={`sidebar:${sidebar}`} resetKey={sidebar}>
                 <SideView view={sidebar} />
@@ -435,8 +301,8 @@ export function App() {
               <Sash
                 dir="x"
                 label={t('resizeSidebar')}
-                onStart={() => setSideW(sideShown)}
-                onDrag={dragSide}
+                onStart={sz.startSide}
+                onDrag={sz.dragSide}
               />
             )}
           </>
@@ -448,36 +314,36 @@ export function App() {
           className={
             'center' +
             (max === 'panel' ? ' center-max-panel' : '') +
-            (panelRight ? ' center-right' : '')
+            (panelRight ? ' center-right' : '') +
+            (chatWide || max === 'side' || design ? ' center-off' : '')
           }
-          style={chatWide || max === 'side' || design ? { display: 'none' } : undefined}
         >
           <ErrorBoundary scope="editor">
             <EditorArea />
           </ErrorBoundary>
           {terminalMounted && (
             <div
-              style={{
-                display: panelOn && max !== 'editor' ? 'flex' : 'none',
-                flexDirection: panelRight ? 'row' : 'column',
-                ...(max === 'panel' ? { flex: 1, minHeight: 0, minWidth: 0 } : {}),
-                ...(panelRight && max !== 'panel' ? { flexShrink: 0 } : {}),
-              }}
+              className={
+                'panel-host' +
+                (panelRight ? ' panel-host-right' : '') +
+                (max === 'panel' ? ' panel-host-max' : '') +
+                (panelOn && max !== 'editor' ? '' : ' panel-host-off')
+              }
             >
               {!max &&
                 (panelRight ? (
                   <Sash
                     dir="x"
                     label={tl('lyResizePanelSide')}
-                    onStart={() => setPanelSideW(panelSideShown)}
-                    onDrag={dragPanelSide}
+                    onStart={sz.startPanelSide}
+                    onDrag={sz.dragPanelSide}
                   />
                 ) : (
                   <Sash
                     dir="y"
                     label={t('resizePanel')}
-                    onStart={() => setPanelH(panelShownH)}
-                    onDrag={dragPanel}
+                    onStart={sz.startPanel}
+                    onDrag={sz.dragPanel}
                   />
                 ))}
               <section
@@ -485,12 +351,12 @@ export function App() {
                 data-region="panel"
                 style={
                   max === 'panel'
-                    ? { flex: 1, minHeight: 0, minWidth: 0 }
+                    ? undefined
                     : panelRight
-                      ? { width: panelSideShown }
-                      : { height: panelShownH }
+                      ? { width: sz.panelSideShown }
+                      : { height: sz.panelShownH }
                 }
-                className="panel-wrap"
+                className={max === 'panel' ? 'panel-wrap panel-wrap-max' : 'panel-wrap'}
               >
                 <ErrorBoundary scope="panel">
                   <TerminalPanel />
@@ -501,21 +367,15 @@ export function App() {
         </main>
         {/* Kept mounted while hidden so the conversation survives toggling the panel. */}
         {chatOn && !chatWide && !max && (
-          <Sash
-            dir="x"
-            label={t('resizeChat')}
-            onStart={() => setChatW(chatShownW)}
-            onDrag={dragChat}
-          />
+          <Sash dir="x" label={t('resizeChat')} onStart={sz.startChat} onDrag={sz.dragChat} />
         )}
         <aside
-          className={chatWide ? 'chat-wrap chat-wide' : 'chat-wrap'}
+          className={
+            (chatWide ? 'chat-wrap chat-wide' : 'chat-wrap') + (chatOn && !max ? '' : ' chat-off')
+          }
           aria-label={t('rgChat')}
           data-region="chat"
-          style={{
-            width: chatWide ? undefined : chatShownW,
-            display: chatOn && !max ? 'flex' : 'none',
-          }}
+          style={chatWide ? undefined : { width: sz.chatShownW }}
         >
           <ErrorBoundary scope="chat">
             <ChatPanel />
