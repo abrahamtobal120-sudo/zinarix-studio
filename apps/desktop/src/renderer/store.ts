@@ -37,6 +37,7 @@ import {
 } from './editorSplit';
 import { diskAction, mayWarn, textFingerprint } from './diskSync';
 import { applyThemeColors, isDark, setExtThemeOverride } from './themes';
+import { applyA11yPrefs, contrastTheme, readSystem, watchSystem } from './a11yPrefs';
 
 declare global {
   interface Window {
@@ -1126,8 +1127,10 @@ export async function chooseModel(ref: string): Promise<void> {
 }
 
 export function applyTheme(theme: ThemeId): void {
-  applyThemeColors(theme);
-  void syncChrome(theme);
+  // With high contrast asked by the system, paint hc-dark or hc-light; the saved theme stays.
+  const shown = contrastTheme(theme, isDark(theme), state.prefs, readSystem());
+  applyThemeColors(shown);
+  void syncChrome(shown);
 }
 
 /**
@@ -1161,13 +1164,26 @@ export async function toggleTheme(): Promise<void> {
 
 // ---------------- preferences ----------------
 
+/** Redesign F1.5.2: writes the accessibility preferences on <html> and repaints the theme. */
+function applyPrefsToDocument(): void {
+  applyA11yPrefs(state.prefs);
+  applyTheme(state.settings.theme);
+}
+
 export async function loadPrefs(): Promise<void> {
   setState({ prefs: await api().app.prefs() });
+  // The theme is painted by whoever loads the settings too (App), with these prefs already in.
+  applyA11yPrefs(state.prefs);
+  // reduceMotion 'system' and followSystemContrast follow the system while the app runs.
+  watchSystem(applyPrefsToDocument);
 }
 
 export async function updatePrefs(patch: Partial<Prefs>): Promise<void> {
   setState((s) => ({ prefs: { ...s.prefs, ...patch } }));
+  applyA11yPrefs(state.prefs);
   setState({ prefs: await api().app.setPrefs(patch) });
+  if (patch.followSystemContrast !== undefined) applyPrefsToDocument();
+  else applyA11yPrefs(state.prefs);
   if (patch.uiZoom !== undefined || patch.windowEffects !== undefined) void syncChrome();
 }
 
