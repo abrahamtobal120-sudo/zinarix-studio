@@ -11,7 +11,7 @@ export function TitleBar() {
   const mac = api().app.platform === 'darwin';
   const workspace = useStore((s) => s.workspace);
   const [menus, setMenus] = useState<string[]>([]);
-  const bar = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (mac) return;
@@ -80,7 +80,7 @@ export function TitleBar() {
     : 'Zinarix Studio';
 
   return (
-    <div className={mac ? 'titlebar mac' : 'titlebar'} ref={bar}>
+    <header className={mac ? 'titlebar mac' : 'titlebar'} ref={bar} aria-label={tl('lyTitleBar')}>
       {!mac && <img className="titlebar-logo" src="./logo.svg" alt="" />}
       {menus.length > 0 && (
         <div className="titlebar-menus" role="menubar" aria-label={tl('lyMenuBar')}>
@@ -103,6 +103,6 @@ export function TitleBar() {
       <div className="titlebar-title" title={workspace?.root}>
         {title}
       </div>
-    </div>
+    </header>
   );
 }

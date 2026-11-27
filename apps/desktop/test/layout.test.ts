@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import {
   capture,
@@ -17,6 +18,12 @@ import {
   switchSpace,
   type Arrangement,
 } from '../src/shared/layout';
+import {
+  focusRegion,
+  focusRegionById,
+  regionOf,
+  trackRegionFocus,
+} from '../src/renderer/layout/regions';
 
 const right: Arrangement = {
   sidebar: 'git',
@@ -195,5 +202,80 @@ describe('sizes', () => {
     expect(panelSideWidth(null, 1000)).toBe(400);
     // A tiny window: the panel keeps its minimum even if the editor gets squeezed.
     expect(panelSideWidth(500, 300)).toBe(200);
+  });
+});
+
+// Rediseño F3.1.1: the named areas and F6 / Shift+F6 between them.
+describe('regions', () => {
+  const shell = (opts: { side?: boolean; panel?: boolean; chat?: boolean } = {}) => {
+    document.body.innerHTML = `
+      <header class="titlebar" aria-label="Title bar"><button id="menu">File</button></header>
+      <div class="main-row">
+        <nav class="activity-bar" aria-label="Activity bar"><button id="act">Explorer</button></nav>
+        <aside data-region="side" aria-label="Side bar" ${opts.side === false ? 'style="display:none"' : ''}>
+          <button id="side1">a</button><button id="side2">b</button>
+        </aside>
+        <main data-region="editor" aria-label="Editor">
+          <button id="tab" disabled>x</button><button id="tab2">tab</button>
+          <section data-region="panel" aria-label="Bottom panel" ${opts.panel === false ? 'hidden' : ''}>
+            <button id="term">terminal</button>
+          </section>
+        </main>
+        <aside data-region="chat" aria-label="Chat" ${opts.chat === false ? 'style="display:none"' : ''}>
+          <textarea id="msg"></textarea>
+        </aside>
+      </div>
+      <footer class="status-bar"><span>no controls</span></footer>`;
+    trackRegionFocus();
+  };
+  const at = () => regionOf(document.activeElement);
+
+  it('F6 goes activity → side → editor → panel → chat → status, and wraps', () => {
+    shell();
+    const seen = [1, 2, 3, 4, 5, 6, 7].map(() => focusRegion(1));
+    expect(seen).toEqual(['activity', 'side', 'editor', 'panel', 'chat', 'status', 'activity']);
+    expect(document.activeElement?.id).toBe('act');
+  });
+
+  it('Shift+F6 goes backwards; from nowhere it starts at the last area', () => {
+    shell();
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(focusRegion(-1)).toBe('status');
+    expect(focusRegion(-1)).toBe('chat');
+    expect(focusRegion(-1)).toBe('panel');
+  });
+
+  it('skips hidden areas', () => {
+    shell({ side: false, panel: false, chat: false });
+    expect([1, 2, 3, 4].map(() => focusRegion(1))).toEqual([
+      'activity',
+      'editor',
+      'status',
+      'activity',
+    ]);
+  });
+
+  it('lands on the first control (not one of a nested area, nor a disabled one)', () => {
+    shell();
+    focusRegionById('editor');
+    expect(document.activeElement?.id).toBe('tab2');
+    expect(at()).toBe('editor');
+    document.getElementById('term')!.focus();
+    expect(at()).toBe('panel');
+  });
+
+  it('an area without controls gets the focus itself', () => {
+    shell();
+    expect(focusRegionById('status')).toBe(true);
+    expect(document.activeElement?.className).toBe('status-bar');
+  });
+
+  it('comes back to the control that last had the focus in an area', () => {
+    shell();
+    document.getElementById('side2')!.focus();
+    focusRegion(1);
+    expect(at()).toBe('editor');
+    focusRegion(-1);
+    expect(document.activeElement?.id).toBe('side2');
   });
 });

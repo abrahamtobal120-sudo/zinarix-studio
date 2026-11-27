@@ -2518,6 +2518,25 @@ const es = {
   abMenu: 'Opciones de {title}',
   // Rediseño F4.12.2
   sbMailToLabel: 'Correo de destino',
+  // Rediseño F3.1.1
+  rgSidebar: 'Barra lateral',
+  rgEditor: 'Editor',
+  rgPanel: 'Panel inferior',
+  rgChat: 'Chat',
+  rgSkipEditor: 'Saltar al editor',
+  rgSkipChat: 'Saltar al chat',
+  rgNext: 'Ir a la zona siguiente',
+  rgPrev: 'Ir a la zona anterior',
+  // Rediseño F3.1.6
+  sbProject: 'Proyecto',
+  sbEditorAi: 'Editor e IA',
+  sbError1: '1 error',
+  sbErrorN: '{n} errores',
+  sbWarning1: '1 advertencia',
+  sbWarningN: '{n} advertencias',
+  sbUnsaved: '{n} sin guardar',
+  // Rediseño F4.12.3
+  vcViewsLabel: 'Vistas del proyecto',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5020,6 +5039,25 @@ const en: Record<Key, string> = {
   abMenu: '{title} options',
   // Rediseño F4.12.2
   sbMailToLabel: 'Recipient email',
+  // Rediseño F3.1.1
+  rgSidebar: 'Side bar',
+  rgEditor: 'Editor',
+  rgPanel: 'Bottom panel',
+  rgChat: 'Chat',
+  rgSkipEditor: 'Skip to the editor',
+  rgSkipChat: 'Skip to the chat',
+  rgNext: 'Go to the next area',
+  rgPrev: 'Go to the previous area',
+  // Rediseño F3.1.6
+  sbProject: 'Project',
+  sbEditorAi: 'Editor and AI',
+  sbError1: '1 error',
+  sbErrorN: '{n} errors',
+  sbWarning1: '1 warning',
+  sbWarningN: '{n} warnings',
+  sbUnsaved: '{n} unsaved',
+  // Rediseño F4.12.3
+  vcViewsLabel: 'Project views',
 };
 
 export type Lang = 'es' | 'en';

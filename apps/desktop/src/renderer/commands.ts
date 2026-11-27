@@ -24,6 +24,7 @@ import { toggle3d } from './components/three/store3d';
 import { t3 } from './components/three/strings3d';
 import { ta } from './components/automations/automationsStrings';
 import { layoutCommands } from './layout/layoutCommands';
+import { focusRegion } from './layout/regions';
 import { comboFromEvent } from './keys';
 import {
   api,
@@ -344,6 +345,19 @@ function baseCommands(): Command[] {
       run: () => restartDebug(),
     },
     { id: 'debug.pause', label: td('dbgPause'), keys: 'F6', run: () => pause() },
+    // Rediseño F3.1.1: F6 moves between areas; during a debug session it still pauses.
+    {
+      id: 'view.focusNextRegion',
+      label: t('rgNext'),
+      keys: 'F6',
+      run: () => focusRegion(1),
+    },
+    {
+      id: 'view.focusPrevRegion',
+      label: t('rgPrev'),
+      keys: 'Shift+F6',
+      run: () => focusRegion(-1),
+    },
     { id: 'debug.stepOver', label: td('dbgStepOver'), keys: 'F10', run: () => stepOver() },
     { id: 'debug.stepInto', label: td('dbgStepInto'), keys: 'F11', run: () => stepInto() },
     { id: 'debug.stepOut', label: td('dbgStepOut'), keys: 'Shift+F11', run: () => stepOut() },
@@ -728,10 +742,24 @@ function onDebugKey(e: KeyboardEvent): void {
   e.stopPropagation();
   void runCommand(id);
 }
+/** F6 / Shift+F6 between areas (F3.1.1), unless a debug session takes F6 or the user moved it. */
+function onRegionKey(e: KeyboardEvent): void {
+  const combo = comboFromEvent(e);
+  if (combo !== 'F6' && combo !== 'Shift+F6') return;
+  if ((e.target as Element | null)?.closest?.('.key-recorder')) return;
+  const custom = getState().prefs.keybindings;
+  const id = combo === 'F6' ? 'view.focusNextRegion' : 'view.focusPrevRegion';
+  if (custom[id] || Object.values(custom).includes(combo)) return; // App.tsx runs custom ones
+  if (combo === 'F6' && getDebug().state !== 'idle') return;
+  e.preventDefault();
+  e.stopPropagation();
+  void runCommand(id);
+}
 const DEBUG_KEYS_FLAG = '__zxDebugKeys';
 if (!w0()[DEBUG_KEYS_FLAG]) {
   w0()[DEBUG_KEYS_FLAG] = true;
   window.addEventListener('keydown', onDebugKey, true);
+  window.addEventListener('keydown', onRegionKey, true);
 }
 function w0(): Record<string, unknown> {
   return window as unknown as Record<string, unknown>;

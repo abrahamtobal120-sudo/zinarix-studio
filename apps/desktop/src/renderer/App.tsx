@@ -54,6 +54,7 @@ import { tl } from './layout/i18nLayout';
 import { useV } from './components/video/videoStore';
 import './layout/layout.css';
 import { TitleBar } from './layout/TitleBar';
+import { focusRegionById, trackRegionFocus, type RegionId } from './layout/regions';
 import './layout/titlebar.css';
 import { lazyNamed } from './lazy';
 import { startExtensions } from './extensions';
@@ -197,6 +198,29 @@ function initialChatWidth(): number {
   const saved = getLayout().sizes.chat;
   if (saved) return Math.min(saved, window.innerWidth - 200);
   return Math.round(Math.min(640, Math.max(400, window.innerWidth * 0.36)));
+}
+
+/** Rediseño F3.1.1: links at the very start, shown only when focused, that jump to an area. */
+function SkipLinks({ editor, chat }: { editor: boolean; chat: boolean }) {
+  useEffect(() => trackRegionFocus(), []);
+  const link = (id: RegionId, label: string) => (
+    <a
+      className="skip-link"
+      href={`#${id}`}
+      onClick={(e) => {
+        e.preventDefault();
+        focusRegionById(id);
+      }}
+    >
+      {label}
+    </a>
+  );
+  return (
+    <div className="skip-links">
+      {editor && link('editor', t('rgSkipEditor'))}
+      {chat && link('chat', t('rgSkipChat'))}
+    </div>
+  );
 }
 
 /** Drop a folder (or a file) anywhere in the window to open it. Capture phase so the editor
@@ -562,6 +586,7 @@ export function App() {
 
   return (
     <div className={zen ? 'app zen' : 'app'}>
+      <SkipLinks editor={!(chatWide || max === 'side' || design)} chat={chatOn && !max} />
       <TitleBar />
       <div className="main-row">
         {!zen && (
@@ -570,7 +595,7 @@ export function App() {
           </ErrorBoundary>
         )}
         {design && (
-          <div className="design-host">
+          <div className="design-host" data-region="editor">
             <ErrorBoundary scope="design">
               <DesignPanel />
             </ErrorBoundary>
@@ -580,6 +605,8 @@ export function App() {
           <>
             <aside
               className={max === 'side' ? 'sidebar sidebar-max' : 'sidebar'}
+              aria-label={t('rgSidebar')}
+              data-region="side"
               style={max === 'side' ? { flex: 1, borderRight: 'none' } : { width: sideShown }}
             >
               <ErrorBoundary scope={`sidebar:${sidebar}`} resetKey={sidebar}>
@@ -639,7 +666,9 @@ export function App() {
           </>
         )}
         {/* With no file open the chat takes the whole center, like a chat app. */}
-        <div
+        <main
+          aria-label={t('rgEditor')}
+          data-region="editor"
           className={
             'center' +
             (max === 'panel' ? ' center-max-panel' : '') +
@@ -675,7 +704,9 @@ export function App() {
                     onDrag={dragPanel}
                   />
                 ))}
-              <div
+              <section
+                aria-label={t('rgPanel')}
+                data-region="panel"
                 style={
                   max === 'panel'
                     ? { flex: 1, minHeight: 0, minWidth: 0 }
@@ -688,10 +719,10 @@ export function App() {
                 <ErrorBoundary scope="panel">
                   <TerminalPanel />
                 </ErrorBoundary>
-              </div>
+              </section>
             </div>
           )}
-        </div>
+        </main>
         {/* Kept mounted while hidden so the conversation survives toggling the panel. */}
         {chatOn && !chatWide && !max && (
           <Sash
@@ -703,6 +734,8 @@ export function App() {
         )}
         <aside
           className={chatWide ? 'chat-wrap chat-wide' : 'chat-wrap'}
+          aria-label={t('rgChat')}
+          data-region="chat"
           style={{
             width: chatWide ? undefined : chatShownW,
             display: chatOn && !max ? 'flex' : 'none',

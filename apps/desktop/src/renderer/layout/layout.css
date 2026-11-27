@@ -89,6 +89,37 @@
     height: 100%;
   }
 
+  /* ---- Rediseño F3.1.1: skip links, shown only while focused ---- */
+  .skip-links {
+    position: fixed;
+    top: var(--safe-top, var(--titlebar-h));
+    left: var(--space-2);
+    z-index: var(--z-menu);
+    display: flex;
+    gap: var(--space-2);
+    pointer-events: none;
+  }
+  .skip-link {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    box-shadow: var(--elevation-3);
+    font-size: var(--text-base);
+    text-decoration: none;
+    opacity: 0;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible,
+  .skip-link:focus {
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+    outline: var(--focus-width, 2px) solid var(--focus);
+    outline-offset: 2px;
+  }
+
   /* ---- Density: compact rows for small screens ---- */
   :root[data-density='compact'] {
     --control-h: calc(24px * var(--font-scale));
