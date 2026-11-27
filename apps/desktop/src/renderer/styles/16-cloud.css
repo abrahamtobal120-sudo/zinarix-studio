@@ -507,3 +507,69 @@
     padding: 4px 0 6px 28px;
   }
 }
+
+/* Rediseño F4.10.1: usage panel on ui/ controls. The older .usage-* rules live in 09-start.css. */
+@layer features {
+  .usage-chart-head {
+    align-items: center;
+  }
+  .usage-legend i.usage-swatch {
+    display: inline-grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    margin-right: var(--space-0-5);
+    color: var(--white);
+    font-size: var(--text-2xs);
+    font-style: normal;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
+  }
+  .usage .ui-panel-state {
+    margin-bottom: var(--space-3);
+  }
+  .usage-days {
+    margin-bottom: var(--space-3);
+  }
+  .usage-days tbody th {
+    font-size: var(--text-sm);
+    color: var(--fg);
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
+  }
+  .usage .usage-tabs {
+    margin-bottom: var(--space-1-5);
+  }
+  .usage-budget .ui-input {
+    width: 70px;
+  }
+  .usage-budget-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+  .usage-budget-bar {
+    flex: 1 1 100%;
+  }
+  .usage-budget-row .budget-text {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0;
+    line-height: var(--leading-tight);
+  }
+  /* Past 80 % the fill turns amber, past 100 % red; the text adds an icon and a word. */
+  .usage-budget-row.warn .ui-progress-fill {
+    background: var(--warn);
+  }
+  .usage-budget-row.over .ui-progress-fill {
+    background: var(--danger);
+  }
+  .usage-budget-row.warn .budget-text .icon {
+    color: var(--warn);
+  }
+  .usage-budget-row.over .budget-text .icon {
+    color: var(--danger);
+  }
+}
