@@ -26,7 +26,17 @@ import { api, askText, setState, toast, useStore } from '../store';
 import { openLink } from '../links';
 import { isWriteSql, sqlExcerpt } from '../sqlSafety';
 import { runInTerminal } from './Terminal';
-import { Button, Field, IconButton, Input, PanelState, Select, Tabs, Textarea } from '../ui';
+import {
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  PanelState,
+  Select,
+  Tabs,
+  Textarea,
+} from '../ui';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
@@ -520,13 +530,18 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     kind: 'invite' | 'magiclink' | 'recovery',
     email: string,
     redirect = '',
+    target = 'send',
   ) => {
     if (!ref || !email.trim()) return;
     if (kind === 'invite' && !(await confirmDialog(t('sbMailInviteConfirm', { email })))) return;
-    void act('mail', async () => {
-      await api().supabase.sendEmail(ref, kind, email.trim(), redirect);
-      toast(t('sbMailSent', { email: email.trim() }));
-    });
+    void act(
+      'mail',
+      async () => {
+        await api().supabase.sendEmail(ref, kind, email.trim(), redirect);
+        toast(t('sbMailSent', { email: email.trim() }));
+      },
+      target,
+    );
   };
 
   const editSmtp = () => {
@@ -560,23 +575,31 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     };
     if (!on && emailCfg?.smtp && !(await confirmDialog(t('sbSmtpOffConfirm'), { danger: true })))
       return;
-    void act('mail', async () => {
-      await api().supabase.setSmtp(ref, on ? smtp : null, on && rate ? Number(rate) : null);
-      setEmailCfg(await api().supabase.emailConfig(ref));
-      setSmtpDraft(null);
-      toast(t('vcSettingsSaved'));
-    });
+    void act(
+      'mail',
+      async () => {
+        await api().supabase.setSmtp(ref, on ? smtp : null, on && rate ? Number(rate) : null);
+        setEmailCfg(await api().supabase.emailConfig(ref));
+        setSmtpDraft(null);
+        toast(t('vcSettingsSaved'));
+      },
+      'smtp',
+    );
   };
 
   const saveTemplate = () => {
     if (!ref || !tplDraft) return;
     const d = tplDraft;
-    void act('mail', async () => {
-      await api().supabase.setEmailTemplate(ref, tplKind, d.subject, d.content);
-      setEmailCfg(await api().supabase.emailConfig(ref));
-      setTplDraft(null);
-      toast(t('vcSettingsSaved'));
-    });
+    void act(
+      'mail',
+      async () => {
+        await api().supabase.setEmailTemplate(ref, tplKind, d.subject, d.content);
+        setEmailCfg(await api().supabase.emailConfig(ref));
+        setTplDraft(null);
+        toast(t('vcSettingsSaved'));
+      },
+      'template',
+    );
   };
 
   const saveSecret = () => {
@@ -1295,7 +1318,17 @@ function SupabaseBody({ reset }: { reset: () => void }) {
 
           {view === 'functions' && (
             <div className="tree git-list">
-              {fns?.length === 0 && <div className="git-clean">{t('sbNoFunctions')}</div>}
+              {fns === null && !tabErr && <PanelState kind="loading" />}
+              {fns?.length === 0 && (
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="code" size={20} />}
+                  title={t('sbNoFunctions')}
+                  action={
+                    <Button onClick={() => open(`${dash}/functions`)}>{t('sbDashboard')}</Button>
+                  }
+                />
+              )}
               {fns?.map((f) => (
                 <div
                   key={f.slug}
@@ -1310,32 +1343,30 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                   <span className="git-dir">v{f.version}</span>
                   <span className="git-dir vc-right">{ago(f.updated)}</span>
                   <span className="git-row-actions" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      title={t('sbFnLogs')}
+                    <IconButton
+                      size="sm"
                       aria-label={t('sbFnLogs')}
+                      icon={<Icon name="scroll" size={13} />}
                       onClick={() => open(`${dash}/functions/${f.slug}/logs`)}
-                    >
-                      <Icon name="scroll" size={13} />
-                    </button>
-                    <button
-                      title={t('sbFnUrl')}
+                    />
+                    <IconButton
+                      size="sm"
                       aria-label={t('sbFnUrl')}
+                      icon={<Icon name="copy" size={13} />}
                       onClick={() => copy(`https://${ref}.supabase.co/functions/v1/${f.slug}`)}
-                    >
-                      <Icon name="copy" size={13} />
-                    </button>
+                    />
                     {workspace && (
-                      <button
-                        title={t('sbFnDeploy')}
+                      <IconButton
+                        size="sm"
                         aria-label={t('sbFnDeploy')}
+                        icon={<Icon name="push" size={13} />}
                         onClick={() => inTerminal(st.cli, `functions deploy ${f.slug}`)}
-                      >
-                        <Icon name="push" size={13} />
-                      </button>
+                      />
                     )}
-                    <button
-                      title={t('sbFnDelete')}
+                    <IconButton
+                      size="sm"
                       aria-label={t('sbFnDelete')}
+                      icon={<Icon name="trash" size={13} />}
                       onClick={async () => {
                         if (
                           !(await confirmDialog(t('sbFnDeleteConfirm', { name: f.name }), {
@@ -1348,22 +1379,25 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                           setFns(await api().supabase.functions(ref));
                         });
                       }}
-                    >
-                      <Icon name="trash" size={13} />
-                    </button>
+                    />
                   </span>
                 </div>
               ))}
+              {errFor(['delete'])}
               {workspace && (
                 <>
-                  <button
-                    className="link git-fetch"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="git-fetch"
                     onClick={() => inTerminal(st.cli, 'functions deploy')}
                   >
                     {t('sbDeployFunctions')}
-                  </button>
-                  <button
-                    className="link git-fetch"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="git-fetch"
                     onClick={async () => {
                       const name = await askText(t('sbFnNewPrompt'), '');
                       if (name?.trim())
@@ -1377,7 +1411,7 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                     }}
                   >
                     {t('sbFnNew')}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -1385,35 +1419,37 @@ function SupabaseBody({ reset }: { reset: () => void }) {
 
           {view === 'email' && (
             <div className="tree git-list">
-              {emailCfg === null && (
-                <div className="git-clean">
-                  <Icon name="clock" size={13} className="spin-slow" /> {t('sbLoading')}
-                </div>
-              )}
+              {emailCfg === null && !tabErr && <PanelState kind="loading" label={t('sbLoading')} />}
               {emailCfg && (
                 <>
                   <div className="git-connect-actions ml-open-inbox">
-                    <button onClick={() => setState({ sidebar: 'mail' })}>
-                      <Icon name="mail" size={14} /> {t('mlOpenInbox')}
-                    </button>
+                    <Button
+                      start={<Icon name="mail" size={14} />}
+                      onClick={() => setState({ sidebar: 'mail' })}
+                    >
+                      {t('mlOpenInbox')}
+                    </Button>
                   </div>
                   <div className="git-group">
                     <span>{t('sbMailSend')}</span>
                   </div>
                   <div className="vc-form">
-                    <input
-                      type="email"
-                      value={mailTo.email}
-                      placeholder={t('phPersonEmail')}
-                      spellCheck={false}
-                      onChange={(e) => setMailTo({ ...mailTo, email: e.target.value })}
-                    />
-                    <input
-                      value={mailTo.redirect}
-                      placeholder={t('sbMailRedirect')}
-                      spellCheck={false}
-                      onChange={(e) => setMailTo({ ...mailTo, redirect: e.target.value })}
-                    />
+                    <Field label={t('sbMailToLabel')}>
+                      <Input
+                        type="email"
+                        value={mailTo.email}
+                        placeholder={t('phPersonEmail')}
+                        spellCheck={false}
+                        onChange={(e) => setMailTo({ ...mailTo, email: e.target.value })}
+                      />
+                    </Field>
+                    <Field label={t('sbMailRedirect')}>
+                      <Input
+                        value={mailTo.redirect}
+                        spellCheck={false}
+                        onChange={(e) => setMailTo({ ...mailTo, redirect: e.target.value })}
+                      />
+                    </Field>
                     <div className="git-connect-actions">
                       {(
                         [
@@ -1422,18 +1458,20 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                           ['recovery', t('sbMailRecovery')],
                         ] as const
                       ).map(([kind, label]) => (
-                        <button
+                        <Button
                           key={kind}
-                          className={kind === 'invite' ? 'primary' : ''}
+                          variant={kind === 'invite' ? 'primary' : 'secondary'}
+                          start={<Icon name="mail" size={14} />}
                           disabled={
                             busy !== null || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mailTo.email.trim())
                           }
                           onClick={() => sendEmail(kind, mailTo.email, mailTo.redirect)}
                         >
-                          <Icon name="mail" size={14} /> {label}
-                        </button>
+                          {label}
+                        </Button>
                       ))}
                     </div>
+                    {errFor(['mail'], 'send')}
                   </div>
 
                   <div className="git-group">
@@ -1465,34 +1503,34 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                     </div>
                   )}
                   <div className="git-connect-actions vc-env-actions">
-                    <button className={smtpDraft ? 'primary' : ''} onClick={editSmtp}>
-                      <Icon name="settings" size={14} /> {t('sbSmtpEdit')}
-                    </button>
+                    <Button
+                      variant={smtpDraft ? 'primary' : 'secondary'}
+                      start={<Icon name="settings" size={14} />}
+                      onClick={editSmtp}
+                    >
+                      {t('sbSmtpEdit')}
+                    </Button>
                   </div>
                   {smtpDraft && (
                     <div className="vc-form vc-settings">
-                      <label className="vc-check">
-                        <input
-                          type="checkbox"
-                          checked={smtpDraft.on}
-                          onChange={(e) => setSmtpDraft({ ...smtpDraft, on: e.target.checked })}
-                        />
-                        {t('sbSmtpOn')}
-                      </label>
+                      <Checkbox
+                        className="vc-check"
+                        label={t('sbSmtpOn')}
+                        checked={smtpDraft.on}
+                        onChange={(e) => setSmtpDraft({ ...smtpDraft, on: e.target.checked })}
+                      />
                       {smtpDraft.on && (
                         <>
-                          <label>
-                            <span>{t('sbSmtpHost')}</span>
-                            <input
+                          <Field label={t('sbSmtpHost')}>
+                            <Input
                               value={smtpDraft.host}
                               placeholder="smtp.resend.com"
                               spellCheck={false}
                               onChange={(e) => setSmtpDraft({ ...smtpDraft, host: e.target.value })}
                             />
-                          </label>
-                          <label>
-                            <span>{t('sbSmtpPort')}</span>
-                            <input
+                          </Field>
+                          <Field label={t('sbSmtpPort')}>
+                            <Input
                               value={smtpDraft.port}
                               placeholder="587"
                               inputMode="numeric"
@@ -1503,29 +1541,26 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                                 })
                               }
                             />
-                          </label>
-                          <label>
-                            <span>{t('sbSmtpUser')}</span>
-                            <input
+                          </Field>
+                          <Field label={t('sbSmtpUser')}>
+                            <Input
                               value={smtpDraft.user}
                               placeholder="resend"
                               spellCheck={false}
                               onChange={(e) => setSmtpDraft({ ...smtpDraft, user: e.target.value })}
                             />
-                          </label>
-                          <label>
-                            <span>{t('sbSmtpPass')}</span>
-                            <input
+                          </Field>
+                          <Field label={t('sbSmtpPass')}>
+                            <Input
                               type="password"
                               value={smtpDraft.pass}
                               placeholder={emailCfg.hasPass ? t('sbSmtpPassKeep') : ''}
                               autoComplete="off"
                               onChange={(e) => setSmtpDraft({ ...smtpDraft, pass: e.target.value })}
                             />
-                          </label>
-                          <label>
-                            <span>{t('sbSmtpSender')}</span>
-                            <input
+                          </Field>
+                          <Field label={t('sbSmtpSender')}>
+                            <Input
                               type="email"
                               value={smtpDraft.senderEmail}
                               placeholder={t('phNoReplyEmail')}
@@ -1534,20 +1569,18 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                                 setSmtpDraft({ ...smtpDraft, senderEmail: e.target.value })
                               }
                             />
-                          </label>
-                          <label>
-                            <span>{t('sbSmtpSenderName')}</span>
-                            <input
+                          </Field>
+                          <Field label={t('sbSmtpSenderName')}>
+                            <Input
                               value={smtpDraft.senderName}
                               placeholder={t('phAppName')}
                               onChange={(e) =>
                                 setSmtpDraft({ ...smtpDraft, senderName: e.target.value })
                               }
                             />
-                          </label>
-                          <label>
-                            <span>{t('sbSmtpRate')}</span>
-                            <input
+                          </Field>
+                          <Field label={t('sbSmtpRate')}>
+                            <Input
                               value={smtpDraft.rate}
                               placeholder="30"
                               inputMode="numeric"
@@ -1558,12 +1591,13 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                                 })
                               }
                             />
-                          </label>
+                          </Field>
                         </>
                       )}
+                      {errFor(['mail'], 'smtp')}
                       <div className="git-connect-actions">
-                        <button
-                          className="primary"
+                        <Button
+                          variant="primary"
                           disabled={
                             busy !== null ||
                             (smtpDraft.on &&
@@ -1572,11 +1606,12 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                                 !smtpDraft.senderEmail.includes('@') ||
                                 (!emailCfg.hasPass && !smtpDraft.pass)))
                           }
+                          loading={busy === 'mail'}
                           onClick={saveSmtp}
                         >
                           {t('vcEnvSave')}
-                        </button>
-                        <button onClick={() => setSmtpDraft(null)}>{t('vcEnvCancel')}</button>
+                        </Button>
+                        <Button onClick={() => setSmtpDraft(null)}>{t('vcEnvCancel')}</Button>
                       </div>
                     </div>
                   )}
@@ -1607,41 +1642,45 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                   ))}
                   {tplDraft && (
                     <div className="vc-form vc-settings">
-                      <label>
-                        <span>{t('sbMailSubject')}</span>
-                        <input
+                      <Field label={t('sbMailSubject')}>
+                        <Input
                           value={tplDraft.subject}
                           onChange={(e) => setTplDraft({ ...tplDraft, subject: e.target.value })}
                         />
-                      </label>
-                      <label>
-                        <span>HTML</span>
-                        <textarea
+                      </Field>
+                      <Field label="HTML" hint={t('sbMailVars')}>
+                        <Textarea
                           value={tplDraft.content}
                           spellCheck={false}
                           rows={10}
                           onChange={(e) => setTplDraft({ ...tplDraft, content: e.target.value })}
                         />
-                      </label>
-                      <div className="git-gh-hint">{t('sbMailVars')}</div>
+                      </Field>
+                      {errFor(['mail'], 'template')}
                       <div className="git-connect-actions">
-                        <button
-                          className="primary"
+                        <Button
+                          variant="primary"
                           disabled={
                             busy !== null ||
                             JSON.stringify(tplDraft) === JSON.stringify(emailCfg.templates[tplKind])
                           }
+                          loading={busy === 'mail'}
                           onClick={saveTemplate}
                         >
                           {t('vcEnvSave')}
-                        </button>
-                        <button onClick={() => setTplDraft(null)}>{t('vcEnvCancel')}</button>
+                        </Button>
+                        <Button onClick={() => setTplDraft(null)}>{t('vcEnvCancel')}</Button>
                       </div>
                     </div>
                   )}
-                  <button className="link git-fetch" onClick={() => open(`${dash}/auth/templates`)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="git-fetch"
+                    onClick={() => open(`${dash}/auth/templates`)}
+                  >
                     {t('sbMailDash')}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>

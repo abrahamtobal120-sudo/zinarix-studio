@@ -128,3 +128,60 @@ describe('F4.12.1 Supabase panel', () => {
     expect(src.slice(0, end).match(/<(button|input|select|textarea)\b/g)).toBeNull();
   });
 });
+
+/** Opens a tab the way a pointer does (Radix selects on mouse down). */
+async function openTab(name: RegExp | string) {
+  const tab = await screen.findByRole('tab', { name });
+  fireEvent.mouseDown(tab);
+  fireEvent.click(tab);
+}
+
+const emailCfg = {
+  smtp: null,
+  hasPass: false,
+  rateLimit: null,
+  templates: { confirmation: { subject: 'Hola', content: '<p>x</p>' } },
+};
+
+describe('F4.12.2 Supabase panel', () => {
+  it('functions: loading, then empty with an action', async () => {
+    let done: (v: unknown[]) => void = () => {};
+    linked({
+      tables: vi.fn().mockResolvedValue([]),
+      functions: vi.fn().mockReturnValue(new Promise((r) => (done = r))),
+    });
+    render(<SupabasePanel />);
+    await openTab(/funciones|functions/i);
+    expect(await screen.findByRole('status')).toBeTruthy();
+    done([]);
+    expect(await screen.findByText(/no hay edge functions|no edge functions/i)).toBeTruthy();
+  });
+
+  it('email: the send fields have labels and a failed send shows beside them', async () => {
+    linked({
+      tables: vi.fn().mockResolvedValue([]),
+      emailConfig: vi.fn().mockResolvedValue(emailCfg),
+      sendEmail: vi.fn().mockImplementation(boom),
+    });
+    render(<SupabasePanel />);
+    await openTab('Email');
+    const to = await screen.findByLabelText(/correo de destino|recipient email/i);
+    expect(screen.getByLabelText(/url a la que vuelve|return url/i)).toBeTruthy();
+    fireEvent.change(to, { target: { value: 'a@b.co' } });
+    fireEvent.click(screen.getByRole('button', { name: /enlace mágico|magic link/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('kaput');
+    expect(to.closest('.vc-form')?.contains(alert)).toBe(true);
+  });
+
+  it('email: a failed load is an error, not an endless "loading"', async () => {
+    linked({
+      tables: vi.fn().mockResolvedValue([]),
+      emailConfig: vi.fn().mockImplementation(boom),
+    });
+    render(<SupabasePanel />);
+    await openTab('Email');
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
