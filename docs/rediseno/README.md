@@ -8,14 +8,14 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
-| 3    | Layout y navegación                                    | 11      | 0      |
+| 3    | Layout y navegación                                    | 11      | 4      |
 | 4    | Rediseño panel por panel                               | 41      | 1      |
 | 5    | Animaciones y microinteracciones                       | 20      | 2      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **47** |
+|      | **Total**                                              | **167** | **51** |
 
 ---
 
@@ -1216,7 +1216,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.3 — Partir `Chrome.tsx` en cuatro archivos
 
-- [ ] Hecha
+- [x] Hecha (26c9da9) — falta verificar en la app
 - **Agente:** ARQ (nivel Medio: es mover código)
 - **Depende de:** F2.3.1
 - **Archivos:** `components/Chrome.tsx`, `layout/ActivityBar.tsx` (NUEVO), `layout/AppsPanel.tsx` (NUEVO), `layout/StatusBar.tsx` (NUEVO), `layout/Welcome.tsx` (NUEVO), `layout/useBarItems.ts` (NUEVO)
@@ -1250,7 +1250,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.5 — Barra de actividades
 
-- [ ] Hecha
+- [x] Hecha (b71175f) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F3.1.3, F1.4.7
 - **Archivos:** `layout/ActivityBar.tsx`, `styles/21-side-panel.css` (`.activity-tip`, líneas 155–190), `profile.ts`
@@ -1269,7 +1269,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.6 — Barra de estado
 
-- [ ] Hecha
+- [x] Hecha (5c767c5) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F3.1.3, F1.4.7
 - **Archivos:** `layout/StatusBar.tsx`, `styles/03-layout.css` (reglas `.status-*`), `components/LspStatusItem.tsx`, `components/BridgeStatus.tsx`
@@ -1345,7 +1345,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.2.4 — Pantalla de bienvenida
 
-- [ ] Hecha
+- [x] Hecha (e59c929) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F3.1.3, F1.4.10
 - **Archivos:** `layout/Welcome.tsx`, `styles/09-start.css`
