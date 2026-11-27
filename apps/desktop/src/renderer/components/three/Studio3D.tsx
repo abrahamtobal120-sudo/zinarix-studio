@@ -1163,7 +1163,7 @@ function TimeSlider({ duration, step }: { duration: number; step: number }) {
       max={duration}
       step={step}
       value={t}
-      aria-label="Tiempo"
+      aria-label={t3('timeLabel')}
       onChange={(e) => set3({ time: Number(e.target.value), playing: false })}
     />
   );
