@@ -27,8 +27,44 @@
     flex-shrink: 0;
     border-bottom: 2px solid transparent;
   }
-  .ui-tab[data-active] {
+  /* Until the sliding indicator has a box to follow (or with no layout at all), the selected
+   * tab draws its own line. */
+  .ui-tabs-list:not([data-indicator]) > .ui-tab[data-active] {
     border-bottom-color: var(--accent);
+  }
+  /* F5.2.2: one line under the selected tab. It is 1px wide and scaled to the tab, so moving
+   * it animates only `transform` (never left or width). */
+  .ui-tabs-indicator {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: left;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .ui-tabs-list[data-indicator] > .ui-tabs-indicator {
+    opacity: 1;
+    transition: transform var(--motion-short) var(--ease-standard);
+  }
+  /* Dragging: the dragged tab follows the pointer at once, the others step aside. */
+  .ui-tabs-list[data-dragging] > .ui-tab:not([data-dragged]) {
+    transition: transform var(--motion-short) var(--ease-standard);
+  }
+  .ui-tab[data-dragged] {
+    position: relative;
+    z-index: 1;
+    cursor: grabbing;
+  }
+  /* The panel changes with a short fade, no travel. */
+  .ui-tabs-content[data-state='active'] {
+    animation: m-fade-in var(--motion-micro) var(--ease-standard);
+  }
+  html[data-motion='reduce'] .ui-tabs-indicator,
+  html[data-motion='reduce'] .ui-tabs-list[data-dragging] > .ui-tab {
+    transition: none;
   }
   /* A tab that does not fit stays measurable but leaves the bar, the pointer and the keyboard. */
   .ui-tab[data-overflowed] {
