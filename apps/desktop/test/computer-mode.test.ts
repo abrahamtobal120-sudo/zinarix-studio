@@ -14,6 +14,15 @@ import {
   type ComputerRunHooks,
   type ComputerService,
 } from '../src/main/computerTools.js';
+import {
+  BAR_LABELS,
+  BAR_LOOKS,
+  barAppearance,
+  barHtml,
+  type BarLook,
+} from '../src/main/computerMode.js';
+import { LOGO_SVG } from '../src/main/zinarixLogo.js';
+import { THEME_IDS } from '../src/shared/api.js';
 
 /** "Controlar la compu": the chat switch, with the real agent loop and a fake computer. */
 
@@ -231,5 +240,82 @@ describe('D4: consoles and outside text always ask', () => {
     expect(ext.warning).toMatch(/contenido externo/);
     expect(riskyOpen({ kind: 'app', name: 'Excel' })).toBeNull();
     expect(riskyOpen({ kind: 'app', name: 'pwsh' })).not.toBeNull();
+  });
+});
+
+describe('Controlar la compu: the bar wears the theme', () => {
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const ratio = (a: string, b: string) => {
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+    return (x! + 0.05) / (y! + 0.05);
+  };
+
+  it('every color of barHtml comes from look', () => {
+    for (const id of THEME_IDS) {
+      const look: BarLook = BAR_LOOKS[id];
+      const html = barHtml(BAR_LABELS.es, look, false).replace(LOGO_SVG, '');
+      const allowed = new Set(Object.values(look).filter((v) => typeof v === 'string'));
+      const hexes = html.match(/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi) ?? [];
+      expect(hexes.length).toBeGreaterThan(0);
+      for (const h of hexes) expect(allowed, `${id}: ${h}`).toContain(h);
+      expect(html).not.toMatch(/\b(?:rgba?|hsla?|oklch)\(/);
+      if (look.hc) expect(html).not.toMatch(/box-shadow:inset/);
+    }
+  });
+
+  it('text and buttons reach 4.5:1 in the 10 themes', () => {
+    for (const id of THEME_IDS) {
+      const l = BAR_LOOKS[id];
+      for (const [fg, bg, what] of [
+        [l.fg, l.bg, 'text'],
+        [l.fgDim, l.bg, 'step'],
+        [l.warn, l.bg, 'paused title'],
+        [l.bg, l.danger, 'Stop'],
+        [l.accentFg, l.accent, 'Continue'],
+      ] as const)
+        expect(ratio(fg, bg), `${id} ${what}`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(l.border, l.bg), `${id} border`).toBeGreaterThanOrEqual(3);
+      expect(ratio(l.focus, l.bg), `${id} focus`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('takes the saved theme, high contrast from the system and reduced motion', () => {
+    const p = { followSystemContrast: true, reduceMotion: 'system' as const };
+    expect(barAppearance('light', p, false)).toEqual({
+      look: BAR_LOOKS.light,
+      reduceMotion: false,
+    });
+    expect(barAppearance('hc-dark', p, false).look).toBe(BAR_LOOKS['hc-dark']);
+    expect(barAppearance('github-light', p, true).look).toBe(BAR_LOOKS['hc-light']);
+    expect(barAppearance('nord', p, true).look).toBe(BAR_LOOKS['hc-dark']);
+    expect(barAppearance('nord', { ...p, followSystemContrast: false }, true).look).toBe(
+      BAR_LOOKS.nord,
+    );
+    expect(barAppearance(undefined, { ...p, reduceMotion: 'on' }, false)).toEqual({
+      look: BAR_LOOKS.dark,
+      reduceMotion: true,
+    });
+    expect(barHtml(BAR_LABELS.es, BAR_LOOKS.light, false)).toContain('--bg:#ffffff');
+    expect(barHtml(BAR_LABELS.es, BAR_LOOKS['hc-dark'], false)).toContain('--accent:#ffd400');
+  });
+
+  it('three named buttons with icons, a live step line and the stop shortcut', () => {
+    const html = barHtml(BAR_LABELS.en, BAR_LOOKS.dark, false);
+    expect(html).toContain('<html lang="en">');
+    expect(html).toMatch(/<span id="st" role="status" aria-live="polite">Starting…<\/span>/);
+    for (const id of ['pause', 'show', 'stop'])
+      expect(html).toMatch(new RegExp(`<button id="${id}"[^>]*><svg class="ic`));
+    expect(html).toMatch(/<button id="stop"[^>]*aria-keyshortcuts="Control\+Alt\+Escape"/);
+    expect(html).toContain('<kbd>Ctrl+Alt+Esc</kbd>');
+    expect(html).toMatch(/min-height:30px/);
+    // The beat of the dot stops with reduced motion (the app's switch and the system's).
+    expect(html).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^}]*\.dot\{animation:none\}/);
+    expect(barHtml(BAR_LABELS.es, BAR_LOOKS.dark, true)).toContain('<html lang="es" class="rm">');
   });
 });

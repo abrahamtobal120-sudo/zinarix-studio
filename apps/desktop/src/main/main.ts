@@ -184,7 +184,7 @@ import { MobileService } from './mobile.js';
 import { projectCommand, type MobileInput } from '../shared/mobile.js';
 import type { PioEvent, PioResult } from '../shared/platformio.js';
 import { Computer } from './computer.js';
-import { barLabelsFor, ComputerControlRun } from './computerMode.js';
+import { barAppearance, barLabelsFor, ComputerControlRun } from './computerMode.js';
 import { BuildService } from './build.js';
 import { rulesPrompt } from '../shared/rules.js';
 import { redact } from '@omni/security';
@@ -2525,7 +2525,11 @@ function registerIpc(): void {
             // The bar speaks the language of Zinarix (the window's), else the system's.
             // "Zinarix Studio AI navegando…": the name of this edition of the app.
             barLabelsFor(req.uiLang ?? (app.getLocale().startsWith('en') ? 'en' : 'es'), APP_NAME),
-            pc instanceof Computer ? { cursor: () => pc.rawCursor() } : {},
+            {
+              ...(pc instanceof Computer ? { cursor: () => pc.rawCursor() } : {}),
+              // The bar wears the app's theme.
+              ...barAppearance(loadState().theme, prefs()),
+            },
           );
         };
       w.requests.add(id);
