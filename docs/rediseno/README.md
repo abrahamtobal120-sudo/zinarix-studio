@@ -6,16 +6,16 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
-| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 21     |
+| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 12     |
 | 3    | Layout y navegación                                    | 11      | 0      |
 | 4    | Rediseño panel por panel                               | 41      | 0      |
-| 5    | Animaciones y microinteracciones                       | 20      | 0      |
+| 5    | Animaciones y microinteracciones                       | 20      | 1      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **38** |
+|      | **Total**                                              | **167** | **42** |
 
 ---
 
@@ -809,7 +809,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.10 — Filas de lista y de árbol
 
-- [ ] Hecha
+- [x] Hecha (352fa29) — verificado
 - **Agente:** COMP
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/ListRow.tsx` (NUEVO), `ui/list.css` (NUEVO), `ui/index.ts`, `test/ui/primitives.test.tsx`
@@ -824,7 +824,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.4.11 — Galería de componentes
 
-- [ ] Hecha
+- [x] Hecha (c95fb20) — contraste 1 en oscuro por .ui-btn-danger
 - **Agente:** COMP
 - **Depende de:** F1.4.2–F1.4.10
 - **Archivos:** `ui/Gallery.tsx` (NUEVO), `commands.ts`, `store.ts`, `components/Editor.tsx`, `i18n.ts`
@@ -862,7 +862,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.5.2 — Aplicar las preferencias al documento
 
-- [ ] Hecha
+- [x] Hecha (529fc44) — verificado
 - **Agente:** ARQ
 - **Depende de:** F1.5.1, F1.2.4, F1.3.1
 - **Archivos:** `a11yPrefs.ts` (NUEVO), `store.ts` (`loadPrefs` en la línea 1131 y `updatePrefs` en la 1135), `test/a11yPrefs.test.ts` (NUEVO)
@@ -2203,7 +2203,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.1.1 — Biblioteca de animaciones en CSS
 
-- [ ] Hecha
+- [x] Hecha (2cae058) — verificado
 - **Agente:** ANIM
 - **Depende de:** F1.2.1
 - **Archivos:** `ui/motion.css` (NUEVO), `main.tsx` (import), `test/uiTokens.test.ts`
