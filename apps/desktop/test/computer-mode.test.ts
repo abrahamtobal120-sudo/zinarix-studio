@@ -19,6 +19,7 @@ import {
   BAR_LOOKS,
   barAppearance,
   barHtml,
+  ComputerControlRun,
   type BarLook,
 } from '../src/main/computerMode.js';
 import { LOGO_SVG } from '../src/main/zinarixLogo.js';
@@ -315,7 +316,92 @@ describe('Controlar la compu: the bar wears the theme', () => {
     expect(html).toContain('<kbd>Ctrl+Alt+Esc</kbd>');
     expect(html).toMatch(/min-height:30px/);
     // The beat of the dot stops with reduced motion (the app's switch and the system's).
-    expect(html).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^}]*\.dot\{animation:none\}/);
+    expect(html).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.dot\{animation:none\}/);
+    expect(html).toContain('html.rm .dot{animation:none}');
     expect(barHtml(BAR_LABELS.es, BAR_LOOKS.dark, true)).toContain('<html lang="es" class="rm">');
+  });
+});
+
+describe('Controlar la compu: the bar moves (F5.3.5)', () => {
+  const html = barHtml(BAR_LABELS.es, BAR_LOOKS.dark, false);
+
+  it('enters sliding 8px down with a fade, leaves with a fade, cross-fades the step', () => {
+    expect(html).toContain('--dy:8px');
+    expect(html).toMatch(/\.bar\{[^}]*animation:enter 220ms var\(--ease-enter\) both\}/);
+    expect(html).toContain(
+      '@keyframes enter{from{opacity:0;transform:translateY(calc(-1 * var(--dy)))}}',
+    );
+    expect(html).toMatch(/\.leaving \.bar\{animation:leave 150ms var\(--ease-exit\) forwards\}/);
+    expect(html).toContain('@keyframes leave{to{opacity:0}}');
+    expect(html).toContain('.fresh{animation:fadein 140ms var(--ease-enter)}');
+    expect(html).toMatch(/\.old\{[^}]*animation:fadeout 140ms/);
+    // The old text that fades out is not read twice.
+    expect(html).toContain("old.setAttribute('aria-hidden','true')");
+    expect(html).toContain('window.zxLeave=');
+  });
+
+  it('acting, waiting and paused differ in shape, not only in color', () => {
+    // Acting: a round dot that beats.
+    expect(html).toMatch(/\.dot\{[^}]*border-radius:50%[^}]*animation:p 1\.4s/);
+    // Waiting for the user: a still, hollow ring.
+    expect(html).toMatch(
+      /\.waiting \.dot\{background:var\(--bg\);border:2px solid var\(--accent\)[^}]*animation:none\}/,
+    );
+    // Paused: two still bars.
+    expect(html).toMatch(
+      /\.paused \.dot\{[^}]*border-radius:1px[^}]*linear-gradient\(90deg,var\(--warn\) 0 35%,transparent 35% 65%,var\(--warn\) 65%\)[^}]*animation:none\}/,
+    );
+  });
+
+  it('a pause because the user took the mouse nudges Continue once', () => {
+    expect(html).toMatch(
+      /#pause\.nudge::after\{[^}]*animation:nudge 360ms var\(--ease-spring\) 2 both\}/,
+    );
+    expect(html).toContain("if(on&&takeover)replay(b,'nudge')");
+  });
+
+  it('with reduced motion only fades are left', () => {
+    expect(html).toContain('html.rm{--dy:0px;--hs:1}');
+    expect(html).toContain('@media (prefers-reduced-motion:reduce){:root{--dy:0px;--hs:1}');
+    // Every keyframe moves only opacity, or transform through --dy / --hs (0 and 1 when reduced).
+    for (const k of html.match(/@keyframes [a-z]+\{.*?\}\}/g) ?? []) {
+      const props = [...k.matchAll(/([a-z-]+):/g)].map((m) => m[1]);
+      expect(
+        props.every((p) => p === 'opacity' || p === 'transform'),
+        k,
+      ).toBe(true);
+      for (const t of k.match(/transform:[^;}]*/g) ?? [])
+        expect(t).toMatch(/var\(--(dy|hs)\)|scale\(1\)$/);
+    }
+  });
+
+  it('the bar learns when the AI waits for the user, until its next action', async () => {
+    const log: string[] = [];
+    const win = {
+      isDestroyed: () => false,
+      isMinimized: () => false,
+      minimize: () => undefined,
+      restore: () => undefined,
+      show: () => undefined,
+      focus: () => undefined,
+    };
+    const run = new ComputerControlRun(win, () => undefined, BAR_LABELS.es, {
+      makeBar: () => ({
+        status: () => undefined,
+        paused: () => undefined,
+        waiting: (on) => void log.push(`waiting ${on}`),
+        destroy: () => void log.push('destroyed'),
+      }),
+      registerStop: () => null,
+    });
+    await run.before(undefined, true);
+    run.needUser();
+    run.needUser();
+    expect(log).toEqual(['waiting true']);
+    await run.before(undefined, true);
+    expect(log).toEqual(['waiting true', 'waiting false']);
+    run.end();
+    expect(log.at(-1)).toBe('destroyed');
+    expect(BAR_LABELS.en.waiting).toMatch(/Waiting/);
   });
 });

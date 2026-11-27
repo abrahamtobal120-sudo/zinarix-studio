@@ -23,6 +23,8 @@ const BAR_W = 640;
 const BAR_H = 46;
 /** Time the minimize animation gets before the AI's next screenshot. */
 const HIDE_MS = 450;
+/** The bar's fade out (its CSS: 150 ms, 70 % of --motion-medium) before the window goes. */
+const BAR_LEAVE_MS = 160;
 /** The cursor this far (screen px) from where the AI left it = the user took the mouse. */
 const TAKEOVER_PX = 12;
 /** Global shortcut that stops the AI from any program. */
@@ -128,22 +130,36 @@ export function barHtml(labels: ComputerBarLabels, look: BarLook, reduceMotion: 
   return `<!doctype html><html lang="${labels.lang}"${reduceMotion ? ' class="rm"' : ''}><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <style>
-:root{${vars}}
+/* Motion: the same values as the app's tokens (ui/tokens.css), which this window cannot read.
+   220ms = --motion-medium (enter), 150ms = 70 % of it (exit), 140ms = --motion-short (step text),
+   360ms = --motion-long (nudge); the curves are --ease-standard/enter/exit/spring. */
+:root{${vars};--ease-enter:cubic-bezier(0,0,0,1);--ease-exit:cubic-bezier(.3,0,1,1);--ease-spring:cubic-bezier(.34,1.4,.64,1);--dy:8px;--hs:1.08}
+html.rm{--dy:0px;--hs:1}
 html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:12px/1.2 "Segoe UI",system-ui,sans-serif;user-select:none}
 .bar{box-sizing:border-box;height:100%;display:flex;align-items:center;gap:6px;padding:0 6px 0 12px;
- background:var(--bg);color:var(--fg);border:${look.hc ? 2 : 1}px solid var(--accent);border-radius:10px;-webkit-app-region:drag;box-shadow:${shadow}}
+ background:var(--bg);color:var(--fg);border:${look.hc ? 2 : 1}px solid var(--accent);border-radius:10px;-webkit-app-region:drag;box-shadow:${shadow};
+ animation:enter 220ms var(--ease-enter) both}
+.leaving .bar{animation:leave 150ms var(--ease-exit) forwards}
+@keyframes enter{from{opacity:0;transform:translateY(calc(-1 * var(--dy)))}}
+@keyframes leave{to{opacity:0}}
 .paused .bar{border-color:var(--warn);box-shadow:none}
 .logo{position:relative;width:28px;height:28px;flex:none;margin-right:2px}
 .logo svg{width:28px;height:28px;display:block}
-.dot{position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid var(--bg);animation:p 1.4s ease-in-out infinite}
-.paused .dot{background:var(--warn);animation:none}
-.rm .dot{animation:none}
-@media (prefers-reduced-motion:reduce){.dot{animation:none}}
+/* States in color and shape: acting = beating dot, waiting for the user = still ring,
+   paused = two still bars. */
+.dot{position:absolute;right:-2px;bottom:-2px;box-sizing:border-box;width:12px;height:12px;border-radius:50%;background:var(--danger);border:2px solid var(--bg);animation:p 1.4s ease-in-out infinite}
+.waiting .dot{background:var(--bg);border:2px solid var(--accent);box-shadow:0 0 0 2px var(--bg);animation:none}
+.paused .dot{width:10px;border-radius:1px;border:none;background:linear-gradient(90deg,var(--warn) 0 35%,transparent 35% 65%,var(--warn) 65%);box-shadow:0 0 0 2px var(--bg);animation:none}
 @keyframes p{50%{opacity:.35}}
 .txt{flex:1;min-width:0;display:flex;flex-direction:column}
 b{font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--fg)}
 .paused b{color:var(--warn)}
-#st{color:var(--fg-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.stw{position:relative;min-width:0;margin-top:2px}
+.stw>span{display:block;color:var(--fg-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fresh{animation:fadein 140ms var(--ease-enter)}
+.stw>.old{position:absolute;left:0;top:0;right:0;animation:fadeout 140ms var(--ease-exit) forwards}
+@keyframes fadein{from{opacity:0}}
+@keyframes fadeout{to{opacity:0}}
 button{-webkit-app-region:no-drag;font:inherit;display:inline-flex;align-items:center;gap:6px;min-height:30px;box-sizing:border-box;border-radius:6px;padding:0 10px;cursor:pointer;
  border:1px solid var(--border);background:transparent;color:var(--fg);white-space:nowrap}
 button:hover{background:color-mix(in srgb,var(--fg) 10%,transparent)}
@@ -152,24 +168,40 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .i-play,.paused .i-pause{display:none}
 .paused .i-play{display:block}
 .paused #pause{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:600}
+#pause{position:relative}
+#pause.nudge::after{content:"";position:absolute;inset:-4px;border-radius:9px;border:2px solid var(--accent);pointer-events:none;animation:nudge 360ms var(--ease-spring) 2 both}
+@keyframes nudge{0%{opacity:0;transform:scale(1)}50%{opacity:1;transform:scale(var(--hs))}100%{opacity:0;transform:scale(1)}}
 #stop{background:var(--danger);border-color:var(--danger);color:var(--bg);font-weight:600}
 #stop:hover{background:color-mix(in srgb,var(--danger) 88%,var(--fg))}
 kbd{font:inherit;font-size:11px;font-weight:400;padding:1px 4px;border-radius:4px;border:1px solid currentColor}
+/* Reduced motion (the system's or Zinarix's): fades only, and the dot stops beating. */
+html.rm .dot{animation:none}
+@media (prefers-reduced-motion:reduce){:root{--dy:0px;--hs:1}.dot{animation:none}}
 </style></head><body><div class="bar" role="group" aria-label="${esc(labels.title)}">
 <span class="logo" aria-hidden="true">${LOGO_SVG}<span class="dot"></span></span>
-<div class="txt"><b id="ti">${esc(labels.title)}</b><span id="st" role="status" aria-live="polite">${esc(labels.starting)}</span></div>
+<div class="txt"><b id="ti">${esc(labels.title)}</b><span class="stw"><span id="st" role="status" aria-live="polite">${esc(labels.starting)}</span></span></div>
 <button id="pause" title="${esc(labels.pauseHint)}">${ICON_PAUSE}${ICON_PLAY}<span class="l">${esc(labels.pause)}</span></button>
 <button id="show" title="${esc(labels.showHint)}">${ICON_CHAT}<span>${esc(labels.show)}</span></button>
 <button id="stop" title="${esc(labels.stopHint)}" aria-keyshortcuts="Control+Alt+Escape">${ICON_STOP}<span>${esc(labels.stop)}</span><kbd>${esc(labels.stopKey)}</kbd></button>
 </div><script>
+const $=(i)=>document.getElementById(i);
 const say=(w)=>{document.title='zx:'+w+':'+Date.now()};
-document.getElementById('stop').onclick=()=>say('stop');
-document.getElementById('show').onclick=()=>say('show');
-document.getElementById('pause').onclick=()=>say(document.body.classList.contains('paused')?'resume':'pause');
-window.zxStatus=(t)=>{document.getElementById('st').textContent=t};
-window.zxPaused=(on,title,status,btn,hint)=>{document.body.classList.toggle('paused',on);
- document.getElementById('ti').textContent=title;document.getElementById('st').textContent=status;
- const b=document.getElementById('pause');b.querySelector('.l').textContent=btn;b.title=hint};
+$('stop').onclick=()=>say('stop');
+$('show').onclick=()=>say('show');
+$('pause').onclick=()=>say(document.body.classList.contains('paused')?'resume':'pause');
+const replay=(el,c)=>{el.classList.remove(c);void el.offsetWidth;el.classList.add(c)};
+// The step line cross-fades: the old text (hidden from screen readers) fades over the new one.
+const setSt=(t)=>{const st=$('st');if(st.textContent===t)return;
+ const old=document.createElement('span');old.className='old';old.setAttribute('aria-hidden','true');old.textContent=st.textContent;
+ st.parentNode.appendChild(old);old.addEventListener('animationend',()=>old.remove());setTimeout(()=>old.remove(),400);
+ st.textContent=t;replay(st,'fresh')};
+window.zxStatus=setSt;
+window.zxPaused=(on,title,status,btn,hint,takeover)=>{document.body.classList.toggle('paused',on);
+ $('ti').textContent=title;setSt(status);
+ const b=$('pause');b.querySelector('.l').textContent=btn;b.title=hint;
+ if(on&&takeover)replay(b,'nudge');else b.classList.remove('nudge')};
+window.zxWaiting=(on,status)=>{document.body.classList.toggle('waiting',on);setSt(status)};
+window.zxLeave=()=>document.body.classList.add('leaving');
 </script></body></html>`;
 }
 
@@ -194,6 +226,8 @@ export interface ComputerBarLabels {
   pausedByUser: string;
   /** Paused because the user moved the mouse. */
   pausedTakeover: string;
+  /** The AI waits for an answer in the chat. */
+  waiting: string;
 }
 
 export const BAR_LABELS: Record<'es' | 'en', ComputerBarLabels> = {
@@ -215,6 +249,7 @@ export const BAR_LABELS: Record<'es' | 'en', ComputerBarLabels> = {
     pausedTitle: 'Zinarix Studio AI en pausa',
     pausedByUser: 'Pulsa Continuar cuando quieras que siga.',
     pausedTakeover: 'Moviste el mouse. Pulsa Continuar cuando quieras que siga.',
+    waiting: 'Espera tu respuesta en el chat.',
   },
   en: {
     lang: 'en',
@@ -233,6 +268,7 @@ export const BAR_LABELS: Record<'es' | 'en', ComputerBarLabels> = {
     pausedTitle: 'Zinarix Studio AI is paused',
     pausedByUser: 'Press Continue when you want it to go on.',
     pausedTakeover: 'You moved the mouse. Press Continue when you want it to go on.',
+    waiting: 'Waiting for your answer in the chat.',
   },
 };
 
@@ -274,6 +310,8 @@ export interface ComputerModeDeps {
 export interface BarHandle {
   status(text: string): void;
   paused(on: boolean, takeover: boolean): void;
+  /** The AI waits for the user (an approval, a question); off on its next action. */
+  waiting?(on: boolean): void;
   destroy(): void;
 }
 
@@ -294,6 +332,8 @@ export class ComputerControlRun implements ComputerRunHooks {
   private ended = false;
   private steps = 0;
   private lastStatus?: string;
+  /** The bar says the AI waits for the user. */
+  private waiting = false;
   /** Where the AI left the cursor after its last action (screen units). */
   private lastPos: { x: number; y: number } | null = null;
   private pauseWait?: { promise: Promise<void>; resolve: () => void };
@@ -314,6 +354,10 @@ export class ComputerControlRun implements ComputerRunHooks {
   async before(signal?: AbortSignal, looksOnly = false): Promise<string | undefined> {
     if (this.ended) return undefined;
     this.showBar();
+    if (this.waiting) {
+      this.waiting = false;
+      this.bar?.waiting?.(false);
+    }
     let note: string | undefined;
     // The user took the mouse since the AI's last action: pause until they say so.
     if (!this.pauseWait && this.lastPos && this.deps.cursor) {
@@ -356,6 +400,10 @@ export class ComputerControlRun implements ComputerRunHooks {
   /** The AI waits for the user (an approval, a question): the window comes back. */
   needUser(): void {
     this.lastPos = null;
+    if (!this.ended && !this.waiting) {
+      this.waiting = true;
+      this.bar?.waiting?.(true);
+    }
     this.reveal();
   }
 
@@ -602,12 +650,24 @@ function electronBar(run: ComputerControlRun): BarHandle {
         `window.zxPaused && window.zxPaused(${JSON.stringify(on)}, ${run
           .pausedTexts(on, takeover)
           .map((s) => JSON.stringify(s))
-          .join(', ')})`,
+          .join(', ')}, ${JSON.stringify(takeover)})`,
       );
     },
+    waiting: (on) =>
+      js(
+        `window.zxWaiting && window.zxWaiting(${JSON.stringify(on)}, ${JSON.stringify(
+          on ? run.barLabels.waiting : run.pausedTexts(false, false)[1],
+        )})`,
+      ),
     destroy: () => {
       glow?.destroy();
-      if (!bar.isDestroyed()) bar.destroy();
+      if (bar.isDestroyed()) return;
+      // The run is already over: the bar takes no more clicks and fades out (150 ms) first.
+      bar.setIgnoreMouseEvents(true);
+      js('window.zxLeave && window.zxLeave()');
+      setTimeout(() => {
+        if (!bar.isDestroyed()) bar.destroy();
+      }, BAR_LEAVE_MS);
     },
   };
 }
