@@ -208,11 +208,14 @@
     font-size: var(--text-xs);
     overflow-wrap: anywhere;
   }
-  .sb-secret-value {
+  .sb-secret-value,
+  .vc-secret-row {
     display: flex;
+    align-items: flex-start;
     gap: var(--space-1-5);
   }
-  .sb-secret-value > .ui-input {
+  .sb-secret-value > .ui-input,
+  .vc-secret-row > .ui-input {
     flex: 1;
     min-width: 0;
   }

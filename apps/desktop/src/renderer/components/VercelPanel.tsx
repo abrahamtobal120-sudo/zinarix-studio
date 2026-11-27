@@ -19,12 +19,14 @@ import { runInTerminal } from './Terminal';
 import {
   Badge,
   Button,
+  Checkbox,
   Field,
   IconButton,
   Input,
   PanelState,
   SegmentedControl,
   Select,
+  Textarea,
 } from '../ui';
 import type { BadgeTone } from '../ui';
 
@@ -322,6 +324,10 @@ function VercelBody({ reset }: { reset: () => void }) {
   // The deployment list: not loaded yet, loaded, or failed (an error, never "no deployments").
   const [depsReady, setDepsReady] = useState(false);
   const [depsErr, setDepsErr] = useState<string | null>(null);
+  // Env vars and domains come with the project info; settings are read on their own.
+  const [infoErr, setInfoErr] = useState<string | null>(null);
+  const [settingsErr, setSettingsErr] = useState<string | null>(null);
+  const [settingsTry, setSettingsTry] = useState(0);
 
   // The last action that failed, shown in place until the next one (the toast alone goes away).
   const [actErr, setActErr] = useState<{ label: string; msg: string } | null>(null);
@@ -403,22 +409,30 @@ function VercelBody({ reset }: { reset: () => void }) {
 
   const loadInfo = useCallback(() => {
     if (!pick) return;
+    setInfoErr(null);
     void api()
       .vercel.project(pick.projectId, pick.teamId)
       .then(setInfo)
-      .catch(() => setInfo(null));
+      .catch((e: unknown) => {
+        setInfo(null);
+        setInfoErr(errText(e));
+      });
   }, [pick]);
 
   useEffect(() => {
     if (!pick || view !== 'settings' || settings) return;
+    setSettingsErr(null);
     api()
       .vercel.settings(pick.projectId, pick.teamId)
       .then((x) => {
         setSettings(x);
         setSettingsDraft(x);
       })
-      .catch((e: unknown) => toast(errText(e)));
-  }, [pick, view, settings]);
+      .catch((e: unknown) => {
+        toast(errText(e));
+        setSettingsErr(errText(e));
+      });
+  }, [pick, view, settings, settingsTry]);
 
   useEffect(() => {
     if (!pick) return;
@@ -1180,37 +1194,40 @@ function VercelBody({ reset }: { reset: () => void }) {
         <div className="tree git-list">
           <div className="git-gh-hint">{t('vcEnvHint')}</div>
           <div className="git-connect-actions vc-env-actions">
-            <button
-              className="primary"
+            <Button
+              variant="primary"
+              start={<Icon name="plus" size={14} />}
               onClick={() =>
                 setEnvForm(envForm ? null : { key: '', value: '', targets: [...ENV_TARGETS] })
               }
             >
-              <Icon name="plus" size={14} /> {t('vcEnvAdd')}
-            </button>
-            <button
+              {t('vcEnvAdd')}
+            </Button>
+            <Button
+              start={<Icon name="insert" size={14} />}
               title={t('vcImportTitle')}
               onClick={() =>
                 setEnvImport(envImport ? null : { text: '', targets: [...ENV_TARGETS] })
               }
             >
-              <Icon name="insert" size={14} /> {t('vcImport')}
-            </button>
+              {t('vcImport')}
+            </Button>
             {workspace && (
-              <button
+              <Button
+                start={<Icon name="download" size={14} />}
                 title={t('vcEnvPullTitle')}
                 onClick={async () => {
                   if (await confirmDialog(t('vcEnvPullConfirm')))
                     inTerminal(st.cli, 'env pull .env.local');
                 }}
               >
-                <Icon name="download" size={14} /> .env.local
-              </button>
+                .env.local
+              </Button>
             )}
           </div>
           {envForm && (
             <div className="vc-form">
-              <input
+              <Input
                 value={envForm.key}
                 aria-label={t('phEnvName')}
                 placeholder={t('phEnvName')}
@@ -1220,10 +1237,9 @@ function VercelBody({ reset }: { reset: () => void }) {
                   setEnvForm({ ...envForm, key: e.target.value.replace(/[^\w]/g, '_') })
                 }
               />
-              <div style={{ display: 'flex', gap: 6 }}>
-                <input
+              <div className="vc-secret-row">
+                <Input
                   type={showValues ? 'text' : 'password'}
-                  style={{ flex: 1, minWidth: 0 }}
                   value={envForm.value}
                   placeholder={t('vcEnvValue')}
                   aria-label={t('vcEnvValue')}
@@ -1235,52 +1251,52 @@ function VercelBody({ reset }: { reset: () => void }) {
               </div>
               <div className="vc-targets">
                 {ENV_TARGETS.map((tg) => (
-                  <label key={tg}>
-                    <input
-                      type="checkbox"
-                      checked={envForm.targets.includes(tg)}
-                      onChange={(e) =>
-                        setEnvForm({
-                          ...envForm,
-                          targets: e.target.checked
-                            ? [...envForm.targets, tg]
-                            : envForm.targets.filter((x) => x !== tg),
-                        })
-                      }
-                    />
-                    {targetName(tg)}
-                  </label>
+                  <Checkbox
+                    key={tg}
+                    label={targetName(tg)}
+                    checked={envForm.targets.includes(tg)}
+                    onChange={(e) =>
+                      setEnvForm({
+                        ...envForm,
+                        targets: e.target.checked
+                          ? [...envForm.targets, tg]
+                          : envForm.targets.filter((x) => x !== tg),
+                      })
+                    }
+                  />
                 ))}
               </div>
+              {errFor('env')}
               <div className="git-connect-actions">
-                <button
-                  className="primary"
+                <Button
+                  variant="primary"
                   disabled={
                     !envForm.key.trim() ||
                     !envForm.value ||
                     !envForm.targets.length ||
-                    busy !== null
+                    (busy !== null && busy !== 'env')
                   }
+                  loading={busy === 'env'}
                   title={!envForm.value ? t('vcEnvValueRequired') : undefined}
                   onClick={saveEnv}
                 >
                   {t('vcEnvSave')}
-                </button>
-                <button onClick={() => setEnvForm(null)}>{t('vcEnvCancel')}</button>
+                </Button>
+                <Button onClick={() => setEnvForm(null)}>{t('vcEnvCancel')}</Button>
               </div>
             </div>
           )}
           {envImport && (
             <div className="vc-form">
-              <div style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
-                <textarea
+              <div className="vc-secret-row">
+                <Textarea
                   value={envImport.text}
                   placeholder={'API_URL=https://…\nSECRET_KEY=…'}
                   aria-label={t('vcImport')}
                   spellCheck={false}
                   autoFocus
                   rows={6}
-                  style={{ flex: 1, minWidth: 0, ...(showValues ? {} : HIDDEN_TEXT) }}
+                  style={showValues ? undefined : HIDDEN_TEXT}
                   onChange={(e) => setEnvImport({ ...envImport, text: e.target.value })}
                 />
                 {eye}
@@ -1298,43 +1314,50 @@ function VercelBody({ reset }: { reset: () => void }) {
               )}
               <div className="vc-targets">
                 {ENV_TARGETS.map((tg) => (
-                  <label key={tg}>
-                    <input
-                      type="checkbox"
-                      checked={envImport.targets.includes(tg)}
-                      onChange={(e) =>
-                        setEnvImport({
-                          ...envImport,
-                          targets: e.target.checked
-                            ? [...envImport.targets, tg]
-                            : envImport.targets.filter((x) => x !== tg),
-                        })
-                      }
-                    />
-                    {targetName(tg)}
-                  </label>
+                  <Checkbox
+                    key={tg}
+                    label={targetName(tg)}
+                    checked={envImport.targets.includes(tg)}
+                    onChange={(e) =>
+                      setEnvImport({
+                        ...envImport,
+                        targets: e.target.checked
+                          ? [...envImport.targets, tg]
+                          : envImport.targets.filter((x) => x !== tg),
+                      })
+                    }
+                  />
                 ))}
               </div>
               <div className="git-connect-actions">
-                <button
-                  className="primary"
-                  disabled={!envImport.text.trim() || !envImport.targets.length || busy !== null}
+                <Button
+                  variant="primary"
+                  disabled={
+                    !envImport.text.trim() ||
+                    !envImport.targets.length ||
+                    (busy !== null && busy !== 'env')
+                  }
+                  loading={busy === 'env'}
                   onClick={importEnv}
                 >
                   {t('vcImportRun', { n: parseDotenv(envImport.text).length })}
-                </button>
+                </Button>
                 {workspace && (
-                  <button title={t('vcImportReadTitle')} onClick={() => void readLocalEnv()}>
-                    <Icon name="file" size={14} /> .env
-                  </button>
+                  <Button
+                    start={<Icon name="file" size={14} />}
+                    title={t('vcImportReadTitle')}
+                    onClick={() => void readLocalEnv()}
+                  >
+                    .env
+                  </Button>
                 )}
-                <button onClick={() => setEnvImport(null)}>{t('vcEnvCancel')}</button>
+                <Button onClick={() => setEnvImport(null)}>{t('vcEnvCancel')}</Button>
               </div>
             </div>
           )}
           {info && info.envs.length > 8 && (
             <div className="vc-toolbar">
-              <input
+              <Input
                 value={envFilter}
                 aria-label={t('vcFilter')}
                 placeholder={t('vcFilter')}
@@ -1342,7 +1365,29 @@ function VercelBody({ reset }: { reset: () => void }) {
               />
             </div>
           )}
-          {info?.envs.length === 0 && <div className="git-clean">{t('vcNoEnv')}</div>}
+          {infoErr && (
+            <PanelState
+              kind="error"
+              message={t('svcVercelFailed')}
+              detail={infoErr}
+              onRetry={loadInfo}
+            />
+          )}
+          {info === null && !infoErr && <PanelState kind="loading" />}
+          {info?.envs.length === 0 && (
+            <PanelState
+              kind="empty"
+              icon={<Icon name="key" size={20} />}
+              title={t('vcNoEnv')}
+              action={
+                <Button
+                  onClick={() => setEnvForm({ key: '', value: '', targets: [...ENV_TARGETS] })}
+                >
+                  {t('vcEnvAdd')}
+                </Button>
+              }
+            />
+          )}
           {shownEnvs.map((e) => (
             <div
               key={e.id}
@@ -1355,16 +1400,16 @@ function VercelBody({ reset }: { reset: () => void }) {
               <span className="git-name">{e.key}</span>
               <span className="git-dir vc-right">{e.targets.join(' · ')}</span>
               <span className="git-row-actions">
-                <button
-                  title={t('vcEnvEdit')}
+                <IconButton
+                  size="sm"
                   aria-label={t('vcEnvEdit')}
+                  icon={<Icon name="edit" size={13} />}
                   onClick={() => setEnvForm({ key: e.key, value: '', targets: e.targets })}
-                >
-                  <Icon name="edit" size={13} />
-                </button>
-                <button
-                  title={t('vcEnvDelete')}
+                />
+                <IconButton
+                  size="sm"
                   aria-label={t('vcEnvDelete')}
+                  icon={<Icon name="trash" size={13} />}
                   onClick={async () => {
                     if (
                       !(await confirmDialog(t('vcEnvDeleteConfirm', { key: e.key }), {
@@ -1377,19 +1422,20 @@ function VercelBody({ reset }: { reset: () => void }) {
                       loadInfo();
                     });
                   }}
-                >
-                  <Icon name="trash" size={13} />
-                </button>
+                />
               </span>
             </div>
           ))}
+          {!envForm && errFor('env')}
           {dashboard && (
-            <button
-              className="link git-fetch"
+            <Button
+              variant="ghost"
+              size="sm"
+              className="git-fetch"
               onClick={() => open(`${dashboard}/settings/environment-variables`)}
             >
               {t('vcEditEnv')}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -1397,7 +1443,8 @@ function VercelBody({ reset }: { reset: () => void }) {
       {view === 'domains' && (
         <div className="tree git-list">
           <div className="vc-toolbar vc-domain-add">
-            <input
+            <Input
+              aria-label={t('vcDomainNewLabel')}
               value={newDomain}
               placeholder={t('vcDomainPh')}
               spellCheck={false}
@@ -1406,15 +1453,32 @@ function VercelBody({ reset }: { reset: () => void }) {
                 if (e.key === 'Enter') addDomain();
               }}
             />
-            <button
-              className="primary"
-              disabled={!newDomain.trim() || busy !== null}
+            <IconButton
+              variant="primary"
+              aria-label={t('vcDomainAddBtn')}
+              icon={<Icon name="plus" size={14} />}
+              disabled={!newDomain.trim() || (busy !== null && busy !== 'domain')}
+              loading={busy === 'domain'}
               onClick={addDomain}
-            >
-              <Icon name="plus" size={14} />
-            </button>
+            />
           </div>
-          {info?.domains.length === 0 && <div className="git-clean">{t('vcNoDomains')}</div>}
+          {errFor('domain', 'verify')}
+          {infoErr && (
+            <PanelState
+              kind="error"
+              message={t('svcVercelFailed')}
+              detail={infoErr}
+              onRetry={loadInfo}
+            />
+          )}
+          {info === null && !infoErr && <PanelState kind="loading" />}
+          {info?.domains.length === 0 && (
+            <PanelState
+              kind="empty"
+              icon={<Icon name="globe" size={20} />}
+              title={t('vcNoDomains')}
+            />
+          )}
           {info?.domains.map((d) => (
             <div
               key={d.name}
@@ -1432,9 +1496,10 @@ function VercelBody({ reset }: { reset: () => void }) {
               </span>
               <span className="git-row-actions" onClick={(e) => e.stopPropagation()}>
                 {!d.verified && (
-                  <button
-                    title={t('vcVerify')}
+                  <IconButton
+                    size="sm"
                     aria-label={t('vcVerify')}
+                    icon={<Icon name="refresh" size={13} />}
                     onClick={() =>
                       void act('verify', async () => {
                         const ok = await api().vercel.verifyDomain(projectId, teamId, d.name);
@@ -1442,23 +1507,21 @@ function VercelBody({ reset }: { reset: () => void }) {
                         loadInfo();
                       })
                     }
-                  >
-                    <Icon name="refresh" size={13} />
-                  </button>
+                  />
                 )}
-                <button
-                  title={t('vcCopyUrl')}
+                <IconButton
+                  size="sm"
                   aria-label={t('vcCopyUrl')}
+                  icon={<Icon name="copy" size={13} />}
                   onClick={() => {
                     void navigator.clipboard.writeText(`https://${d.name}`);
                     toast(t('vcCopied'));
                   }}
-                >
-                  <Icon name="copy" size={13} />
-                </button>
-                <button
-                  title={t('vcDomainRemove')}
+                />
+                <IconButton
+                  size="sm"
                   aria-label={t('vcDomainRemove')}
+                  icon={<Icon name="trash" size={13} />}
                   onClick={async () => {
                     if (
                       !(await confirmDialog(t('vcDomainRemoveConfirm', { name: d.name }), {
@@ -1471,37 +1534,40 @@ function VercelBody({ reset }: { reset: () => void }) {
                       loadInfo();
                     });
                   }}
-                >
-                  <Icon name="trash" size={13} />
-                </button>
+                />
               </span>
             </div>
           ))}
           {dashboard && (
-            <button
-              className="link git-fetch"
+            <Button
+              variant="ghost"
+              size="sm"
+              className="git-fetch"
               onClick={() => open(`${dashboard}/settings/domains`)}
             >
               {t('vcDomainsDns')}
-            </button>
+            </Button>
           )}
         </div>
       )}
 
       {view === 'settings' && (
         <div className="tree git-list">
-          {!settingsDraft && (
-            <div className="git-clean">
-              <Icon name="clock" size={13} className="spin-slow" /> {t('vcLoading')}
-            </div>
+          {settingsErr && (
+            <PanelState
+              kind="error"
+              message={t('svcVercelFailed')}
+              detail={settingsErr}
+              onRetry={() => setSettingsTry((n) => n + 1)}
+            />
           )}
+          {!settingsDraft && !settingsErr && <PanelState kind="loading" label={t('vcLoading')} />}
           {settingsDraft && (
             <div className="vc-form vc-settings">
               <div className="git-gh-hint">{t('vcSettingsHint')}</div>
               {SETTING_FIELDS.map((f) => (
-                <label key={f.key}>
-                  <span>{f.label()}</span>
-                  <input
+                <Field key={f.key} label={f.label()}>
+                  <Input
                     value={settingsDraft[f.key] ?? ''}
                     placeholder={f.ph}
                     spellCheck={false}
@@ -1509,48 +1575,51 @@ function VercelBody({ reset }: { reset: () => void }) {
                       setSettingsDraft({ ...settingsDraft, [f.key]: e.target.value })
                     }
                   />
-                </label>
+                </Field>
               ))}
-              <label>
-                <span>Node.js</span>
-                <select
+              <Field label="Node.js">
+                <Select
                   value={settingsDraft.nodeVersion ?? ''}
                   onChange={(e) =>
                     setSettingsDraft({ ...settingsDraft, nodeVersion: e.target.value || null })
                   }
-                >
-                  {!settingsDraft.nodeVersion && <option value="">—</option>}
-                  {[
-                    ...new Set([
-                      ...NODE_VERSIONS,
-                      ...(settingsDraft.nodeVersion ? [settingsDraft.nodeVersion] : []),
-                    ]),
-                  ].map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={[
+                    ...(settingsDraft.nodeVersion ? [] : [{ value: '', label: '—' }]),
+                    ...[
+                      ...new Set([
+                        ...NODE_VERSIONS,
+                        ...(settingsDraft.nodeVersion ? [settingsDraft.nodeVersion] : []),
+                      ]),
+                    ].map((v) => ({ value: v, label: v })),
+                  ]}
+                />
+              </Field>
+              {errFor('settings')}
               <div className="git-connect-actions">
-                <button
-                  className="primary"
-                  disabled={!settingsChanged || busy !== null}
+                <Button
+                  variant="primary"
+                  disabled={!settingsChanged || (busy !== null && busy !== 'settings')}
+                  loading={busy === 'settings'}
                   onClick={saveSettings}
                 >
                   {t('vcEnvSave')}
-                </button>
+                </Button>
                 {settingsChanged && (
-                  <button onClick={() => setSettingsDraft(settings)}>{t('vcEnvCancel')}</button>
+                  <Button onClick={() => setSettingsDraft(settings)}>{t('vcEnvCancel')}</Button>
                 )}
               </div>
               <div className="git-gh-hint">{t('vcSettingsRedeploy')}</div>
             </div>
           )}
           {dashboard && (
-            <button className="link git-fetch" onClick={() => open(`${dashboard}/settings`)}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="git-fetch"
+              onClick={() => open(`${dashboard}/settings`)}
+            >
               {t('vcAllSettings')}
-            </button>
+            </Button>
           )}
         </div>
       )}

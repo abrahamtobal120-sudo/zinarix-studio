@@ -136,11 +136,40 @@ describe('F4.12.3 Vercel panel', () => {
     expect(await screen.findByText(/todavía no hay despliegues|no deployments yet/i)).toBeTruthy();
   });
 
-  it('the connect and picker screens have no raw controls left', async () => {
+  it('domains: the new-domain field and its add button are named', async () => {
+    linkedProject({ deployments: vi.fn().mockResolvedValue([]) });
+    render(<VercelPanel />);
+    fireEvent.click(await screen.findByRole('radio', { name: /dominios|domains/i }));
+    expect(screen.getByRole('textbox', { name: /nuevo dominio|new domain/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /añadir dominio|add domain/i })).toBeTruthy();
+    expect(await screen.findByText(/no tiene dominios|has no domains/i)).toBeTruthy();
+  });
+
+  it('env and domains: a failed project read is an error with Retry, not "empty"', async () => {
+    const project = vi.fn().mockImplementation(boom);
+    linkedProject({ deployments: vi.fn().mockResolvedValue([]), project });
+    render(<VercelPanel />);
+    fireEvent.click(await screen.findByRole('radio', { name: /variables|env/i }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByText(/no tiene variables|no environment variables/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /reintentar|retry/i }));
+    await waitFor(() => expect(project.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('settings: a failed read is an error and Retry reads again', async () => {
+    const settings = vi.fn().mockImplementation(boom);
+    linkedProject({ deployments: vi.fn().mockResolvedValue([]), settings });
+    render(<VercelPanel />);
+    fireEvent.click(await screen.findByRole('radio', { name: /ajustes|settings/i }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /reintentar|retry/i }));
+    await waitFor(() => expect(settings).toHaveBeenCalledTimes(2));
+  });
+
+  it('the file has no raw controls left', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('apps/desktop/src/renderer/components/VercelPanel.tsx', 'utf8');
-    const end = src.indexOf('const prod = deps.find(');
-    expect(end).toBeGreaterThan(0);
-    expect(src.slice(0, end).match(/<(button|input|select|textarea)\b/g)).toBeNull();
+    expect(src.match(/<(button|input|select|textarea)\b/g)).toBeNull();
   });
 });

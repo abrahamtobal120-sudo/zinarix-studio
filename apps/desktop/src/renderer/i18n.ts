@@ -2537,6 +2537,8 @@ const es = {
   sbUnsaved: '{n} sin guardar',
   // Rediseño F4.12.3
   vcViewsLabel: 'Vistas del proyecto',
+  vcDomainNewLabel: 'Nuevo dominio',
+  vcDomainAddBtn: 'Añadir dominio',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5058,6 +5060,8 @@ const en: Record<Key, string> = {
   sbUnsaved: '{n} unsaved',
   // Rediseño F4.12.3
   vcViewsLabel: 'Project views',
+  vcDomainNewLabel: 'New domain',
+  vcDomainAddBtn: 'Add domain',
 };
 
 export type Lang = 'es' | 'en';
