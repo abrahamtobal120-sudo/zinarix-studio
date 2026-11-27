@@ -9,65 +9,51 @@
     min-height: 0;
     background: var(--bg);
   }
-  .tabs {
+  /* F3.2.3: the tab bar of an editor group: ui/Tabs (close, unsaved dot, drag, "more" menu)
+   * and, at the end, the group's own buttons. The tab list is outside the tabpanel. */
+  .editor-tabbar {
     display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    min-width: 0;
     background: var(--bg-2);
-    overflow-x: auto;
-    flex-shrink: 0;
-    height: 35px;
+    border-bottom: 1px solid var(--border);
   }
-  .tabs::-webkit-scrollbar {
-    height: 3px;
+  .editor-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
   }
-  .tab {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 0 6px 0 13px;
-    background: transparent;
+  .editor-tabs .ui-tabs-bar {
+    border-bottom: 0;
+  }
+  .editor-tabs .ui-tab {
     border-right: 1px solid var(--border);
-    cursor: pointer;
-    white-space: nowrap;
-    color: var(--fg-dim);
-    border-top: 2px solid transparent;
-    transition:
-      background 0.12s ease,
-      color 0.12s ease;
   }
-  .tab:hover {
-    background: color-mix(in srgb, var(--bg) 60%, transparent);
-    color: var(--fg);
-  }
-  .tab.active {
+  .editor-tabs .ui-tab[data-active] {
     background: var(--bg);
-    color: var(--fg-strong);
-    border-top-color: transparent;
-    box-shadow: inset 0 2px 0 0 var(--brand);
   }
-  .tab-name {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  .editor-tabs .ui-tab > .ui-tabs-trigger {
+    min-height: calc(34px * var(--font-scale));
+    padding: 0 var(--space-1) 0 var(--space-3);
+    font-size: var(--text-base);
   }
-  .tab-name > svg {
+  .editor-tabs .ui-tab > .ui-tabs-trigger > svg {
     flex-shrink: 0;
   }
-  .tab-close {
-    background: transparent;
-    min-width: 22px;
-    min-height: 22px;
-    padding: 0 4px;
-    visibility: hidden;
-    font-size: var(--text-md);
-    line-height: 1;
+  /* The close button shows on the tab in front, on hover and with the keyboard on the tab. */
+  .editor-tabs .ui-tab:not([data-active], :hover, :focus-within) > .ui-tab-close {
+    opacity: 0;
   }
-  .tab:hover .tab-close,
-  .tab.active .tab-close,
-  .tab-close.dirty {
-    visibility: visible;
+  .editor-tabbar > .ui-btn {
+    flex-shrink: 0;
+    margin: 0 var(--space-0-5);
   }
-  .tab-close.dirty {
-    font-size: var(--text-xs);
+  /* The tabpanel of the main group: everything under the tab bar. */
+  .editor-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
   .breadcrumbs {
     height: 22px;
@@ -359,39 +345,9 @@
     width: 48px;
     height: 48px;
   }
-  .welcome-actions {
-    display: flex;
-    gap: 10px;
-    margin: 18px 0 24px;
-  }
-  .welcome-actions button,
   button.big {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-  }
-  .welcome-keys {
-    min-width: 360px;
-    padding: 6px;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--elevation-2);
-  }
-  .welcome-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 7px 10px;
-    cursor: pointer;
-    border-radius: var(--radius-md);
-    color: var(--fg-dim);
-    transition:
-      background 0.12s ease,
-      color 0.12s ease;
-  }
-  .welcome-row:hover {
-    background: var(--hover);
-    color: var(--fg);
   }
 }

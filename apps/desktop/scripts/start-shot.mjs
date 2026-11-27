@@ -38,7 +38,7 @@ console.log(
   'after drop-open:',
   (await win.evaluate(() => window.omni.workspace.current()))?.name,
   '| tabs:',
-  await win.locator('.tab').count(),
+  await win.locator('.editor-tabs [role="tab"]').count(),
 );
 await app.evaluate(({ BrowserWindow }) =>
   BrowserWindow.getAllWindows()[0].webContents.send('omni:event', {

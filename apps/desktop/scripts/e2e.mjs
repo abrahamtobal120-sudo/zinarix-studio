@@ -192,7 +192,8 @@ async function splitEditor(run, project, fail) {
   await side
     .waitFor({ state: 'detached', timeout: 5_000 })
     .catch(() => fail('the side group did not close'));
-  if ((await win.locator('.tabs .tab').count()) < 2) fail('closing the side file closed main tabs');
+  if ((await win.locator('.editor-tabs [role="tab"]').count()) < 2)
+    fail('closing the side file closed main tabs');
 }
 
 const GIT_BASE = [

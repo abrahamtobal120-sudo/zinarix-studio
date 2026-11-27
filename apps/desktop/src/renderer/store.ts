@@ -812,6 +812,17 @@ export async function closeTab(path?: string | null): Promise<void> {
   activate(next);
 }
 
+/** Rediseño F3.2.3: puts a tab at `toIndex` of the bar (dragged, or Ctrl+Shift+PageUp/Down). */
+export function moveTab(path: string, toIndex: number): void {
+  const from = state.tabs.findIndex((x) => x.path === path);
+  const to = Math.max(0, Math.min(toIndex, state.tabs.length - 1));
+  if (from < 0 || to === from) return;
+  const tabs = state.tabs.slice();
+  tabs.splice(to, 0, ...tabs.splice(from, 1));
+  // The open-tabs session saves the new order (persistTabs runs on every change of `tabs`).
+  setState({ tabs });
+}
+
 /** Keeps open tabs pointing at the right files after a rename in the explorer. */
 export async function renamePath(from: string, to: string): Promise<void> {
   const moved = state.tabs.filter((x) => x.path === from || x.path.startsWith(`${from}/`));

@@ -22,6 +22,8 @@ export type TabItem = {
   icon?: ReactNode;
   /** Unsaved changes: draws a dot, named by `dirtyLabel`. */
   dirty?: boolean;
+  /** Hover text of the tab (a file path, say) when the label alone is not enough. */
+  title?: string;
 };
 
 export type TabsProps = {
@@ -52,6 +54,13 @@ export type TabsProps = {
    * the selected view itself. Only the selected tab's panel is mounted, so it appears once.
    */
   children?: ReactNode;
+  /**
+   * The id of a panel the owner draws outside these tabs, kept mounted across tab changes (an
+   * editor area, say). The tabs point at it and no panel of their own is drawn.
+   */
+  panelId?: string;
+  /** "manual": arrow keys only move the focus; Enter or Space selects (Radix' default is on focus). */
+  activationMode?: 'automatic' | 'manual';
 };
 
 /** Room kept for the "more" button before it is on screen and can be measured. */
@@ -105,6 +114,8 @@ export function Tabs({
   dirtyLabel = 'Sin guardar',
   onReorder,
   children,
+  panelId,
+  activationMode,
 }: TabsProps) {
   const [inner, setInner] = useState(defaultValue ?? items[0]?.value ?? '');
   const current = value ?? inner;
@@ -347,6 +358,7 @@ export function Tabs({
       className={className ? `ui-tabs ${className}` : 'ui-tabs'}
       value={current}
       onValueChange={change}
+      activationMode={activationMode}
     >
       <div className="ui-tabs-bar" ref={barRef} data-overflow={overflow}>
         <R.List className="ui-tabs-list" aria-label={label} ref={listRef}>
@@ -371,6 +383,9 @@ export function Tabs({
                 disabled={it.disabled}
                 className="ui-tabs-trigger"
                 data-ui="tab"
+                title={it.title}
+                // Radix points each tab at its own panel; an undefined value would erase that.
+                {...(panelId ? { 'aria-controls': panelId } : {})}
                 onKeyDown={(e) => onTabKeyDown(e, it)}
                 ref={(el) => {
                   if (el) triggers.current.set(it.value, el);
@@ -428,11 +443,12 @@ export function Tabs({
           />
         )}
       </div>
-      {items.map((it) => (
-        <R.Content key={it.value} value={it.value} className="ui-tabs-content">
-          {it.content === undefined ? children : it.content}
-        </R.Content>
-      ))}
+      {!panelId &&
+        items.map((it) => (
+          <R.Content key={it.value} value={it.value} className="ui-tabs-content">
+            {it.content === undefined ? children : it.content}
+          </R.Content>
+        ))}
     </R.Root>
   );
 }
