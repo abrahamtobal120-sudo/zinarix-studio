@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 0      |
-| 4    | Rediseño panel por panel                               | 41      | 0      |
-| 5    | Animaciones y microinteracciones                       | 20      | 1      |
+| 4    | Rediseño panel por panel                               | 41      | 1      |
+| 5    | Animaciones y microinteracciones                       | 20      | 2      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **45** |
+|      | **Total**                                              | **167** | **47** |
 
 ---
 
@@ -1562,7 +1562,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.2.4 — Barra de control de la compu
 
-- [ ] Hecha
+- [x] Hecha (cfa4f22) — falta verificar en la app
 - **Agente:** COMP (nivel Potente)
 - **Depende de:** F1.2.2, F1.5.1
 - **Archivos:** `main/computerMode.ts` (`barHtml`, 32–73; ventana, 428–469; etiquetas, 100–127), `test/computer-mode.test.ts`
@@ -2465,7 +2465,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.3.5 — Barra de control de la compu
 
-- [ ] Hecha
+- [x] Hecha (7c59190) — falta verificar en la app
 - **Agente:** ANIM
 - **Depende de:** F4.2.4
 - **Archivos:** `main/computerMode.ts` (`barHtml`), `test/computer-mode.test.ts`
