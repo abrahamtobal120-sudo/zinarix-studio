@@ -37,6 +37,7 @@ import { tg } from './graphics/graphicsStrings';
 import { isGcodePath, isScenePath, isSvgPath, setTabViewer } from '../store';
 import { tc } from './cad/cadStrings';
 import { lazyNamed } from '../lazy';
+import { ErrorBoundary } from './ErrorBoundary';
 import { SideEditor, prefOptions } from './EditorSplit';
 import { SymbolCrumbs } from './SymbolCrumbs';
 
@@ -274,11 +275,13 @@ export function EditorArea() {
           style={split ? { flexGrow: splitRatio } : undefined}
         />
         {isCad && active && !cadHidden.has(active) && (
-          <CadPreview
-            key={active}
-            path={active}
-            onHide={() => setCadHidden((s) => new Set(s).add(active))}
-          />
+          <ErrorBoundary scope="editor:cad" resetKey={active}>
+            <CadPreview
+              key={active}
+              path={active}
+              onHide={() => setCadHidden((s) => new Set(s).add(active))}
+            />
+          </ErrorBoundary>
         )}
         {isCad && active && cadHidden.has(active) && (
           <button
@@ -300,28 +303,47 @@ export function EditorArea() {
         <DebugToolbar />
       </div>
       {activeTab?.notice && <div className="notice-pane">{activeTab.notice}</div>}
-      {activeTab?.viewer === 'notebook' ? (
-        <NotebookView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'design' ? (
-        <VectorEditor key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'paint' ? (
-        <PaintView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'scene' ? (
-        <SceneView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'model' ? (
-        <ModelView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'gcode' ? (
-        <GcodeView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'sketchup' ? (
-        <SkpView key={activeTab.path} path={activeTab.path} />
-      ) : (
-        activeTab?.viewer && <FileViewerPane key={activeTab.path} tab={activeTab} />
+      {/* One barrier per viewer tab: a broken viewer clears when another tab is shown. */}
+      <ErrorBoundary scope="editor:viewer" resetKey={activeTab?.path}>
+        {activeTab?.viewer === 'notebook' ? (
+          <NotebookView key={activeTab.path} path={activeTab.path} />
+        ) : activeTab?.viewer === 'design' ? (
+          <VectorEditor key={activeTab.path} path={activeTab.path} />
+        ) : activeTab?.viewer === 'paint' ? (
+          <PaintView key={activeTab.path} path={activeTab.path} />
+        ) : activeTab?.viewer === 'scene' ? (
+          <SceneView key={activeTab.path} path={activeTab.path} />
+        ) : activeTab?.viewer === 'model' ? (
+          <ModelView key={activeTab.path} path={activeTab.path} />
+        ) : activeTab?.viewer === 'gcode' ? (
+          <GcodeView key={activeTab.path} path={activeTab.path} />
+        ) : activeTab?.viewer === 'sketchup' ? (
+          <SkpView key={activeTab.path} path={activeTab.path} />
+        ) : (
+          activeTab?.viewer && <FileViewerPane key={activeTab.path} tab={activeTab} />
+        )}
+      </ErrorBoundary>
+      {hasBrowserTab && (
+        <ErrorBoundary scope="editor:browser" hidden={!isBrowser}>
+          <BrowserPane visible={isBrowser} />
+        </ErrorBoundary>
       )}
-      {hasBrowserTab && <BrowserPane visible={isBrowser} />}
-      {hasWhatsAppTab && <WhatsAppPane visible={isWhatsApp} />}
+      {hasWhatsAppTab && (
+        <ErrorBoundary scope="editor:whatsapp" hidden={!isWhatsApp}>
+          <WhatsAppPane visible={isWhatsApp} />
+        </ErrorBoundary>
+      )}
       {/* Kept mounted while open so runs keep streaming when you switch tabs. */}
-      {hasPlaygroundTab && <PlaygroundPane visible={isPlayground} />}
-      {isSecurity && <SecuritySection />}
+      {hasPlaygroundTab && (
+        <ErrorBoundary scope="editor:playground" hidden={!isPlayground}>
+          <PlaygroundPane visible={isPlayground} />
+        </ErrorBoundary>
+      )}
+      {isSecurity && (
+        <ErrorBoundary scope="editor:security">
+          <SecuritySection />
+        </ErrorBoundary>
+      )}
       {isGallery && <Gallery />}
       {!activeTab && <Welcome />}
     </div>

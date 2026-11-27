@@ -6,6 +6,7 @@ import '@xterm/xterm/css/xterm.css';
 import type { ChatContext } from '../../shared/api';
 import { t } from '../i18n';
 import { api, attachToChat, getState, setState, toast, toggleMaximized, useStore } from '../store';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { DebugConsole, ProblemsView, useProblemCounts } from './Problems';
 import { td } from '../i18nDebug';
@@ -536,8 +537,17 @@ export function TerminalPanel() {
         ref={host}
         style={view === 'terminal' ? undefined : { display: 'none' }}
       />
-      {view === 'problems' && <ProblemsView />}
-      {view === 'debug' && <DebugConsole />}
+      {/* One barrier per view of the bottom panel (the terminal itself is drawn by xterm). */}
+      {view === 'problems' && (
+        <ErrorBoundary scope="panel:problems">
+          <ProblemsView />
+        </ErrorBoundary>
+      )}
+      {view === 'debug' && (
+        <ErrorBoundary scope="panel:debug">
+          <DebugConsole />
+        </ErrorBoundary>
+      )}
       {menu && (
         <div
           className="context-menu term-shell-menu"
