@@ -730,7 +730,7 @@ describe('Toast', () => {
     for (const t of ['dos', 'tres', 'cuatro']) expect(screen.getByText(t)).toBeTruthy();
   });
 
-  it('errors are announced at once, the rest politely, and they leave on their own', () => {
+  it('errors are announced at once and stay; the rest politely, and they leave on their own', () => {
     vi.useFakeTimers();
     render(<ToastViewport />);
     act(() => {
@@ -742,8 +742,9 @@ describe('Toast', () => {
     act(() => vi.advanceTimersByTime(4100));
     expect(screen.queryByText('Listo')).toBeNull();
     expect(screen.getByText('Sin conexión')).toBeTruthy();
-    act(() => vi.advanceTimersByTime(2000));
-    expect(screen.queryByText('Sin conexión')).toBeNull();
+    // F5.2.4: an error does not close on its own.
+    act(() => vi.advanceTimersByTime(6000));
+    expect(screen.getByText('Sin conexión')).toBeTruthy();
   });
 });
 

@@ -312,7 +312,40 @@
     border-radius: var(--radius-md);
     box-shadow: var(--elevation-3);
     pointer-events: auto;
-    animation: ui-fade-in var(--motion-short) var(--ease-enter);
+    /* F5.2.4: it comes in from the right. The exit and the swipe are run from Toast.tsx. */
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+    animation: m-slide-in-right var(--motion-short) var(--ease-enter);
+  }
+  html[data-motion='reduce'] .ui-toast {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
+  /* Time left, as a line along the bottom that shrinks with scaleX. It stops while the notice
+   * is hovered or focused (the countdown in Toast.tsx stops too). A progress bar: it keeps
+   * running with reduced motion. */
+  .ui-toast-timer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: currentColor;
+    opacity: 0.35;
+    transform-origin: left;
+    animation: ui-toast-time var(--ui-toast-ms) linear forwards;
+    pointer-events: none;
+  }
+  .ui-toast[data-paused] > .ui-toast-timer {
+    animation-play-state: paused;
+  }
+  @keyframes ui-toast-time {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
   }
   .ui-toast-ok {
     border-left-color: var(--ok);
