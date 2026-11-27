@@ -175,6 +175,13 @@
     --target-min: 24px; /* 32px with the large targets preference */
     --safe-top: var(--titlebar-h); /* top edge for everything that floats (layout/titlebar.css) */
 
+    /* ---- Finding severity (security center). Built from the state colors, so every theme, the
+     high contrast ones and the color vision modes included, get a matching set. ---- */
+    --sev-critical: var(--danger);
+    --sev-high: color-mix(in srgb, var(--danger) 50%, var(--warn));
+    --sev-medium: var(--warn);
+    --sev-low: var(--info);
+
     /* ---- Elevation 0–4 (shadows take the theme's shadow color through --shadow-color) ---- */
     --shadow-color: rgb(0 0 0 / 0.35);
     --elevation-0: none;

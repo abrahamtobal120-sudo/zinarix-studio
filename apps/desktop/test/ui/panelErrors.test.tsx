@@ -108,7 +108,7 @@ describe('F2.2.5 failures are not "empty"', () => {
     const run = vi.fn().mockImplementation(boom);
     setOmni({ security: { run } });
     render(<SecuritySection />);
-    fireEvent.click(screen.getByTitle('Mi equipo'));
+    fireEvent.click(screen.getByRole('button', { name: /^(mi equipo|my computer)$/i }));
     fireEvent.click(await screen.findByRole('button', { name: /^(revisar|check)/i }));
     const retry = await screen.findByRole('button', { name: RETRY });
     expect(screen.getByRole('alert').textContent).toContain('kaput');
