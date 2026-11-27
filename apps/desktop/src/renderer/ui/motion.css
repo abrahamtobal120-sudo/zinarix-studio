@@ -1,0 +1,168 @@
+/* Motion library (Redesign F5.1.1). Keyframes animate only `transform` and `opacity`; durations
+ * and curves come from the motion tokens of ui/tokens.css. A caller tunes an animation with
+ * `--m-duration` and `--m-ease` (on the element or an ancestor). Keyframes are global names, so
+ * every one here starts with `m-`. */
+@layer components {
+  /* ---- Keyframes ---- */
+  @keyframes m-fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes m-fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  /* Rises into place from --motion-distance below. */
+  @keyframes m-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--motion-distance));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Drops into place from --motion-distance above. */
+  @keyframes m-drop-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(-1 * var(--motion-distance)));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Comes in from the left edge. */
+  @keyframes m-slide-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(calc(-1 * var(--motion-distance)));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Comes in from the right edge. */
+  @keyframes m-slide-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(var(--motion-distance));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes m-scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes m-scale-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+  /* Success or drop: a short bump, meant for --ease-spring. */
+  @keyframes m-pop {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.06);
+    }
+  }
+  /* Rejection: three swings of 4px. */
+  @keyframes m-shake {
+    0%,
+    100% {
+      transform: none;
+    }
+    16.66%,
+    50%,
+    83.33% {
+      transform: translateX(-4px);
+    }
+    33.33%,
+    66.66% {
+      transform: translateX(4px);
+    }
+  }
+  /* Loading rings: kept with reduced motion. */
+  @keyframes m-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes m-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.5;
+    }
+  }
+  /* The shine that crosses a placeholder (the moving layer needs overflow: hidden on its parent). */
+  @keyframes m-shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+
+  /* ---- Utility classes ---- */
+  .m-enter {
+    animation: m-fade-in var(--m-duration, var(--motion-short)) var(--m-ease, var(--ease-enter))
+      both;
+  }
+  /* What leaves lasts 70 % of what enters and uses the exit curve (section 0.6). */
+  .m-exit {
+    animation: m-fade-out var(--m-duration, calc(var(--motion-short) * 0.7))
+      var(--m-ease, var(--ease-exit)) both;
+  }
+  .m-rise {
+    animation: m-rise-in var(--m-duration, var(--motion-short)) var(--m-ease, var(--ease-enter))
+      both;
+  }
+  .m-pop {
+    animation: m-pop var(--m-duration, var(--motion-short)) var(--m-ease, var(--ease-spring));
+  }
+  .m-shake {
+    animation: m-shake var(--m-duration, var(--motion-short)) var(--m-ease, var(--ease-enter));
+  }
+
+  /* ---- Reduced motion: no travel and no scale, only a short fade. `m-spin` is left alone. ---- */
+  html[data-motion='reduce'] :is(.m-enter, .m-rise, .m-pop, .m-shake) {
+    animation-name: m-fade-in;
+    animation-duration: var(--motion-micro);
+  }
+  html[data-motion='reduce'] .m-exit {
+    animation-name: m-fade-out;
+    animation-duration: var(--motion-micro);
+  }
+}

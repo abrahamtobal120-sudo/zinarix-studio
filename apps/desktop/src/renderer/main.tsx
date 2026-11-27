@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './monaco';
 import './ui/tokens.css';
+import './ui/motion.css';
 import './styles';
 import { App } from './App';
 import { ErrorBoundary, reportError } from './components/ErrorBoundary';

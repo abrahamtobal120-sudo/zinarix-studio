@@ -256,3 +256,64 @@ describe('ui tokens: motion, color and radius guards (F1.2.6)', () => {
     expect(stale, `Entries fixed or gone: regenerate the list with ${regen}`).toEqual([]);
   });
 });
+
+// Redesign F5.1.1: the motion library animates only what the compositor moves for free.
+describe('ui/motion.css (F5.1.1)', () => {
+  const css = readFileSync(join(ROOT, 'ui', 'motion.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  /** `@keyframes` blocks as [name, body], matching braces. */
+  function keyframes(): [string, string][] {
+    const out: [string, string][] = [];
+    for (const m of css.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+      let depth = 1;
+      let i = m.index + m[0].length;
+      const start = i;
+      for (; i < css.length && depth > 0; i++) {
+        if (css[i] === '{') depth++;
+        else if (css[i] === '}') depth--;
+      }
+      out.push([m[1]!, css.slice(start, i - 1)]);
+    }
+    return out;
+  }
+
+  it('has the 13 keyframes of the plan', () => {
+    expect(keyframes().map(([n]) => n)).toEqual([
+      'm-fade-in',
+      'm-fade-out',
+      'm-rise-in',
+      'm-drop-in',
+      'm-slide-in-left',
+      'm-slide-in-right',
+      'm-scale-in',
+      'm-scale-out',
+      'm-pop',
+      'm-shake',
+      'm-spin',
+      'm-pulse',
+      'm-shimmer',
+    ]);
+  });
+
+  it('no @keyframes touches a layout property: only transform and opacity', () => {
+    const bad = keyframes().flatMap(([name, body]) =>
+      [...body.matchAll(/([\w-]+)\s*:/g)]
+        .map((m) => m[1]!)
+        .filter((p) => p !== 'transform' && p !== 'opacity')
+        .map((p) => `${name}: ${p}`),
+    );
+    expect(bad).toEqual([]);
+  });
+
+  it('has the 5 utility classes, each with a reduced-motion fade', () => {
+    for (const c of ['m-enter', 'm-exit', 'm-rise', 'm-pop', 'm-shake']) {
+      expect(css, c).toMatch(new RegExp(`^\\s*\\.${c} \\{`, 'm'));
+      expect(css, c).toMatch(new RegExp(`html\\[data-motion='reduce'\\][^{]*\\.${c}\\b`));
+    }
+    expect(css).not.toMatch(/data-motion='reduce'\][^{]*m-spin/);
+  });
+
+  it('main.tsx loads it', () => {
+    expect(readFileSync(join(ROOT, 'main.tsx'), 'utf8')).toContain("import './ui/motion.css';");
+  });
+});
