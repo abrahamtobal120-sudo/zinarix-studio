@@ -2640,6 +2640,14 @@ const es = {
   gitCloning: 'Clonando el repositorio',
   ghVisibility: 'Visibilidad del repositorio',
   ghWorking: 'Trabajando con GitHub',
+  // Rediseño F6.3.3
+  gitStModified: 'modificado',
+  gitStAdded: 'añadido',
+  gitStDeleted: 'borrado',
+  gitStRenamed: 'renombrado',
+  gitStUntracked: 'sin seguimiento',
+  gitStConflict: 'en conflicto',
+  gitStCurrent: 'rama actual',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5264,6 +5272,14 @@ const en: Record<Key, string> = {
   gitCloning: 'Cloning the repository',
   ghVisibility: 'Repository visibility',
   ghWorking: 'Working with GitHub',
+  // Rediseño F6.3.3
+  gitStModified: 'modified',
+  gitStAdded: 'added',
+  gitStDeleted: 'deleted',
+  gitStRenamed: 'renamed',
+  gitStUntracked: 'untracked',
+  gitStConflict: 'conflicted',
+  gitStCurrent: 'current branch',
 };
 
 export type Lang = 'es' | 'en';

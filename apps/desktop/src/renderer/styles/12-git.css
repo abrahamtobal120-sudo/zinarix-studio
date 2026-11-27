@@ -249,8 +249,8 @@
   .git-diff-head {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border-bottom: 1px solid var(--border);
   }
   .git-diff-head .spacer,
@@ -288,50 +288,63 @@
   .gh-modal {
     width: min(640px, 95vw);
   }
+  .git-diff-modal > .ui-panel-state {
+    flex: 1;
+    padding: var(--space-4);
+  }
   .gh-row {
     display: flex;
-    gap: 8px;
-    margin: 10px 0;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
   }
-  .gh-row input {
+  .gh-row .ui-input {
     flex: 1;
   }
   .gh-row.end {
     justify-content: flex-end;
   }
   .gh-section {
-    margin-top: 14px;
+    margin-top: var(--space-3);
     border-top: 1px solid var(--border);
-    padding-top: 10px;
+    padding-top: var(--space-2);
   }
   .gh-section-title {
     display: flex;
     justify-content: space-between;
     font-weight: 600;
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .gh-filter {
     width: 100%;
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
   .gh-repos {
     max-height: 45vh;
     overflow-y: auto;
   }
+  /* A repository row: a ghost Button laid out as two lines. */
   .gh-repo {
-    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    height: auto;
+    padding: var(--space-1-5) var(--space-2);
     border-radius: var(--radius-xs);
-    cursor: pointer;
+    font-size: var(--text-base);
+    text-align: left;
+    white-space: normal;
   }
-  .gh-repo:hover {
-    background: var(--hover);
+  .gh-repo > .ui-btn-label {
+    display: contents;
   }
   .gh-repo-desc {
     font-size: var(--text-sm);
   }
+  .gh-field {
+    margin: var(--space-2) 0;
+  }
   .gh-vis {
-    display: flex;
-    gap: 16px;
-    margin: 10px 0;
+    margin: var(--space-2) 0;
   }
 }
