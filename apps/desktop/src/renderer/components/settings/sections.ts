@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { commands, defaultKeys } from '../../commands';
-import { lang, t } from '../../i18n';
+import { t } from '../../i18n';
 import { tl as tlsp } from '../../i18nLsp';
 import { tl } from '../../layout/i18nLayout';
 import { lazyNamed } from '../../lazy';
@@ -52,8 +52,6 @@ export interface SettingsSection {
   /** The rows the search finds in this section. */
   search?: (s: State) => SettingRow[];
 }
-
-const ownerLabel = () => (lang === 'en' ? 'Keys (owner)' : 'Claves (dueño)');
 
 export const SECTIONS: readonly SettingsSection[] = [
   {
@@ -186,11 +184,11 @@ export const SECTIONS: readonly SettingsSection[] = [
   },
   {
     id: 'owner',
-    label: ownerLabel,
+    label: () => t('setOwnerKeys'),
     icon: 'key',
     Component: lazyNamed(() => import('../OwnerKeys'), 'OwnerKeysSection'),
     visible: (s) => s.license.plan === 'owner',
-    search: () => [[ownerLabel(), undefined, 'license licencia keys claves']],
+    search: () => [[t('setOwnerKeys'), undefined, 'license licencia keys claves']],
   },
 ];
 

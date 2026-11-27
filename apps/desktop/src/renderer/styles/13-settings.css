@@ -16,46 +16,54 @@
     width: 260px;
     flex-shrink: 0;
     background: var(--bg-3);
-    padding: 14px 8px;
+    padding: var(--space-3) var(--space-2);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .settings-title {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     font-weight: 600;
-    padding: 0 8px 10px;
+    padding: 0 var(--space-2) var(--space-2);
     color: var(--fg-strong);
   }
-  .settings-nav button {
+  /* Section buttons and search results: Buttons laid out as rows of the list. */
+  .settings-nav-item,
+  .settings-hit-item {
     display: flex;
     align-items: center;
-    gap: 10px;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    height: auto;
+    flex-shrink: 0;
+    padding: var(--space-1-5) var(--space-2);
+    font-size: var(--text-base);
     text-align: left;
-    background: transparent;
-    padding: 6px 10px;
-    border-radius: var(--radius-xs);
+    white-space: normal;
+  }
+  .settings-nav-item > .ui-btn-label {
+    display: contents;
+  }
+  .settings-hit-item > .ui-btn-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
   .settings-search {
-    margin: 0 4px 8px;
+    margin: 0 var(--space-1) var(--space-2);
+    width: auto;
   }
   .settings-hits {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
     overflow-y: auto;
     min-height: 0;
   }
   .settings-hits p {
-    padding: 6px 10px;
-  }
-  .settings-nav .settings-hits button {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    flex-shrink: 0;
+    padding: var(--space-1-5) var(--space-2);
   }
   .settings-hit-section {
     font-size: var(--text-xs);
@@ -76,31 +84,32 @@
       box-shadow: 0 0 0 6px transparent;
     }
   }
-  .settings-nav button.on {
+  .settings-nav-item.on,
+  .settings-hit-item.on {
     background: var(--sel);
     color: var(--fg-strong);
   }
   .settings-body {
     flex: 1;
     overflow-y: auto;
-    padding: 24px 40px;
+    padding: var(--space-6) var(--space-8);
     position: relative;
   }
   .settings-body h3 {
-    margin: 4px 0 12px;
+    margin: var(--space-1) 0 var(--space-3);
     font-weight: 600;
   }
   /* Each later section starts with some air, not glued to the line of the row above. */
   .settings-body h3:not(:first-of-type) {
-    margin-top: 28px;
+    margin-top: var(--space-6);
   }
   .settings-field,
   .settings-toggle {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 16px;
-    padding: 8px 0;
+    gap: var(--space-4);
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border);
   }
   /* Every row of Settings (a Field): the name, the help dimmed under it, the control on the
@@ -184,20 +193,32 @@
     color: var(--fg-dim);
   }
   .settings-sub {
-    padding: 6px 0 10px 12px;
+    padding: var(--space-1-5) 0 var(--space-2) var(--space-3);
   }
   .settings-range {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
+  }
+  /* A range in an Input: no box around it, the accent on the track. */
+  .ui-input[data-ui].settings-slider {
+    width: 220px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    accent-color: var(--accent);
   }
   .settings-filter {
     width: 100%;
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
+  }
+  .settings-more-themes {
+    margin-top: var(--space-2);
   }
   .font-sample {
-    margin-top: 12px;
-    padding: 10px 12px;
+    margin-top: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     background: var(--code-bg);
     border-radius: var(--radius-md);
     white-space: pre;
@@ -206,17 +227,24 @@
   .theme-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 10px;
-    margin-bottom: 18px;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
   }
+  /* A theme card is a radio of the group (a Button with role="radio"). */
   .theme-card {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 6px;
+    align-items: stretch;
+    gap: var(--space-1-5);
+    height: auto;
+    padding: var(--space-1-5);
     background: var(--bg-3);
     border: 2px solid transparent;
     border-radius: var(--radius-md);
+    text-align: left;
+  }
+  .theme-card > .ui-btn-label {
+    display: contents;
   }
   .theme-card.on {
     border-color: var(--focus);
@@ -235,31 +263,43 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 10px 8px;
+    gap: var(--space-1-5);
+    padding: var(--space-2);
   }
   .theme-lines span {
     height: 5px;
     border-radius: var(--radius-xs);
   }
   .theme-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
     font-size: var(--text-sm);
+  }
+  .theme-check {
+    color: var(--focus);
+    flex-shrink: 0;
   }
   .keys-table {
     width: 100%;
     border-collapse: collapse;
   }
+  .keys-table th {
+    padding: var(--space-1) 0;
+    border-bottom: 1px solid var(--border);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--fg-dim);
+    text-align: left;
+  }
   .keys-table td {
-    padding: 4px 0;
+    padding: var(--space-1) 0;
     border-bottom: 1px solid var(--border);
   }
+  .keys-table th:last-child,
   .keys-table td:last-child {
     text-align: right;
     white-space: nowrap;
-  }
-  .key-btn,
-  .key-reset {
-    background: transparent;
   }
   kbd.custom {
     border-color: var(--focus);

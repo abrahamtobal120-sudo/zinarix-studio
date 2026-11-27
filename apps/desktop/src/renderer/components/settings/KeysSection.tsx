@@ -5,6 +5,7 @@ import { confirmDialog } from '../../confirm';
 import { comboFromEvent } from '../../keys';
 import { getState, updatePrefs, useStore } from '../../store';
 import { Icon } from '../Icon';
+import { Button, IconButton, Input } from '../../ui';
 
 /** Saves a custom shortcut; if another command already uses it, asks before taking it over. */
 async function assignKey(id: string, combo: string): Promise<void> {
@@ -42,7 +43,7 @@ export function KeysSection({
     <>
       <h3>{t('shortcuts')}</h3>
       <p className="dim small">{t('setKeysHint')}</p>
-      <input
+      <Input
         className="settings-filter"
         aria-label={t('setKeysFilter')}
         value={filter}
@@ -50,6 +51,12 @@ export function KeysSection({
         onChange={(e) => setFilter(e.target.value)}
       />
       <table className="keys-table">
+        <thead>
+          <tr>
+            <th scope="col">{t('setKeysColCommand')}</th>
+            <th scope="col">{t('setKeysColKeys')}</th>
+          </tr>
+        </thead>
         <tbody>
           {list.map((c) => {
             const custom = prefs.keybindings[c.id];
@@ -58,7 +65,7 @@ export function KeysSection({
                 <td>{c.label}</td>
                 <td>
                   {recording === c.id ? (
-                    <input
+                    <Input
                       autoFocus
                       className="key-recorder"
                       aria-label={`${c.label} · ${t('setKeysPress')}`}
@@ -76,26 +83,31 @@ export function KeysSection({
                       }}
                     />
                   ) : (
-                    <button className="key-btn" onClick={() => setRecording(c.id)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="key-btn"
+                      onClick={() => setRecording(c.id)}
+                    >
                       {custom || defaults[c.id] ? (
                         <kbd className={custom ? 'custom' : ''}>{custom ?? defaults[c.id]}</kbd>
                       ) : (
                         <span className="dim">{t('setKeysAdd')}</span>
                       )}
-                    </button>
+                    </Button>
                   )}
                   {custom && (
-                    <button
+                    <IconButton
+                      size="sm"
                       className="key-reset"
-                      title={t('setKeysReset')}
                       aria-label={`${t('setKeysReset')}: ${c.label}`}
+                      tooltip={t('setKeysReset')}
+                      icon={<Icon name="undo" size={13} />}
                       onClick={() => {
                         const { [c.id]: _gone, ...rest } = prefs.keybindings;
                         void updatePrefs({ keybindings: rest });
                       }}
-                    >
-                      <Icon name="undo" size={13} />
-                    </button>
+                    />
                   )}
                 </td>
               </tr>

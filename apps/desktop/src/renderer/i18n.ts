@@ -2606,6 +2606,31 @@ const es = {
   setKeysColCommand: 'Comando',
   setKeysColKeys: 'Atajo',
   setOwnerKeys: 'Claves (dueño)',
+  // Rediseño F4.2.2
+  reviewLoadError: 'No se pudieron cargar los cambios de esta respuesta.',
+  rewindLoading: 'Cargando los archivos que se restaurarían…',
+  rewindPreviewError: 'No se pudo saber qué archivos se restaurarían.',
+  crRunFailed: 'La revisión no se pudo completar.',
+  // Rediseño F4.10.1
+  usageChartLabel: 'Gasto de los últimos 30 días: total {total}, día más alto {max} el {date}',
+  usageAsTable: 'Ver como tabla',
+  usageNoSpend: 'Sin gasto en los últimos 30 días.',
+  usageDay: 'Día',
+  usageTotal: 'Total',
+  usagePeriod: 'Periodo',
+  budgetOf: 'Presupuesto mensual de {name}',
+  budgetEdit: 'Cambiar el presupuesto de {name}',
+  budgetNear: 'Cerca del límite',
+  budgetOver: 'Límite superado',
+  // Rediseño F3.2.3
+  edTabsLabel: 'Archivos abiertos',
+  edTabsMore: 'Más pestañas',
+  edTabUnsaved: 'Sin guardar',
+  edTabMenu: 'Pestaña',
+  edCloseOthers: 'Cerrar las demás',
+  edCloseRight: 'Cerrar las de la derecha',
+  edCloseSaved: 'Cerrar las guardadas',
+  edOpenSide: 'Abrir al lado',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5196,15 +5221,22 @@ const en: Record<Key, string> = {
   setKeysColCommand: 'Command',
   setKeysColKeys: 'Shortcut',
   setOwnerKeys: 'Keys (owner)',
-  // Rediseño F3.2.3
-  edTabsLabel: 'Archivos abiertos',
-  edTabsMore: 'Más pestañas',
-  edTabUnsaved: 'Sin guardar',
-  edTabMenu: 'Pestaña',
-  edCloseOthers: 'Cerrar las demás',
-  edCloseRight: 'Cerrar las de la derecha',
-  edCloseSaved: 'Cerrar las guardadas',
-  edOpenSide: 'Abrir al lado',
+  // Rediseño F4.2.2
+  reviewLoadError: 'Could not load the changes of this answer.',
+  rewindLoading: 'Loading the files that would be restored…',
+  rewindPreviewError: 'Could not tell which files would be restored.',
+  crRunFailed: 'The review could not be completed.',
+  // Rediseño F4.10.1
+  usageChartLabel: 'Spending over the last 30 days: total {total}, highest day {max} on {date}',
+  usageAsTable: 'View as table',
+  usageNoSpend: 'No spending in the last 30 days.',
+  usageDay: 'Day',
+  usageTotal: 'Total',
+  usagePeriod: 'Period',
+  budgetOf: '{name} monthly budget',
+  budgetEdit: 'Change the {name} budget',
+  budgetNear: 'Near the limit',
+  budgetOver: 'Over the limit',
   // Rediseño F3.2.3
   edTabsLabel: 'Open files',
   edTabsMore: 'More tabs',

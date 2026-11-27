@@ -58,7 +58,7 @@ describe('Settings sections', () => {
     open('keys');
     render(<SettingsPanel />);
     expect(await screen.findByRole('heading', { name: t('shortcuts') })).toBeTruthy();
-    const rows = () => document.querySelectorAll('.keys-table tr').length;
+    const rows = () => document.querySelectorAll('.keys-table tbody tr').length;
     const all = rows();
     expect(all).toBeGreaterThan(5);
     fireEvent.change(screen.getByLabelText(t('setKeysFilter')), { target: { value: 'zzzz' } });
@@ -113,5 +113,53 @@ describe('Settings sections', () => {
     await waitFor(() =>
       expect(document.querySelector('.settings-hit')?.textContent).toContain(t('setMinimap')),
     );
+  });
+
+  // Rediseño F4.11.3: the controls of Settings come from ui/.
+  it('the navigation marks the open section and moves with the arrow keys', async () => {
+    open('editor');
+    render(<SettingsPanel />);
+    const nav = screen.getByRole('navigation', { name: t('settings') });
+    const current = nav.querySelector('[aria-current="page"]')!;
+    expect(current.textContent).toBe(t('setEditor'));
+    (current as HTMLElement).focus();
+    fireEvent.keyDown(current, { key: 'ArrowDown' });
+    expect(document.activeElement?.textContent).toBe(t('setAi'));
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    expect(document.activeElement?.textContent).toBe(t('setAppearance'));
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
+    expect(document.activeElement?.textContent).toBe(t('shortcuts'));
+    // Moving the focus does not open a section; Enter (a click) does.
+    expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe(t('setEditor'));
+  });
+
+  it('every on/off setting is a named switch with its help as description', async () => {
+    open('editor');
+    render(<SettingsPanel />);
+    const sw = await screen.findByRole('switch', { name: t('setFormatOnSave') });
+    const desc = document.getElementById(sw.getAttribute('aria-describedby')!);
+    expect(desc?.textContent).toBe(t('setFormatOnSaveHint'));
+    expect(screen.getByRole('combobox', { name: t('setTabSize') })).toBeTruthy();
+  });
+
+  it('the theme cards are a radio group with a visible mark and translated names', async () => {
+    setState({ settings: { ...getState().settings, theme: 'hc-dark' } as never });
+    open('appearance');
+    render(<SettingsPanel />);
+    const group = await screen.findByRole('radiogroup', { name: t('setTheme') });
+    const checked = group.querySelectorAll('[role="radio"][aria-checked="true"]');
+    expect(checked).toHaveLength(1);
+    expect(checked[0]!.textContent).toBe(t('themeHcDark'));
+    expect(checked[0]!.querySelector('.theme-check')).toBeTruthy();
+    expect(group.querySelectorAll('.theme-check')).toHaveLength(1);
+    // One stop for Tab: only the chosen card is in the tab order.
+    expect(group.querySelectorAll('[role="radio"][tabindex="0"]')).toHaveLength(1);
+  });
+
+  it('the shortcuts table has a header row', async () => {
+    open('keys');
+    render(<SettingsPanel />);
+    expect(await screen.findByRole('columnheader', { name: t('setKeysColCommand') })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: t('setKeysColKeys') })).toBeTruthy();
   });
 });

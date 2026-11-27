@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n';
 import { revealSetting, searchSettings, type SettingHit } from '../settingsSearch';
 import { getState, setState, useStore } from '../store';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
+import { Button, IconButton, Input } from '../ui';
 import {
   settingEntries,
   visibleSections,
@@ -17,6 +18,26 @@ const close = () => setState({ modal: null });
 /** Same sections in the same order (the store hands a new array on every change). */
 const sameSections = (a: SettingsSection[], b: SettingsSection[]) =>
   a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** ↑/↓ (and Home/End) move the focus along the section buttons; Enter or Space opens one. */
+function navKeys(e: KeyboardEvent<HTMLElement>): void {
+  const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
+  if (!keys.includes(e.key)) return;
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>('.settings-nav-item')];
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  if (at < 0) return;
+  e.preventDefault();
+  const last = items.length - 1;
+  const next =
+    e.key === 'Home'
+      ? 0
+      : e.key === 'End'
+        ? last
+        : e.key === 'ArrowDown'
+          ? (at + 1) % items.length
+          : (at - 1 + items.length) % items.length;
+  items[next]?.focus();
+}
 
 /** The Settings dialog: search, the navigation of settings/sections.ts and the open section. */
 export function SettingsPanel() {
@@ -62,11 +83,11 @@ export function SettingsPanel() {
 
   return (
     <ModalShell onClose={close} className="settings" labelledBy="settings-title">
-      <nav className="settings-nav">
+      <nav className="settings-nav" aria-label={t('settings')} onKeyDown={navKeys}>
         <div className="settings-title" id="settings-title">
           <Icon name="settings" size={16} /> {t('settings')}
         </div>
-        <input
+        <Input
           className="settings-search"
           type="search"
           role="combobox"
@@ -99,11 +120,12 @@ export function SettingsPanel() {
           <div className="settings-hits" id="settings-hits" role="listbox">
             {hits.length === 0 && <p className="dim small">{t('setSearchNone')}</p>}
             {hits.map((hit, i) => (
-              <button
+              <Button
                 key={`${hit.section}:${hit.command ?? hit.label}`}
+                variant="ghost"
                 role="option"
                 aria-selected={i === picked}
-                className={i === picked ? 'on' : ''}
+                className={i === picked ? 'settings-hit-item on' : 'settings-hit-item'}
                 onClick={() => {
                   setPicked(i);
                   openHit(hit);
@@ -111,21 +133,31 @@ export function SettingsPanel() {
               >
                 <span className="settings-hit-label">{hit.label}</span>
                 <span className="settings-hit-section">{hit.sectionLabel}</span>
-              </button>
+              </Button>
             ))}
           </div>
         )}
         {!searching &&
           shown.map(({ id, label, icon }) => (
-            <button key={id} className={section === id ? 'on' : ''} onClick={() => setSection(id)}>
-              <Icon name={icon} size={16} /> {label()}
-            </button>
+            <Button
+              key={id}
+              variant="ghost"
+              className={section === id ? 'settings-nav-item on' : 'settings-nav-item'}
+              aria-current={section === id ? 'page' : undefined}
+              start={<Icon name={icon} size={16} />}
+              onClick={() => setSection(id)}
+            >
+              {label()}
+            </Button>
           ))}
       </nav>
       <div className="settings-body" ref={bodyRef}>
-        <button className="modal-x" onClick={close} aria-label={t('close')} title={t('close')}>
-          <Icon name="close" size={16} />
-        </button>
+        <IconButton
+          className="modal-x"
+          onClick={close}
+          aria-label={t('close')}
+          icon={<Icon name="close" size={16} />}
+        />
         {/* One barrier per section: a broken section leaves the navigation usable. */}
         <ErrorBoundary scope={`settings:${section}`} resetKey={section}>
           {active && <active.Component filter={filter} setFilter={setFilter} />}
