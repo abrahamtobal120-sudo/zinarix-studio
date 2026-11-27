@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ConversationView } from '../../shared/api';
 import {
@@ -38,6 +38,15 @@ import './palette.css';
  * Fase 19: one palette for files, commands, symbols, chats and lines. The first character
  * picks the list (see shared/palette.ts); what was picked lately comes first.
  */
+
+interface Sources {
+  files: string[] | null;
+  symbols: Sym[] | null | 'loading';
+  chats: ReturnType<typeof getState>['chats'];
+  saved: ConversationView[];
+}
+
+type Models = ReturnType<typeof getState>['models'];
 
 interface Row {
   /** Unique within the scope; also the key of its "used lately" entry. */
@@ -138,6 +147,126 @@ function openSaved(c: ConversationView): void {
   });
 }
 
+/** What a scope lists before the query: built again only when its source changes. */
+function baseRows(scope: PaletteScope, src: Sources): Row[] {
+  const { files, symbols, chats, saved } = src;
+  switch (scope) {
+    case 'files':
+      return (files ?? []).map((f) => ({
+        id: f,
+        label: f.split('/').pop()!,
+        detail: f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '',
+        icon: fileIcon(f),
+        group: tpal('palFiles'),
+        run: () => openFile(f),
+      }));
+    case 'commands': {
+      const all: Row[] = commands()
+        .filter((c) => c.id !== 'palette' && c.id !== 'quickOpen')
+        .map((c) => ({
+          id: c.id,
+          label: c.label,
+          hint: c.keys,
+          group: /^(ai|chat)\./.test(c.id) ? tpal('palAi') : tpal('palCommands'),
+          run: () => runCommand(c.id),
+        }));
+      const ai = tpal('palAi');
+      return [...all.filter((r) => r.group !== ai), ...all.filter((r) => r.group === ai)];
+    }
+    case 'symbols':
+      return Array.isArray(symbols)
+        ? symbols.map((s, i) => ({
+            id: `${i}:${s.name}`,
+            label: s.name,
+            detail: s.container,
+            hint: kindName(s.kind),
+            group: tpal('palSymbols'),
+            run: () => goTo(s.line, s.column),
+          }))
+        : [];
+    case 'chats': {
+      const open = new Set(chats.map((c) => c.conversationId).filter(Boolean));
+      return [
+        ...chats.map((c, i) => ({
+          id: `open:${c.id}`,
+          label: c.title || t('chatTabN', { n: i + 1 }),
+          detail: c.waiting
+            ? tpal('palChatWaiting')
+            : c.busy
+              ? tpal('palChatBusy')
+              : (c.folder ?? ''),
+          group: tpal('palChatsOpen'),
+          run: () => selectChat(c.id),
+        })),
+        ...saved
+          .filter((c) => !open.has(c.id))
+          .map((c) => ({
+            id: `saved:${c.id}`,
+            label: c.title,
+            detail: c.project ?? '',
+            hint: tpal('palMessages', { n: c.messageCount }),
+            group: tpal('palChatsSaved'),
+            run: () => openSaved(c),
+          })),
+      ];
+    }
+    case 'line':
+      return [];
+  }
+}
+
+/** The rows that depend on the query: models among the commands, the line to go to. */
+function queryRows(base: Row[], scope: PaletteScope, text: string, models: Models): Row[] {
+  if (scope === 'line') {
+    const model = getEditor()?.getModel();
+    if (!model) return [];
+    const max = model.getLineCount();
+    const at = parseLine(text);
+    if (!at) return [];
+    const line = Math.min(at.line, max);
+    return [
+      {
+        id: 'line',
+        label: tpal('palGoLine', { line, col: at.column }),
+        detail: at.line > max ? tpal('palLineOut', { max }) : '',
+        group: tpal('palLine'),
+        run: () => goTo(line, at.column),
+      },
+    ];
+  }
+  if (scope !== 'commands' || !text) return base;
+  const out = [...base];
+  // Models only when searched: there can be hundreds.
+  for (const m of models)
+    if (m.kind === 'chat') {
+      const ref = `${m.provider}/${m.id}`;
+      out.push({
+        id: `model:${ref}`,
+        label: m.label ?? m.id,
+        detail: `${m.provider} · ${tpal('palUseModel')}`,
+        group: tpal('palModels'),
+        run: () => chooseModel(ref),
+      });
+    }
+  return out;
+}
+
+/** Scores the rows against the query and puts what was used lately first. */
+function rankRows(rows: Row[], scope: PaletteScope, text: string, recent: PaletteRecent): Row[] {
+  if (scope === 'line') return rows;
+  // Chats keep their own order (the saved ones come back already filtered by main).
+  if (scope === 'chats' && !text) return rows;
+  const scored = rows.map((r) => ({
+    item: r,
+    key: recentKey(scope, r.id),
+    score: text
+      ? Math.max(fuzzy(text, r.label), fuzzy(text, `${r.detail ?? ''} ${r.group ?? ''}`) - 50)
+      : 0,
+  }));
+  const ranked = rankItems(scored, recent, Date.now(), !text);
+  return ranked.slice(0, scope === 'files' ? 100 : 300);
+}
+
 export function Palette({ initial = '' }: { initial?: string }) {
   const [query, setQuery] = useState(initial);
   const [index, setIndex] = useState(0);
@@ -151,7 +280,10 @@ export function Palette({ initial = '' }: { initial?: string }) {
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const uid = useId();
-  const { scope, text } = parseQuery(query);
+  // The list follows the query a beat behind, so typing never waits for the scoring.
+  const deferred = useDeferredValue(query);
+  const { scope, text } = parseQuery(deferred);
+  const typed = parseQuery(query);
 
   // Each source loads the first time its scope is asked for.
   useEffect(() => {
@@ -181,124 +313,28 @@ export function Palette({ initial = '' }: { initial?: string }) {
     };
   }, [scope, text]);
 
-  const rows = useMemo<Row[]>(() => {
-    switch (scope) {
-      case 'files':
-        return (files ?? []).map((f) => ({
-          id: f,
-          label: f.split('/').pop()!,
-          detail: f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '',
-          icon: fileIcon(f),
-          group: tpal('palFiles'),
-          run: () => openFile(f),
-        }));
-      case 'commands': {
-        const all: Row[] = commands()
-          .filter((c) => c.id !== 'palette' && c.id !== 'quickOpen')
-          .map((c) => ({
-            id: c.id,
-            label: c.label,
-            hint: c.keys,
-            group: /^(ai|chat)\./.test(c.id) ? tpal('palAi') : tpal('palCommands'),
-            run: () => runCommand(c.id),
-          }));
-        const ai = tpal('palAi');
-        const out = [...all.filter((r) => r.group !== ai), ...all.filter((r) => r.group === ai)];
-        // Models only when searched: there can be hundreds.
-        if (text)
-          for (const m of models)
-            if (m.kind === 'chat') {
-              const ref = `${m.provider}/${m.id}`;
-              out.push({
-                id: `model:${ref}`,
-                label: m.label ?? m.id,
-                detail: `${m.provider} · ${tpal('palUseModel')}`,
-                group: tpal('palModels'),
-                run: () => chooseModel(ref),
-              });
-            }
-        return out;
-      }
-      case 'symbols':
-        return Array.isArray(symbols)
-          ? symbols.map((s, i) => ({
-              id: `${i}:${s.name}`,
-              label: s.name,
-              detail: s.container,
-              hint: kindName(s.kind),
-              group: tpal('palSymbols'),
-              run: () => goTo(s.line, s.column),
-            }))
-          : [];
-      case 'chats': {
-        const open = new Set(chats.map((c) => c.conversationId).filter(Boolean));
-        return [
-          ...chats.map((c, i) => ({
-            id: `open:${c.id}`,
-            label: c.title || t('chatTabN', { n: i + 1 }),
-            detail: c.waiting
-              ? tpal('palChatWaiting')
-              : c.busy
-                ? tpal('palChatBusy')
-                : (c.folder ?? ''),
-            group: tpal('palChatsOpen'),
-            run: () => selectChat(c.id),
-          })),
-          ...saved
-            .filter((c) => !open.has(c.id))
-            .map((c) => ({
-              id: `saved:${c.id}`,
-              label: c.title,
-              detail: c.project ?? '',
-              hint: tpal('palMessages', { n: c.messageCount }),
-              group: tpal('palChatsSaved'),
-              run: () => openSaved(c),
-            })),
-        ];
-      }
-      case 'line': {
-        const model = getEditor()?.getModel();
-        if (!model) return [];
-        const max = model.getLineCount();
-        const at = parseLine(text);
-        if (!at) return [];
-        const line = Math.min(at.line, max);
-        return [
-          {
-            id: 'line',
-            label: tpal('palGoLine', { line, col: at.column }),
-            detail: at.line > max ? tpal('palLineOut', { max }) : '',
-            group: tpal('palLine'),
-            run: () => goTo(line, at.column),
-          },
-        ];
-      }
-    }
-  }, [scope, files, symbols, chats, saved, models, text]);
-
-  const shown = useMemo(() => {
-    if (scope === 'line') return rows;
-    const now = Date.now();
-    const scored = rows.map((r) => ({
-      item: r,
-      key: recentKey(scope, r.id),
-      score: text
-        ? Math.max(fuzzy(text, r.label), fuzzy(text, `${r.detail ?? ''} ${r.group ?? ''}`) - 50)
-        : 0,
-    }));
-    // Chats keep their own order (the saved ones come back already filtered by main).
-    if (scope === 'chats' && !text) return rows;
-    const ranked = rankItems(scored, recent, now, !text);
-    return ranked.slice(0, scope === 'files' ? 100 : 300);
-  }, [rows, scope, text, recent]);
+  // Built once per scope and source; typing only scores and sorts.
+  const base = useMemo(
+    () => baseRows(scope, { files, symbols, chats, saved }),
+    [scope, files, symbols, chats, saved],
+  );
+  const rows = useMemo(() => queryRows(base, scope, text, models), [base, scope, text, models]);
+  const shown = useMemo(() => rankRows(rows, scope, text, recent), [rows, scope, text, recent]);
+  // The list may still be for an older query (typing goes first): Enter ranks the live one.
+  const shownNow = (): Row[] => {
+    if (query === deferred) return shown;
+    const b =
+      typed.scope === scope ? base : baseRows(typed.scope, { files, symbols, chats, saved });
+    return rankRows(queryRows(b, typed.scope, typed.text, models), typed.scope, typed.text, recent);
+  };
 
   useEffect(() => setIndex(0), [query]);
   useEffect(() => {
     list.current?.querySelector('.pick-item.active')?.scrollIntoView({ block: 'nearest' });
   }, [index]);
 
-  const pick = (r: Row) => {
-    const next = bumpRecent(recent, recentKey(scope, r.id), Date.now());
+  const pick = (r: Row, from: PaletteScope = scope) => {
+    const next = bumpRecent(recent, recentKey(from, r.id), Date.now());
     setRecent(next);
     saveRecent(next);
     close();
@@ -316,7 +352,7 @@ export function Palette({ initial = '' }: { initial?: string }) {
   };
 
   const setScope = (s: PaletteScope) => {
-    setQuery(prefixOf(s) + text);
+    setQuery(prefixOf(s) + typed.text);
     input.current?.focus();
   };
 
@@ -389,9 +425,11 @@ export function Palette({ initial = '' }: { initial?: string }) {
           } else if (e.key === 'PageUp') {
             e.preventDefault();
             setIndex((i) => Math.max(i - 10, 0));
-          } else if (e.key === 'Enter' && shown[index]) {
+          } else if (e.key === 'Enter') {
+            const now = shownNow()[index];
+            if (!now) return;
             e.preventDefault();
-            pick(shown[index]!);
+            pick(now, typed.scope);
           }
         }}
       />
@@ -439,8 +477,8 @@ export function Palette({ initial = '' }: { initial?: string }) {
           <button
             key={s}
             type="button"
-            className={`palette-scope ${s === scope ? 'on' : ''}`}
-            aria-pressed={s === scope}
+            className={`palette-scope ${s === typed.scope ? 'on' : ''}`}
+            aria-pressed={s === typed.scope}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setScope(s)}
           >
