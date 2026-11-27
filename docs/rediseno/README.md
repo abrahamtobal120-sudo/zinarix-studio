@@ -8,14 +8,14 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
-| 3    | Layout y navegación                                    | 11      | 4      |
+| 3    | Layout y navegación                                    | 11      | 6      |
 | 4    | Rediseño panel por panel                               | 41      | 1      |
 | 5    | Animaciones y microinteracciones                       | 20      | 2      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **51** |
+|      | **Total**                                              | **167** | **53** |
 
 ---
 
@@ -1289,7 +1289,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.2.1 — Paleta con atajos visibles y subpáginas
 
-- [ ] Hecha
+- [x] Hecha (1e1aff3+4d40561) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F2.3.5, F1.4.9, F1.4.10
 - **Archivos:** `components/Palette.tsx`, `components/palette.css`, `shared/palette.ts`, `i18nPalette.ts`, `test/palette.test.ts`
@@ -1308,7 +1308,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.2.2 — Un solo lugar para los atajos
 
-- [ ] Hecha
+- [x] Hecha (6bcdb1c+61b997f) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.9
 - **Archivos:** `components/Modals.tsx` (`Shortcuts`, línea 914), `components/DebugPanel.tsx` (74–103), `commands.ts`, `i18n.ts`
