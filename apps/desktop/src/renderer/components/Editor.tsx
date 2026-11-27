@@ -14,6 +14,7 @@ import { DebugToolbar } from './DebugPanel';
 import { monacoTheme } from '../themes';
 import {
   BROWSER_TAB,
+  GALLERY_TAB,
   PLAYGROUND_TAB,
   SECURITY_TAB,
   WHATSAPP_TAB,
@@ -51,6 +52,7 @@ const CadPreview = lazyNamed(() => import('./cad/CadPreview'), 'CadPreview');
 const ModelView = lazyNamed(() => import('./cad/ModelView'), 'ModelView');
 const GcodeView = lazyNamed(() => import('./cad/GcodeView'), 'GcodeView');
 const SkpView = lazyNamed(() => import('./sketchup/SketchupPanel'), 'SkpView');
+const Gallery = lazyNamed(() => import('../ui/Gallery'), 'Gallery');
 
 export function EditorArea() {
   const prefs = useStore((s) => s.prefs);
@@ -135,12 +137,13 @@ export function EditorArea() {
 
   const isBrowser = active === BROWSER_TAB;
   const isSecurity = active === SECURITY_TAB;
+  const isGallery = active === GALLERY_TAB;
   const hasBrowserTab = tabs.some((x) => x.path === BROWSER_TAB);
   const isWhatsApp = active === WHATSAPP_TAB;
   const hasWhatsAppTab = tabs.some((x) => x.path === WHATSAPP_TAB);
   const isPlayground = active === PLAYGROUND_TAB;
   const hasPlaygroundTab = tabs.some((x) => x.path === PLAYGROUND_TAB);
-  const special = isBrowser || isSecurity || isWhatsApp || isPlayground;
+  const special = isBrowser || isSecurity || isWhatsApp || isPlayground || isGallery;
   const showEditor = Boolean(activeTab && !activeTab.notice && !activeTab.viewer && !special);
   // Fase 7: a .scad shows its 3D view beside the code (hidden per file until shown again).
   const [cadHidden, setCadHidden] = useState<ReadonlySet<string>>(new Set());
@@ -177,6 +180,7 @@ export function EditorArea() {
                 {tab.path === SECURITY_TAB && <Icon name="shield" size={13} />}
                 {tab.path === WHATSAPP_TAB && <Icon name="whatsapp" size={13} />}
                 {tab.path === PLAYGROUND_TAB && <Icon name="beaker" size={13} />}
+                {tab.path === GALLERY_TAB && <Icon name="palette" size={13} />}
                 {tab.path === BROWSER_TAB && (
                   <svg
                     className="tab-globe"
@@ -318,6 +322,7 @@ export function EditorArea() {
       {/* Kept mounted while open so runs keep streaming when you switch tabs. */}
       {hasPlaygroundTab && <PlaygroundPane visible={isPlayground} />}
       {isSecurity && <SecuritySection />}
+      {isGallery && <Gallery />}
       {!activeTab && <Welcome />}
     </div>
   );

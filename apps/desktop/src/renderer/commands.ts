@@ -45,6 +45,7 @@ import {
   openBrowserTab,
   openFile,
   openSecurityTab,
+  openGalleryTab,
   openPlaygroundTab,
   refreshSettings,
   updatePrefs,
@@ -640,7 +641,27 @@ function baseCommands(): Command[] {
       },
     },
     ...videoCommands(mod),
+    ...devCommands(),
   ];
+}
+
+/** Redesign F1.4.11: the app runs from the sources (not installed). Asked once at load. */
+let fromSources = false;
+try {
+  void api()
+    .app.about()
+    .then(
+      (a) => (fromSources = !a.packaged),
+      () => {},
+    );
+} catch {
+  // no bridge (tests): treated as installed
+}
+
+/** Developer commands: only when the app is not packaged or with prefs.devMode. */
+function devCommands(): Command[] {
+  if (!fromSources && !getState().prefs.devMode) return [];
+  return [{ id: 'dev.gallery', label: t('galTitle'), run: () => openGalleryTab() }];
 }
 
 /**

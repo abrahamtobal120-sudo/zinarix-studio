@@ -697,6 +697,17 @@ export function openSecurityTab(): void {
   activate(SECURITY_TAB);
 }
 
+/** Pseudo-path of the component gallery (Redesign F1.4.11, only for developers). */
+export const GALLERY_TAB = '::gallery';
+
+export function openGalleryTab(): void {
+  if (!state.tabs.some((x) => x.path === GALLERY_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: GALLERY_TAB, name: t('galTitle'), dirty: false }],
+    }));
+  activate(GALLERY_TAB);
+}
+
 /** Pseudo-path of the WhatsApp Web tab. */
 export const WHATSAPP_TAB = '::whatsapp';
 

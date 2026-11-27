@@ -2510,6 +2510,14 @@ const es = {
   ebItemFailed: 'No se pudo mostrar este mensaje',
   ebCopyText: 'Copiar texto',
   ebAreaSettings: 'esta sección de Ajustes',
+  // Rediseño F3.1.5
+  abPin: 'Fijar en la barra',
+  abUnpin: 'Quitar de la barra',
+  abMoveUp: 'Mover arriba',
+  abMoveDown: 'Mover abajo',
+  abMenu: 'Opciones de {title}',
+  // Rediseño F4.12.2
+  sbMailToLabel: 'Correo de destino',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5004,6 +5012,14 @@ const en: Record<Key, string> = {
   ebItemFailed: 'Could not show this message',
   ebCopyText: 'Copy text',
   ebAreaSettings: 'this Settings section',
+  // Rediseño F3.1.5
+  abPin: 'Pin to the bar',
+  abUnpin: 'Remove from the bar',
+  abMoveUp: 'Move up',
+  abMoveDown: 'Move down',
+  abMenu: '{title} options',
+  // Rediseño F4.12.2
+  sbMailToLabel: 'Recipient email',
 };
 
 export type Lang = 'es' | 'en';
