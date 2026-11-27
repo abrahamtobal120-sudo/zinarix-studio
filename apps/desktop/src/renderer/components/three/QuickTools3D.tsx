@@ -32,6 +32,7 @@ import {
 import { toast } from '../../store';
 import { commit, commitNode, get3, loadScene, selectedNode, set3, use3 } from './store3d';
 import { tq, type KeyQ3D } from './strings3d';
+import { Button, IconButton, Input } from '../../ui';
 import './quick3d.css';
 
 type K = KeyQ3D;
@@ -365,20 +366,21 @@ function Btn(p: {
   wide?: boolean;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
       className={`q3-btn${p.danger ? ' q3-danger' : ''}${p.on ? ' on' : ''}${p.wide ? ' q3-wide' : ''}`}
-      title={p.label}
-      aria-pressed={p.on}
+      pressed={p.on}
+      start={
+        p.glyph && (
+          <span className="q3-glyph" aria-hidden>
+            {p.glyph}
+          </span>
+        )
+      }
       onClick={p.onClick}
     >
-      {p.glyph && (
-        <span className="q3-glyph" aria-hidden>
-          {p.glyph}
-        </span>
-      )}
-      <span>{p.label}</span>
-    </button>
+      {p.label}
+    </Button>
   );
 }
 
@@ -386,18 +388,18 @@ function Swatches(p: { colors: string[]; value?: string; onPick: (c: string) => 
   return (
     <div className="q3-swatches">
       {p.colors.map((c) => (
-        <button
+        <IconButton
           key={c}
-          type="button"
+          icon={null}
           className={`q3-sw${p.value?.toLowerCase() === c ? ' on' : ''}`}
+          pressed={p.value?.toLowerCase() === c}
           style={{ background: c }}
-          title={c}
           aria-label={c}
           onClick={() => p.onPick(c)}
         />
       ))}
       <label className="q3-sw q3-custom" title={tq('custom')}>
-        <input
+        <Input
           type="color"
           value={p.value ?? '#ffffff'}
           aria-label={tq('custom')}
@@ -472,14 +474,19 @@ function NodeTools({ n }: { n: Node3D }) {
     <>
       <div className="q3-name">
         <strong title={n.name}>{n.name}</strong>
-        <button type="button" className="q3-link" onClick={() => set3({ selected: null })}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="q3-link"
+          onClick={() => set3({ selected: null })}
+        >
           {tq('deselect')}
-        </button>
+        </Button>
       </div>
       {n.shape === 'text' && (
         <label className="q3-text">
           <span>{tq('words')}</span>
-          <input
+          <Input
             type="text"
             maxLength={TEXT_MAX}
             value={n.text ?? ''}
@@ -636,17 +643,21 @@ export function QuickTools3D() {
   };
   if (!show)
     return (
-      <button type="button" className="q3-open s3-btn" onClick={() => toggle(true)}>
+      <Button size="sm" className="q3-open" onClick={() => toggle(true)}>
         {tq('show')}
-      </button>
+      </Button>
     );
   return (
     <section className="q3-card" aria-label={tq('title')}>
       <header className="q3-head">
         <strong>{tq('title')}</strong>
-        <button type="button" className="q3-x" title={tq('hide')} onClick={() => toggle(false)}>
-          ×
-        </button>
+        <IconButton
+          size="sm"
+          className="q3-x"
+          icon="×"
+          aria-label={tq('hide')}
+          onClick={() => toggle(false)}
+        />
       </header>
 
       <Section id="add" title={tq('add')}>

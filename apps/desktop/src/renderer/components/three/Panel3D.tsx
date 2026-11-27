@@ -9,6 +9,7 @@ import { getV } from '../video/videoStore';
 import { render3d } from './actions3d';
 import { loadScene, open3d, use3 } from './store3d';
 import { t3, type Key3D } from './strings3d';
+import { Button, Input, Select } from '../../ui';
 import './studio3d.css';
 
 export function Panel3D() {
@@ -42,28 +43,26 @@ export function Panel3D() {
       <p className="s3-hint">{t3('quickHint')}</p>
       <label className="s3-field">
         <span>{t3('templates')}</span>
-        <select value={template} onChange={(e) => setTemplate(e.target.value as TemplateId)}>
-          {TEMPLATES.map((id) => (
-            <option key={id} value={id}>
-              {t3(`t_${id}` as Key3D)}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={template}
+          onChange={(e) => setTemplate(e.target.value as TemplateId)}
+          options={TEMPLATES.map((id) => ({ value: id, label: t3(`t_${id}` as Key3D) }))}
+        />
       </label>
       {template === 'logo' && (
         <label className="s3-field">
           <span>{t3('quickText')}</span>
-          <input value={text} maxLength={60} onChange={(e) => setText(e.target.value)} />
+          <Input value={text} maxLength={60} onChange={(e) => setText(e.target.value)} />
         </label>
       )}
       <label className="s3-field">
         <span>{t3('quickColor')}</span>
-        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+        <Input type="color" value={color} onChange={(e) => setColor(e.target.value)} />
       </label>
       <label className="s3-field">
         <span>{t3('quickMetal')}</span>
         <span className="s3-slider">
-          <input
+          <Input
             type="range"
             min={0}
             max={1}
@@ -76,7 +75,7 @@ export function Panel3D() {
       </label>
       <label className="s3-field">
         <span>{t3('duration')}</span>
-        <input
+        <Input
           type="number"
           min={1}
           max={60}
@@ -86,19 +85,18 @@ export function Panel3D() {
         />
       </label>
       <div className="s3-actions">
-        <button
-          type="button"
-          className="s3-btn"
+        <Button
+          size="sm"
           onClick={() => {
             loadScene(scene(), t3('editTemplate'), null);
             open3d();
           }}
         >
           {t3('quickEdit')}
-        </button>
-        <button
-          type="button"
-          className="s3-btn s3-primary"
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
           disabled={busy}
           onClick={() =>
             void render3d(scene(), {
@@ -110,20 +108,20 @@ export function Panel3D() {
           }
         >
           {t3('quickRender')}
-        </button>
+        </Button>
       </div>
       {busy && (
         <p className="s3-hint" role="status">
           {progress}{' '}
-          <button type="button" className="s3-link" onClick={cancel}>
+          <Button size="sm" variant="ghost" className="s3-link" onClick={cancel}>
             {t3('cancel')}
-          </button>
+          </Button>
         </p>
       )}
       <hr />
-      <button type="button" className="s3-btn s3-wide" onClick={open3d}>
+      <Button size="sm" className="s3-wide" onClick={open3d}>
         {t3('open')}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -97,7 +97,7 @@ describe('Studio3D dialogs and menus', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it.skip('names every button (F4.13.3c)', () => {
+  it('names every button', () => {
     const { baseElement } = render(<Studio3D />);
     const bad = [...baseElement.querySelectorAll('button')].filter(
       (b) => !/[\p{L}\p{N}]/u.test((b.getAttribute('aria-label') ?? b.textContent ?? '').trim()),

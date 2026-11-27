@@ -42,7 +42,7 @@ import type { Pro3DLook } from '../../../shared/api';
 import { lang } from '../../i18n';
 import { api, toast } from '../../store';
 import { Icon, type IconName } from '../Icon';
-import { Button, Checkbox, Input, Menu, Modal, ProgressBar, Select } from '../../ui';
+import { Button, Checkbox, IconButton, Input, Menu, Modal, ProgressBar, Select } from '../../ui';
 import type { MenuItem } from '../../ui';
 import { render3d, type Engine3D } from './actions3d';
 import {
@@ -300,17 +300,14 @@ function ToolBtn(p: {
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
+    <IconButton
       className={`s3-icon${p.on ? ' on' : ''}`}
-      title={p.title}
+      icon={<Icon name={p.icon} />}
       aria-label={p.title}
-      aria-pressed={p.on}
+      pressed={p.on}
       disabled={p.disabled}
       onClick={p.onClick}
-    >
-      <Icon name={p.icon} />
-    </button>
+    />
   );
 }
 
@@ -405,22 +402,16 @@ function ProButton() {
 
   return (
     <div className="s3-menu">
-      <button
-        type="button"
-        className="s3-btn"
+      <Button
+        size="sm"
         title={t3('openProHint')}
-        disabled={launching}
-        aria-busy={launching}
+        loading={launching}
         aria-expanded={ready ? undefined : pop}
+        start={<Icon name={ready ? 'external' : 'warning'} />}
         onClick={() => (ready ? void launch() : setPop(!pop))}
       >
-        {launching ? (
-          <span className="s3-spin" aria-hidden="true" />
-        ) : (
-          <Icon name={ready ? 'external' : 'warning'} />
-        )}{' '}
         {launching ? t3('openProLaunching') : t3('openPro')}
-      </button>
+      </Button>
       {pop && !launching && (
         <Modal
           size="sm"
@@ -526,9 +517,9 @@ function TopBar() {
           </Button>
         }
       />
-      <button
-        type="button"
-        className="s3-btn"
+      <Button
+        size="sm"
+        start={<Icon name="folder" />}
         onClick={async () => {
           try {
             const r = await api().scene3d.open();
@@ -541,29 +532,35 @@ function TopBar() {
           }
         }}
       >
-        <Icon name="folder" /> {t3('openFile')}
-      </button>
-      <button type="button" className="s3-btn" onClick={() => void save(false)} title="Ctrl+S">
-        <Icon name="download" /> {t3('save')}
-      </button>
+        {t3('openFile')}
+      </Button>
+      <Button
+        size="sm"
+        start={<Icon name="download" />}
+        onClick={() => void save(false)}
+        title="Ctrl+S"
+      >
+        {t3('save')}
+      </Button>
       <ProButton />
-      <button type="button" className="s3-btn" onClick={() => void save(true)}>
+      <Button size="sm" onClick={() => void save(true)}>
         {t3('saveAs')}
-      </button>
+      </Button>
       <span className="s3-sep" />
       <ToolBtn icon="undo" title={`${t3('undo')} (Ctrl+Z)`} disabled={!past} onClick={undo3} />
       <span className="s3-flip">
         <ToolBtn icon="undo" title={`${t3('redo')} (Ctrl+Y)`} disabled={!future} onClick={redo3} />
       </span>
       <span className="s3-grow" />
-      <button
-        type="button"
-        className="s3-btn s3-primary"
+      <Button
+        size="sm"
+        variant="primary"
         disabled={busy}
+        start={<Icon name="film" />}
         onClick={() => set3({ dialog: true })}
       >
-        <Icon name="film" /> {t3('render')}
-      </button>
+        {t3('render')}
+      </Button>
       <ToolBtn icon="close" title={`${t3('close')} (Esc)`} onClick={close3d} />
     </header>
   );
@@ -597,16 +594,16 @@ function Outline() {
   ];
   const row = (id: string | null, label: string, icon: IconName, extra?: ReactNode) => (
     <li key={id ?? 'scene'}>
-      <button
-        type="button"
+      <Button
+        variant="ghost"
         className={`s3-row${selected === id ? ' on' : ''}`}
         aria-current={selected === id}
+        start={<Icon name={icon} />}
         onClick={() => set3({ selected: id })}
       >
-        <Icon name={icon} />
         <span className="s3-ell">{label}</span>
         {extra}
-      </button>
+      </Button>
     </li>
   );
   return (
@@ -669,7 +666,7 @@ function Num(p: {
   const [text, setText] = useState(String(p.value));
   useEffect(() => setText(String(Math.round(p.value * 1000) / 1000)), [p.value]);
   return (
-    <input
+    <Input
       type="number"
       className="s3-num"
       value={text}
@@ -700,7 +697,7 @@ function Slider(p: {
 }) {
   return (
     <span className="s3-slider">
-      <input
+      <Input
         type="range"
         min={p.min ?? 0}
         max={p.max ?? 1}
@@ -716,16 +713,14 @@ function Slider(p: {
 
 function KeyBtn(p: { on: boolean; animated: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button"
+    <IconButton
+      size="sm"
       className={`s3-key${p.on ? ' on' : p.animated ? ' anim' : ''}`}
-      title={t3('key')}
+      icon="◆"
       aria-label={t3('key')}
-      aria-pressed={p.on}
+      pressed={p.on}
       onClick={p.onClick}
-    >
-      ◆
-    </button>
+    />
   );
 }
 
@@ -845,7 +840,7 @@ function SceneSettings({ s }: { s: Scene3D }) {
     <section>
       <h3>{t3('scene')}</h3>
       <Field label={t3('size')}>
-        <select
+        <Select
           value={`${s.width}x${s.height}`}
           onChange={(e) => {
             const [w, h] = e.target.value.split('x').map(Number);
@@ -862,16 +857,14 @@ function SceneSettings({ s }: { s: Scene3D }) {
               {s.width} × {s.height}
             </option>
           )}
-        </select>
+        </Select>
       </Field>
       <Field label={t3('fps')}>
-        <select value={s.fps} onChange={(e) => set({ fps: Number(e.target.value) })}>
-          {[24, 25, 30, 50, 60].map((f) => (
-            <option key={f} value={f}>
-              {f}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={s.fps}
+          onChange={(e) => set({ fps: Number(e.target.value) })}
+          options={[24, 25, 30, 50, 60].map((f) => ({ value: String(f), label: f }))}
+        />
       </Field>
       <Field label={t3('duration')}>
         <Num
@@ -882,17 +875,16 @@ function SceneSettings({ s }: { s: Scene3D }) {
           onChange={(v) => set({ duration: v })}
         />
       </Field>
-      <label className="s3-check" title={t3('transparentHint')}>
-        <input
-          type="checkbox"
-          checked={s.transparent}
-          onChange={(e) => set({ transparent: e.target.checked })}
-        />
-        {t3('transparent')}
-      </label>
+      <Checkbox
+        className="s3-check"
+        title={t3('transparentHint')}
+        label={t3('transparent')}
+        checked={s.transparent}
+        onChange={(e) => set({ transparent: e.target.checked })}
+      />
       {!s.transparent && (
         <Field label={t3('background')}>
-          <input
+          <Input
             type="color"
             value={s.background}
             onChange={(e) => set({ background: e.target.value })}
@@ -943,9 +935,9 @@ function CameraPanel({
           onChange={(v) => commit({ ...s, camera: { ...s.camera, fov: v } }, 'cam:fov')}
         />
       </Field>
-      <button
-        type="button"
-        className="s3-btn s3-wide"
+      <Button
+        size="sm"
+        className="s3-wide"
         title={t3('useViewHint')}
         onClick={() => {
           const v = getView();
@@ -961,7 +953,7 @@ function CameraPanel({
         }}
       >
         {t3('useView')}
-      </button>
+      </Button>
     </section>
   );
 }
@@ -986,7 +978,7 @@ function NodePanel({ n, s }: { n: Node3D; s: Scene3D }) {
   return (
     <section>
       <Field label={t3('name')}>
-        <input
+        <Input
           value={n.name}
           maxLength={60}
           onChange={(e) => edit((x) => ({ ...x, name: e.target.value }), 'name')}
@@ -995,7 +987,7 @@ function NodePanel({ n, s }: { n: Node3D; s: Scene3D }) {
       {n.shape === 'text' && (
         <>
           <Field label={t3('text')}>
-            <input
+            <Input
               value={n.text ?? ''}
               maxLength={60}
               onChange={(e) => edit((x) => ({ ...x, text: e.target.value }), 'text')}
@@ -1043,7 +1035,7 @@ function NodePanel({ n, s }: { n: Node3D; s: Scene3D }) {
         <>
           <h3>{t3('light')}</h3>
           <Field label={t3('color')}>
-            <input
+            <Input
               type="color"
               value={n.light.color}
               onChange={(e) =>
@@ -1072,7 +1064,7 @@ function NodePanel({ n, s }: { n: Node3D; s: Scene3D }) {
         <>
           <h3>{t3('material')}</h3>
           <Field label={t3('color')}>
-            <input
+            <Input
               type="color"
               value={m.color}
               onChange={(e) => setMat({ color: e.target.value })}
@@ -1093,7 +1085,7 @@ function NodePanel({ n, s }: { n: Node3D; s: Scene3D }) {
             />
           </Field>
           <Field label={t3('emissive')}>
-            <input
+            <Input
               type="color"
               value={m.emissive}
               onChange={(e) => setMat({ emissive: e.target.value })}
@@ -1116,33 +1108,32 @@ function NodePanel({ n, s }: { n: Node3D; s: Scene3D }) {
           </Field>
         </>
       )}
-      <label className="s3-check">
-        <input
-          type="checkbox"
-          checked={n.visible}
-          onChange={(e) => edit((x) => ({ ...x, visible: e.target.checked }), 'visible')}
-        />
-        {t3('visible')}
-      </label>
+      <Checkbox
+        className="s3-check"
+        label={t3('visible')}
+        checked={n.visible}
+        onChange={(e) => edit((x) => ({ ...x, visible: e.target.checked }), 'visible')}
+      />
       <div className="s3-actions">
-        <button
-          type="button"
-          className="s3-btn"
+        <Button
+          size="sm"
+          start={<Icon name="copy" />}
           onClick={() => {
             const r = duplicateNode(s, n.id);
             commit(r.scene, t3('duplicate'));
             set3({ selected: r.id });
           }}
         >
-          <Icon name="copy" /> {t3('duplicate')}
-        </button>
-        <button
-          type="button"
-          className="s3-btn s3-danger"
+          {t3('duplicate')}
+        </Button>
+        <Button
+          size="sm"
+          variant="danger"
+          start={<Icon name="trash" />}
           onClick={() => commit(removeNode(s, n.id), t3('editRemove', { name: n.name }))}
         >
-          <Icon name="trash" /> {t3('remove')}
-        </button>
+          {t3('remove')}
+        </Button>
       </div>
     </section>
   );
@@ -1157,7 +1148,7 @@ function TimeNow() {
 function TimeSlider({ duration, step }: { duration: number; step: number }) {
   const t = use3((x) => x.time);
   return (
-    <input
+    <Input
       type="range"
       min={0}
       max={duration}
@@ -1186,17 +1177,14 @@ function KeyBar() {
       <div className="s3-track">
         <TimeSlider duration={s.duration} step={frame} />
         {marks.map((k) => (
-          <button
+          <IconButton
             key={k}
-            type="button"
             className="s3-mark"
             style={{ left: `${(k / s.duration) * 100}%` }}
-            title={fmtTime(k)}
-            aria-label={fmtTime(k)}
+            icon="◆"
+            aria-label={t3('goToKey', { time: fmtTime(k) })}
             onClick={() => set3({ time: k, playing: false })}
-          >
-            ◆
-          </button>
+          />
         ))}
       </div>
       <span className="s3-time">{fmtTime(s.duration)}</span>
@@ -1231,7 +1219,7 @@ function CurvePick() {
   return (
     <label className="s3-curve" title={t3('curveHint')}>
       <span>{t3('curve')}</span>
-      <select value={now} onChange={(e) => pick(e.target.value as Ease3D)}>
+      <Select value={now} onChange={(e) => pick(e.target.value as Ease3D)}>
         {now === 'mixed' && (
           <option value="mixed" disabled>
             {t3('curveMixed')}
@@ -1242,7 +1230,7 @@ function CurvePick() {
             {t3(`e_${e}`)}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

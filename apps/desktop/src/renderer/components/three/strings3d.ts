@@ -190,6 +190,8 @@ const es = {
   genClearImage: 'Quitar la imagen',
   // Rediseño F4.13.3b
   timeLabel: 'Tiempo',
+  // Rediseño F4.13.3c
+  goToKey: 'Ir a la clave de {time}',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -381,6 +383,8 @@ const en: Record<keyof typeof es, string> = {
   genClearImage: 'Remove the picture',
   // Rediseño F4.13.3b
   timeLabel: 'Time',
+  // Rediseño F4.13.3c
+  goToKey: 'Go to the key at {time}',
 };
 
 export type Key3D = keyof typeof es;
