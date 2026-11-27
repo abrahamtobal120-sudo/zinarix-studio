@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 6      |
 | 4    | Rediseño panel por panel                               | 41      | 1      |
-| 5    | Animaciones y microinteracciones                       | 20      | 2      |
+| 5    | Animaciones y microinteracciones                       | 20      | 7      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **53** |
+|      | **Total**                                              | **167** | **58** |
 
 ---
 
@@ -2222,7 +2222,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.1.2 — Utilidades de movimiento en TypeScript
 
-- [ ] Hecha
+- [x] Hecha (570b0b9) — verificado
 - **Agente:** ANIM
 - **Depende de:** F1.5.2
 - **Archivos:** `motion.ts` (NUEVO), `test/motion.test.ts` (NUEVO)
@@ -2316,7 +2316,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.2.2 — Pestañas
 
-- [ ] Hecha
+- [x] Hecha (a3fae87) — falta verificar en la app
 - **Agente:** ANIM
 - **Depende de:** F5.1.2, F1.4.3
 - **Archivos:** `ui/Tabs.tsx`, `ui/tabs.css`
@@ -2334,7 +2334,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.2.3 — Modales, menús y tooltips
 
-- [ ] Hecha
+- [x] Hecha (a8bde18+47793ac) — falta la salida animada de Modal
 - **Agente:** ANIM
 - **Depende de:** F5.1.1, F1.4.4, F1.4.5, F1.4.7
 - **Archivos:** `ui/modal.css`, `ui/menu.css`, `ui/tooltip.css`
@@ -2352,7 +2352,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.2.4 — Avisos
 
-- [ ] Hecha
+- [x] Hecha (f7448ae) — falta verificar en la app
 - **Agente:** ANIM
 - **Depende de:** F5.1.2, F1.4.6
 - **Archivos:** `ui/Toast.tsx`, `ui/ui.css` (reglas `.ui-toast*`)
@@ -2486,7 +2486,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.4.1 — Pasar, pulsar y enfocar
 
-- [ ] Hecha
+- [x] Hecha (c791547) — falta verificar en la app
 - **Agente:** ANIM
 - **Depende de:** F5.1.1, F1.4.1, F1.4.2, F1.4.10
 - **Archivos:** `ui/ui.css`, `ui/fields.css`, `ui/list.css`, `ui/tabs.css`
