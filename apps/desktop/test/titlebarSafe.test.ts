@@ -54,7 +54,7 @@ function fixedRules(): Fixed[] {
       c.replace(/[^\n]/g, ' '),
     );
     for (const m of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      const body = m[2];
+      const body = m[2] ?? '';
       if (!/position:\s*fixed/.test(body)) continue;
       let top: number | null = null;
       for (const d of body.split(';')) {
@@ -63,10 +63,10 @@ function fixedRules(): Fixed[] {
         const prop = d.slice(0, i).trim();
         const val = d.slice(i + 1).trim();
         if (prop === 'top') top = px(val);
-        else if (prop === 'inset') top = px(val.split(/\s+(?![^(]*\))/)[0]);
+        else if (prop === 'inset') top = px(val.split(/\s+(?![^(]*\))/)[0] ?? '');
       }
       const line = src.slice(0, m.index! + m[0].indexOf('{')).split('\n').length;
-      const selector = m[1].trim().replace(/\s+/g, ' ');
+      const selector = (m[1] ?? '').trim().replace(/\s+/g, ' ');
       out.push({ where: `${relative(ROOT, file)}:${line}`, selector, top });
     }
   }
