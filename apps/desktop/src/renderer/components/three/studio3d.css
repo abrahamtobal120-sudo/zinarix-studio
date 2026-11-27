@@ -72,8 +72,7 @@
   .s3-insp {
     border-left: 1px solid var(--border);
   }
-  .s3-insp h3,
-  .s3-card h3 {
+  .s3-insp h3 {
     font-size: var(--text-sm);
     margin: 12px 0 6px;
     color: var(--fg-strong);
@@ -97,7 +96,8 @@
     outline: none;
   }
   .s3-canvas:focus-visible {
-    box-shadow: 0 0 0 2px var(--ring);
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--space-0-5);
   }
   /* Transparent scenes show a checkerboard behind (what will be see-through). */
   .s3-checker {
@@ -205,49 +205,21 @@
   .s3-menu {
     position: relative;
   }
-  .s3-pop {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    z-index: var(--z-dropdown);
-    min-width: 190px;
-    display: flex;
-    flex-direction: column;
-    padding: 4px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg);
-    box-shadow: var(--elevation-3);
+  /* The studio's dialogs (Modal) open above the studio, not under it. */
+  .modal-backdrop.s3-modal-layer {
+    z-index: var(--z-vs-dialog);
   }
-  .s3-pop button {
-    text-align: left;
-    padding: 6px 10px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: none;
-    color: var(--fg);
-    cursor: pointer;
+  .s3-dialog {
+    width: min(440px, calc(100% - var(--space-8)));
   }
-  .s3-pop button:hover,
-  .s3-pop button:focus-visible {
-    background: var(--hover);
-  }
-  .s3-pop hr {
-    border: 0;
-    border-top: 1px solid var(--border);
-    margin: 4px 0;
+  .s3-dialog .s3-field {
+    grid-template-columns: 140px minmax(0, 1fr);
   }
   /* "Modo Pro": setup help when Blender is missing or too old, and the launch spinner. */
-  .s3-pro-pop {
-    width: 300px;
-  }
-  .s3-pop .s3-pro-msg {
-    margin: 4px 10px 6px;
-  }
-  .s3-pro-pop button {
+  .s3-pro-pop .ui-modal-body {
     display: flex;
-    align-items: center;
-    gap: 6px;
+    flex-direction: column;
+    gap: var(--space-1-5);
   }
   .s3-spin {
     width: 12px;
@@ -443,33 +415,7 @@
     font-size: var(--text-2xs);
     line-height: 1;
   }
-  .s3-modal {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: color-mix(in srgb, var(--bg) 55%, transparent);
-  }
-  .s3-card {
-    width: min(440px, calc(100% - 32px));
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-2);
-    box-shadow: var(--elevation-4);
-  }
-  .s3-card .s3-field {
-    grid-template-columns: 140px minmax(0, 1fr);
-  }
-  .s3-field textarea {
-    width: 100%;
-    min-width: 0;
-    padding: 4px 6px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
+  .s3-field .ui-textarea {
     resize: vertical;
   }
   .s3-pickrow {
@@ -499,15 +445,6 @@
   }
   .s3-bar {
     width: 200px;
-    height: 6px;
-    border-radius: var(--radius-xs);
-    background: var(--bg-4);
-    overflow: hidden;
-  }
-  .s3-bar > div {
-    height: 100%;
-    background: var(--accent);
-    transition: width 0.2s;
   }
   .s3-pill {
     position: fixed;
@@ -529,11 +466,6 @@
   }
   .s3-panel .s3-field {
     grid-template-columns: 90px minmax(0, 1fr);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .s3-bar > div {
-      transition: none;
-    }
   }
   @media (max-width: 900px) {
     .s3-body {

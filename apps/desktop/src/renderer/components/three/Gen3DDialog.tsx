@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Gen3DModel } from '../../../shared/gen3d';
 import { makeModel } from '../../../shared/scene3d';
 import { api, toast } from '../../store';
+import { Button, IconButton, Modal, Select, Textarea } from '../../ui';
 import { commit, get3, set3 } from './store3d';
 import { t3 } from './strings3d';
 
@@ -77,85 +78,83 @@ export function Gen3DDialog() {
   };
 
   return (
-    <div
-      className="s3-modal"
-      role="dialog"
-      aria-label={t3('genTitle')}
-      onMouseDown={(e) => e.target === e.currentTarget && close()}
-    >
-      <div className="s3-card">
-        <h3>{t3('genTitle')}</h3>
-        {info && !info.connected ? (
-          <p className="s3-hint">{t3('genNoModel')}</p>
-        ) : (
-          <>
-            <label className="s3-field">
-              <span>{t3('genModel')}</span>
-              <select value={model} disabled={!!busy} onChange={(e) => setModel(e.target.value)}>
-                {info?.models.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.label} ({x.inputs.map((i) => t3(`in_${i}`)).join(' + ')})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="s3-field">
-              <span>{t3('genPrompt')}</span>
-              <textarea
-                rows={3}
-                maxLength={1000}
-                value={prompt}
-                disabled={!!busy}
-                placeholder={t3('genPromptPh')}
-                onChange={(e) => setPrompt(e.target.value)}
-              />
-            </label>
-            <div className="s3-field">
-              <span>{t3('genImage')}</span>
-              <div className="s3-pickrow">
-                <button
-                  type="button"
-                  className="s3-btn"
-                  disabled={!!busy}
-                  onClick={async () => setImage((await api().gen3d.pickImage()) ?? image)}
-                >
-                  {t3('genPickImage')}
-                </button>
-                <span className="s3-hint s3-ellipsis" title={image ?? ''}>
-                  {image ? image.split(/[\\/]/).pop() : t3('genNoImage')}
-                </span>
-                {image && !busy && (
-                  <button type="button" className="s3-link" onClick={() => setImage(null)}>
-                    ×
-                  </button>
-                )}
-              </div>
-            </div>
-            <p className="s3-hint">{t3('genCost')}</p>
-            {busy && (
-              <p className="s3-hint" role="status">
-                {busy}
-              </p>
-            )}
-          </>
-        )}
-        <div className="s3-actions">
-          <button type="button" className="s3-btn" onClick={close}>
-            {t3('cancel')}
-          </button>
+    <Modal
+      title={t3('genTitle')}
+      backdropClassName="s3-modal-layer"
+      className="s3-dialog"
+      onClose={close}
+      footer={
+        <>
+          <Button onClick={close}>{t3('cancel')}</Button>
           {info?.connected && (
-            <button
-              type="button"
-              className="s3-btn s3-primary"
+            <Button
+              variant="primary"
               disabled={!!busy || !!issue || !model}
               title={issue ?? ''}
               onClick={() => void run()}
             >
               {t3('genRun')}
-            </button>
+            </Button>
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      {info && !info.connected ? (
+        <p className="s3-hint">{t3('genNoModel')}</p>
+      ) : (
+        <>
+          <label className="s3-field">
+            <span>{t3('genModel')}</span>
+            <Select value={model} disabled={!!busy} onChange={(e) => setModel(e.target.value)}>
+              {info?.models.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.label} ({x.inputs.map((i) => t3(`in_${i}`)).join(' + ')})
+                </option>
+              ))}
+            </Select>
+          </label>
+          <label className="s3-field">
+            <span>{t3('genPrompt')}</span>
+            <Textarea
+              rows={3}
+              maxLength={1000}
+              value={prompt}
+              disabled={!!busy}
+              placeholder={t3('genPromptPh')}
+              onChange={(e) => setPrompt(e.target.value)}
+            />
+          </label>
+          <div className="s3-field">
+            <span>{t3('genImage')}</span>
+            <div className="s3-pickrow">
+              <Button
+                size="sm"
+                disabled={!!busy}
+                onClick={async () => setImage((await api().gen3d.pickImage()) ?? image)}
+              >
+                {t3('genPickImage')}
+              </Button>
+              <span className="s3-hint s3-ellipsis" title={image ?? ''}>
+                {image ? image.split(/[\\/]/).pop() : t3('genNoImage')}
+              </span>
+              {image && !busy && (
+                <IconButton
+                  size="sm"
+                  icon="×"
+                  aria-label={t3('genClearImage')}
+                  onClick={() => setImage(null)}
+                />
+              )}
+            </div>
+          </div>
+          <p className="s3-hint">{t3('genCost')}</p>
+          {busy && (
+            <p className="s3-hint" role="status">
+              {busy}
+            </p>
+          )}
+        </>
+      )}
+    </Modal>
   );
 }

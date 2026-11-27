@@ -183,6 +183,11 @@ const es = {
   editTemplate: 'Plantilla',
   editKey: 'Keyframe',
   editScene: 'Ajustes de la escena',
+  // Rediseño F4.13.3a
+  canvasLabel: 'Vista 3D',
+  canvasKeys:
+    'Teclas: W mover, E girar, R escalar, F centrar en lo elegido, K clave, Espacio reproducir, Supr quitar, Ctrl+Z deshacer, Esc soltar o cerrar.',
+  genClearImage: 'Quitar la imagen',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -367,6 +372,11 @@ const en: Record<keyof typeof es, string> = {
   editTemplate: 'Template',
   editKey: 'Keyframe',
   editScene: 'Scene settings',
+  // Rediseño F4.13.3a
+  canvasLabel: '3D view',
+  canvasKeys:
+    'Keys: W move, E rotate, R scale, F frame the selection, K key, Space play, Del remove, Ctrl+Z undo, Esc deselect or close.',
+  genClearImage: 'Remove the picture',
 };
 
 export type Key3D = keyof typeof es;

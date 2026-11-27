@@ -42,6 +42,8 @@ import type { Pro3DLook } from '../../../shared/api';
 import { lang } from '../../i18n';
 import { api, toast } from '../../store';
 import { Icon, type IconName } from '../Icon';
+import { Button, Checkbox, Input, Menu, Modal, ProgressBar, Select } from '../../ui';
+import type { MenuItem } from '../../ui';
 import { render3d, type Engine3D } from './actions3d';
 import {
   close3d,
@@ -167,6 +169,9 @@ export function Studio3D() {
         return;
       }
       if (inField) return;
+      // An open menu has its own keys (arrows, Enter, Esc); in a dialog only Esc is ours.
+      if (el?.closest('[role="menu"]')) return;
+      if (el?.closest('[aria-modal="true"]') && e.key !== 'Escape') return;
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && e.key.toLowerCase() === 'z') return (handled(), e.shiftKey ? redo3() : undo3());
       if (ctrl && e.key.toLowerCase() === 'y') return (handled(), redo3());
@@ -214,6 +219,8 @@ export function Studio3D() {
               ref={canvasRef}
               className={`s3-canvas${scene.transparent ? ' s3-checker' : ''}`}
               tabIndex={0}
+              aria-label={t3('canvasLabel')}
+              aria-describedby="s3-canvas-keys"
             />
           )}
           <div className="s3-tools" role="toolbar">
@@ -235,6 +242,9 @@ export function Studio3D() {
             />
           </div>
           <QuickTools3D />
+          <p id="s3-canvas-keys" className="ui-sr-only">
+            {t3('canvasKeys')}
+          </p>
           <ViewportTime vp={vp} />
           <div className="s3-watermark" aria-hidden>
             <img src="./logo.svg" alt="" />
@@ -255,13 +265,11 @@ export function Studio3D() {
       {genOpen && <Gen3DDialog />}
       {rendering && (
         <div className="s3-progress" role="status">
-          <div className="s3-bar">
-            <div style={{ width: `${Math.round(rendering.progress * 100)}%` }} />
-          </div>
+          <ProgressBar className="s3-bar" value={rendering.progress} label={rendering.label} />
           <span>{rendering.label}</span>
-          <button type="button" className="s3-btn" onClick={rendering.cancel}>
+          <Button size="sm" onClick={rendering.cancel}>
             {t3('cancel')}
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -414,15 +422,24 @@ function ProButton() {
         {launching ? t3('openProLaunching') : t3('openPro')}
       </button>
       {pop && !launching && (
-        <div className="s3-pop s3-pro-pop" role="dialog" aria-label={t3('openPro')}>
-          <p className="s3-hint s3-pro-msg">
-            {blender ? t3('proOldBlender', { v: blender.version }) : t3('proNeedsBlender')}
-          </p>
-          <button type="button" onClick={() => void api().app.openExternal(BLENDER_DOWNLOAD)}>
-            <Icon name="download" /> {t3('proDownload')}
-          </button>
-          <button
-            type="button"
+        <Modal
+          size="sm"
+          title={t3('openPro')}
+          description={
+            blender ? t3('proOldBlender', { v: blender.version }) : t3('proNeedsBlender')
+          }
+          backdropClassName="s3-modal-layer"
+          className="s3-pro-pop"
+          onClose={() => setPop(false)}
+        >
+          <Button
+            start={<Icon name="download" />}
+            onClick={() => void api().app.openExternal(BLENDER_DOWNLOAD)}
+          >
+            {t3('proDownload')}
+          </Button>
+          <Button
+            start={<Icon name="folder" />}
             onClick={async () => {
               const b = await api().scene3d.pickBlender();
               if (b === false) return toast(t3('notBlender'));
@@ -431,19 +448,19 @@ function ProButton() {
               if (proVersionOk(b.version)) void launch();
             }}
           >
-            <Icon name="folder" /> {t3('proPick')}
-          </button>
-          <button
-            type="button"
+            {t3('proPick')}
+          </Button>
+          <Button
+            start={<Icon name="refresh" />}
             onClick={async () => {
               const b = await look(true);
               if (b && proVersionOk(b.version)) void launch();
               else if (!b) toast(t3('proNotFound'));
             }}
           >
-            <Icon name="refresh" /> {t3('findAgain')}
-          </button>
-        </div>
+            {t3('findAgain')}
+          </Button>
+        </Modal>
       )}
     </div>
   );
@@ -472,7 +489,21 @@ function TopBar() {
   const path = use3((s) => s.path);
   const dirty = use3((s) => s.dirty);
   const busy = use3((s) => !!s.render);
-  const [tpl, setTpl] = useState(false);
+  const templates: MenuItem[] = TEMPLATES.map((id) => ({
+    label: t3(`t_${id}` as Key3D),
+    onSelect: () => {
+      const old = get3().scene;
+      loadScene(
+        fromTemplate(id as TemplateId, {
+          transparent: old.transparent,
+          width: old.width,
+          height: old.height,
+          fps: old.fps,
+        }),
+        t3('editTemplate'),
+      );
+    },
+  }));
   return (
     <header className="s3-top">
       <img className="s3-logo" src="./logo.svg" alt="" />
@@ -486,37 +517,15 @@ function TopBar() {
           </span>
         )}
       </strong>
-      <div className="s3-menu">
-        <button type="button" className="s3-btn" aria-expanded={tpl} onClick={() => setTpl(!tpl)}>
-          <Icon name="star" /> {t3('templates')}
-        </button>
-        {tpl && (
-          <div className="s3-pop" role="menu" title={t3('templateHint')}>
-            {TEMPLATES.map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setTpl(false);
-                  const old = get3().scene;
-                  loadScene(
-                    fromTemplate(id as TemplateId, {
-                      transparent: old.transparent,
-                      width: old.width,
-                      height: old.height,
-                      fps: old.fps,
-                    }),
-                    t3('editTemplate'),
-                  );
-                }}
-              >
-                {t3(`t_${id}` as Key3D)}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <Menu
+        label={t3('templateHint')}
+        items={templates}
+        trigger={
+          <Button size="sm" start={<Icon name="star" />}>
+            {t3('templates')}
+          </Button>
+        }
+      />
       <button
         type="button"
         className="s3-btn"
@@ -563,14 +572,29 @@ function TopBar() {
 function Outline() {
   const nodes = use3((s) => s.scene.nodes);
   const selected = use3((s) => s.selected);
-  const [menu, setMenu] = useState(false);
   const add = (n: Node3D) => {
     const s = get3().scene;
     if (s.nodes.length >= LIMITS.nodes) return;
     commit({ ...s, nodes: [...s.nodes, n] }, t3('editAdd', { name: n.name }));
     set3({ selected: n.id });
-    setMenu(false);
   };
+  const addItems: MenuItem[] = [
+    ...SHAPES.map((sh) => ({ label: t3(`sh_${sh}` as Key3D), onSelect: () => add(makeMesh(sh)) })),
+    { type: 'separator' as const },
+    ...LIGHT_TYPES.map((l) => ({
+      label: t3(`li_${l}` as Key3D),
+      onSelect: () => add(makeLight(l)),
+    })),
+    { type: 'separator' as const },
+    {
+      label: t3('importModel'),
+      onSelect: () =>
+        void api()
+          .scene3d.pickModel()
+          .then((r) => r && add(makeModel(r.path))),
+    },
+    { label: t3('gen'), onSelect: () => set3({ genOpen: true }) },
+  ];
   const row = (id: string | null, label: string, icon: IconName, extra?: ReactNode) => (
     <li key={id ?? 'scene'}>
       <button
@@ -587,54 +611,15 @@ function Outline() {
   );
   return (
     <aside className="s3-side" aria-label={t3('outline')}>
-      <div className="s3-menu">
-        <button
-          type="button"
-          className="s3-btn s3-wide"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-        >
-          <Icon name="plus" /> {t3('add')}
-        </button>
-        {menu && (
-          <div className="s3-pop" role="menu">
-            {SHAPES.map((sh) => (
-              <button key={sh} type="button" role="menuitem" onClick={() => add(makeMesh(sh))}>
-                {t3(`sh_${sh}` as Key3D)}
-              </button>
-            ))}
-            <hr />
-            {LIGHT_TYPES.map((l) => (
-              <button key={l} type="button" role="menuitem" onClick={() => add(makeLight(l))}>
-                {t3(`li_${l}` as Key3D)}
-              </button>
-            ))}
-            <hr />
-            <button
-              type="button"
-              role="menuitem"
-              title={t3('modelHint')}
-              onClick={async () => {
-                const r = await api().scene3d.pickModel();
-                if (r) add(makeModel(r.path));
-                else setMenu(false);
-              }}
-            >
-              {t3('importModel')}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMenu(false);
-                set3({ genOpen: true });
-              }}
-            >
-              {t3('gen')}
-            </button>
-          </div>
-        )}
-      </div>
+      <Menu
+        label={t3('add')}
+        items={addItems}
+        trigger={
+          <Button size="sm" className="s3-wide" start={<Icon name="plus" />}>
+            {t3('add')}
+          </Button>
+        }
+      />
       <ul className="s3-tree">
         {row(null, t3('scene'), 'settings')}
         {row('camera', t3('camera'), 'eye')}
@@ -1280,73 +1265,16 @@ function RenderDialog() {
   const blender = engine !== 'viewer';
   const canStart = !blender || !!info?.blender;
   return (
-    <div
-      className="s3-modal"
-      role="dialog"
-      aria-label={t3('renderTitle')}
-      onMouseDown={(e) => e.target === e.currentTarget && set3({ dialog: false })}
-    >
-      <div className="s3-card">
-        <h3>{t3('renderTitle')}</h3>
-        <Field label={t3('engine')}>
-          <select value={engine} onChange={(e) => setEngine(e.target.value as Engine3D)}>
-            <option value="viewer">{t3('e_viewer')}</option>
-            <option value="eevee">{t3('e_eevee')}</option>
-            <option value="cycles">{t3('e_cycles')}</option>
-          </select>
-        </Field>
-        {blender && (
-          <p className="s3-hint">
-            {info?.blender ? t3('blenderFound', { v: info.blender.version }) : t3('noBlender')}{' '}
-            {!info?.blender && (
-              <button type="button" className="s3-link" onClick={() => look(true)}>
-                {t3('findAgain')}
-              </button>
-            )}{' '}
-            <button
-              type="button"
-              className="s3-link"
-              onClick={async () => {
-                const b = await api().scene3d.pickBlender();
-                if (b) setInfo((i) => ({ outDir: i?.outDir ?? '', blender: b }));
-                else if (b === false) toast(t3('notBlender'));
-              }}
-            >
-              {t3('pickBlender')}
-            </button>
-          </p>
-        )}
-        <Field label={t3('format')}>
-          <select value={format} onChange={(e) => setFormat(e.target.value as Render3DFormat)}>
-            <option value="webm">{t3('f_webm')}</option>
-            <option value="mp4">{t3('f_mp4')}</option>
-            <option value="png">{t3('f_png')}</option>
-          </select>
-        </Field>
-        {format === 'mp4' && s.transparent && (
-          <p className="s3-hint">{t3('mp4NoAlpha', { color: s.background })}</p>
-        )}
-        <Field label={t3('fileName')}>
-          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-        </Field>
-        {format !== 'png' && (
-          <label className="s3-check">
-            <input
-              type="checkbox"
-              checked={timeline}
-              onChange={(e) => setTimeline(e.target.checked)}
-            />
-            {t3('addTimeline')}
-          </label>
-        )}
-        {info?.outDir && <p className="s3-hint">{t3('outDir', { dir: info.outDir })}</p>}
-        <div className="s3-actions">
-          <button type="button" className="s3-btn" onClick={() => set3({ dialog: false })}>
-            {t3('cancel')}
-          </button>
-          <button
-            type="button"
-            className="s3-btn s3-primary"
+    <Modal
+      title={t3('renderTitle')}
+      backdropClassName="s3-modal-layer"
+      className="s3-dialog"
+      onClose={() => set3({ dialog: false })}
+      footer={
+        <>
+          <Button onClick={() => set3({ dialog: false })}>{t3('cancel')}</Button>
+          <Button
+            variant="primary"
             disabled={!canStart}
             onClick={() => {
               // MP4 has no alpha: render it over the background colour.
@@ -1360,9 +1288,61 @@ function RenderDialog() {
             }}
           >
             {t3('start')}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </>
+      }
+    >
+      <Field label={t3('engine')}>
+        <Select value={engine} onChange={(e) => setEngine(e.target.value as Engine3D)}>
+          <option value="viewer">{t3('e_viewer')}</option>
+          <option value="eevee">{t3('e_eevee')}</option>
+          <option value="cycles">{t3('e_cycles')}</option>
+        </Select>
+      </Field>
+      {blender && (
+        <p className="s3-hint">
+          {info?.blender ? t3('blenderFound', { v: info.blender.version }) : t3('noBlender')}{' '}
+          {!info?.blender && (
+            <Button size="sm" variant="ghost" className="s3-link" onClick={() => look(true)}>
+              {t3('findAgain')}
+            </Button>
+          )}{' '}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="s3-link"
+            onClick={async () => {
+              const b = await api().scene3d.pickBlender();
+              if (b) setInfo((i) => ({ outDir: i?.outDir ?? '', blender: b }));
+              else if (b === false) toast(t3('notBlender'));
+            }}
+          >
+            {t3('pickBlender')}
+          </Button>
+        </p>
+      )}
+      <Field label={t3('format')}>
+        <Select value={format} onChange={(e) => setFormat(e.target.value as Render3DFormat)}>
+          <option value="webm">{t3('f_webm')}</option>
+          <option value="mp4">{t3('f_mp4')}</option>
+          <option value="png">{t3('f_png')}</option>
+        </Select>
+      </Field>
+      {format === 'mp4' && s.transparent && (
+        <p className="s3-hint">{t3('mp4NoAlpha', { color: s.background })}</p>
+      )}
+      <Field label={t3('fileName')}>
+        <Input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+      </Field>
+      {format !== 'png' && (
+        <Checkbox
+          className="s3-check"
+          label={t3('addTimeline')}
+          checked={timeline}
+          onChange={(e) => setTimeline(e.target.checked)}
+        />
+      )}
+      {info?.outDir && <p className="s3-hint">{t3('outDir', { dir: info.outDir })}</p>}
+    </Modal>
   );
 }
