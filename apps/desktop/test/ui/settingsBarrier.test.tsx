@@ -41,14 +41,15 @@ afterEach(() => {
 });
 
 describe('Settings barrier', () => {
-  it('a broken section leaves the Settings navigation usable', () => {
+  // Rediseño F4.11.2: sections load their code the first time they are shown, so the test waits.
+  it('a broken section leaves the Settings navigation usable', async () => {
     render(<SettingsPanel />);
-    const alert = screen.getByRole('alert');
+    const alert = await screen.findByRole('alert');
     expect(alert.textContent).toMatch(/ajustes|settings/i);
     expect(alert.textContent).toContain('memories broke');
     const docs = screen.getByRole('button', { name: /docs|documentaci/i });
     fireEvent.click(docs);
-    expect(screen.getByText('docs section')).toBeTruthy();
+    expect(await screen.findByText('docs section')).toBeTruthy();
     expect(screen.queryByText('memories broke')).toBeNull();
   });
 });

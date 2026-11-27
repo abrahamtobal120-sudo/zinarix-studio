@@ -116,9 +116,10 @@ function activityBar(chromeTsx, es) {
 
 /** Sections and switches of the Settings screen (Settings.tsx and components/settings/). */
 function settingsList(settingsTsx, es) {
-  const sections = [...settingsTsx.matchAll(/nav\('(\w+)',\s*([^,]+),/g)].map((m) =>
-    label(m[2], es),
-  );
+  // The entries of settings/sections.ts: `id: 'editor', label: () => t('setEditor'),`.
+  const sections = [...settingsTsx.matchAll(/\bid: '(\w+)',\s*label: (?:\(\) => )?([^,\n]+),/g)]
+    .map((m) => label(m[2], es))
+    .filter(Boolean);
   const toggles = [];
   for (const m of settingsTsx.matchAll(/<Toggle\s+label=\{([^}]+)\}(?:\s+hint=\{([^}]+)\})?/g)) {
     const l = label(m[1], es);
