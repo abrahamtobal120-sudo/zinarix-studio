@@ -107,6 +107,10 @@ const es = {
   bgFailed: 'No se pudo quitar el fondo: {err}',
   bgUnavailable: 'Quitar el fondo no está disponible en esta instalación.',
   bgPng: 'Formato cambiado a PNG para conservar la transparencia.',
+  // Rediseño F4.13.1
+  noImage: 'No hay ninguna imagen para editar.',
+  cropKeys:
+    'Recorte activo. Flechas: mover el cuadro 1 px (con Mayús, 10 px). Arrastra las esquinas y los lados para cambiar su tamaño. Enter aplica, Esc cancela.',
 };
 
 const en: typeof es = {
@@ -215,6 +219,10 @@ const en: typeof es = {
   bgFailed: 'Could not remove the background: {err}',
   bgUnavailable: 'Background removal is not available in this installation.',
   bgPng: 'Format changed to PNG to keep the transparency.',
+  // Rediseño F4.13.1
+  noImage: 'There is no picture to edit.',
+  cropKeys:
+    'Crop active. Arrows: move the box 1 px (with Shift, 10 px). Drag the corners and sides to resize it. Enter applies, Esc cancels.',
 };
 
 export type KeyImg = keyof typeof es;
