@@ -48,7 +48,7 @@ const report = () =>
       chrome: document.documentElement.dataset.chrome,
       bar: r ? { w: Math.round(r.width), h: Math.round(r.height) } : null,
       menus: [...document.querySelectorAll('.titlebar-menu')].map((b) => b.textContent),
-      title: document.querySelector('.titlebar-title')?.textContent,
+      title: document.querySelector('.titlebar-pill-text')?.textContent,
       wco: navigator.windowControlsOverlay?.getTitlebarAreaRect?.().width ?? null,
     };
   });

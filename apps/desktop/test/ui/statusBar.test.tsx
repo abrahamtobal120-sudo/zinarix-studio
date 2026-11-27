@@ -31,6 +31,7 @@ vi.mock('../../src/renderer/components/Terminal', () => ({ runInTerminal: vi.fn(
 import { StatusBar } from '../../src/renderer/layout/StatusBar';
 import { setState, getState } from '../../src/renderer/store';
 import { t } from '../../src/renderer/i18n';
+import { tl } from '../../src/renderer/layout/i18nLayout';
 
 beforeAll(() => {
   setState({
@@ -45,7 +46,8 @@ const items = (bar: HTMLElement) => [...bar.querySelectorAll<HTMLElement>('.stat
 describe('StatusBar', () => {
   it('has two named toolbars inside the footer', () => {
     render(<StatusBar />);
-    expect(screen.getByRole('contentinfo')).toBeTruthy();
+    // Rediseño F3.1.1b: the footer is a named region too.
+    expect(screen.getByRole('contentinfo', { name: tl('lyStatusBar') })).toBeTruthy();
     expect(screen.getByRole('toolbar', { name: t('sbProject') })).toBeTruthy();
     expect(screen.getByRole('toolbar', { name: t('sbEditorAi') })).toBeTruthy();
   });

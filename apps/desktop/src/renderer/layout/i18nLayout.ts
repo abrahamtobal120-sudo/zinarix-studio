@@ -26,6 +26,7 @@ const es = {
   lyDensityComfortable: 'Densidad cómoda',
   lyMenuBar: 'Menú de la aplicación',
   lyTitleBar: 'Barra de título',
+  lyStatusBar: 'Barra de estado',
   lyCommandCenter: 'Buscar y ejecutar comandos',
   lyWindowEffects: 'Efectos de ventana',
   lyWindowEffectsHint:
@@ -59,6 +60,7 @@ const en: Record<LyKey, string> = {
   lyDensityComfortable: 'Comfortable density',
   lyMenuBar: 'Application menu',
   lyTitleBar: 'Title bar',
+  lyStatusBar: 'Status bar',
   lyCommandCenter: 'Search and run commands',
   lyWindowEffects: 'Window effects',
   lyWindowEffectsHint:

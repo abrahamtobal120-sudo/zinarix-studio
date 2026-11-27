@@ -13,6 +13,7 @@ import { useDebug } from '../debug';
 import { api, getState, setState, useStore } from '../store';
 import { Button, Tooltip } from '../ui';
 import { useToolbarRoving } from './useToolbarRoving';
+import { tl } from './i18nLayout';
 
 /** Every item of the bar, ours or drawn by another component (popover triggers, the plan). */
 const ITEM = '.status-item';
@@ -158,7 +159,7 @@ export function StatusBar() {
     </Tooltip>
   );
   return (
-    <footer className="status-bar" ref={footer}>
+    <footer className="status-bar" ref={footer} aria-label={tl('lyStatusBar')}>
       <div
         ref={left.ref}
         className="status-group"

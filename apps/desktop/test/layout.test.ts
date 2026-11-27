@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   capture,
@@ -270,6 +272,22 @@ describe('regions', () => {
     shell();
     expect(focusRegionById('status')).toBe(true);
     expect(document.activeElement?.className).toBe('status-bar');
+  });
+
+  // Rediseño F3.1.1b: a screen reader lists seven named areas.
+  it('every one of the seven areas of the shell carries a name', () => {
+    const src = (f: string) => readFileSync(join(__dirname, '../src/renderer', f), 'utf8');
+    const named = (code: string, tag: string) =>
+      [...code.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'g'))].filter((m) =>
+        m[0].includes('aria-label='),
+      ).length;
+    const app = src('App.tsx');
+    expect(named(src('layout/TitleBar.tsx'), 'header')).toBe(1);
+    expect(named(src('layout/ActivityBar.tsx'), 'nav')).toBe(1);
+    expect(named(app, 'aside')).toBe(2); // side bar and chat
+    expect(named(app, 'main')).toBe(1);
+    expect(named(app, 'section')).toBe(1); // bottom panel
+    expect(named(src('layout/StatusBar.tsx'), 'footer')).toBe(1);
   });
 
   it('comes back to the control that last had the focus in an area', () => {
