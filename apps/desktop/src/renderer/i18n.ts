@@ -5189,12 +5189,31 @@ const en: Record<Key, string> = {
   // Rediseño F4.7.1
   scanPresetsLabel: 'Ports to scan',
   // Rediseño F4.11.3
-  setQuizHint: 'Answer the getting started questions again to adapt the panels and the help to you.',
+  setQuizHint:
+    'Answer the getting started questions again to adapt the panels and the help to you.',
   setQuizRepeat: 'Repeat questionnaire',
   setMoreThemes: 'More themes…',
   setKeysColCommand: 'Command',
   setKeysColKeys: 'Shortcut',
   setOwnerKeys: 'Keys (owner)',
+  // Rediseño F3.2.3
+  edTabsLabel: 'Archivos abiertos',
+  edTabsMore: 'Más pestañas',
+  edTabUnsaved: 'Sin guardar',
+  edTabMenu: 'Pestaña',
+  edCloseOthers: 'Cerrar las demás',
+  edCloseRight: 'Cerrar las de la derecha',
+  edCloseSaved: 'Cerrar las guardadas',
+  edOpenSide: 'Abrir al lado',
+  // Rediseño F3.2.3
+  edTabsLabel: 'Open files',
+  edTabsMore: 'More tabs',
+  edTabUnsaved: 'Unsaved',
+  edTabMenu: 'Tab',
+  edCloseOthers: 'Close others',
+  edCloseRight: 'Close to the right',
+  edCloseSaved: 'Close saved',
+  edOpenSide: 'Open to the side',
 };
 
 export type Lang = 'es' | 'en';
