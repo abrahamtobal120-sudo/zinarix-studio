@@ -10,9 +10,11 @@ import {
   parseLine,
   parseQuery,
   prefixOf,
+  previewer,
   rankItems,
   readRecent,
   recentKey,
+  SUBPAGES,
   topUsed,
 } from '../src/shared/palette';
 
@@ -225,7 +227,14 @@ describe('QuickPick dialog', () => {
   });
 });
 
-describe('palette rows (F3.2.1)', () => {
+describe('palette subpages (F3.2.1)', () => {
+  it('theme, model and language open a second list', () => {
+    expect(SUBPAGES['view.toggleTheme']).toBe('theme');
+    expect(SUBPAGES['ai.pickModel']).toBe('model');
+    expect(SUBPAGES['app.language']).toBe('language');
+    expect(SUBPAGES['file.save']).toBeUndefined();
+  });
+
   it('recent by the last pick, suggested by the count, per scope', () => {
     const r = {
       'commands:a': { n: 9, last: 1 },
@@ -238,14 +247,54 @@ describe('palette rows (F3.2.1)', () => {
     expect(topUsed(r, 'files')).toEqual(['x']);
   });
 
-  it('draws the shortcut with keys and the key hints at the foot', () => {
+  it('the preview puts back the old value unless one is picked', () => {
+    const apply = vi.fn();
+    const p = previewer<string>('dark', apply);
+    p.show('dark');
+    expect(apply).not.toHaveBeenCalled();
+    p.show('light');
+    p.show('midnight');
+    p.restore();
+    expect(apply.mock.calls.map((c) => c[0])).toEqual(['light', 'midnight', 'dark']);
+    p.show('light');
+    p.commit();
+    p.restore();
+    expect(apply).toHaveBeenLastCalledWith('light');
+  });
+
+  it('walks the themes as a preview, Backspace goes back and closing restores', () => {
     HTMLElement.prototype.getClientRects = function () {
       return [{}] as unknown as DOMRectList;
     };
     HTMLElement.prototype.scrollIntoView = () => {};
-    render(createElement(Palette, { initial: '>' }));
+    fake.applyTheme.mockClear();
+    const view = render(createElement(Palette, { initial: '>' }));
+    const box = screen.getByRole('combobox');
+    // The shortcut is drawn as keys.
     expect(document.querySelector('[data-ui="kbd"][aria-label="Ctrl+S"]')).toBeTruthy();
     expect(document.querySelector('.palette-keys [aria-label="Esc"]')).toBeTruthy();
+    const themeRow = screen.getAllByRole('option').find((o) => o.textContent?.includes('Theme'))!;
+    fireEvent.click(themeRow);
+    // Still open, now listing themes, starting on the one in use (no preview yet).
+    expect(screen.getAllByRole('option').length).toBeGreaterThan(5);
+    expect(screen.getAllByRole('option')[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(fake.applyTheme).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(fake.applyTheme).toHaveBeenLastCalledWith('light');
+    // Backspace with the field empty: back to the commands, the theme put back.
+    fireEvent.keyDown(box, { key: 'Backspace' });
+    expect(fake.applyTheme).toHaveBeenLastCalledWith('dark');
+    expect((box as HTMLInputElement).value).toBe('>');
+    // Again, then Esc: the dialog closes and the old theme comes back.
+    fireEvent.click(screen.getAllByRole('option').find((o) => o.textContent?.includes('Theme'))!);
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(fake.applyTheme).toHaveBeenLastCalledWith('midnight');
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect(fake.state.modal).toBeNull();
+    act(() => view.unmount());
+    expect(fake.applyTheme).toHaveBeenLastCalledWith('dark');
+    expect(fake.setTheme).not.toHaveBeenCalled();
   });
 
   it('no results shows the empty state with the prefix hint', () => {

@@ -1,26 +1,32 @@
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ConversationView } from '../../shared/api';
+import type { ConversationView, ThemeId } from '../../shared/api';
 import {
   bumpRecent,
   byLast,
   parseLine,
   parseQuery,
   prefixOf,
+  previewer,
   rankItems,
   readRecent,
   recentKey,
+  SUBPAGES,
   topUsed,
+  type PalettePage,
   type PaletteRecent,
   type PaletteScope,
 } from '../../shared/palette';
 import { commands, runCommand } from '../commands';
-import { t } from '../i18n';
+import { confirmDialog } from '../confirm';
+import { lang, setLang, t } from '../i18n';
 import { tpal } from '../i18nPalette';
 import { monaco } from '../monaco';
 import {
   api,
+  applyTheme,
   chooseModel,
+  dirtyCount,
   getEditor,
   getState,
   newChat,
@@ -28,9 +34,11 @@ import {
   openToSide,
   selectChat,
   setState,
+  setTheme,
   toast,
   useStore,
 } from '../store';
+import { THEMES } from '../themes';
 import { Button, Kbd, Modal, PanelState } from '../ui';
 import { fileIcon } from './icons';
 import { fuzzy } from './QuickPick';
@@ -64,6 +72,12 @@ interface Row {
   section?: string;
   /** Where its pick is recorded, when not the scope listed (a suggested command among files). */
   from?: { scope: PaletteScope; id: string };
+  /** Opens a second list in the palette instead of running. */
+  page?: PalettePage;
+  /** In a second list: the one in use now. */
+  current?: boolean;
+  /** The theme previewed while the cursor is on it. */
+  theme?: ThemeId;
   icon?: ReactNode;
   run: () => unknown;
   /** Ctrl+Enter: open to the side (files). */
@@ -183,6 +197,7 @@ function baseRows(scope: PaletteScope, src: Sources): Row[] {
           label: c.label,
           keys: c.keys,
           group: /^(ai|chat)\./.test(c.id) ? tpal('palAi') : tpal('palCommands'),
+          page: SUBPAGES[c.id],
           run: () => runCommand(c.id),
         }));
       const ai = tpal('palAi');
@@ -316,6 +331,60 @@ function emptyRows(
   ];
 }
 
+/** The second lists: themes (previewed), chat models and languages. */
+function pageRows(
+  page: PalettePage,
+  models: Models,
+  current: { theme: string; model: string | null },
+): Row[] {
+  const now = tpal('palCurrent');
+  switch (page) {
+    case 'theme':
+      return (Object.keys(THEMES) as ThemeId[]).map((id) => {
+        const th = THEMES[id];
+        return {
+          id,
+          label: th.labelKey ? t(th.labelKey) : th.label,
+          hint: id === current.theme ? now : undefined,
+          current: id === current.theme,
+          theme: id,
+          run: () => setTheme(id),
+        };
+      });
+    case 'model':
+      return models
+        .filter((m) => m.kind === 'chat')
+        .map((m) => {
+          const ref = `${m.provider}/${m.id}`;
+          return {
+            id: ref,
+            label: m.label ?? m.id,
+            detail: m.provider,
+            hint: ref === current.model ? now : undefined,
+            current: ref === current.model,
+            run: () => chooseModel(ref),
+          };
+        });
+    case 'language':
+      return (['es', 'en'] as const).map((l) => ({
+        id: l,
+        label: tpal(l === 'es' ? 'palLangEs' : 'palLangEn'),
+        hint: l === lang ? now : tpal('palReload'),
+        current: l === lang,
+        run: () => switchLanguage(l),
+      }));
+  }
+}
+
+/** Same as the "Language" command, but to the one picked. */
+async function switchLanguage(next: 'es' | 'en'): Promise<void> {
+  if (next === lang) return;
+  const n = dirtyCount();
+  if (n && !(await confirmDialog(t('languageUnsaved', { n }), { danger: true }))) return;
+  setLang(next);
+  location.reload();
+}
+
 /** How a scope's rows are listed: scored by the query, or "Recent" and "Suggested" without one. */
 function arrange(
   rows: Row[],
@@ -329,9 +398,27 @@ function arrange(
     : rankRows(rows, scope, text, recent);
 }
 
+/** A second list filtered by the query, in its own order while the query is empty. */
+function rankPage(rows: Row[], text: string): Row[] {
+  if (!text) return rows;
+  const scored = rows.map((r) => ({
+    item: r,
+    key: r.id,
+    score: Math.max(fuzzy(text, r.label), fuzzy(text, r.detail ?? '') - 50),
+  }));
+  return rankItems(scored, {}, Date.now(), false);
+}
+
+const PAGE_TITLE: Record<PalettePage, Parameters<typeof tpal>[0]> = {
+  theme: 'palPageTheme',
+  model: 'palPageModel',
+  language: 'palPageLanguage',
+};
+
 export function Palette({ initial = '' }: { initial?: string }) {
   const [query, setQuery] = useState(initial);
   const [index, setIndex] = useState(0);
+  const [page, setPage] = useState<PalettePage | null>(null);
   const [recent, setRecent] = useState(loadRecent);
   const [files, setFiles] = useState<string[] | null>(null);
   const [symbols, setSymbols] = useState<Sym[] | null | 'loading'>('loading');
@@ -339,8 +426,12 @@ export function Palette({ initial = '' }: { initial?: string }) {
   const chats = useStore((s) => s.chats);
   const models = useStore((s) => s.models);
   const workspace = useStore((s) => s.workspace);
+  const theme = useStore((s) => s.settings.theme);
+  const defaultModel = useStore((s) => s.settings.defaultModel);
   const list = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  // The theme shown while walking the theme list; put back unless one is picked.
+  const preview = useRef<ReturnType<typeof previewer<ThemeId>> | null>(null);
   const uid = useId();
   // The list follows the query a beat behind, so typing never waits for the scoring.
   const deferred = useDeferredValue(query);
@@ -349,19 +440,19 @@ export function Palette({ initial = '' }: { initial?: string }) {
 
   // Each source loads the first time its scope is asked for.
   useEffect(() => {
-    if (scope !== 'files' || files) return;
+    if (page || scope !== 'files' || files) return;
     if (!workspace) return setFiles([]);
     void api()
       .workspace.listFiles()
       .then(setFiles)
       .catch(() => setFiles([]));
-  }, [scope, files, workspace]);
+  }, [page, scope, files, workspace]);
   useEffect(() => {
-    if (scope !== 'symbols' || symbols !== 'loading') return;
+    if (page || scope !== 'symbols' || symbols !== 'loading') return;
     void fileSymbols().then(setSymbols);
-  }, [scope, symbols]);
+  }, [page, scope, symbols]);
   useEffect(() => {
-    if (scope !== 'chats') return;
+    if (page || scope !== 'chats') return;
     let live = true;
     const h = setTimeout(() => {
       void api()
@@ -373,19 +464,28 @@ export function Palette({ initial = '' }: { initial?: string }) {
       live = false;
       clearTimeout(h);
     };
-  }, [scope, text]);
+  }, [page, scope, text]);
 
   // Built once per scope and source; typing only scores and sorts.
   const src = useMemo(() => ({ files, symbols, chats, saved }), [files, symbols, chats, saved]);
   const base = useMemo(() => baseRows(scope, src), [scope, src]);
   const rows = useMemo(() => queryRows(base, scope, text, models), [base, scope, text, models]);
+  const current = useMemo(() => ({ theme, model: defaultModel }), [theme, defaultModel]);
+  const pageList = useMemo(
+    () => (page ? pageRows(page, models, current) : []),
+    [page, models, current],
+  );
   const shown = useMemo(
-    () => arrange(rows, scope, text, recent, () => baseRows('commands', src)),
-    [rows, scope, text, recent, src],
+    () =>
+      page
+        ? rankPage(pageList, deferred.trim())
+        : arrange(rows, scope, text, recent, () => baseRows('commands', src)),
+    [page, pageList, deferred, rows, scope, text, recent, src],
   );
   // The list may still be for an older query (typing goes first): Enter ranks the live one.
   const shownNow = (): Row[] => {
     if (query === deferred) return shown;
+    if (page) return rankPage(pageList, query.trim());
     const b = typed.scope === scope ? base : baseRows(typed.scope, src);
     return arrange(
       queryRows(b, typed.scope, typed.text, models),
@@ -400,6 +500,13 @@ export function Palette({ initial = '' }: { initial?: string }) {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [index]);
 
+  // Walking the theme list shows each theme; closing without a pick (Esc) puts the old one back.
+  useEffect(() => {
+    const th = page === 'theme' ? shown[index]?.theme : undefined;
+    if (th) preview.current?.show(th);
+  }, [page, shown, index]);
+  useEffect(() => () => preview.current?.restore(), []);
+
   const changeQuery = (q: string) => {
     setQuery(q);
     setIndex(0);
@@ -411,8 +518,27 @@ export function Palette({ initial = '' }: { initial?: string }) {
     saveRecent(next);
   };
 
+  const openPage = (p: PalettePage) => {
+    if (p === 'theme') preview.current = previewer<ThemeId>(getState().settings.theme, applyTheme);
+    const at = pageRows(p, models, current).findIndex((r) => r.current);
+    setPage(p);
+    setQuery('');
+    // Start on what is in use, so the preview begins with no change.
+    setIndex(Math.max(0, at));
+    input.current?.focus();
+  };
+
+  const leavePage = () => {
+    preview.current?.restore();
+    preview.current = null;
+    setPage(null);
+    changeQuery(prefixOf('commands'));
+  };
+
   const pick = (r: Row, from: PaletteScope = scope, side = false) => {
-    remember(recentKey(r.from?.scope ?? from, r.from?.id ?? r.id));
+    if (!page) remember(recentKey(r.from?.scope ?? from, r.from?.id ?? r.id));
+    if (!page && r.page) return openPage(r.page);
+    if (page === 'theme') preview.current?.commit();
     close();
     // Run once the dialog is gone and has given the focus back, so whatever the row focuses
     // (the editor, a chat, another modal) keeps it.
@@ -433,6 +559,8 @@ export function Palette({ initial = '' }: { initial?: string }) {
   };
 
   const empty = (() => {
+    if (page === 'model') return tpal('palNoModels');
+    if (page) return null;
     if ((scope === 'symbols' || scope === 'line') && !getEditor()?.getModel())
       return tpal('palNoEditor');
     if (scope === 'files' && !workspace) return tpal('palNoFolder');
@@ -446,8 +574,8 @@ export function Palette({ initial = '' }: { initial?: string }) {
     return null;
   })();
 
-  const needle = text;
-  const headerOf = (r: Row) => r.section ?? r.group;
+  const needle = page ? deferred.trim() : text;
+  const headerOf = (r: Row) => (page ? undefined : (r.section ?? r.group));
 
   const optId = (i: number) => `${uid}-opt-${i}`;
   const scopes: PaletteScope[] = ['files', 'commands', 'symbols', 'chats', 'line'];
@@ -458,7 +586,7 @@ export function Palette({ initial = '' }: { initial?: string }) {
     chats: tpal('palScopeChats'),
     line: tpal('palScopeLine'),
   };
-  const title = tpal('palPlaceholder');
+  const title = page ? tpal(PAGE_TITLE[page]) : tpal('palPlaceholder');
 
   return (
     <Modal
@@ -481,6 +609,7 @@ export function Palette({ initial = '' }: { initial?: string }) {
         aria-controls={`${uid}-list`}
         aria-activedescendant={shown[index] ? optId(index) : undefined}
         aria-label={title}
+        aria-describedby={page ? `${uid}-back` : undefined}
         value={query}
         placeholder={title}
         onChange={(e) => changeQuery(e.target.value)}
@@ -498,6 +627,9 @@ export function Palette({ initial = '' }: { initial?: string }) {
           } else if (e.key === 'PageUp') {
             e.preventDefault();
             setIndex((i) => Math.max(i - 10, 0));
+          } else if (e.key === 'Backspace' && page && query === '') {
+            e.preventDefault();
+            leavePage();
           } else if (e.key === 'Enter') {
             const now = shownNow()[index];
             if (!now) return;
@@ -506,6 +638,12 @@ export function Palette({ initial = '' }: { initial?: string }) {
           }
         }}
       />
+      {page && (
+        <div className="palette-page" id={`${uid}-back`}>
+          <Kbd keys="Backspace" />
+          <span>{tpal('palBack')}</span>
+        </div>
+      )}
       <div className="pick-list" ref={list} id={`${uid}-list`} role="listbox" aria-label={title}>
         {shown.map((r, i) => {
           const g = headerOf(r);
@@ -560,22 +698,28 @@ export function Palette({ initial = '' }: { initial?: string }) {
             />
           </div>
         ))}
-      <div className="pick-footer palette-scopes" role="group" aria-label={tpal('palScopesLabel')}>
-        {scopes.map((s) => (
-          <Button
-            key={s}
-            variant="ghost"
-            size="sm"
-            className="palette-scope"
-            pressed={s === typed.scope}
-            start={prefixOf(s) ? <Kbd keys={prefixOf(s)} /> : undefined}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setScope(s)}
-          >
-            {scopeLabel[s]}
-          </Button>
-        ))}
-      </div>
+      {!page && (
+        <div
+          className="pick-footer palette-scopes"
+          role="group"
+          aria-label={tpal('palScopesLabel')}
+        >
+          {scopes.map((s) => (
+            <Button
+              key={s}
+              variant="ghost"
+              size="sm"
+              className="palette-scope"
+              pressed={s === typed.scope}
+              start={prefixOf(s) ? <Kbd keys={prefixOf(s)} /> : undefined}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setScope(s)}
+            >
+              {scopeLabel[s]}
+            </Button>
+          ))}
+        </div>
+      )}
       <div className="palette-keys" role="note" aria-label={tpal('palKeysLabel')}>
         <span>
           <Kbd keys="↑" />
@@ -586,7 +730,7 @@ export function Palette({ initial = '' }: { initial?: string }) {
           <Kbd keys="Enter" />
           {tpal('palKeyOpen')}
         </span>
-        {typed.scope === 'files' && (
+        {!page && typed.scope === 'files' && (
           <span>
             <Kbd keys="Ctrl+Enter" />
             {tpal('palKeySide')}

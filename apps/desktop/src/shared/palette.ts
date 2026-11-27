@@ -135,7 +135,17 @@ function bonus(use: number): number {
   return use > 0 ? Math.min(30, 10 + use * 2) : 0;
 }
 
-// Redesign F3.2.1: "Recent" and "Suggested" with the query empty.
+/**
+ * Redesign F3.2.1: commands that open a second list inside the palette instead of running.
+ * Backspace with the field empty goes back to the commands.
+ */
+export type PalettePage = 'theme' | 'model' | 'language';
+
+export const SUBPAGES: Readonly<Record<string, PalettePage>> = {
+  'view.toggleTheme': 'theme',
+  'ai.pickModel': 'model',
+  'app.language': 'language',
+};
 
 /** The ids picked in a scope, the latest first ("Recent"). */
 export function byLast(recent: PaletteRecent, scope: PaletteScope): string[] {
@@ -156,4 +166,29 @@ function entriesOf(recent: PaletteRecent, scope: PaletteScope): [string, Palette
   return Object.entries(recent)
     .filter(([k]) => k.startsWith(head))
     .map(([k, v]) => [k.slice(head.length), v]);
+}
+
+/**
+ * Live preview while walking a list (the themes): `show` applies what is under the cursor,
+ * `restore` puts back what was there before, `commit` keeps the picked one (restore does nothing
+ * after it).
+ */
+export function previewer<T>(original: T, apply: (value: T) => void) {
+  let shown = original;
+  let done = false;
+  return {
+    show(value: T): void {
+      if (done || value === shown) return;
+      shown = value;
+      apply(value);
+    },
+    restore(): void {
+      if (done || shown === original) return;
+      shown = original;
+      apply(original);
+    },
+    commit(): void {
+      done = true;
+    },
+  };
 }
