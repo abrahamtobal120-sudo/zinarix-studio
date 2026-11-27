@@ -229,18 +229,16 @@ describe('F4.12.2 Supabase panel', () => {
     linked({
       tables: vi.fn().mockResolvedValue([]),
       userCount: vi.fn().mockResolvedValue(1),
-      users: vi
-        .fn()
-        .mockResolvedValue([
-          {
-            id: 'u1',
-            email: 'a@b.co',
-            provider: 'email',
-            confirmed: true,
-            created: 0,
-            lastSignIn: null,
-          },
-        ]),
+      users: vi.fn().mockResolvedValue([
+        {
+          id: 'u1',
+          email: 'a@b.co',
+          provider: 'email',
+          confirmed: true,
+          created: 0,
+          lastSignIn: null,
+        },
+      ]),
       authConfig: vi.fn().mockResolvedValue({
         siteUrl: 'https://x.dev',
         redirectUrls: [],
