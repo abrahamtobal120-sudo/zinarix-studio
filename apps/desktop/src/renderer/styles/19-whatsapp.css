@@ -724,12 +724,15 @@
   .gc-check {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     white-space: nowrap;
     font-size: var(--text-sm);
   }
   .gc-indent {
-    padding-left: 22px;
+    padding-left: calc(var(--space-4) + var(--space-1-5));
+  }
+  .gc-err-link {
+    padding: 0 var(--space-3) var(--space-2);
   }
   /* Tabs of the Google Cloud panel: a grid that wraps, so every service fits a narrow sidebar. */
   .gc-tabs {
