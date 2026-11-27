@@ -13,7 +13,9 @@ import { wireVideoAgent } from './videoAgent';
 import { openStudio, toggleStudio, useV, wireJobs } from './videoStore';
 import './video.css';
 
-const VideoStudio = lazyNamed(() => import('./VideoStudio'), 'VideoStudio');
+// No skeleton while the code arrives: the studio floats over the app and comes in with its own
+// animation (F5.2.5); a loading block in the page flow would flash in the wrong place.
+const VideoStudio = lazyNamed(() => import('./VideoStudio'), 'VideoStudio', null);
 
 /** Mounted from the first time the studio opens, so closing it keeps everything as it was. */
 export function VideoStudioHost() {
@@ -46,7 +48,16 @@ export function VideoStudioHost() {
   }, [open, minimized]);
   return (
     <>
-      {mounted && <VideoStudio shown={shown} visible={open && !minimized} />}
+      {mounted && (
+        // data-out: leaving (video.css); data-min: to the pill, so it shrinks toward it.
+        <div
+          className="vs-host"
+          data-out={open && !minimized ? undefined : ''}
+          data-min={minimized ? '' : undefined}
+        >
+          <VideoStudio shown={shown} visible={open && !minimized} />
+        </div>
+      )}
       <MiniPill />
       <RecordBar />
       <Studio3DHost />

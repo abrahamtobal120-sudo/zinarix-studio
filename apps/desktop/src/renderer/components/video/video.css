@@ -13,22 +13,38 @@
     color: var(--fg);
     font-size: var(--text-base);
     overflow: hidden;
-    opacity: 0;
-    transform: scale(0.985);
-    transition:
-      opacity 180ms ease,
-      transform 180ms ease;
     outline: none;
+    /* F5.2.5: hidden until it comes in (.vs-in), and clicks pass through while it leaves. */
+    --m-scale: 0.985;
+    opacity: 0;
+    pointer-events: none;
   }
+  /* Opening: it grows from 0.985 with a fade. Every control takes clicks from the first frame. */
   .vs-root.vs-in {
     opacity: 1;
-    transform: none;
+    pointer-events: auto;
+    animation: m-scale-in var(--motion-long) var(--ease-enter) both;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .vs-root {
-      transition: none;
-      transform: none;
-    }
+  .vs-host {
+    display: contents;
+  }
+  /* Closing: a shorter shrink and fade. */
+  .vs-host[data-out] .vs-root {
+    animation: m-scale-out var(--motion-medium) var(--ease-exit) both;
+    pointer-events: none;
+  }
+  /* Minimized: it shrinks toward the pill at the bottom right. */
+  .vs-host[data-out][data-min] .vs-root {
+    --m-scale: 0.3;
+    transform-origin: calc(100% - 80px) calc(100% - 50px);
+  }
+  html[data-motion='reduce'] .vs-root.vs-in {
+    animation-name: m-fade-in;
+    animation-duration: var(--motion-micro);
+  }
+  html[data-motion='reduce'] .vs-host[data-out] .vs-root {
+    animation-name: m-fade-out;
+    animation-duration: var(--motion-micro);
   }
   /* The studio's own questions and notices stay above it. */
   body.vs-open .confirm-backdrop {

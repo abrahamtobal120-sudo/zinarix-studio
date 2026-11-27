@@ -14,6 +14,30 @@
     background: var(--bg);
     color: var(--fg);
     font-size: var(--text-sm);
+    /* F5.2.5: opening grows it from 0.985 with a fade; its controls take clicks at once. */
+    --m-scale: 0.985;
+    animation: m-scale-in var(--motion-long) var(--ease-enter) both;
+  }
+  /* Closing: a shorter shrink and fade, without taking clicks meant for the app below. */
+  .s3-host[data-out] .s3-root {
+    animation: m-scale-out var(--motion-medium) var(--ease-exit) both;
+    pointer-events: none;
+  }
+  /* Closed while rendering: it shrinks toward the render pill at the bottom right. */
+  .s3-host[data-out][data-min] .s3-root {
+    --m-scale: 0.3;
+    transform-origin: calc(100% - 80px) calc(100% - 30px);
+  }
+  html[data-motion='reduce'] .s3-root {
+    animation-name: m-fade-in;
+    animation-duration: var(--motion-micro);
+  }
+  html[data-motion='reduce'] .s3-host[data-out] .s3-root {
+    animation-name: m-fade-out;
+    animation-duration: var(--motion-micro);
+  }
+  .s3-host {
+    display: contents;
   }
   .s3-top,
   .s3-keys {
@@ -125,26 +149,6 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
   }
-  .s3-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg);
-    color: var(--fg);
-    cursor: pointer;
-    white-space: nowrap;
-    min-height: 26px;
-  }
-  .s3-btn:hover:not(:disabled) {
-    background: var(--hover);
-  }
-  .s3-btn:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
   .s3-wide {
     width: 100%;
     justify-content: center;
@@ -160,10 +164,6 @@
   .s3-icon.on {
     background: var(--sel);
     color: var(--fg-strong);
-  }
-  .s3-btn:focus-visible {
-    outline: var(--focus-width) solid var(--focus);
-    outline-offset: 1px;
   }
   .s3-menu {
     position: relative;
@@ -385,13 +385,13 @@
   }
   .s3-pill {
     position: fixed;
-    right: 16px;
-    bottom: 16px;
+    right: var(--space-4);
+    bottom: var(--space-4);
     z-index: var(--z-vs-pill);
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-2);
