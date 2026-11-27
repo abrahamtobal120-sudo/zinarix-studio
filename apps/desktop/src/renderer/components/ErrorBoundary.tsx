@@ -2,6 +2,7 @@ import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
 import { api, getState } from '../store';
 import { t, type Key } from '../i18n';
 import { Button, PanelState, pushToast } from '../ui';
+import { isChunkLoadError } from '../lazy';
 
 interface Props {
   /** Name of the area, for the log ("chat", "editor", "sidebar:git"…). */
@@ -149,7 +150,7 @@ export class ErrorBoundary extends Component<Props, State> {
   /** C-07: a silent area that fails says so, instead of just not appearing. */
   private notify(failedRetries: number): void {
     const exhausted = failedRetries >= MAX_RETRIES;
-    pushToast(t('ebAreaFailed', { area: this.label() }), {
+    pushToast(this.title(), {
       kind: 'error',
       action: exhausted
         ? { label: t('panelReload'), run: this.reload }
@@ -159,6 +160,12 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private label(): string {
     return this.props.label ?? areaName(this.props.scope);
+  }
+
+  /** "Failed: the chat", or "Could not load this panel" when its code did not arrive. */
+  private title(): string {
+    if (isChunkLoadError(this.state.error)) return t('lazyLoadFailed');
+    return t('ebAreaFailed', { area: this.label() });
   }
 
   /** What "Copy detail" puts on the clipboard: message, stack, scope and app version. */
@@ -196,9 +203,7 @@ export class ErrorBoundary extends Component<Props, State> {
           kind="error"
           message={
             <>
-              <div className="error-boundary-title">
-                {root ? t('appCrash') : t('ebAreaFailed', { area: this.label() })}
-              </div>
+              <div className="error-boundary-title">{root ? t('appCrash') : this.title()}</div>
               <div className="error-boundary-hint">{t('panelCrashHint')}</div>
               {root && version && (
                 <div className="error-boundary-hint">{t('ebVersion', { version })}</div>

@@ -2484,6 +2484,12 @@ const es = {
   ebAreaModals: 'la ventana de diálogo',
   ebAreaVideo: 'Video Studio',
   ebAreaHelper: 'el asistente',
+  // Rediseño F2.1.3
+  lazyLoadFailed: 'No se pudo cargar este panel',
+  // Rediseño F4.12.1
+  sbTokenLabel: 'Token de acceso',
+  sbTabsLabel: 'Secciones del proyecto',
+  sbTabFailed: 'No se pudo cargar esta sección.',
 } as const;
 
 export type Key = keyof typeof es;
@@ -4952,6 +4958,12 @@ const en: Record<Key, string> = {
   ebAreaModals: 'the dialog',
   ebAreaVideo: 'Video Studio',
   ebAreaHelper: 'the helper',
+  // Rediseño F2.1.3
+  lazyLoadFailed: 'Could not load this panel',
+  // Rediseño F4.12.1
+  sbTokenLabel: 'Access token',
+  sbTabsLabel: 'Project sections',
+  sbTabFailed: 'Could not load this section.',
 };
 
 export type Lang = 'es' | 'en';
