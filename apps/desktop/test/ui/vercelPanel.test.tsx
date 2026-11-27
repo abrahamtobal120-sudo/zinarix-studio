@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // F4.12.3: the Vercel panel on the ui/ components, with its three states and in-place errors.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VercelPanel } from '../../src/renderer/components/VercelPanel';
 
@@ -40,6 +40,36 @@ const status = (extra: object = {}) => ({
   ...extra,
 });
 
+const dep = (state: string, id = 'd1') => ({
+  id,
+  url: `${id}.vercel.app`,
+  state,
+  target: 'preview',
+  created: Date.now(),
+  commit: `commit ${id}`,
+  branch: 'main',
+  sha: 'abcdef1',
+  creator: 'me',
+  inspectorUrl: null,
+});
+
+function linkedProject(vercel: Record<string, unknown>) {
+  setOmni({
+    vercel: {
+      status: vi.fn().mockResolvedValue(status()),
+      linked: vi.fn().mockResolvedValue({ projectId: 'p1', teamId: null }),
+      projects: vi
+        .fn()
+        .mockResolvedValue([
+          { id: 'p1', name: 'web', teamId: null, framework: null, repo: null, updatedAt: 0 },
+        ]),
+      project: vi.fn().mockResolvedValue({ envs: [], domains: [] }),
+      logs: vi.fn().mockResolvedValue(''),
+      ...vercel,
+    },
+  });
+}
+
 describe('F4.12.3 Vercel panel', () => {
   it('the token field has a visible label and a failed connect shows under it', async () => {
     setOmni({
@@ -75,6 +105,35 @@ describe('F4.12.3 Vercel panel', () => {
       await screen.findByText(/no tienes proyectos|no vercel projects|no projects/i),
     ).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('deployments: loading, then each state as a badge with an icon', async () => {
+    let done: (v: unknown[]) => void = () => {};
+    linkedProject({ deployments: vi.fn().mockReturnValue(new Promise((r) => (done = r))) });
+    render(<VercelPanel />);
+    expect(await screen.findByRole('radiogroup', { name: /vistas|views/i })).toBeTruthy();
+    expect(screen.getByRole('status')).toBeTruthy();
+    done([dep('READY'), dep('ERROR', 'd2')]);
+    const ready = await screen.findByText(/^(listo|ready)$/i);
+    expect(ready.closest('.ui-badge-ok')?.querySelector('.ui-badge-icon svg')).toBeTruthy();
+    const failed = screen.getAllByText(/^(error|failed)$/i)[0]!;
+    expect(failed.closest('.ui-badge-danger')).toBeTruthy();
+  });
+
+  it('deployments: a failed list is an error with Retry, not "no deployments"', async () => {
+    const deployments = vi.fn().mockImplementation(boom);
+    linkedProject({ deployments });
+    render(<VercelPanel />);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(screen.queryByText(/no hay despliegues|no deployments/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /reintentar|retry/i }));
+    await waitFor(() => expect(deployments).toHaveBeenCalledTimes(2));
+  });
+
+  it('deployments: empty has an action', async () => {
+    linkedProject({ deployments: vi.fn().mockResolvedValue([]) });
+    render(<VercelPanel />);
+    expect(await screen.findByText(/todavía no hay despliegues|no deployments yet/i)).toBeTruthy();
   });
 
   it('the connect and picker screens have no raw controls left', async () => {

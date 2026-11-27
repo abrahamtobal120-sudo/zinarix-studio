@@ -113,9 +113,8 @@
     margin-top: 0;
   }
   .vc-filter {
-    font-size: var(--text-xs);
-    padding: 1px 4px;
-    margin-right: 8px;
+    width: auto;
+    margin-right: var(--space-2);
   }
   .vc-env-actions {
     padding: 0 10px 6px 12px;
