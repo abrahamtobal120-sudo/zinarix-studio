@@ -35,9 +35,13 @@ beforeEach(() => {
   // Bridge calls never answer: the sections draw from the store's defaults. The namespaces are
   // real keys because the store copies the bridge with a spread.
   const never = new Proxy({}, { get: () => () => new Promise(() => undefined) });
-  (window as unknown as { omni: unknown }).omni = Object.fromEntries(
-    ['workspace', 'phone', 'bots', 'app', 'ai', 'prefs', 'settings'].map((k) => [k, never]),
-  );
+  (window as unknown as { omni: unknown }).omni = {
+    ...Object.fromEntries(
+      ['workspace', 'phone', 'bots', 'app', 'ai', 'prefs', 'settings'].map((k) => [k, never]),
+    ),
+    // Event subscription: hands back its "unsubscribe".
+    on: () => () => undefined,
+  };
 });
 
 afterEach(() => {
@@ -161,5 +165,25 @@ describe('Settings sections', () => {
     render(<SettingsPanel />);
     expect(await screen.findByRole('columnheader', { name: t('setKeysColCommand') })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: t('setKeysColKeys') })).toBeTruthy();
+  });
+
+  it('phone: the QR has a name, LAN or anywhere is one choice and the tunnel fields have labels', async () => {
+    setState({
+      phone: { running: true, phones: 0, url: 'http://192.168.1.2:7000', pin: '1234' } as never,
+    });
+    open('phone');
+    render(<SettingsPanel />);
+    expect(
+      await screen.findByRole('img', {
+        name: t('phoneQrLabel', { url: 'http://192.168.1.2:7000' }),
+      }),
+    ).toBeTruthy();
+    const where = screen.getByRole('radiogroup', { name: t('phoneWhere') });
+    expect(where.querySelector('[aria-checked="true"]')!.textContent).toContain(t('phoneLan'));
+    fireEvent.click(screen.getByRole('radio', { name: t('phoneRemote') }));
+    expect(screen.getByLabelText(t('phoneFixedHost'))).toBeTruthy();
+    expect(screen.getByLabelText(t('phoneFixedToken'))).toBeTruthy();
+    expect(screen.getByRole('switch', { name: t('phoneEnable') })).toBeTruthy();
+    setState({ phone: { running: false, phones: 0 } as never });
   });
 });

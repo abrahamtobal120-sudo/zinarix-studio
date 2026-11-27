@@ -6,7 +6,7 @@ import { confirmDialog } from '../../confirm';
 import { qrEncode } from '../../qr';
 import { api, setState, toast, useStore } from '../../store';
 import { Icon } from '../Icon';
-import { Switch } from '../../ui';
+import { Button, Field, IconButton, Input, SegmentedControl, Switch } from '../../ui';
 import { Toggle } from './Toggle';
 
 /** QR of a link, drawn as SVG on white so any phone camera reads it. */
@@ -21,7 +21,13 @@ function QrCode({ text }: { text: string }) {
     }),
   );
   return (
-    <svg className="phone-qr" viewBox={`0 0 ${n + 8} ${n + 8}`} shapeRendering="crispEdges">
+    <svg
+      className="phone-qr"
+      role="img"
+      aria-label={t('phoneQrLabel', { url: text })}
+      viewBox={`0 0 ${n + 8} ${n + 8}`}
+      shapeRendering="crispEdges"
+    >
       <rect width={n + 8} height={n + 8} fill="#fff" />
       <path d={d} fill="#000" />
     </svg>
@@ -81,9 +87,12 @@ export function PhoneSection() {
         </div>
         <div className="phone-url">
           <code title={url}>{url}</code>
-          <button title={t('copy')} aria-label={t('copy')} onClick={() => copy(url)}>
-            <Icon name="copy" size={14} />
-          </button>
+          <IconButton
+            size="sm"
+            aria-label={t('copy')}
+            icon={<Icon name="copy" size={14} />}
+            onClick={() => copy(url)}
+          />
         </div>
         <div className="phone-step">
           <span className="phone-num">2</span>
@@ -131,13 +140,24 @@ export function PhoneSection() {
       {status.running && (
         <div className="phone-card">
           <div className="phone-tabs">
-            <button className={where === 'lan' ? 'on' : ''} onClick={() => setWhere('lan')}>
-              <Icon name="wifi" size={14} /> {t('phoneLan')}
-            </button>
-            <button className={where === 'remote' ? 'on' : ''} onClick={() => setWhere('remote')}>
-              <Icon name="globe" size={14} /> {t('phoneRemote')}
-              {remote?.url && <span className="phone-dot" />}
-            </button>
+            <SegmentedControl
+              label={t('phoneWhere')}
+              value={where}
+              onValueChange={setWhere}
+              options={[
+                { value: 'lan', icon: <Icon name="wifi" size={14} />, label: t('phoneLan') },
+                {
+                  value: 'remote',
+                  icon: <Icon name="globe" size={14} />,
+                  label: (
+                    <>
+                      {t('phoneRemote')}
+                      {remote?.url && <span className="phone-dot" />}
+                    </>
+                  ),
+                },
+              ]}
+            />
           </div>
 
           {where === 'lan' && link && pairing(link, `${t('phoneLanSame')} ${t('phoneFirewall')}`)}
@@ -159,22 +179,22 @@ export function PhoneSection() {
                   <p className="small">{t('phoneRemoteHint')}</p>
                   {remote?.progress && <p className="dim small">{remote.progress}</p>}
                   {remote?.error && <p className="phone-error small">{remote.error}</p>}
-                  <button
-                    className="primary"
+                  <Button
+                    variant="primary"
                     disabled={busy || (remoteOn && !remote?.url)}
                     onClick={() => void toggleRemote(true)}
                   >
                     {busy || (remoteOn && !remote?.url)
                       ? t('phoneRemoteStarting')
                       : t('phoneRemoteOn')}
-                  </button>
+                  </Button>
                 </div>
               )}
               {remote?.url && (
                 <div className="phone-card-foot">
-                  <button disabled={busy} onClick={() => void toggleRemote(false)}>
+                  <Button disabled={busy} onClick={() => void toggleRemote(false)}>
                     {t('phoneRemoteOff')}
-                  </button>
+                  </Button>
                 </div>
               )}
               <FixedLink status={status} />
@@ -234,16 +254,22 @@ function PhoneAppCard({ status, onCopy }: { status: PhoneStatus; onCopy: (text: 
           </p>
           <div className="phone-url">
             <code title={link}>{link}</code>
-            <button title={t('copy')} aria-label={t('copy')} onClick={() => onCopy(link)}>
-              <Icon name="copy" size={14} />
-            </button>
+            <IconButton
+              size="sm"
+              aria-label={t('copy')}
+              icon={<Icon name="copy" size={14} />}
+              onClick={() => onCopy(link)}
+            />
           </div>
           {info && (
             <div className="phone-app-actions">
-              <button className="btn ghost" onClick={() => void save()}>
-                <Icon name="download" size={14} /> {t('phoneAppSave')} (
-                {Math.max(1, Math.round(info.bytes / 1024))} KB)
-              </button>
+              <Button
+                variant="ghost"
+                start={<Icon name="download" size={14} />}
+                onClick={() => void save()}
+              >
+                {t('phoneAppSave')} ({Math.max(1, Math.round(info.bytes / 1024))} KB)
+              </Button>
             </div>
           )}
           <p className="settings-hint phone-app-ios">
@@ -292,14 +318,16 @@ function PhoneDevices({ status }: { status: PhoneStatus }) {
               {d.remote ? ` · ${t('phoneViaNet')}` : ''}
             </small>
           </span>
-          <button onClick={() => void forget(d.id)}>{t('phoneForget')}</button>
+          <Button size="sm" onClick={() => void forget(d.id)}>
+            {t('phoneForget')}
+          </Button>
         </div>
       ))}
       {devices.length > 1 && (
         <div className="phone-card-foot">
-          <button className="danger" onClick={() => void forget(null)}>
+          <Button variant="danger" onClick={() => void forget(null)}>
             {t('phoneForgetAll')}
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -368,33 +396,31 @@ function FixedLink({ status }: { status: PhoneStatus }) {
       {status.fixedHost ? (
         <div className="phone-fixed-row">
           <span className="small">{t('phoneFixedOn', { host: status.fixedHost })}</span>
-          <button disabled={busy} onClick={() => void save(null)}>
+          <Button disabled={busy} onClick={() => void save(null)}>
             {t('phoneFixedRemove')}
-          </button>
+          </Button>
         </div>
       ) : (
         <>
           <p className="settings-hint">{t('phoneFixedHint')}</p>
-          <input
-            placeholder={t('phoneFixedHost')}
-            value={host}
-            spellCheck={false}
-            onChange={(e) => setHost(e.target.value)}
-          />
-          <input
-            type="password"
-            placeholder={t('phoneFixedToken')}
-            value={token}
-            autoComplete="off"
-            onChange={(e) => setToken(e.target.value)}
-          />
-          <button
-            className="primary"
+          <Field label={t('phoneFixedHost')}>
+            <Input value={host} spellCheck={false} onChange={(e) => setHost(e.target.value)} />
+          </Field>
+          <Field label={t('phoneFixedToken')}>
+            <Input
+              type="password"
+              value={token}
+              autoComplete="off"
+              onChange={(e) => setToken(e.target.value)}
+            />
+          </Field>
+          <Button
+            variant="primary"
             disabled={busy || !host.trim() || !token.trim()}
             onClick={() => void save({ host, token })}
           >
             {t('phoneFixedSave')}
-          </button>
+          </Button>
         </>
       )}
     </div>
@@ -450,16 +476,15 @@ function BotsSection({ pin }: { pin?: string }) {
             {kind === 'discord' && b.invite && (
               <div className="phone-url">
                 <span className="small">{t('botInvite')}</span>
-                <button
-                  title={t('botInvite')}
+                <IconButton
+                  size="sm"
                   aria-label={t('botInvite')}
+                  icon={<Icon name="external" size={14} />}
                   onClick={() => void api().app.openExternal(b.invite!)}
-                >
-                  <Icon name="external" size={14} />
-                </button>
+                />
               </div>
             )}
-            <button
+            <Button
               disabled={busy}
               onClick={async () => {
                 if (
@@ -472,20 +497,20 @@ function BotsSection({ pin }: { pin?: string }) {
               }}
             >
               {t('botDisconnect')}
-            </button>
+            </Button>
           </>
         ) : (
           <>
             <p className="dim small">{steps}</p>
             <div className="phone-url">
-              <input
+              <Input
                 type="password"
                 aria-label={`${title} · ${t('botToken')}`}
                 placeholder={t('botToken')}
                 value={tokens[kind]}
                 onChange={(e) => setTokens({ ...tokens, [kind]: e.target.value })}
               />
-              <button
+              <Button
                 disabled={busy || tokens[kind].trim().length < 20}
                 onClick={() =>
                   void run(async () => {
@@ -496,7 +521,7 @@ function BotsSection({ pin }: { pin?: string }) {
                 }
               >
                 {t('botConnect')}
-              </button>
+              </Button>
             </div>
           </>
         )}

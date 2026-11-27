@@ -2606,6 +2606,9 @@ const es = {
   setKeysColCommand: 'Comando',
   setKeysColKeys: 'Atajo',
   setOwnerKeys: 'Claves (dueño)',
+  // Rediseño F4.11.3c
+  phoneQrLabel: 'Código QR del enlace {url}',
+  phoneWhere: 'Cómo se conecta el celular',
   // Rediseño F4.2.2
   reviewLoadError: 'No se pudieron cargar los cambios de esta respuesta.',
   rewindLoading: 'Cargando los archivos que se restaurarían…',
@@ -2631,6 +2634,12 @@ const es = {
   edCloseRight: 'Cerrar las de la derecha',
   edCloseSaved: 'Cerrar las guardadas',
   edOpenSide: 'Abrir al lado',
+  // Rediseño F4.6.2
+  gitDiffFailed: 'No se pudieron leer los cambios de este archivo.',
+  gitShowFailed: 'No se pudo leer este commit.',
+  gitCloning: 'Clonando el repositorio',
+  ghVisibility: 'Visibilidad del repositorio',
+  ghWorking: 'Trabajando con GitHub',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5221,6 +5230,9 @@ const en: Record<Key, string> = {
   setKeysColCommand: 'Command',
   setKeysColKeys: 'Shortcut',
   setOwnerKeys: 'Keys (owner)',
+  // Rediseño F4.11.3c
+  phoneQrLabel: 'QR code of the link {url}',
+  phoneWhere: 'How the phone connects',
   // Rediseño F4.2.2
   reviewLoadError: 'Could not load the changes of this answer.',
   rewindLoading: 'Loading the files that would be restored…',
@@ -5246,6 +5258,12 @@ const en: Record<Key, string> = {
   edCloseRight: 'Close to the right',
   edCloseSaved: 'Close saved',
   edOpenSide: 'Open to the side',
+  // Rediseño F4.6.2
+  gitDiffFailed: 'Could not read the changes of this file.',
+  gitShowFailed: 'Could not read this commit.',
+  gitCloning: 'Cloning the repository',
+  ghVisibility: 'Repository visibility',
+  ghWorking: 'Working with GitHub',
 };
 
 export type Lang = 'es' | 'en';

@@ -279,21 +279,9 @@
     background: var(--bg-2);
     border-bottom: 1px solid var(--border);
   }
-  .phone-tabs button {
+  .phone-tabs > *,
+  .phone-tabs .ui-segment {
     flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--fg-dim);
-  }
-  .phone-tabs button.on {
-    background: var(--bg);
-    color: var(--fg-strong);
-    box-shadow: var(--elevation-1);
   }
   .phone-dot {
     width: 6px;
@@ -417,11 +405,6 @@
     gap: 8px;
     margin-top: 8px;
   }
-  .phone-app-actions .btn {
-    display: inline-flex;
-    gap: 6px;
-    align-items: center;
-  }
   .phone-app .phone-app-ios {
     display: flex;
     gap: 6px;
@@ -445,9 +428,6 @@
   }
   .bot-card h4 {
     margin: 0 0 6px;
-  }
-  .bot-card input {
-    flex: 1;
   }
   .phone-devices {
     padding: 14px 18px;
