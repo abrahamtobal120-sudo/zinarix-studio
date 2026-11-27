@@ -1,4 +1,4 @@
-import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
+import { Component, createRef, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
 import { api, getState } from '../store';
 import { t, type Key } from '../i18n';
 import { Button, PanelState, pushToast } from '../ui';
@@ -20,6 +20,18 @@ interface Props {
   label?: string;
   /** Called on every caught error (developer mode counts them). */
   onError?: (error: Error) => void;
+  /**
+   * One line instead of the full view ("Could not show this message" + "Copy text"), for small
+   * items in a list such as one chat message. It neither retries nor takes the focus.
+   */
+  compact?: boolean;
+  /** What "Copy text" copies in the compact view (the raw text of the item). */
+  copyText?: () => string;
+  /** The area is mounted but not on screen: its error view stays hidden and does not take focus. */
+  hidden?: boolean;
+  /** Class and style of the error view, so it takes the place of the area in the layout. */
+  className?: string;
+  style?: CSSProperties;
   children: ReactNode;
 }
 
@@ -45,6 +57,7 @@ const AREA: Record<string, Key> = {
   editor: 'ebAreaEditor',
   panel: 'ebAreaPanel',
   chat: 'ebAreaChat',
+  settings: 'ebAreaSettings',
   statusbar: 'ebAreaStatusbar',
   modals: 'ebAreaModals',
   video: 'ebAreaVideo',
@@ -109,7 +122,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (!this.state.version) void this.loadVersion();
     if (this.props.silent) this.notify(failedRetries);
     // The error view is already in the page here (React drew it before calling this).
-    else this.primary.current?.focus();
+    else if (!this.props.hidden && !this.props.compact) this.primary.current?.focus();
   }
 
   override componentDidUpdate(prev: Props, prevState: State): void {
@@ -191,14 +204,46 @@ export class ErrorBoundary extends Component<Props, State> {
       .catch(() => undefined);
   };
 
+  private readonly copyItem = (): void => {
+    let text = '';
+    try {
+      text = this.props.copyText?.() ?? '';
+    } catch {
+      // the item's data is what broke: nothing to copy
+    }
+    void navigator.clipboard
+      ?.writeText(text)
+      .then(() => pushToast(t('copied'), { kind: 'ok' }))
+      .catch(() => undefined);
+  };
+
   override render(): ReactNode {
     const { error, failedRetries, version } = this.state;
     if (!error) return this.props.children;
     if (this.props.silent) return null;
+    const style = this.props.hidden ? { ...this.props.style, display: 'none' } : this.props.style;
+    if (this.props.compact) {
+      const extra = this.props.className ? ` ${this.props.className}` : '';
+      return (
+        <div className={`error-boundary-compact${extra}`} style={style} role="alert">
+          <span>{t('ebItemFailed')}</span>
+          {this.props.copyText && (
+            <Button size="sm" variant="ghost" onClick={this.copyItem}>
+              {t('ebCopyText')}
+            </Button>
+          )}
+        </div>
+      );
+    }
     const root = !!this.props.root;
     const reload = root || failedRetries >= MAX_RETRIES;
     return (
-      <div className={root ? 'error-boundary error-boundary-root' : 'error-boundary'}>
+      <div
+        className={['error-boundary', root && 'error-boundary-root', this.props.className]
+          .filter(Boolean)
+          .join(' ')}
+        style={style}
+      >
         <PanelState
           kind="error"
           message={

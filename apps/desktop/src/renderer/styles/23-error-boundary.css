@@ -28,6 +28,17 @@
   .error-boundary-hint {
     color: var(--fg-dim);
   }
+  /* One chat message that could not be drawn: a single line, the rest of the list stays. */
+  .error-boundary-compact {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--fg-dim);
+    font-size: var(--text-xs);
+  }
   .error-boundary-actions {
     display: flex;
     flex-wrap: wrap;

@@ -48,6 +48,7 @@ import {
   useStore,
 } from '../store';
 import { runCommand } from '../commands';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { useOnline } from './OfflineGames';
 import { openStudio } from './video/videoStore';
@@ -2186,14 +2187,21 @@ export function ChatPanel() {
       <div className="chat-body">
         {list && <ChatList focusedId={focusedId} />}
         <div className={`chat-panes ${split ? 'split' : ''}`}>
-          {chats.map((c) => (
-            <ChatSession
-              key={c.id}
-              id={c.id}
-              pane={c.id === activeChat ? 0 : c.id === split ? 1 : null}
-              split={Boolean(split)}
-            />
-          ))}
+          {chats.map((c) => {
+            const pane = c.id === activeChat ? 0 : c.id === split ? 1 : null;
+            // One barrier per chat: a broken chat does not take the others down.
+            return (
+              <ErrorBoundary
+                key={c.id}
+                scope={`chat:${c.id}`}
+                className="chat-session"
+                style={{ order: pane ?? 0 }}
+                hidden={pane === null}
+              >
+                <ChatSession id={c.id} pane={pane} split={Boolean(split)} />
+              </ErrorBoundary>
+            );
+          })}
         </div>
       </div>
     </div>

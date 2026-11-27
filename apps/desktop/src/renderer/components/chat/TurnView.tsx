@@ -1,7 +1,8 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type ComponentProps } from 'react';
 import type { PlanState } from '../../../shared/agentModes';
 import { t } from '../../i18n';
 import { setState } from '../../store';
+import { ErrorBoundary } from '../ErrorBoundary';
 import { Icon } from '../Icon';
 import { ProviderLogo } from '../ProviderLogo';
 import { Markdown } from '../Markdown';
@@ -96,12 +97,8 @@ export const CompactCard = memo(function CompactCard({
   );
 });
 
-/**
- * One message of the chat. Memoized: while an answer streams only that message re-renders
- * (the others keep their props), so long conversations do not re-parse all their Markdown
- * for every token.
- */
-export const TurnView = memo(function TurnView({
+/** One message of the chat (TurnView adds the memo and the error barrier). */
+function TurnBody({
   turn,
   live,
   last,
@@ -275,5 +272,19 @@ export const TurnView = memo(function TurnView({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * One message of the chat. Memoized: while an answer streams only that message re-renders
+ * (the others keep their props), so long conversations do not re-parse all their Markdown
+ * for every token. A message that cannot be drawn becomes one line with "Copy text"; the other
+ * messages and the message box stay.
+ */
+export const TurnView = memo(function TurnView(props: ComponentProps<typeof TurnBody>) {
+  return (
+    <ErrorBoundary scope="turn" compact resetKey={props.turn} copyText={() => props.turn.content}>
+      <TurnBody {...props} />
+    </ErrorBoundary>
   );
 });

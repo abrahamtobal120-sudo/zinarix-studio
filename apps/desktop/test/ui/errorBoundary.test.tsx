@@ -99,6 +99,18 @@ describe('ErrorBoundary', () => {
     expect(screen.getByText('fine')).toBeTruthy();
   });
 
+  it('a hidden area (a chat not on screen) keeps its error view hidden and the focus alone', () => {
+    render(
+      <ErrorBoundary scope="chat:x" hidden className="chat-session" style={{ order: 1 }}>
+        <Fragile />
+      </ErrorBoundary>,
+    );
+    const view = document.querySelector<HTMLElement>('.error-boundary.chat-session')!;
+    expect(view.style.display).toBe('none');
+    expect(view.style.order).toBe('1');
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('calls onError with the error', () => {
     const onError = vi.fn();
     render(
