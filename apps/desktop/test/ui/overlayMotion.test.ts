@@ -62,7 +62,7 @@ describe('modal, menu and tooltip motion', () => {
       /translateY\(var\(--motion-distance\)\) scale\(0\.96\)/,
     );
     expect(src).toMatch(
-      /\.modal-backdrop\.ui-modal-backdrop \{\s*animation: m-fade-in var\(--motion-short\)/,
+      /\.ui-modal-backdrop\.modal-backdrop \{\s*animation: m-fade-in var\(--motion-short\)/,
     );
     expect(src).toMatch(/\.quick-pick\.palette \{\s*animation: m-drop-in var\(--motion-short\)/);
   });

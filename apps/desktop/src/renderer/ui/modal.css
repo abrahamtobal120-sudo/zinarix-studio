@@ -9,15 +9,16 @@
     align-items: stretch;
     padding: var(--space-4);
   }
-  /* F5.2.3: the veil fades in; the box comes in on its own (below). */
-  .modal-backdrop.ui-modal-backdrop {
+  /* F5.2.3: the veil fades in; the box comes in on its own (below). Two classes so it wins over
+   * the old animation of `.modal-backdrop` (07-modals.css) whatever the load order. */
+  .ui-modal-backdrop.modal-backdrop {
     animation: m-fade-in var(--motion-short) var(--ease-enter);
   }
   /* The command palette drops in from above. */
   .quick-pick.palette {
     animation: m-drop-in var(--motion-short) var(--ease-enter);
   }
-  html[data-motion='reduce'] .modal-backdrop.ui-modal-backdrop,
+  html[data-motion='reduce'] .ui-modal-backdrop.modal-backdrop,
   html[data-motion='reduce'] .quick-pick.palette {
     animation: m-fade-in var(--motion-micro) linear;
   }
