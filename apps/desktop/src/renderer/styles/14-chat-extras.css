@@ -268,47 +268,6 @@
     justify-content: flex-start;
     gap: 6px;
   }
-  .chat-input textarea {
-    max-height: 260px;
-    overflow-y: auto;
-  }
-  .chat-input-bar {
-    gap: 4px;
-  }
-  .chat-input-bar .pill {
-    flex: 0 1 auto;
-    gap: 5px;
-    padding: 3px 9px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--border);
-    cursor: pointer;
-    user-select: none;
-    transition:
-      background 0.12s ease,
-      border-color 0.12s ease,
-      color 0.12s ease;
-  }
-  .chat-input-bar .pill input {
-    display: none;
-  }
-  .chat-input-bar .pill:hover {
-    background: var(--hover);
-  }
-  .chat-input-bar .pill.on {
-    color: var(--fg-strong);
-    background: var(--sel-soft);
-    border-color: color-mix(in srgb, var(--brand) 50%, var(--border));
-  }
-  .chat-input-bar .pill.on .icon {
-    color: var(--brand);
-  }
-  .chat-input-bar > .check:not(.agent-toggle) {
-    min-width: 0;
-    max-width: 190px;
-  }
-  .chat-input-bar .pill.agent-toggle {
-    flex-shrink: 0;
-  }
   /* Inline icons sit on the text baseline wherever they appear next to a label. */
   .icon {
     vertical-align: -0.2em;
@@ -369,19 +328,6 @@
   .md-table th {
     background: var(--bg-3);
     color: var(--fg-strong);
-  }
-  /* A narrow chat panel shows the file pill as an icon, so the model name still fits. */
-  .chat-input {
-    container-type: inline-size;
-  }
-  .chat-input-bar .pill-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  @container (max-width: 440px) {
-    .chat-input-bar .pill:not(.agent-toggle) .pill-label {
-      display: none;
-    }
   }
 
   /* Selects match the text inputs (the native one is white in the dark theme). */
@@ -680,16 +626,6 @@
   .chat-panes > .chat-session > .chat-scroll {
     min-height: 0;
   }
-  /* A narrow pane: the input buttons go to a second line instead of spilling out. */
-  @container (max-width: 400px) {
-    .chat-input-bar {
-      flex-wrap: wrap;
-      row-gap: 4px;
-    }
-    .chat-input-bar > .model-chip {
-      max-width: 120px;
-    }
-  }
   .chat-panes.split > .chat-session + .chat-session {
     border-left: 1px solid var(--border);
   }
@@ -738,19 +674,6 @@
   }
   .chat-pane-folder:hover {
     color: var(--accent-text);
-  }
-  .model-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .model-chip-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .model-chip.own {
-    border-color: color-mix(in srgb, var(--brand) 55%, var(--border));
-    color: var(--fg);
   }
   .mp-pick-hint {
     font-size: var(--text-sm);

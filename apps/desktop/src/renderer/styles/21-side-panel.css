@@ -447,16 +447,6 @@
     pointer-events: none;
   }
 
-  /* Chat message box: its buttons go to a second row when they do not fit, instead of pushing
-   the send button out of the panel. */
-  .chat-input-bar {
-    flex-wrap: wrap;
-    row-gap: 4px;
-  }
-  .chat-input-bar .reasoning-pick {
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
   /* Action buttons of the tool panels and views (Hardware, Celular, Juegos, CAD, Docker…).
    One size whatever the container's font: .btn is the normal action, .btn.ghost the
    secondary one (outlined), and the panels' *-small classes the compact one. */

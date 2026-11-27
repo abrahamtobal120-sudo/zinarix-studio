@@ -170,25 +170,6 @@
     color: var(--accent, inherit);
     cursor: pointer;
   }
-  .reasoning-pick select {
-    background: transparent;
-    border: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-    outline: none;
-    /* As wide as the chosen option (not the longest one), with our own caret. */
-    appearance: none;
-    field-sizing: content;
-    padding: 0;
-  }
-  .reasoning-pick .reasoning-caret {
-    pointer-events: none;
-    opacity: 0.7;
-  }
-  .reasoning-pick:has(select:focus-visible) {
-    outline: 1px solid var(--accent);
-  }
   .typing {
     display: inline-flex;
     gap: 4px;
@@ -218,21 +199,6 @@
       opacity: 1;
       transform: translateY(-3px);
     }
-  }
-  .chat-input {
-    margin: 0 10px 10px;
-    padding: 8px 8px 6px;
-    position: relative;
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    transition:
-      border-color 0.13s ease,
-      box-shadow 0.13s ease;
-  }
-  .chat-input:focus-within {
-    border-color: var(--focus);
-    box-shadow: var(--ring);
   }
   .chat-attachments {
     display: flex;
@@ -301,35 +267,6 @@
   .term-menu button:hover {
     background: var(--bg-4);
   }
-  .chat-input textarea {
-    width: 100%;
-    resize: none;
-    border: 0;
-    padding: 2px 4px;
-    background: transparent;
-  }
-  .chat-input textarea:focus {
-    box-shadow: none;
-  }
-  .chat-input .check .icon,
-  .chat-input-bar .icon {
-    flex-shrink: 0;
-  }
-  .send-btn {
-    display: inline-grid;
-    place-items: center;
-    width: 32px;
-    height: 28px;
-    padding: 0;
-    margin-left: auto;
-    border-radius: var(--radius-md);
-  }
-  .chat-input-bar {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    margin-top: 6px;
-  }
   .check {
     display: flex;
     align-items: center;
@@ -341,18 +278,6 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-  }
-  .model-chip {
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    padding: 3px 10px;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    max-width: 180px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* markdown */

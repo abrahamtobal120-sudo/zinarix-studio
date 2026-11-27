@@ -1,32 +1,7 @@
 @layer features {
   /* Fase 3 — chat modes, the agent's task list, ask_user questions and the plan bar. */
 
-  .mode-menu-wrap {
-    position: relative;
-    display: inline-flex;
-  }
-  .mode-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .mode-pill.mode-plan {
-    color: var(--warn);
-    border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
-  }
-  .mode-pill.mode-auto {
-    color: var(--danger);
-    border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
-  }
   /* Full access: the strongest warning (filled), so it is never mistaken for auto-approve. */
-  .mode-pill.mode-full {
-    color: var(--danger);
-    border-color: var(--danger);
-    background: color-mix(in srgb, var(--danger) 14%, transparent);
-  }
-  .mode-pill.mode-agent {
-    color: var(--accent-text);
-  }
   .mode-menu {
     position: absolute;
     bottom: calc(100% + 6px);

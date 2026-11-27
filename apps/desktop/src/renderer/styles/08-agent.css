@@ -2,21 +2,6 @@
  * the layers is declared once, at the top of ui/tokens.css. */
 @layer features {
   /* ---------- agent ---------- */
-  .chat-input-bar {
-    flex-wrap: nowrap;
-    min-width: 0;
-  }
-  .chat-input-bar > button {
-    flex-shrink: 0;
-  }
-  .chat-input-bar > .check:not(.agent-toggle) {
-    min-width: 70px;
-  }
-  .chat-input-bar > .model-chip {
-    flex-shrink: 1;
-    min-width: 60px;
-    max-width: 150px;
-  }
   .agent-toggle {
     flex: 0 0 auto;
     color: var(--fg);
@@ -203,22 +188,6 @@
     border-radius: var(--radius-xs);
     background: var(--bg-3);
     border: 1px solid var(--border);
-  }
-  .model-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  .model-chip-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    min-width: 0;
-  }
-  .stop-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: auto;
   }
   .term-pick {
     display: inline-grid;

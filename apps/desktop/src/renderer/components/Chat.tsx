@@ -67,7 +67,6 @@ import {
   usesAgent,
 } from '../../shared/agentModes';
 import { listTerminals, sendTerminalToChat, type TerminalSession } from './Terminal';
-import './chat-composer.css';
 import { ChatList, ChatStatus, chatStatusText, folderName } from './chat/ChatList';
 import { CompactCard, TurnView } from './chat/TurnView';
 import { closeChatFromTab, handles, requestCloseChat, type ChatHandle } from './chat/handles';

@@ -55,31 +55,6 @@
     }
   }
 
-  /* Message box: a single raised surface; toggles are quiet until switched on. */
-  .chat-input {
-    background: var(--bg-3);
-    border-color: var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--elevation-1);
-  }
-  .chat-input:focus-within {
-    border-color: color-mix(in srgb, var(--focus) 60%, var(--border));
-    box-shadow: none;
-  }
-  .chat-input-bar .pill {
-    border-color: transparent;
-    color: var(--fg-dim);
-    background: transparent;
-  }
-  .chat-input-bar .pill:hover {
-    color: var(--fg);
-    background: var(--hover);
-  }
-  .chat-input-bar .pill.on {
-    color: var(--fg-strong);
-    background: var(--bg-4);
-    border-color: transparent;
-  }
   .turn-user {
     background: var(--bg-3);
     border-color: var(--border);

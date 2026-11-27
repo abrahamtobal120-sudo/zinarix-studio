@@ -379,9 +379,6 @@
   .chat-wide .chat-scroll {
     padding-inline: max(16px, calc((100% - 760px) / 2));
   }
-  .chat-wide .chat-input {
-    margin-inline: max(10px, calc((100% - 780px) / 2));
-  }
   /* More air between blocks so long answers read in sections, not one wall of text. */
   .chat-scroll {
     line-height: 1.65;

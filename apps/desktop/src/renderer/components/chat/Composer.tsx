@@ -19,6 +19,7 @@ import {
   type ReasoningLevel,
   type Suggest,
 } from './helpers';
+import './composer.css';
 
 /**
  * The pieces of the chat that only draw: the empty state, the menus of the message box,
