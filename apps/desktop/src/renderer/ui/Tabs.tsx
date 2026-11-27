@@ -8,7 +8,8 @@ import './tabs.css';
 export type TabItem = {
   value: string;
   label: ReactNode;
-  content: ReactNode;
+  /** The panel of this tab. Left out, the tab shows the `children` of Tabs. */
+  content?: ReactNode;
   disabled?: boolean;
   /** Shows a close button beside the tab; Delete and Ctrl+W close it too. */
   closable?: boolean;
@@ -40,6 +41,11 @@ export type TabsProps = {
   moreLabel?: string;
   /** Name of the unsaved-changes dot. */
   dirtyLabel?: string;
+  /**
+   * Panel shared by every tab that has no `content` of its own: for an owner that already draws
+   * the selected view itself. Only the selected tab's panel is mounted, so it appears once.
+   */
+  children?: ReactNode;
 };
 
 /** Room kept for the "more" button before it is on screen and can be measured. */
@@ -65,6 +71,7 @@ export function Tabs({
   closeLabel = 'Cerrar',
   moreLabel = 'Más pestañas',
   dirtyLabel = 'Sin guardar',
+  children,
 }: TabsProps) {
   const [inner, setInner] = useState(defaultValue ?? items[0]?.value ?? '');
   const current = value ?? inner;
@@ -246,7 +253,7 @@ export function Tabs({
       </div>
       {items.map((it) => (
         <R.Content key={it.value} value={it.value} className="ui-tabs-content">
-          {it.content}
+          {it.content === undefined ? children : it.content}
         </R.Content>
       ))}
     </R.Root>

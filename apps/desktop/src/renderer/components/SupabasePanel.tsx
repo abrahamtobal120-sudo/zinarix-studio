@@ -26,7 +26,7 @@ import { api, askText, setState, toast, useStore } from '../store';
 import { openLink } from '../links';
 import { isWriteSql, sqlExcerpt } from '../sqlSafety';
 import { runInTerminal } from './Terminal';
-import { Button, Field, IconButton, Input, PanelState, Select } from '../ui';
+import { Button, Field, IconButton, Input, PanelState, Select, Tabs, Textarea } from '../ui';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
@@ -270,6 +270,8 @@ function SupabaseBody({ reset }: { reset: () => void }) {
   const [actErr, setActErr] = useState<{ label: string; target?: string; msg: string } | null>(
     null,
   );
+  // The selected tab could not load: an error with "Retry", never an endless "loading".
+  const [tabErr, setTabErr] = useState<string | null>(null);
 
   const act = async (label: string, fn: () => Promise<unknown>, target?: string) => {
     setBusy(label);
@@ -341,6 +343,7 @@ function SupabaseBody({ reset }: { reset: () => void }) {
 
   const loadTab = useCallback(async () => {
     if (!ref) return;
+    setTabErr(null);
     try {
       if (view === 'tables') setTables(await api().supabase.tables(ref));
       else if (view === 'functions') setFns(await api().supabase.functions(ref));
@@ -363,6 +366,7 @@ function SupabaseBody({ reset }: { reset: () => void }) {
       } else if (view === 'api') setApiInfo(await api().supabase.apiInfo(ref));
     } catch (e) {
       toast(errText(e));
+      setTabErr(errText(e));
     }
   }, [ref, view]);
 
@@ -443,35 +447,42 @@ function SupabaseBody({ reset }: { reset: () => void }) {
   const showTable = (tb: SupabaseTableView, mode: 'rows' | 'columns', page = 0) => {
     if (!ref) return;
     const key = `${tb.schema}.${tb.name}`;
-    void act(mode === 'rows' ? 'preview' : 'columns', async () =>
-      setPreview(
-        mode === 'rows'
-          ? { key, mode, page, r: await api().supabase.preview(ref, tb.schema, tb.name, page) }
-          : {
-              key,
-              mode,
-              page: 0,
-              cols: await api().supabase.columns(ref, tb.schema, tb.name),
-            },
-      ),
+    void act(
+      mode === 'rows' ? 'preview' : 'columns',
+      async () =>
+        setPreview(
+          mode === 'rows'
+            ? { key, mode, page, r: await api().supabase.preview(ref, tb.schema, tb.name, page) }
+            : {
+                key,
+                mode,
+                page: 0,
+                cols: await api().supabase.columns(ref, tb.schema, tb.name),
+              },
+        ),
+      key,
     );
   };
 
   /** Opens the SQL tab with an INSERT for the table's columns (defaults left out). */
   const insertTemplate = (tb: SupabaseTableView) => {
     if (!ref) return;
-    void act('columns', async () => {
-      const cols = (await api().supabase.columns(ref, tb.schema, tb.name)).filter(
-        (c) => !c.default,
-      );
-      const names = cols.map((c) => `"${c.name}"`).join(', ');
-      const values = cols.map((c) => (c.nullable ? 'null' : `/* ${c.type} */ ''`)).join(', ');
-      toSql(
-        cols.length
-          ? `insert into "${tb.schema}"."${tb.name}" (${names})\nvalues (${values})\nreturning *;`
-          : `insert into "${tb.schema}"."${tb.name}" default values returning *;`,
-      );
-    });
+    void act(
+      'columns',
+      async () => {
+        const cols = (await api().supabase.columns(ref, tb.schema, tb.name)).filter(
+          (c) => !c.default,
+        );
+        const names = cols.map((c) => `"${c.name}"`).join(', ');
+        const values = cols.map((c) => (c.nullable ? 'null' : `/* ${c.type} */ ''`)).join(', ');
+        toSql(
+          cols.length
+            ? `insert into "${tb.schema}"."${tb.name}" (${names})\nvalues (${values})\nreturning *;`
+            : `insert into "${tb.schema}"."${tb.name}" default values returning *;`,
+        );
+      },
+      `${tb.schema}.${tb.name}`,
+    );
   };
 
   const loadAuthConfig = () => {
@@ -588,10 +599,14 @@ function SupabaseBody({ reset }: { reset: () => void }) {
       }))
     )
       return;
-    void act('rls', async () => {
-      await api().supabase.setRls(ref, tb.schema, tb.name, !tb.rls);
-      setTables(await api().supabase.tables(ref));
-    });
+    void act(
+      'rls',
+      async () => {
+        await api().supabase.setRls(ref, tb.schema, tb.name, !tb.rls);
+        setTables(await api().supabase.tables(ref));
+      },
+      key,
+    );
   };
 
   const toSql = (text: string) => {
@@ -867,11 +882,17 @@ function SupabaseBody({ reset }: { reset: () => void }) {
     inTerminal(st.cli, `migration new ${name.trim().replace(/[^\w-]+/g, '_')}`);
   };
 
-  const tab = (id: typeof view, label: string) => (
-    <button className={view === id ? 'on' : ''} onClick={() => setView(id)}>
-      {label}
-    </button>
-  );
+  const tabs: { value: typeof view; label: string; badge?: number }[] = [
+    { value: 'tables', label: t('sbTables'), badge: tables?.length },
+    { value: 'sql', label: 'SQL' },
+    { value: 'auth', label: 'Auth', badge: users?.n },
+    { value: 'email', label: 'Email' },
+    { value: 'functions', label: t('sbFunctions') },
+    { value: 'secrets', label: t('sbSecrets'), badge: secrets?.length },
+    { value: 'storage', label: 'Storage' },
+    { value: 'migrations', label: t('sbMigrations') },
+    { value: 'api', label: 'API' },
+  ];
 
   return (
     <div className="explorer git-panel">
@@ -889,9 +910,9 @@ function SupabaseBody({ reset }: { reset: () => void }) {
           )}
           <span className="spacer" />
           {!linked && (
-            <button className="link" title={t('vcChangeTitle')} onClick={unpick}>
+            <Button variant="ghost" size="sm" aria-label={t('vcChangeTitle')} onClick={unpick}>
               {t('vcChange')}
-            </button>
+            </Button>
           )}
         </div>
         <div className="git-commit-meta">
@@ -910,8 +931,10 @@ function SupabaseBody({ reset }: { reset: () => void }) {
         )}
         <div className="git-connect-actions vc-actions">
           {project?.status === 'INACTIVE' ? (
-            <button
-              className="primary"
+            <Button
+              variant="primary"
+              start={<Icon name="play" size={14} />}
+              loading={busy === 'restore'}
               onClick={() =>
                 void act('restore', async () => {
                   await api().supabase.restore(ref);
@@ -920,21 +943,23 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                 })
               }
             >
-              <Icon name="play" size={14} /> {t('sbRestore')}
-            </button>
+              {t('sbRestore')}
+            </Button>
           ) : (
             <>
-              <button
-                className="primary"
+              <Button
+                variant="primary"
+                start={<Icon name="push" size={14} />}
                 disabled={!workspace}
                 title={t('sbPushTitle')}
                 onClick={async () => {
                   if (await confirmDialog(t('sbPushConfirm'))) inTerminal(st.cli, 'db push');
                 }}
               >
-                <Icon name="push" size={14} /> {t('sbPush')}
-              </button>
-              <button
+                {t('sbPush')}
+              </Button>
+              <Button
+                start={<Icon name="code" size={14} />}
                 disabled={!workspace}
                 title={t('sbTypesTitle')}
                 onClick={() =>
@@ -944,23 +969,24 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                   )
                 }
               >
-                <Icon name="code" size={14} /> {t('sbTypes')}
-              </button>
+                {t('sbTypes')}
+              </Button>
             </>
           )}
           {workspace && project?.status === 'ACTIVE_HEALTHY' && (
-            <button
-              title={t('sbNewMigrationTitle')}
+            <IconButton
+              variant="secondary"
               aria-label={t('sbNewMigrationTitle')}
+              icon={<Icon name="filePlus" size={14} />}
               onClick={newMigration}
-            >
-              <Icon name="filePlus" size={14} />
-            </button>
+            />
           )}
           {project?.status === 'ACTIVE_HEALTHY' && (
-            <button
-              title={t('sbPause')}
+            <IconButton
+              variant="secondary"
               aria-label={t('sbPause')}
+              icon={<Icon name="pause" size={14} />}
+              loading={busy === 'pause'}
               onClick={async () => {
                 if (!(await confirmDialog(t('sbPauseConfirm'), { danger: true }))) return;
                 void act('pause', async () => {
@@ -969,56 +995,67 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                   loadProjects();
                 });
               }}
-            >
-              <Icon name="pause" size={14} />
-            </button>
+            />
           )}
           {!linked && workspace && (
-            <button
-              title={t('sbLinkTitle')}
+            <IconButton
+              variant="secondary"
               aria-label={t('sbLinkTitle')}
+              icon={<Icon name="link" size={14} />}
               onClick={() => inTerminal(st.cli, `link --project-ref ${ref}`)}
-            >
-              <Icon name="link" size={14} />
-            </button>
+            />
           )}
-          <button onClick={() => open(dash)} title={t('sbDashboard')} aria-label={t('sbDashboard')}>
-            <Icon name="external" size={14} />
-          </button>
+          <IconButton
+            variant="secondary"
+            aria-label={t('sbDashboard')}
+            icon={<Icon name="external" size={14} />}
+            onClick={() => open(dash)}
+          />
         </div>
+        {errFor(['restore', 'pause'])}
       </div>
 
       {paused ? (
-        <div className="git-clean">
-          {project?.status === 'INACTIVE' ? t('sbPausedHint') : t('sbStartingHint')}
-        </div>
+        <PanelState
+          kind="empty"
+          icon={<Icon name={project?.status === 'INACTIVE' ? 'pause' : 'clock'} size={20} />}
+          title={project?.status === 'INACTIVE' ? t('sbPausedHint') : t('sbStartingHint')}
+        />
       ) : (
-        <>
-          <div className="git-branchbar">
-            <div className="git-tabs sb-tabs">
-              {tab('tables', `${t('sbTables')}${tables ? ` (${tables.length})` : ''}`)}
-              {tab('sql', 'SQL')}
-              {tab('auth', `Auth${users ? ` (${users.n})` : ''}`)}
-              {tab('email', 'Email')}
-              {tab('functions', t('sbFunctions'))}
-              {tab('secrets', `${t('sbSecrets')}${secrets ? ` (${secrets.length})` : ''}`)}
-              {tab('storage', 'Storage')}
-              {tab('migrations', t('sbMigrations'))}
-              {tab('api', 'API')}
-            </div>
-          </div>
+        <Tabs
+          className="sb-tabs"
+          label={t('sbTabsLabel')}
+          overflow="menu"
+          value={view}
+          onValueChange={(v) => setView(v as typeof view)}
+          items={tabs}
+        >
+          {tabErr && (
+            <PanelState
+              kind="error"
+              message={t('sbTabFailed')}
+              detail={tabErr}
+              onRetry={() => void loadTab()}
+            />
+          )}
 
           {view === 'tables' && (
             <div className="tree git-list">
-              {tables === null && (
-                <div className="git-clean">
-                  <Icon name="clock" size={13} className="spin-slow" /> {t('sbLoading')}
-                </div>
+              {tables === null && !tabErr && <PanelState kind="loading" label={t('sbLoading')} />}
+              {tables?.length === 0 && (
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="hash" size={20} />}
+                  title={t('sbNoTables')}
+                  action={
+                    <Button onClick={() => open(`${dash}/editor`)}>{t('sbOpenEditor')}</Button>
+                  }
+                />
               )}
-              {tables?.length === 0 && <div className="git-clean">{t('sbNoTables')}</div>}
               {tables && tables.length > 8 && (
                 <div className="vc-toolbar">
-                  <input
+                  <Input
+                    aria-label={t('sbFilterTables')}
                     value={tableFilter}
                     placeholder={t('sbFilterTables')}
                     onChange={(e) => setTableFilter(e.target.value)}
@@ -1050,30 +1087,36 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                             {!tb.rls && <span className="git-ref deleted">{t('sbNoRls')}</span>}
                             <span className="git-dir vc-right">~{tb.rows.toLocaleString()}</span>
                           </div>
+                          {errFor(['preview', 'columns', 'rls'], key)}
                           {preview?.key === key && (
                             <>
-                              <div className="git-tabs sb-subtabs">
-                                <button
-                                  className={preview.mode === 'rows' ? 'on' : ''}
+                              <div className="sb-subtabs" role="toolbar" aria-label={key}>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  pressed={preview.mode === 'rows'}
                                   onClick={() => showTable(tb, 'rows')}
                                 >
                                   {t('sbRowsTab')}
-                                </button>
-                                <button
-                                  className={preview.mode === 'columns' ? 'on' : ''}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  pressed={preview.mode === 'columns'}
                                   onClick={() => showTable(tb, 'columns')}
                                 >
                                   {t('sbColumnsTab')}
-                                </button>
-                                <button
-                                  title={t('sbInsertTitle')}
+                                </Button>
+                                <IconButton
+                                  size="sm"
                                   aria-label={t('sbInsertTitle')}
+                                  icon={<Icon name="plus" size={11} />}
                                   onClick={() => insertTemplate(tb)}
-                                >
-                                  <Icon name="plus" size={11} />
-                                </button>
-                                <button
-                                  title={t('sbQueryTitle')}
+                                />
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label={t('sbQueryTitle')}
                                   onClick={() =>
                                     toSql(
                                       `select * from "${tb.schema}"."${tb.name}"\nwhere true\norder by 1 desc\nlimit 100;`,
@@ -1081,41 +1124,44 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                                   }
                                 >
                                   SQL
-                                </button>
-                                <button
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
                                   className={tb.rls ? '' : 'sb-warn'}
-                                  title={tb.rls ? t('sbRlsOff') : t('sbRlsOn')}
+                                  title={tb.rls ? t('sbRlsOff') : undefined}
+                                  start={<Icon name={tb.rls ? 'lock' : 'shield'} size={11} />}
                                   onClick={() => toggleRls(tb)}
                                 >
-                                  <Icon name={tb.rls ? 'lock' : 'shield'} size={11} />{' '}
                                   {tb.rls ? 'RLS ✓' : t('sbRlsOn')}
-                                </button>
-                                <button
-                                  title={t('sbOpenEditor')}
+                                </Button>
+                                <IconButton
+                                  size="sm"
                                   aria-label={t('sbOpenEditor')}
+                                  icon={<Icon name="external" size={11} />}
                                   onClick={() => open(`${dash}/editor`)}
-                                >
-                                  <Icon name="external" size={11} />
-                                </button>
+                                />
                               </div>
                               {preview.r && <Grid r={preview.r} />}
                               {preview.r && (preview.page > 0 || preview.r.total >= 100) && (
                                 <div className="git-commit-meta sb-pager">
-                                  <button
-                                    className="link"
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
                                     disabled={preview.page === 0 || busy !== null}
                                     onClick={() => showTable(tb, 'rows', preview.page - 1)}
                                   >
                                     ‹ {t('sbPrev')}
-                                  </button>
+                                  </Button>
                                   <span>{t('sbPage', { n: preview.page + 1 })}</span>
-                                  <button
-                                    className="link"
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
                                     disabled={preview.r.total < 100 || busy !== null}
                                     onClick={() => showTable(tb, 'rows', preview.page + 1)}
                                   >
                                     {t('sbNext')} ›
-                                  </button>
+                                  </Button>
                                 </div>
                               )}
                               {preview.cols && (
@@ -1162,9 +1208,14 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                 </div>
               ))}
               {tables && tables.length > 0 && (
-                <button className="link git-fetch" onClick={() => open(`${dash}/editor`)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="git-fetch"
+                  onClick={() => open(`${dash}/editor`)}
+                >
                   {t('sbOpenEditor')}
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -1172,44 +1223,39 @@ function SupabaseBody({ reset }: { reset: () => void }) {
           {view === 'sql' && (
             <div className="tree git-list sb-sql">
               <div className="vc-toolbar sb-sql-tools">
-                <select
+                <Select
                   value=""
-                  title={t('sbSnippets')}
+                  aria-label={t('sbSnippets')}
                   onChange={(e) => {
                     if (e.target.value) toSql(e.target.value);
                   }}
-                >
-                  <option value="">{t('sbSnippets')}…</option>
-                  {SNIPPETS.map((x) => (
-                    <option key={x.label} value={x.sql}>
-                      {t(x.label as 'sbSnipSize')}
-                    </option>
-                  ))}
-                </select>
-                <select
+                  options={[
+                    { value: '', label: `${t('sbSnippets')}…` },
+                    ...SNIPPETS.map((x) => ({ value: x.sql, label: t(x.label as 'sbSnipSize') })),
+                  ]}
+                />
+                <Select
                   value=""
-                  title={t('sbHistory')}
+                  aria-label={t('sbHistory')}
                   disabled={!history.length}
                   onChange={(e) => {
                     if (e.target.value) toSql(e.target.value);
                   }}
-                >
-                  <option value="">
-                    {t('sbHistory')} ({history.length})
-                  </option>
-                  {history.map((h) => (
-                    <option key={h} value={h}>
-                      {h.replace(/\s+/g, ' ').slice(0, 70)}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: `${t('sbHistory')} (${history.length})` },
+                    ...history.map((h) => ({
+                      value: h,
+                      label: h.replace(/\s+/g, ' ').slice(0, 70),
+                    })),
+                  ]}
+                />
                 {history.length > 0 && (
-                  <button className="link git-fetch" onClick={() => void clearHistory()}>
+                  <Button variant="ghost" size="sm" onClick={() => void clearHistory()}>
                     {t('sbHistoryClear')}
-                  </button>
+                  </Button>
                 )}
               </div>
-              <textarea
+              <Textarea
                 value={sql}
                 aria-label={t('sbSqlLabel')}
                 spellCheck={false}
@@ -1224,23 +1270,25 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                 }}
               />
               <div className="git-connect-actions">
-                <button
-                  className="primary"
-                  disabled={!sql.trim() || busy !== null}
+                <Button
+                  variant="primary"
+                  start={<Icon name="play" size={14} />}
+                  loading={busy === 'sql'}
+                  disabled={!sql.trim() || (busy !== null && busy !== 'sql')}
                   onClick={runSql}
                 >
-                  <Icon name="play" size={14} /> {t('sbRun')} (Ctrl+Enter)
-                </button>
+                  {t('sbRun')} (Ctrl+Enter)
+                </Button>
                 {result && (
-                  <button
-                    onClick={() => setResult(null)}
-                    title={t('sbClear')}
+                  <IconButton
+                    variant="secondary"
                     aria-label={t('sbClear')}
-                  >
-                    <Icon name="x" size={14} />
-                  </button>
+                    icon={<Icon name="x" size={14} />}
+                    onClick={() => setResult(null)}
+                  />
                 )}
               </div>
+              {errFor(['sql'])}
               {result && <Grid r={result} />}
             </div>
           )}
@@ -2088,7 +2136,7 @@ function SupabaseBody({ reset }: { reset: () => void }) {
               {(BUSY_LABEL[busy] ?? (() => t('sbBusyWorking')))()}
             </div>
           )}
-        </>
+        </Tabs>
       )}
     </div>
   );
