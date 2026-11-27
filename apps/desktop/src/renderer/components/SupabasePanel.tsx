@@ -1896,31 +1896,39 @@ function SupabaseBody({ reset }: { reset: () => void }) {
 
           {view === 'auth' && (
             <div className="tree git-list">
-              {users === null && (
-                <div className="git-clean">
-                  <Icon name="clock" size={13} className="spin-slow" /> {t('sbLoading')}
-                </div>
+              {users === null && !tabErr && <PanelState kind="loading" label={t('sbLoading')} />}
+              {users?.list.length === 0 && (
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="users" size={20} />}
+                  title={t('sbNoUsers')}
+                  action={
+                    <Button onClick={() => open(`${dash}/auth/users`)}>{t('sbManageUsers')}</Button>
+                  }
+                />
               )}
-              {users?.list.length === 0 && <div className="git-clean">{t('sbNoUsers')}</div>}
               <div className="git-connect-actions vc-env-actions">
-                <button className={authDraft ? 'primary' : ''} onClick={loadAuthConfig}>
-                  <Icon name="settings" size={14} /> {t('sbAuthSettings')}
-                </button>
+                <Button
+                  variant={authDraft ? 'primary' : 'secondary'}
+                  start={<Icon name="settings" size={14} />}
+                  loading={busy === 'auth' && !authDraft}
+                  onClick={loadAuthConfig}
+                >
+                  {t('sbAuthSettings')}
+                </Button>
               </div>
               {authDraft && (
                 <div className="vc-form vc-settings">
-                  <label>
-                    <span>{t('sbSiteUrl')}</span>
-                    <input
+                  <Field label={t('sbSiteUrl')}>
+                    <Input
                       value={authDraft.siteUrl}
                       placeholder={t('phAppUrl')}
                       spellCheck={false}
                       onChange={(e) => setAuthDraft({ ...authDraft, siteUrl: e.target.value })}
                     />
-                  </label>
-                  <label>
-                    <span>{t('sbRedirectUrls')}</span>
-                    <textarea
+                  </Field>
+                  <Field label={t('sbRedirectUrls')}>
+                    <Textarea
                       value={authDraft.redirectUrls.join('\n')}
                       placeholder={`http://localhost:3000/**\n${t('phAppUrl')}/auth/callback`}
                       spellCheck={false}
@@ -1929,44 +1937,40 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                         setAuthDraft({ ...authDraft, redirectUrls: e.target.value.split('\n') })
                       }
                     />
-                  </label>
-                  <label className="vc-check">
-                    <input
-                      type="checkbox"
-                      checked={!authDraft.disableSignup}
-                      onChange={(e) =>
-                        setAuthDraft({ ...authDraft, disableSignup: !e.target.checked })
-                      }
-                    />
-                    {t('sbAllowSignup')}
-                  </label>
-                  <label className="vc-check">
-                    <input
-                      type="checkbox"
-                      checked={!authDraft.autoconfirm}
-                      onChange={(e) =>
-                        setAuthDraft({ ...authDraft, autoconfirm: !e.target.checked })
-                      }
-                    />
-                    {t('sbConfirmEmail')}
-                  </label>
+                  </Field>
+                  <Checkbox
+                    className="vc-check"
+                    label={t('sbAllowSignup')}
+                    checked={!authDraft.disableSignup}
+                    onChange={(e) =>
+                      setAuthDraft({ ...authDraft, disableSignup: !e.target.checked })
+                    }
+                  />
+                  <Checkbox
+                    className="vc-check"
+                    label={t('sbConfirmEmail')}
+                    checked={!authDraft.autoconfirm}
+                    onChange={(e) => setAuthDraft({ ...authDraft, autoconfirm: !e.target.checked })}
+                  />
                   <div className="git-connect-actions">
-                    <button
-                      className="primary"
+                    <Button
+                      variant="primary"
                       disabled={
                         busy !== null || JSON.stringify(authDraft) === JSON.stringify(authCfg)
                       }
                       onClick={saveAuthConfig}
                     >
                       {t('vcEnvSave')}
-                    </button>
-                    <button onClick={() => setAuthDraft(null)}>{t('vcEnvCancel')}</button>
+                    </Button>
+                    <Button onClick={() => setAuthDraft(null)}>{t('vcEnvCancel')}</Button>
                   </div>
                 </div>
               )}
+              {errFor(['auth'])}
               {users && users.list.length > 8 && (
                 <div className="vc-toolbar">
-                  <input
+                  <Input
+                    aria-label={t('sbFilterUsers')}
                     value={userFilter}
                     placeholder={t('sbFilterUsers')}
                     onChange={(e) => setUserFilter(e.target.value)}
@@ -2008,22 +2012,22 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                     </span>
                     <span className="git-row-actions" onClick={(e) => e.stopPropagation()}>
                       {u.email?.includes('@') && (
-                        <button
-                          title={t('sbMailRecoveryTitle')}
+                        <IconButton
+                          size="sm"
                           aria-label={t('sbMailRecoveryTitle')}
+                          icon={<Icon name="mail" size={13} />}
                           onClick={async () => {
                             if (
                               await confirmDialog(t('sbMailRecoveryConfirm', { email: u.email! }))
                             )
-                              sendEmail('recovery', u.email!);
+                              sendEmail('recovery', u.email!, '', 'users');
                           }}
-                        >
-                          <Icon name="mail" size={13} />
-                        </button>
+                        />
                       )}
-                      <button
-                        title={t('sbUserDelete')}
+                      <IconButton
+                        size="sm"
                         aria-label={t('sbUserDelete')}
+                        icon={<Icon name="trash" size={13} />}
                         onClick={async () => {
                           if (
                             !(await confirmDialog(
@@ -2032,29 +2036,42 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                             ))
                           )
                             return;
-                          void act('delete', async () => {
-                            await api().supabase.deleteUser(ref, u.id);
-                            setUsers(
-                              (prev) =>
-                                prev && {
-                                  n: prev.n - 1,
-                                  list: prev.list.filter((x) => x.id !== u.id),
-                                },
-                            );
-                          });
+                          void act(
+                            'delete',
+                            async () => {
+                              await api().supabase.deleteUser(ref, u.id);
+                              setUsers(
+                                (prev) =>
+                                  prev && {
+                                    n: prev.n - 1,
+                                    list: prev.list.filter((x) => x.id !== u.id),
+                                  },
+                              );
+                            },
+                            'users',
+                          );
                         }}
-                      >
-                        <Icon name="trash" size={13} />
-                      </button>
+                      />
                     </span>
                   </div>
                 ))}
-              <button className="link git-fetch" onClick={() => open(`${dash}/auth/users`)}>
+              {errFor(['delete', 'mail'], 'users')}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="git-fetch"
+                onClick={() => open(`${dash}/auth/users`)}
+              >
                 {t('sbManageUsers')}
-              </button>
-              <button className="link git-fetch" onClick={() => open(`${dash}/auth/providers`)}>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="git-fetch"
+                onClick={() => open(`${dash}/auth/providers`)}
+              >
                 {t('sbProviders')}
-              </button>
+              </Button>
             </div>
           )}
 
@@ -2062,30 +2079,46 @@ function SupabaseBody({ reset }: { reset: () => void }) {
             <div className="tree git-list">
               {workspace && (
                 <div className="git-connect-actions vc-env-actions">
-                  <button className="primary" onClick={newMigration}>
-                    <Icon name="filePlus" size={14} /> {t('sbNewMigration')}
-                  </button>
-                  <button title={t('sbDiffTitle')} onClick={() => inTerminal(st.cli, 'db diff')}>
+                  <Button
+                    variant="primary"
+                    start={<Icon name="filePlus" size={14} />}
+                    onClick={newMigration}
+                  >
+                    {t('sbNewMigration')}
+                  </Button>
+                  <Button title={t('sbDiffTitle')} onClick={() => inTerminal(st.cli, 'db diff')}>
                     diff
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    start={<Icon name="pull" size={14} />}
                     title={t('sbPullTitle')}
                     onClick={async () => {
                       if (await confirmDialog(t('sbPullConfirm'))) inTerminal(st.cli, 'db pull');
                     }}
                   >
-                    <Icon name="pull" size={14} /> pull
-                  </button>
-                  <button
-                    title={t('sbListTitle')}
+                    pull
+                  </Button>
+                  <IconButton
+                    variant="secondary"
                     aria-label={t('sbListTitle')}
+                    icon={<Icon name="terminal" size={14} />}
                     onClick={() => inTerminal(st.cli, 'migration list')}
-                  >
-                    <Icon name="terminal" size={14} />
-                  </button>
+                  />
                 </div>
               )}
-              {migrations?.length === 0 && <div className="git-clean">{t('sbNoMigrations')}</div>}
+              {migrations === null && !tabErr && <PanelState kind="loading" />}
+              {migrations?.length === 0 && (
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="scroll" size={20} />}
+                  title={t('sbNoMigrations')}
+                  action={
+                    workspace ? (
+                      <Button onClick={newMigration}>{t('sbNewMigration')}</Button>
+                    ) : undefined
+                  }
+                />
+              )}
               {migrations && migrations.length > 0 && (
                 <div className="git-group">
                   <span>
@@ -2108,7 +2141,13 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                     </span>
                     {backups.pitr && <span className="git-ref added">PITR</span>}
                   </div>
-                  {backups.list.length === 0 && <div className="git-clean">{t('sbNoBackups')}</div>}
+                  {backups.list.length === 0 && (
+                    <PanelState
+                      kind="empty"
+                      icon={<Icon name="clock" size={20} />}
+                      title={t('sbNoBackups')}
+                    />
+                  )}
                   {backups.list.slice(0, 14).map((b) => (
                     <div key={b.at} className="git-row" title={b.status}>
                       <span
@@ -2121,8 +2160,10 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                     </div>
                   ))}
                   {workspace && (
-                    <button
-                      className="link git-fetch"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="git-fetch"
                       title={t('sbDumpTitle')}
                       onClick={() =>
                         inTerminal(
@@ -2132,14 +2173,16 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                       }
                     >
                       {t('sbDump')}
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    className="link git-fetch"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="git-fetch"
                     onClick={() => open(`${dash}/database/backups/scheduled`)}
                   >
                     {t('sbBackupsDash')}
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -2147,6 +2190,7 @@ function SupabaseBody({ reset }: { reset: () => void }) {
 
           {view === 'api' && (
             <div className="tree git-list">
+              {apiInfo === null && !tabErr && <PanelState kind="loading" />}
               {apiInfo && (
                 <>
                   <div
@@ -2182,8 +2226,9 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                   <div className="git-gh-hint">{t('sbApiHint')}</div>
                   <div className="git-connect-actions vc-env-actions">
                     {(['NEXT_PUBLIC', 'VITE'] as const).map((prefix) => (
-                      <button
+                      <Button
                         key={prefix}
+                        start={<Icon name="copy" size={14} />}
                         onClick={() =>
                           copy(
                             `${prefix}_SUPABASE_URL=${apiInfo.url}\n${prefix}_SUPABASE_ANON_KEY=${
@@ -2195,18 +2240,28 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                           )
                         }
                       >
-                        <Icon name="copy" size={14} /> .env {prefix}
-                      </button>
+                        .env {prefix}
+                      </Button>
                     ))}
                   </div>
                 </>
               )}
-              <button className="link git-fetch" onClick={() => open(`${dash}/settings/api-keys`)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="git-fetch"
+                onClick={() => open(`${dash}/settings/api-keys`)}
+              >
                 {t('sbSecretKeys')}
-              </button>
-              <button className="link git-fetch" onClick={() => open(`${dash}/settings/database`)}>
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="git-fetch"
+                onClick={() => open(`${dash}/settings/database`)}
+              >
                 {t('sbConnString')}
-              </button>
+              </Button>
             </div>
           )}
 

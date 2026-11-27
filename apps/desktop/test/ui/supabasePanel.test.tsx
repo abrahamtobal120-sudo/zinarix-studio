@@ -120,12 +120,10 @@ describe('F4.12.1 Supabase panel', () => {
     expect(box.closest('[role="tabpanel"]')?.contains(alert)).toBe(true);
   });
 
-  it('the first half has no raw controls left', async () => {
+  it('the file has no raw controls left', async () => {
     const { readFileSync } = await import('node:fs');
     const src = readFileSync('apps/desktop/src/renderer/components/SupabasePanel.tsx', 'utf8');
-    const end = src.indexOf("{view === 'functions' && (");
-    expect(end).toBeGreaterThan(0);
-    expect(src.slice(0, end).match(/<(button|input|select|textarea)\b/g)).toBeNull();
+    expect(src.match(/<(button|input|select|textarea)\b/g)).toBeNull();
   });
 });
 
@@ -225,5 +223,53 @@ describe('F4.12.2 Supabase panel', () => {
     fireEvent.click(await screen.findByRole('button', { name: /ejecutar|run/i }));
     const headers = await screen.findAllByRole('columnheader');
     expect(headers.map((h) => h.getAttribute('scope'))).toEqual(['col', 'col']);
+  });
+
+  it('auth: the settings form is labelled and a failed delete shows under the users', async () => {
+    linked({
+      tables: vi.fn().mockResolvedValue([]),
+      userCount: vi.fn().mockResolvedValue(1),
+      users: vi
+        .fn()
+        .mockResolvedValue([
+          {
+            id: 'u1',
+            email: 'a@b.co',
+            provider: 'email',
+            confirmed: true,
+            created: 0,
+            lastSignIn: null,
+          },
+        ]),
+      authConfig: vi.fn().mockResolvedValue({
+        siteUrl: 'https://x.dev',
+        redirectUrls: [],
+        disableSignup: false,
+        autoconfirm: false,
+      }),
+      deleteUser: vi.fn().mockImplementation(boom),
+    });
+    render(<SupabasePanel />);
+    await openTab(/auth/i);
+    fireEvent.click(await screen.findByRole('button', { name: /ajustes de auth|auth settings/i }));
+    expect(await screen.findByLabelText(/url del sitio|site url/i)).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: /registros nuevos|new sign-ups/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /eliminar usuario|delete user/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('kaput');
+  });
+
+  it('migrations: loading, then empty', async () => {
+    let done: (v: unknown[]) => void = () => {};
+    linked({
+      tables: vi.fn().mockResolvedValue([]),
+      migrations: vi.fn().mockReturnValue(new Promise((r) => (done = r))),
+      backups: vi.fn().mockResolvedValue(null),
+    });
+    render(<SupabasePanel />);
+    await openTab(/migraciones|migrations/i);
+    expect(await screen.findByRole('status')).toBeTruthy();
+    done([]);
+    expect(await screen.findByText(/no hay migraciones|no migrations/i)).toBeTruthy();
   });
 });
