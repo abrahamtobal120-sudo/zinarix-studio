@@ -8,14 +8,14 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
-| 3    | Layout y navegación                                    | 11      | 6      |
+| 3    | Layout y navegación                                    | 11      | 9      |
 | 4    | Rediseño panel por panel                               | 41      | 5      |
 | 5    | Animaciones y microinteracciones                       | 20      | 7      |
 | 6    | Accesibilidad extra                                    | 22      | 0      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **62** |
+|      | **Total**                                              | **167** | **65** |
 
 ---
 
@@ -1178,7 +1178,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.1 — Regiones con nombre y salto entre ellas
 
-- [ ] Hecha
+- [x] Hecha (04134bd) — falta aria-label del footer
 - **Agente:** ARQ
 - **Depende de:** F2.1.1, F1.4.6
 - **Archivos:** `App.tsx` (render, líneas 573–750), `layout/regions.ts` (NUEVO), `commands.ts`, `i18n.ts`, `test/layout.test.ts`
@@ -1197,7 +1197,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.2 — Sacar el cálculo de tamaños de `App.tsx`
 
-- [ ] Hecha
+- [x] Hecha (3b6d5a5+ab8b06f) — verificado
 - **Agente:** ARQ
 - **Depende de:** F3.1.1
 - **Archivos:** `App.tsx` (líneas 164–210, 337–405, 463–492), `layout/useShellSizes.ts` (NUEVO), `layout/Sash.tsx` (NUEVO), `shared/layout.ts`, `test/layout.test.ts`
@@ -1232,7 +1232,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.4 — Barra de título con centro de comandos
 
-- [ ] Hecha
+- [x] Hecha (6010a2e) — falta probar con el ratón real
 - **Agente:** COMP
 - **Depende de:** F3.1.1, F2.2.6
 - **Archivos:** `layout/TitleBar.tsx`, `layout/titlebar.css`, `layout/i18nLayout.ts`
