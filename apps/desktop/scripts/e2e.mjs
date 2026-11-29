@@ -1,4 +1,4 @@
-// End-to-end check of the built app (E4 of README-ESTUDIO.md) and startup timing.
+// End-to-end check of the built app (E4 of docs/README-ESTUDIO.md) and startup timing.
 //
 //   node scripts/e2e.mjs                 open the app on a sample project, open a file, check
 //                                        that nothing crashed; exit code 1 on any failure

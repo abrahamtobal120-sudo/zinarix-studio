@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Task bench for the Zinarix agent (A10 of README-ESTUDIO.md).
+// Task bench for the Zinarix agent (A10 of docs/README-ESTUDIO.md).
 //
 //   node evals/run.mjs --selfcheck                 every task fails as shipped and passes
 //                                                  with its reference solution (no model used)
