@@ -172,6 +172,9 @@ const es = {
   measureVal: '{d} mm (X {x} · Y {y} · Z {z})',
   section: 'Corte',
   sectionHint: 'Cortar el modelo a esta altura para ver adentro',
+  // Rediseño F4.13.6a
+  yUp: 'Y ↑',
+  yUpHint: 'Eje Y arriba / eje Z arriba',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -342,6 +345,9 @@ const en: Record<keyof typeof es, string> = {
   measureVal: '{d} mm (X {x} · Y {y} · Z {z})',
   section: 'Section',
   sectionHint: 'Cut the model at this height to see inside',
+  // Rediseño F4.13.6a
+  yUp: 'Y ↑',
+  yUpHint: 'Y up / Z up',
 };
 
 export type KeyCad = keyof typeof es;

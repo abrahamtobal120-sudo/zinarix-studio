@@ -2,13 +2,30 @@
 
 Una carpeta por plataforma. Cada una tiene su `LEEME.md` con **cómo firmar y publicar, paso a paso**.
 
-| Carpeta                        | Qué es                                                  | Dónde está el código                           | Se compila sola en GitHub           |
-| ------------------------------ | ------------------------------------------------------- | ---------------------------------------------- | ----------------------------------- |
-| [`ipad/`](ipad/LEEME.md)       | **Zinarix Studio para iPad**, sesión independiente      | `plataformas/ipad` + `plataformas/ios-comun`   | Sí: `.github/workflows/ios.yml`     |
-| [`iphone/`](iphone/LEEME.md)   | **Zinarix Remote para iPhone** (App Store)              | `plataformas/iphone` + `plataformas/ios-comun` | Sí: `.github/workflows/ios.yml`     |
-| [`android/`](android/LEEME.md) | **Zinarix Remote para Android** (APK y Google Play)     | `apps/remote-android`                          | Sí: `.github/workflows/release.yml` |
-| [`mac/`](mac/LEEME.md)         | **Zinarix Studio para Mac** (.dmg)                      | `apps/desktop`                                 | Sí: `.github/workflows/release.yml` |
-| [`linux/`](linux/LEEME.md)     | **Zinarix Studio para Linux** (AppImage, .deb, .pacman) | `apps/desktop`                                 | Sí: `.github/workflows/release.yml` |
+| Carpeta                                      | Qué es                                                    | Dónde está el código                           | Se compila sola en GitHub                      |
+| -------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| [`windows/`](windows/LEEME.md)               | **Zinarix Studio para Windows** (.exe)                    | `apps/desktop`                                 | Sí: `release.yml` y `plataformas.yml`          |
+| [`mac/`](mac/LEEME.md)                       | **Zinarix Studio para Mac** (.dmg)                        | `apps/desktop`                                 | Sí: `release.yml` y `plataformas.yml`          |
+| [`linux/`](linux/LEEME.md)                   | **Zinarix Studio para Linux** (AppImage, .deb, .pacman)   | `apps/desktop`                                 | Sí: `release.yml`                              |
+| [`android/`](android/LEEME.md)               | **Zinarix Remote para celulares Android** (APK y Play)    | `apps/remote-android`                          | Sí: `release.yml` y `plataformas.yml`          |
+| [`android-tablet/`](android-tablet/LEEME.md) | **Zinarix Studio para tablets Android**, como en la compu | `plataformas/android-tablet` (completa)        | Sí: `release.yml` y `plataformas.yml`          |
+| [`ipad/`](ipad/LEEME.md)                     | **Zinarix Studio para iPad**, como en la compu            | `plataformas/ipad` + `plataformas/ios-comun`   | Sí: `ios.yml` (TestFlight) y `plataformas.yml` |
+| [`iphone/`](iphone/LEEME.md)                 | **Zinarix Remote para iPhone** (App Store)                | `plataformas/iphone` + `plataformas/ios-comun` | Sí: `ios.yml` (TestFlight) y `plataformas.yml` |
+
+El iPad y la tablet Android usan **la misma interfaz** (`plataformas/ipad/Web`; la tablet tiene su copia en `android-tablet/app/src/main/assets/web`). En pantalla ancha se ven como Zinarix en la compu: barra de actividad, chats, explorador y editor al centro, chat a la derecha y barra de estado. Las dos trabajan solas y también se conectan al Zinarix de tu PC o Mac (botón 🖥 **Mis computadoras**).
+
+## Compilar todo, cada una en su carpeta
+
+```sh
+node plataformas/compilar-todo.mjs              # lo que esta PC puede: Windows, Android y tablet Android
+node plataformas/compilar-todo.mjs --nube       # + Mac, iPad e iPhone (los compila GitHub y los baja)
+node plataformas/compilar-todo.mjs --solo-nube  # todo en GitHub
+node plataformas/compilar-todo.mjs ipad iphone  # solo algunas
+```
+
+Cada app queda en **su propia carpeta**: `plataformas/windows/salida`, `plataformas/mac/salida`, `plataformas/android/salida`, `plataformas/android-tablet/salida`, `plataformas/ipad/salida` y `plataformas/iphone/salida` (no se guardan en git).
+
+En GitHub: **Actions → Todas las plataformas → Run workflow**. Cada app sale como su propio artefacto (`zinarix-windows`, `zinarix-ipad`…) y además todas juntas en `zinarix-todas-las-plataformas`, una carpeta por app.
 
 La app de escritorio (`apps/desktop`) no se tocó: Windows, Mac y Linux salen del mismo código de siempre.
 
@@ -24,7 +41,7 @@ La app de escritorio (`apps/desktop`) no se tocó: Windows, Mac y Linux salen de
    ```
 
 4. GitHub compila todo solo (pestaña **Actions**):
-   - **Release**: Windows, Mac, Linux y el APK de Android → quedan en la página de _Releases_.
+   - **Release**: Windows, Mac, Linux y los APK de Android (celular y tablet) → quedan en la página de _Releases_.
    - **iOS**: las apps de iPhone y de iPad → se suben a TestFlight (si ya pusiste los secretos de Apple).
 
 Lo que no tenga sus secretos puestos sale **sin firmar** (o no se sube), con un aviso amarillo en Actions. Nada se rompe.
@@ -35,7 +52,8 @@ Lo que no tenga sus secretos puestos sale **sin firmar** (o no se sube), con un 
 | -------------- | ----------------------------------- | -------------- | ------------------ |
 | iPad y iPhone  | Apple Developer Program             | 99 USD al año  | Mac                |
 | Mac            | Apple Developer Program (la misma)  | —              | iPad y iPhone      |
-| Android (APK)  | Ninguna (ya está firmado)           | Gratis         | —                  |
+| Android (APK)  | Ninguna (ya está firmado)           | Gratis         | Celular y tablet   |
+| Windows        | Firma de código (opcional)          | ~10 USD al mes | —                  |
 | Android (Play) | Google Play Console                 | 25 USD una vez | —                  |
 | Linux          | Ninguna (firma minisign, ya puesta) | Gratis         | —                  |
 

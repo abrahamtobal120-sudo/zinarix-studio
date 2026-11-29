@@ -12,6 +12,7 @@ import {
   useStore,
 } from '../../store';
 import { confirmDialog } from '../../confirm';
+import { Button, Checkbox, IconButton, Input, PanelState, Tooltip } from '../../ui';
 import { Icon } from '../Icon';
 import {
   godotString,
@@ -361,36 +362,35 @@ export function SceneView({ path }: { path: string }) {
         <span className="gm-dim">{tgm('nodes', { n: scene.nodes.length })}</span>
         {dirty && <span className="gm-unsaved">{tgm('unsaved')}</span>}
         <div className="spacer" />
-        <button
-          className="btn ghost gm-small"
-          title={`${tgm('undo')} (Ctrl+Z)`}
+        <IconButton
+          size="sm"
           aria-label={tgm('undo')}
+          shortcut="Ctrl+Z"
+          icon={<Icon name="undo" size={13} />}
           onClick={undo}
-        >
-          <Icon name="undo" size={13} />
-        </button>
-        <button
-          className="btn ghost gm-small"
-          title={`${tgm('redo')} (Ctrl+Y)`}
+        />
+        <IconButton
+          size="sm"
           aria-label={tgm('redo')}
+          shortcut="Ctrl+Y"
+          icon={<Icon name="redo" size={13} />}
           onClick={redo}
-        >
-          <Icon name="redo" size={13} />
-        </button>
+        />
         {projectDir != null && resOfScene && (
           <>
-            <button
-              className="btn gm-small"
-              title={tgm('runScene')}
+            <Button
+              size="sm"
+              start={<Icon name="play" size={13} />}
               onClick={() => {
                 void runGame(projectDir, path);
                 setState({ sidebar: 'games' });
               }}
             >
-              <Icon name="play" size={13} /> {tgm('runScene')}
-            </button>
-            <button
-              className="btn ghost gm-small"
+              {tgm('runScene')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() =>
                 void api()
                   .games.openEditor(projectDir, path)
@@ -398,26 +398,28 @@ export function SceneView({ path }: { path: string }) {
               }
             >
               {tgm('editor')}
-            </button>
+            </Button>
           </>
         )}
-        <button
-          className="btn ghost gm-small"
+        <Button
+          variant="ghost"
+          size="sm"
           title={tgm('textHint')}
           onClick={() => setTabViewer(path, undefined)}
         >
           {'</>'} {tgm('text')}
-        </button>
+        </Button>
       </div>
       {projectDir === null && <div className="gm-scene-note">{tgm('notInProject')}</div>}
       {!scene.nodes.length ? (
-        <div className="gm-empty">{tgm('noScene')}</div>
+        <PanelState kind="empty" title={tgm('noScene')} />
       ) : (
         <div className="gm-scene-main">
           <div className="gm-tree" role="tree" aria-label={tgm('sceneTitle')}>
-            <input
+            <Input
               className="gm-filter"
               value={filter}
+              aria-label={tgm('filter')}
               placeholder={tgm('filter')}
               onChange={(e) => setFilter(e.target.value)}
             />
@@ -440,17 +442,25 @@ export function SceneView({ path }: { path: string }) {
                   }
                 }}
               >
-                <span
-                  className="gm-twisty"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (children) toggle(n.path);
-                  }}
-                >
-                  {children > 0 && (
-                    <Icon name={collapsed.has(n.path) ? 'chevron' : 'chevronDown'} size={12} />
-                  )}
-                </span>
+                {children > 0 ? (
+                  // Out of the Tab order: the tree item takes the focus and Space folds it.
+                  <IconButton
+                    size="sm"
+                    className="gm-twisty"
+                    tabIndex={-1}
+                    tooltip={false}
+                    aria-label={collapsed.has(n.path) ? tgm('expand') : tgm('collapse')}
+                    icon={
+                      <Icon name={collapsed.has(n.path) ? 'chevron' : 'chevronDown'} size={12} />
+                    }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggle(n.path);
+                    }}
+                  />
+                ) : (
+                  <span className="gm-twisty" aria-hidden />
+                )}
                 <span className={`gm-dot ${kindOf(n)}`} aria-hidden />
                 <span className="gm-tname">{n.name}</span>
                 <span className="gm-dim">
@@ -475,49 +485,56 @@ export function SceneView({ path }: { path: string }) {
                 <span className={`gm-dot ${kindOf(node)}`} aria-hidden />
                 {node.name}
                 <div className="spacer" />
-                <button className="btn ghost gm-small" onClick={() => showInText(node.line)}>
+                <Button variant="ghost" size="sm" onClick={() => showInText(node.line)}>
                   {tgm('goLine')}
-                </button>
+                </Button>
               </div>
               <div className="gm-node-actions">
-                <button
-                  className="btn ghost gm-small"
-                  title={`${tgm('rename')} (F2)`}
-                  onClick={() => void rename(node)}
-                >
-                  <Icon name="edit" size={12} /> {tgm('rename')}
-                </button>
-                <button
-                  className="btn ghost gm-small"
+                <Tooltip content={tgm('rename')} shortcut="F2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-keyshortcuts="F2"
+                    start={<Icon name="edit" size={12} />}
+                    onClick={() => void rename(node)}
+                  >
+                    {tgm('rename')}
+                  </Button>
+                </Tooltip>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  start={<Icon name="plus" size={12} />}
                   onClick={() => setAdding({ name: '', type: 'Node2D' })}
                 >
-                  <Icon name="plus" size={12} /> {tgm('addChild')}
-                </button>
+                  {tgm('addChild')}
+                </Button>
                 {node.path !== '.' && (
                   <>
-                    <button
-                      className="btn ghost gm-small"
-                      title={tgm('moveUp')}
+                    <IconButton
+                      size="sm"
                       aria-label={tgm('moveUp')}
+                      icon={<Icon name="arrowUp" size={12} />}
                       onClick={() => edit((t) => moveNode(t, node.path, -1))}
-                    >
-                      <Icon name="arrowUp" size={12} />
-                    </button>
-                    <button
-                      className="btn ghost gm-small"
-                      title={tgm('moveDown')}
+                    />
+                    <IconButton
+                      size="sm"
                       aria-label={tgm('moveDown')}
+                      icon={<Icon name="arrowDown" size={12} />}
                       onClick={() => edit((t) => moveNode(t, node.path, 1))}
-                    >
-                      <Icon name="arrowDown" size={12} />
-                    </button>
-                    <button
-                      className="btn ghost gm-small gm-danger"
-                      title={`${tgm('remove')} (Supr)`}
-                      onClick={() => void remove(node)}
-                    >
-                      <Icon name="trash" size={12} /> {tgm('remove')}
-                    </button>
+                    />
+                    <Tooltip content={tgm('remove')} shortcut={tgm('delKey')}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="gm-danger"
+                        aria-keyshortcuts="Delete"
+                        start={<Icon name="trash" size={12} />}
+                        onClick={() => void remove(node)}
+                      >
+                        {tgm('remove')}
+                      </Button>
+                    </Tooltip>
                   </>
                 )}
               </div>
@@ -531,7 +548,7 @@ export function SceneView({ path }: { path: string }) {
                   onKeyDown={(e) => e.key === 'Escape' && setAdding(null)}
                 >
                   <div className="gm-dim">{tgm('addChildTitle', { parent: node.name })}</div>
-                  <input
+                  <Input
                     autoFocus
                     aria-label={tgm('nodeType')}
                     placeholder={tgm('nodeType')}
@@ -539,7 +556,7 @@ export function SceneView({ path }: { path: string }) {
                     value={adding.type}
                     onChange={(e) => setAdding({ ...adding, type: e.target.value })}
                   />
-                  <input
+                  <Input
                     aria-label={tgm('nodeName')}
                     placeholder={adding.type || tgm('nodeName')}
                     value={adding.name}
@@ -550,16 +567,12 @@ export function SceneView({ path }: { path: string }) {
                       <option key={t} value={t} />
                     ))}
                   </datalist>
-                  <button className="btn gm-small" type="submit" disabled={!adding.type.trim()}>
+                  <Button size="sm" type="submit" disabled={!adding.type.trim()}>
                     {tgm('add')}
-                  </button>
-                  <button
-                    className="btn ghost gm-small"
-                    type="button"
-                    onClick={() => setAdding(null)}
-                  >
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setAdding(null)}>
                     {tgm('cancel')}
-                  </button>
+                  </Button>
                 </form>
               )}
               <dl className="gm-kv">
@@ -569,13 +582,15 @@ export function SceneView({ path }: { path: string }) {
                   <>
                     <dt>{tgm('instance')}</dt>
                     <dd>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         className="gm-link"
                         disabled={!rel(node.instance)}
                         onClick={() => void openFile(rel(node.instance)!)}
                       >
                         {node.instance}
-                      </button>
+                      </Button>
                     </dd>
                   </>
                 )}
@@ -583,32 +598,37 @@ export function SceneView({ path }: { path: string }) {
                 <dd className="gm-script-row">
                   {node.script ? (
                     <>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         className="gm-link"
                         disabled={!rel(node.script)}
                         onClick={() => void openFile(rel(node.script)!)}
                       >
                         {node.script}
-                      </button>
-                      <button
-                        className="btn ghost gm-small"
-                        title={tgm('detachScript')}
+                      </Button>
+                      <IconButton
+                        size="sm"
                         aria-label={tgm('detachScript')}
+                        icon={<Icon name="x" size={12} />}
                         onClick={() => edit((t) => attachScript(t, node.path, null))}
-                      >
-                        <Icon name="x" size={12} />
-                      </button>
+                      />
                     </>
                   ) : (
                     <>
                       {projectDir != null && (
-                        <button className="btn ghost gm-small" onClick={() => void newScript(node)}>
-                          <Icon name="filePlus" size={12} /> {tgm('newScript')}
-                        </button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          start={<Icon name="filePlus" size={12} />}
+                          onClick={() => void newScript(node)}
+                        >
+                          {tgm('newScript')}
+                        </Button>
                       )}
-                      <button className="btn ghost gm-small" onClick={() => void pickScript(node)}>
+                      <Button variant="ghost" size="sm" onClick={() => void pickScript(node)}>
                         {tgm('attachScript')}
-                      </button>
+                      </Button>
                     </>
                   )}
                 </dd>
@@ -622,12 +642,14 @@ export function SceneView({ path }: { path: string }) {
               <div className="gm-subtitle">
                 {tgm('props')}
                 <div className="spacer" />
-                <button
-                  className="btn ghost gm-small"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  start={<Icon name="plus" size={12} />}
                   onClick={() => setNewProp({ key: '', value: '' })}
                 >
-                  <Icon name="plus" size={12} /> {tgm('addProp')}
-                </button>
+                  {tgm('addProp')}
+                </Button>
               </div>
               {Object.keys(node.props).length ? (
                 <dl className="gm-kv mono" title={tgm('editHint')}>
@@ -655,7 +677,7 @@ export function SceneView({ path }: { path: string }) {
                   }}
                   onKeyDown={(e) => e.key === 'Escape' && setNewProp(null)}
                 >
-                  <input
+                  <Input
                     autoFocus
                     className="mono"
                     aria-label={tgm('propName')}
@@ -663,27 +685,23 @@ export function SceneView({ path }: { path: string }) {
                     value={newProp.key}
                     onChange={(e) => setNewProp({ ...newProp, key: e.target.value })}
                   />
-                  <input
+                  <Input
                     className="mono"
                     aria-label={tgm('propValue')}
                     placeholder={tgm('propValue')}
                     value={newProp.value}
                     onChange={(e) => setNewProp({ ...newProp, value: e.target.value })}
                   />
-                  <button
-                    className="btn gm-small"
+                  <Button
+                    size="sm"
                     type="submit"
                     disabled={!newProp.key.trim() || !newProp.value.trim()}
                   >
                     {tgm('add')}
-                  </button>
-                  <button
-                    className="btn ghost gm-small"
-                    type="button"
-                    onClick={() => setNewProp(null)}
-                  >
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setNewProp(null)}>
                     {tgm('cancel')}
-                  </button>
+                  </Button>
                 </form>
               )}
               {signals.length > 0 && (
@@ -732,7 +750,7 @@ function PropRow({
       <dt title={k}>{k}</dt>
       <dd title={draft === null ? v : undefined}>
         {draft !== null ? (
-          <input
+          <Input
             ref={input}
             autoFocus
             className="gm-prop-input mono"
@@ -751,19 +769,17 @@ function PropRow({
             }}
           />
         ) : kind === 'bool' ? (
-          <label className="gm-prop-bool">
-            <input
-              type="checkbox"
-              aria-label={k}
-              checked={v.trim() === 'true'}
-              onChange={(e) => onSet(e.target.checked ? 'true' : 'false')}
-            />
-            {v}
-          </label>
+          <Checkbox
+            className="gm-prop-bool"
+            label={v}
+            aria-label={k}
+            checked={v.trim() === 'true'}
+            onChange={(e) => onSet(e.target.checked ? 'true' : 'false')}
+          />
         ) : (
           <>
             {kind === 'color' && (
-              <input
+              <Input
                 type="color"
                 className="gm-prop-color"
                 aria-label={k}
@@ -773,19 +789,18 @@ function PropRow({
                 }
               />
             )}
-            <button className="gm-prop-value" onClick={start}>
+            <Button variant="ghost" size="sm" className="gm-prop-value" onClick={start}>
               {v.length > 160 ? `${v.slice(0, 160)}…` : v}
-            </button>
+            </Button>
           </>
         )}
-        <button
+        <IconButton
+          size="sm"
           className="gm-prop-remove"
-          title={tgm('removeProp')}
           aria-label={tgm('removeProp')}
+          icon={<Icon name="x" size={12} />}
           onClick={onRemove}
-        >
-          <Icon name="x" size={12} />
-        </button>
+        />
       </dd>
     </div>
   );

@@ -162,6 +162,10 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate, PanelDelegate, Co
         showOptions(from: window?.rootViewController ?? local)
     }
 
+    func localWantsComputers(_ local: LocalViewController) {
+        showList()
+    }
+
     func panelWantsSetup(_ panel: PanelViewController) {
         showList()
     }

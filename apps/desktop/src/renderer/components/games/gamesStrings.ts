@@ -129,6 +129,11 @@ const es = {
   editHint: 'Clic para editar. Enter guarda, Esc cancela.',
   unsaved: 'Sin guardar: Ctrl+S',
   editError: 'No se pudo: {err}',
+  // Rediseño F4.13.6b
+  gameNamePh: 'Mi juego',
+  expand: 'Desplegar',
+  collapse: 'Plegar',
+  delKey: 'Supr',
 };
 
 const en: typeof es = {
@@ -258,6 +263,11 @@ const en: typeof es = {
   editHint: 'Click to edit. Enter saves, Esc cancels.',
   unsaved: 'Unsaved: Ctrl+S',
   editError: 'Could not: {err}',
+  // Rediseño F4.13.6b
+  gameNamePh: 'My game',
+  expand: 'Expand',
+  collapse: 'Collapse',
+  delKey: 'Del',
 };
 
 export type KeyGames = keyof typeof es;

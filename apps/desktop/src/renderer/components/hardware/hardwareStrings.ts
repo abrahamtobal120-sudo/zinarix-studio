@@ -109,6 +109,8 @@ const es = {
   libRemoveAsk: '¿Quitar {lib} de este entorno? Se borra de lib_deps en platformio.ini.',
   libRemoved: 'Quitada: {lib}',
   libPage: 'Página {page} de {pages}',
+  libPrev: 'Página anterior',
+  libNext: 'Página siguiente',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -221,6 +223,8 @@ const en: Record<keyof typeof es, string> = {
     'Remove {lib} from this environment? It is deleted from lib_deps in platformio.ini.',
   libRemoved: 'Removed: {lib}',
   libPage: 'Page {page} of {pages}',
+  libPrev: 'Previous page',
+  libNext: 'Next page',
 };
 
 export type KeyHw = keyof typeof es;

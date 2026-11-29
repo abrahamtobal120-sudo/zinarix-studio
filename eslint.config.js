@@ -24,7 +24,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/cli/**', 'scripts/**', 'tests/**', 'apps/*/scripts/**', 'evals/**'],
+    files: [
+      'apps/cli/**',
+      'scripts/**',
+      'tests/**',
+      'apps/*/scripts/**',
+      'evals/**',
+      'plataformas/**/*.mjs',
+    ],
     rules: { 'no-console': 'off' },
   },
   // Security lint for code that runs with full privileges (main process, CLI, core).

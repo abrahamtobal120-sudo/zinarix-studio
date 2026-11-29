@@ -3,6 +3,7 @@ import { api, openLargeInEditor, toast } from '../../store';
 import { errText } from '../../errText';
 import { lang } from '../../i18n';
 import { Icon } from '../Icon';
+import { Button, Checkbox, Field, IconButton, Input, Select, Tooltip } from '../../ui';
 import {
   filamentGrams,
   formatDuration,
@@ -121,20 +122,22 @@ export function GcodeView({ path }: { path: string }) {
         <strong className="cad-title">{name}</strong>
         <span className="cad-grow" />
         {views.map(([v, label]) => (
-          <button key={v} className="btn ghost cad-small" onClick={() => viewer.current?.view(v)}>
+          <Button key={v} size="sm" onClick={() => viewer.current?.view(v)}>
             {label}
-          </button>
+          </Button>
         ))}
-        <button className="btn ghost cad-small" onClick={() => setReload((n) => n + 1)}>
-          <Icon name="refresh" /> {tc('render')}
-        </button>
-        <button
-          className="btn ghost cad-small"
-          title={tc('asTextHint')}
-          onClick={() => void openLargeInEditor(path).catch((e: unknown) => toast(errText(e)))}
-        >
-          <Icon name="code" /> {tc('asText')}
-        </button>
+        <Button size="sm" start={<Icon name="refresh" />} onClick={() => setReload((n) => n + 1)}>
+          {tc('render')}
+        </Button>
+        <Tooltip content={tc('asTextHint')}>
+          <Button
+            size="sm"
+            start={<Icon name="code" />}
+            onClick={() => void openLargeInEditor(path).catch((e: unknown) => toast(errText(e)))}
+          >
+            {tc('asText')}
+          </Button>
+        </Tooltip>
       </div>
       <div className="cad-model-body">
         <div className="cad-view-wrap">
@@ -151,19 +154,17 @@ export function GcodeView({ path }: { path: string }) {
           )}
           {g && g.layers.length > 0 && (
             <div className="cad-layers">
-              <button
-                className="icon-btn"
-                title={playing ? tc('stop') : tc('play')}
+              <IconButton
+                size="sm"
                 aria-label={playing ? tc('stop') : tc('play')}
+                icon={<Icon name={playing ? 'pause' : 'play'} />}
                 onClick={() =>
                   playing
                     ? setPlaying(false)
                     : (layer >= g.layers.length && setLayer(1), setPlaying(true))
                 }
-              >
-                <Icon name={playing ? 'pause' : 'play'} />
-              </button>
-              <input
+              />
+              <Input
                 type="range"
                 min={1}
                 max={g.layers.length}
@@ -175,18 +176,18 @@ export function GcodeView({ path }: { path: string }) {
                 {tc('layer', { n: layer, total: g.layers.length })} ·{' '}
                 {tc('layerZ', { z: cur ? cur.z.toFixed(2) : '?' })}
               </span>
-              <label className="cad-check">
-                <input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} />
-                {tc('onlyLayer')}
-              </label>
-              <label className="cad-check">
-                <input
-                  type="checkbox"
-                  checked={travel}
-                  onChange={(e) => setTravel(e.target.checked)}
-                />
-                {tc('travel')}
-              </label>
+              <Checkbox
+                className="cad-check"
+                label={tc('onlyLayer')}
+                checked={only}
+                onChange={(e) => setOnly(e.target.checked)}
+              />
+              <Checkbox
+                className="cad-check"
+                label={tc('travel')}
+                checked={travel}
+                onChange={(e) => setTravel(e.target.checked)}
+              />
             </div>
           )}
         </div>
@@ -241,19 +242,13 @@ export function GcodeView({ path }: { path: string }) {
               </dl>
               {out && <p className="cad-print-line bad">{tc('outOfBed')}</p>}
               {st.truncated && <p className="cad-print-line warn">{tc('gcodeTruncated')}</p>}
-              <label className="cad-field">
-                <span>{tc('bed')}</span>
-                <select
+              <Field label={tc('bed')} className="cad-field">
+                <Select
                   value={bed.id}
                   onChange={(e) => setBed(BEDS.find((b) => b.id === e.target.value) ?? BEDS[0]!)}
-                >
-                  {BEDS.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.label} mm
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={BEDS.map((b) => ({ value: b.id, label: `${b.label} mm` }))}
+                />
+              </Field>
             </section>
           )}
           <section className="cad-sec">

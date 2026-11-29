@@ -4,6 +4,7 @@ import { api, openFile, toast } from '../../store';
 import { errText } from '../../errText';
 import { lang } from '../../i18n';
 import { Icon } from '../Icon';
+import { Button, Checkbox, Field, Input, Select, Tooltip } from '../../ui';
 import { formatDuration } from '../../../shared/gcode';
 import {
   DEFAULT_SLICE,
@@ -109,32 +110,33 @@ export function SliceBox({
 
   if (!view) return null;
   const opens = view.desktop.map((d) => (
-    <button
+    <Button
       key={d.id}
-      className="btn ghost cad-small"
+      size="sm"
+      start={<Icon name="external" />}
       onClick={() =>
         void api()
           .print.openIn(d.id, path)
           .catch((e: unknown) => toast(errText(e)))
       }
     >
-      <Icon name="external" /> {tc('openIn', { app: d.name })}
-    </button>
+      {tc('openIn', { app: d.name })}
+    </Button>
   ));
   if (!view.slicer)
     return (
       <div className="cad-slice">
         <p className="cad-hint">{tc('noSlicer')}</p>
         <div className="cad-row-btns">
-          <button
-            className="btn ghost cad-small"
+          <Button
+            size="sm"
             onClick={() => openLink('https://www.prusa3d.com/page/prusaslicer_424/')}
           >
             {tc('downloadSlicer')}
-          </button>
-          <button className="btn ghost cad-small" onClick={() => void pick()}>
+          </Button>
+          <Button size="sm" onClick={() => void pick()}>
             {tc('pickSlicer')}
-          </button>
+          </Button>
           {!/\.scad$/i.test(path) && opens}
         </div>
       </div>
@@ -147,70 +149,56 @@ export function SliceBox({
   return (
     <div className="cad-slice">
       {!view.profile && (
-        <label className="cad-field">
-          <span>{tc('slicePrinter')}</span>
-          <select value={s.printer} onChange={(e) => set({ printer: e.target.value })}>
-            {PRINTER_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {lang === 'en' ? p.en : p.es}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Field label={tc('slicePrinter')} className="cad-field">
+          <Select
+            value={s.printer}
+            onChange={(e) => set({ printer: e.target.value })}
+            options={PRINTER_PRESETS.map((p) => ({
+              value: p.id,
+              label: lang === 'en' ? p.en : p.es,
+            }))}
+          />
+        </Field>
       )}
       <div className="cad-slice-grid">
-        <label className="cad-field">
-          <span>{tc('sliceMaterial')}</span>
-          <select value={s.material} onChange={(e) => set({ material: e.target.value })}>
-            {MATERIALS.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="cad-field" title={tc('sliceLayerHint')}>
-          <span>{tc('sliceLayer')}</span>
-          <select
-            value={s.layerHeight}
-            onChange={(e) => set({ layerHeight: Number(e.target.value) })}
-          >
-            {LAYER_CHOICES.map((h) => (
-              <option key={h} value={h}>
-                {h} mm
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="cad-field">
-          <span>{tc('sliceSupports')}</span>
-          <select
+        <Field label={tc('sliceMaterial')} className="cad-field">
+          <Select
+            value={s.material}
+            onChange={(e) => set({ material: e.target.value })}
+            options={MATERIALS.map((m) => ({ value: m.id, label: m.name }))}
+          />
+        </Field>
+        <Field label={tc('sliceLayer')} className="cad-field">
+          {(f) => (
+            <Tooltip content={tc('sliceLayerHint')}>
+              <Select
+                {...f}
+                value={s.layerHeight}
+                onChange={(e) => set({ layerHeight: Number(e.target.value) })}
+                options={LAYER_CHOICES.map((h) => ({ value: String(h), label: `${h} mm` }))}
+              />
+            </Tooltip>
+          )}
+        </Field>
+        <Field label={tc('sliceSupports')} className="cad-field">
+          <Select
             value={s.supports}
             onChange={(e) => set({ supports: e.target.value as SupportMode })}
-          >
-            {sup.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="cad-field">
-          <span>{tc('sliceWalls')}</span>
-          <input
+            options={sup.map(([v, l]) => ({ value: v, label: l }))}
+          />
+        </Field>
+        <Field label={tc('sliceWalls')} className="cad-field">
+          <Input
             type="number"
             min={1}
             max={10}
             value={s.walls}
             onChange={(e) => e.target.value && set({ walls: Number(e.target.value) })}
           />
-        </label>
+        </Field>
       </div>
-      <label className="cad-field">
-        <span>
-          {tc('sliceInfill')} {s.infill} %
-        </span>
-        <input
+      <Field label={`${tc('sliceInfill')} ${s.infill} %`} className="cad-field cad-range">
+        <Input
           type="range"
           min={0}
           max={100}
@@ -219,27 +207,30 @@ export function SliceBox({
           aria-label={tc('sliceInfill')}
           onChange={(e) => set({ infill: Number(e.target.value) })}
         />
-      </label>
-      <label className="cad-check">
-        <input
-          type="checkbox"
-          checked={s.brim > 0}
-          onChange={(e) => set({ brim: e.target.checked ? 5 : 0 })}
-        />
-        {tc('sliceBrim')}
-      </label>
+      </Field>
+      <Checkbox
+        className="cad-check"
+        label={tc('sliceBrim')}
+        checked={s.brim > 0}
+        onChange={(e) => set({ brim: e.target.checked ? 5 : 0 })}
+      />
       <div className="cad-row-btns">
         {busy ? (
           <>
             <span className="cad-status">{tc('slicing')}</span>
-            <button className="btn ghost cad-small" onClick={() => void api().print.cancel(key)}>
+            <Button size="sm" onClick={() => void api().print.cancel(key)}>
               {tc('cancel')}
-            </button>
+            </Button>
           </>
         ) : (
-          <button className="btn cad-small" onClick={() => void slice()}>
-            <Icon name="layers" /> {tc('sliceBtn')}
-          </button>
+          <Button
+            variant="primary"
+            size="sm"
+            start={<Icon name="layers" />}
+            onClick={() => void slice()}
+          >
+            {tc('sliceBtn')}
+          </Button>
         )}
       </div>
       {done && (
@@ -252,9 +243,9 @@ export function SliceBox({
               layers: done.layers,
             })}
           </span>
-          <button className="btn ghost cad-small" onClick={() => void openFile(done.path)}>
+          <Button size="sm" onClick={() => void openFile(done.path)}>
             {tc('sliceOpen')}
-          </button>
+          </Button>
           {done.warnings.length > 0 && (
             <details className="cad-slice-warn">
               <summary>
@@ -280,9 +271,9 @@ export function SliceBox({
       </p>
       {view.profile && <p className="cad-hint">{tc('profileHint')}</p>}
       <div className="cad-row-btns">
-        <button className="btn ghost cad-small" onClick={() => void profile(!!view.profile)}>
+        <Button size="sm" onClick={() => void profile(!!view.profile)}>
           {view.profile ? tc('profileOff') : tc('profileUse')}
-        </button>
+        </Button>
         {!/\.scad$/i.test(path) && opens}
       </div>
     </div>

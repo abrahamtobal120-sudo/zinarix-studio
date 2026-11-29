@@ -12,30 +12,17 @@
     text-transform: none;
     font-size: var(--text-2xs);
     color: var(--fg-dim);
-    border: none;
-    background: none;
-    padding: 0;
-    cursor: pointer;
+    padding: 0 var(--space-1);
   }
   .gm-version:hover {
     color: var(--fg);
     text-decoration: underline;
   }
-  .gm-empty {
-    padding: var(--space-3);
-    color: var(--fg-dim);
-    font-size: var(--text-xs);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
-  .gm-empty p,
   .gm-card p {
     margin: 0;
   }
   /* Setup buttons stretch so the rows line up when they wrap in a narrow panel. */
-  .gm-card .gm-btns .btn {
+  .gm-card .gm-btns .ui-btn {
     flex: 1 1 auto;
   }
   .gm-body {
@@ -76,44 +63,27 @@
     color: var(--fg);
     min-width: 0;
   }
-  .gm-subtitle select {
+  /* A Select that takes the rest of its row. */
+  .gm-grow {
     flex: 1;
     min-width: 0;
+  }
+  .gm-grow .ui-select-el {
     font-size: var(--text-xs);
   }
   .gm-toggle {
-    border: none;
-    background: none;
-    font: inherit;
-    font-size: var(--text-xs);
+    align-self: flex-start;
+    gap: var(--space-1);
     padding: 0;
-    cursor: pointer;
-    text-align: left;
+    font-weight: 600;
+    color: var(--fg);
   }
   .gm-toggle:hover {
-    background: none;
     color: var(--fg-strong);
   }
   .gm-btns {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-  .gm-btns .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-  .gm-stop {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: var(--on-color);
-  }
-  .gm-small {
-    font-size: var(--text-xs);
-    padding: 2px var(--space-2);
-    display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
   }
   .gm-dim {
@@ -147,19 +117,19 @@
     font-size: var(--text-xs);
   }
   .gm-link {
-    border: none;
-    background: none;
+    justify-content: flex-start;
     padding: 0;
-    font: inherit;
     color: var(--accent-text);
-    cursor: pointer;
     text-align: left;
+    min-width: 0;
+  }
+  .gm-link .ui-btn-label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    min-width: 0;
   }
   .gm-link:hover:not(:disabled) {
+    background: none;
     text-decoration: underline;
   }
   .gm-link:disabled {
@@ -187,12 +157,17 @@
     color: var(--fg-dim);
   }
   .gm-shot {
+    display: block;
+    height: auto;
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
     padding: 0;
     background: var(--bg-3);
     cursor: zoom-out;
     overflow: hidden;
+  }
+  .gm-shot .ui-btn-label {
+    display: block;
   }
   .gm-shot img {
     display: block;
@@ -206,7 +181,7 @@
     overflow: auto;
   }
   .gm-scene {
-    padding: 1px var(--space-1);
+    padding: 0 var(--space-1);
     border-radius: var(--radius-xs);
   }
   .gm-scene:hover {
@@ -215,38 +190,39 @@
   .gm-problems {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 0;
     max-height: 220px;
     overflow: auto;
   }
+  /* A problem may wrap to several lines: the button grows with it. */
   .gm-problem {
+    justify-content: flex-start;
+    height: auto;
+    color: var(--fg);
+    text-align: left;
+    font-weight: normal;
+    padding: var(--space-0-5) var(--space-1);
+    border-radius: var(--radius-xs);
+  }
+  .gm-problem .ui-btn-label {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: flex-start;
     gap: var(--space-1);
-    border: none;
-    background: none;
-    color: var(--fg);
-    text-align: left;
-    font-size: var(--text-xs);
-    padding: 2px var(--space-1);
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-  }
-  .gm-problem:hover:not(:disabled) {
-    background: var(--hover);
   }
   .gm-problem:disabled {
     cursor: default;
   }
-  .gm-problem.error > svg {
+  .gm-problem.error .ui-btn-label > svg {
     color: var(--danger);
     flex: none;
-    margin-top: 1px;
+    margin-top: var(--space-0-5);
   }
-  .gm-problem.warning > svg {
+  .gm-problem.warning .ui-btn-label > svg {
     color: var(--warn);
     flex: none;
-    margin-top: 1px;
+    margin-top: var(--space-0-5);
   }
   .gm-pmsg {
     flex: 1;
@@ -271,21 +247,16 @@
     white-space: pre-wrap;
     word-break: break-word;
   }
-  .gm-export select {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--text-xs);
-  }
   .gm-templates {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
   }
   .gm-template {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: var(--space-1);
-    align-items: center;
+    justify-content: flex-start;
+    height: auto;
+    text-align: left;
+    font-weight: normal;
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
@@ -296,18 +267,14 @@
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
-  .gm-template .gm-dim {
-    grid-column: 2;
+  .gm-template .ui-btn-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-0-5);
   }
   .gm-tname {
     font-weight: 600;
-  }
-  .gm-field {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
   }
 
   /* Scene viewer */
@@ -370,8 +337,8 @@
     align-items: center;
     gap: var(--space-1);
     font-size: var(--text-xs);
-    padding-top: 2px;
-    padding-bottom: 2px;
+    padding-top: var(--space-0-5);
+    padding-bottom: var(--space-0-5);
     padding-right: var(--space-2);
     cursor: pointer;
     white-space: nowrap;
@@ -386,8 +353,13 @@
   .gm-tnode:focus-visible {
     box-shadow: inset 0 0 0 1px var(--accent);
   }
+  /* The fold button stays as narrow as the chevron so the tree keeps its indent. */
   .gm-twisty {
     width: 12px;
+    min-width: 12px;
+    height: auto;
+    min-height: 0;
+    padding: 0;
     flex: none;
     display: inline-flex;
     align-items: center;
@@ -432,7 +404,7 @@
     display: grid;
     grid-template-columns: max-content 1fr;
     column-gap: var(--space-2);
-    row-gap: 2px;
+    row-gap: var(--space-0-5);
     font-size: var(--text-xs);
   }
   .gm-kv dt {
@@ -457,15 +429,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .gm-swatch {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    margin-right: var(--space-1);
-    vertical-align: -1px;
   }
   .gm-signal {
     color: var(--fg-dim);
@@ -518,6 +481,8 @@
   .gm-prop-value {
     flex: 1;
     min-width: 0;
+    height: auto;
+    justify-content: flex-start;
     text-align: left;
     font: inherit;
     color: var(--fg);
@@ -546,6 +511,7 @@
   .gm-prop-color {
     width: 22px;
     height: 18px;
+    min-height: 0;
     padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);

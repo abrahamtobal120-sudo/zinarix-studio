@@ -34,3 +34,6 @@ licencia*.txt
 
 # ZIP de la fuente de Code - OSS (~100 MB): nunca en git
 vscode-main.zip
+
+# Lo que deja node plataformas/compilar-todo.mjs (una carpeta por plataforma)
+plataformas/*/salida/

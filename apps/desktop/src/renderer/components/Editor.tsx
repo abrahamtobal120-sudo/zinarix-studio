@@ -44,7 +44,7 @@ import { lazyNamed } from '../lazy';
 import { ErrorBoundary } from './ErrorBoundary';
 import { SideEditor, prefOptions } from './EditorSplit';
 import { SymbolCrumbs } from './SymbolCrumbs';
-import { ContextMenu, IconButton, Tabs } from '../ui';
+import { Button, ContextMenu, IconButton, Tabs, Tooltip } from '../ui';
 import type { MenuItem } from '../ui';
 
 // C2: loaded the first time they are shown (see lazy.tsx).
@@ -331,39 +331,54 @@ export function EditorArea() {
         aria-label={activeTab?.name}
       >
         {activeTab && !special && (
-          <div className="breadcrumbs">
-            <span className="crumb-path">{activeTab.path.split('/').join(' › ')}</span>
-            {showEditor && <SymbolCrumbs path={activeTab.path} />}
+          <nav className="breadcrumbs" aria-label={t('edCrumbs')}>
+            {/* F4.3.1: the path, then the symbols around the cursor, as one list. */}
+            <ol className="crumb-list">
+              {activeTab.path.split('/').map((part, i) => (
+                <li key={i} className="crumb-part">
+                  {part}
+                </li>
+              ))}
+              {showEditor && <SymbolCrumbs path={activeTab.path} />}
+            </ol>
             {/* Fase 3B: an SVG open as text can go back to the design editor. */}
             {!activeTab.viewer && !activeTab.notice && isSvgPath(activeTab.path) && (
-              <button
-                className="crumb-action"
-                title={tg('designHint')}
-                onClick={() => setTabViewer(activeTab.path, 'design')}
-              >
-                <Icon name="palette" size={12} /> {tg('design')}
-              </button>
+              <Tooltip content={tg('designHint')}>
+                <Button
+                  size="sm"
+                  className="crumb-action"
+                  start={<Icon name="palette" size={12} />}
+                  onClick={() => setTabViewer(activeTab.path, 'design')}
+                >
+                  {tg('design')}
+                </Button>
+              </Tooltip>
             )}
             {/* Fase 6: a Godot scene open as text can go back to its node tree. */}
             {!activeTab.viewer && !activeTab.notice && isScenePath(activeTab.path) && (
-              <button
-                className="crumb-action"
-                title={tgm('sceneHint')}
-                onClick={() => setTabViewer(activeTab.path, 'scene')}
-              >
-                <Icon name="tree" size={12} /> {tgm('sceneTitle')}
-              </button>
+              <Tooltip content={tgm('sceneHint')}>
+                <Button
+                  size="sm"
+                  className="crumb-action"
+                  start={<Icon name="tree" size={12} />}
+                  onClick={() => setTabViewer(activeTab.path, 'scene')}
+                >
+                  {tgm('sceneTitle')}
+                </Button>
+              </Tooltip>
             )}
             {/* Fase 7: a G-code open as text can go back to its layers. */}
             {!activeTab.viewer && !activeTab.notice && isGcodePath(activeTab.path) && (
-              <button
+              <Button
+                size="sm"
                 className="crumb-action"
+                start={<Icon name="layers" size={12} />}
                 onClick={() => setTabViewer(activeTab.path, 'gcode')}
               >
-                <Icon name="layers" size={12} /> {tc('sliceOpen')}
-              </button>
+                {tc('sliceOpen')}
+              </Button>
             )}
-          </div>
+          </nav>
         )}
         <div
           className={`editor-split ${split ? 'has-side' : ''} ${sideFocused ? 'side-focused' : ''}`}
@@ -384,8 +399,10 @@ export function EditorArea() {
             </ErrorBoundary>
           )}
           {isCad && active && cadHidden.has(active) && (
-            <button
-              className="btn ghost cad-show"
+            <Button
+              size="sm"
+              variant="ghost"
+              className="cad-show"
               onClick={() =>
                 setCadHidden((s) => {
                   const n = new Set(s);
@@ -395,7 +412,7 @@ export function EditorArea() {
               }
             >
               {tc('show')}
-            </button>
+            </Button>
           )}
           {split && <SideEditor split={split} />}
         </div>

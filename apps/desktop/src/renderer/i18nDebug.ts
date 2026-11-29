@@ -93,6 +93,9 @@ const es = {
   probInfos: 'Información',
   probCount: '{e} errores, {w} advertencias',
   problemsNext: 'Ir al siguiente problema',
+  // Rediseño F4.13.4
+  dbgVarLoading: 'Leyendo variables…',
+  dbgVarFailed: 'No se pudo leer: {err}',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -185,6 +188,9 @@ const en: Record<keyof typeof es, string> = {
   probInfos: 'Info',
   probCount: '{e} errors, {w} warnings',
   problemsNext: 'Go to next problem',
+  // Rediseño F4.13.4
+  dbgVarLoading: 'Reading variables…',
+  dbgVarFailed: 'Could not read it: {err}',
 };
 
 export type DebugKey = keyof typeof es;

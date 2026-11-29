@@ -2657,6 +2657,28 @@ const es = {
   runDetectFailed: 'No se pudo revisar cómo se ejecuta este proyecto.',
   runStartFailed: 'No se pudo iniciar: {err}',
   teDiscoverFailed: 'No se pudieron buscar las pruebas.',
+  // Rediseño F4.1.5
+  chatStoppedMark: 'Detenido',
+  chatConvLoading: 'Abriendo la conversación…',
+  chatConvLoadFailed: 'No se pudo abrir la conversación.',
+  chatSavedLoadFailed: 'No se pudieron cargar los chats guardados.',
+  histLoadFailed: 'No se pudo cargar el historial.',
+  histScope: 'Qué conversaciones mostrar',
+  histRenameFailed: 'No se pudo renombrar: {err}',
+  histDeleteFailed: 'No se pudo borrar: {err}',
+  histExportFailed: 'No se pudo exportar: {err}',
+  chatEmptyTitle: 'Chat nuevo',
+  // Rediseño F4.3.1
+  edCrumbs: 'Ruta del archivo',
+  viewerModeLabel: 'Ver como',
+  viewerHex: 'Hex',
+  zoomIn: 'Acercar',
+  zoomOut: 'Alejar',
+  imageReadError: 'No se pudo leer la imagen.',
+  hexReadError: 'No se pudo leer una parte del archivo.',
+  largeReadError: 'No se pudo leer esta página del archivo.',
+  largeOpenError: 'No se pudo abrir el archivo entero en el editor.',
+  pagePercent: 'Ir al porcentaje del archivo',
 } as const;
 
 export type Key = keyof typeof es;
@@ -5298,6 +5320,28 @@ const en: Record<Key, string> = {
   runDetectFailed: 'Could not check how this project runs.',
   runStartFailed: 'Could not start: {err}',
   teDiscoverFailed: 'Could not look for the tests.',
+  // Rediseño F4.1.5
+  chatStoppedMark: 'Stopped',
+  chatConvLoading: 'Opening the conversation…',
+  chatConvLoadFailed: 'Could not open the conversation.',
+  chatSavedLoadFailed: 'Could not load the saved chats.',
+  histLoadFailed: 'Could not load the history.',
+  histScope: 'Which conversations to show',
+  histRenameFailed: 'Could not rename: {err}',
+  histDeleteFailed: 'Could not delete: {err}',
+  histExportFailed: 'Could not export: {err}',
+  chatEmptyTitle: 'New chat',
+  // Rediseño F4.3.1
+  edCrumbs: 'File path',
+  viewerModeLabel: 'View as',
+  viewerHex: 'Hex',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  imageReadError: 'Could not read the picture.',
+  hexReadError: 'Could not read part of the file.',
+  largeReadError: 'Could not read this page of the file.',
+  largeOpenError: 'Could not open the whole file in the editor.',
+  pagePercent: 'Go to a percentage of the file',
 };
 
 export type Lang = 'es' | 'en';

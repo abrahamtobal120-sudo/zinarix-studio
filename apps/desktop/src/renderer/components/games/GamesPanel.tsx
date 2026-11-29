@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import { openLink } from '../../links';
 import { api, openBrowserTab, openFile, toast, useStore } from '../../store';
 import { askAgent } from '../Chat';
 import { t as ti } from '../../i18n';
-import { PanelState } from '../../ui';
+import { Button, Checkbox, Field, IconButton, Input, PanelState, Select } from '../../ui';
 import { Icon } from '../Icon';
 import {
   GAME_TEMPLATES,
@@ -136,28 +137,30 @@ export function GamesPanel() {
         <span className="panel-title">
           {tgm('title')}
           {status?.state === 'ready' && (
-            <button className="gm-version" title={status.exe} onClick={() => void pick()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gm-version"
+              title={status.exe}
+              onClick={() => void pick()}
+            >
               {tgm('godotReady', { v: status.version ?? '' })}
-            </button>
+            </Button>
           )}
         </span>
         <span className="sidebar-actions">
           {root && (
-            <button
-              title={tgm('newGame')}
+            <IconButton
               aria-label={tgm('newGame')}
+              icon={<Icon name="plus" size={15} />}
               onClick={() => setCreating(true)}
-            >
-              <Icon name="plus" size={15} />
-            </button>
+            />
           )}
-          <button
-            title={tgm('refresh')}
+          <IconButton
             aria-label={tgm('refresh')}
+            icon={<Icon name="refresh" size={15} />}
             onClick={() => void load(true)}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
+          />
         </span>
       </div>
       {loadError !== null ? (
@@ -170,7 +173,7 @@ export function GamesPanel() {
       ) : !status || !scan ? (
         <PanelState kind="loading" label={tgm('loading')} />
       ) : !root ? (
-        <div className="gm-empty">{tgm('noFolder')}</div>
+        <PanelState kind="empty" icon={<Icon name="folder" size={20} />} title={tgm('noFolder')} />
       ) : creating ? (
         <NewGame
           onCancel={() => setCreating(false)}
@@ -186,28 +189,25 @@ export function GamesPanel() {
             <div className="gm-card">
               <p>{tgm('godotMissing')}</p>
               <div className="gm-btns">
-                <button
-                  className="btn"
-                  onClick={() => openLink('https://godotengine.org/download')}
-                >
+                <Button onClick={() => openLink('https://godotengine.org/download')}>
                   {tgm('download')}
-                </button>
-                <button className="btn ghost" onClick={() => void pick()}>
+                </Button>
+                <Button variant="ghost" onClick={() => void pick()}>
                   {tgm('pick')}
-                </button>
-                <button className="btn ghost" onClick={() => void load(true)}>
+                </Button>
+                <Button variant="ghost" onClick={() => void load(true)}>
                   {tgm('recheck')}
-                </button>
+                </Button>
               </div>
             </div>
           )}
           {empty && (
-            <div className="gm-empty">
-              <p>{tgm('noProjects')}</p>
-              <button className="btn" onClick={() => setCreating(true)}>
-                {tgm('newGame')}
-              </button>
-            </div>
+            <PanelState
+              kind="empty"
+              icon={<Icon name="play" size={20} />}
+              title={tgm('noProjects')}
+              action={<Button onClick={() => setCreating(true)}>{tgm('newGame')}</Button>}
+            />
           )}
           {project && (
             <GodotBox
@@ -223,22 +223,25 @@ export function GamesPanel() {
               <div className="gm-subtitle">{tgm('web')}</div>
               {scan.web.map((w) => (
                 <div className="gm-row" key={w.entry}>
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     className="gm-link"
                     title={w.entry}
                     onClick={() => void openFile(w.entry)}
                   >
                     {w.dir || '.'}
-                  </button>
+                  </Button>
                   <span className="gm-tag">{w.lib}</span>
                   <div className="spacer" />
-                  <button
-                    className="btn gm-small"
+                  <Button
+                    size="sm"
                     title={tgm('playHint')}
+                    start={<Icon name="play" size={13} />}
                     onClick={() => void playWeb(w.dir)}
                   >
-                    <Icon name="play" size={13} /> {tgm('play')}
-                  </button>
+                    {tgm('play')}
+                  </Button>
                 </div>
               ))}
             </div>
@@ -258,8 +261,9 @@ export function GamesPanel() {
                       <span className="gm-dim">{tgm('version', { v: o.version })}</span>
                     )}
                     <div className="spacer" />
-                    <button
-                      className="btn ghost gm-small"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() =>
                         void api()
                           .games.openOther(o.kind, o.dir, o.file)
@@ -268,7 +272,7 @@ export function GamesPanel() {
                       }
                     >
                       {tgm('openIn', { app })}
-                    </button>
+                    </Button>
                   </div>
                 );
               })}
@@ -403,17 +407,16 @@ function GodotBox({
       <div className="gm-subtitle">
         <span className="gm-tag godot">{tgm('godot')}</span>
         {projects.length > 1 ? (
-          <select
+          <Select
+            className="gm-grow"
             value={project.dir}
             onChange={(e) => onPick(e.target.value)}
             aria-label={tgm('project')}
-          >
-            {projects.map((p) => (
-              <option key={p.dir} value={p.dir}>
-                {p.info.name} ({p.dir || '.'})
-              </option>
-            ))}
-          </select>
+            options={projects.map((p) => ({
+              value: p.dir,
+              label: `${p.info.name} (${p.dir || '.'})`,
+            }))}
+          />
         ) : (
           <span className="gm-name">{info.name}</span>
         )}
@@ -430,21 +433,22 @@ function GodotBox({
       </div>
       <div className="gm-btns">
         {running ? (
-          <button className="btn gm-stop" onClick={stop}>
-            <Icon name="stop" size={13} /> {tgm('stop')}
-          </button>
+          <Button variant="danger" start={<Icon name="stop" size={13} />} onClick={stop}>
+            {tgm('stop')}
+          </Button>
         ) : (
-          <button
-            className="btn primary"
+          <Button
+            variant="primary"
             disabled={!ready}
             title={tgm('runHint')}
+            start={<Icon name="play" size={13} />}
             onClick={() => start(null)}
           >
-            <Icon name="play" size={13} /> {tgm('run')}
-          </button>
+            {tgm('run')}
+          </Button>
         )}
-        <button
-          className="btn ghost"
+        <Button
+          variant="ghost"
           disabled={!ready}
           onClick={() =>
             void api()
@@ -453,74 +457,74 @@ function GodotBox({
           }
         >
           {tgm('editor')}
-        </button>
-        <button
-          className="btn ghost"
-          disabled={!ready || busy !== null}
-          onClick={() => void check()}
-        >
+        </Button>
+        <Button variant="ghost" disabled={!ready || busy !== null} onClick={() => void check()}>
           {busy === 'check' ? tgm('checking') : tgm('check')}
-        </button>
-        <button
-          className="btn ghost"
+        </Button>
+        <Button
+          variant="ghost"
           disabled={!ready || busy !== null}
           title={tgm('shotHint')}
+          start={busy === 'shot' ? undefined : <Icon name="image" size={13} />}
           onClick={() => void capture()}
         >
-          {busy === 'shot' ? (
-            tgm('shooting')
-          ) : (
-            <>
-              <Icon name="image" size={13} /> {tgm('shot')}
-            </>
-          )}
-        </button>
+          {busy === 'shot' ? tgm('shooting') : tgm('shot')}
+        </Button>
       </div>
-      <label className="gm-check">
-        <input
-          type="checkbox"
-          checked={collisions}
-          onChange={(e) => setCollisions(e.target.checked)}
-        />
-        {tgm('collisions')}
-      </label>
+      <Checkbox
+        className="gm-check"
+        label={tgm('collisions')}
+        checked={collisions}
+        onChange={(e) => setCollisions(e.target.checked)}
+      />
       {checkMsg && (
         <div className={`gm-status ${checkProblems.length ? 'bad' : 'ok'}`}>{checkMsg}</div>
       )}
       {shot && (
-        <button className="gm-shot" onClick={() => setShot(null)} title={tgm('clear')}>
+        <Button
+          variant="ghost"
+          className="gm-shot"
+          aria-label={tgm('clear')}
+          onClick={() => setShot(null)}
+        >
           <img src={shot} alt={tgm('shot')} />
-        </button>
+        </Button>
       )}
 
-      <button
-        className="gm-toggle gm-subtitle"
+      <Button
+        variant="ghost"
+        size="sm"
+        className="gm-toggle"
         onClick={() => setShowScenes((v) => !v)}
         aria-expanded={showScenes}
+        start={<Icon name={showScenes ? 'chevronDown' : 'chevron'} size={12} />}
       >
-        <Icon name={showScenes ? 'chevronDown' : 'chevron'} size={12} />
         {tgm('scenes', { n: project.scenes.length })}
-      </button>
+      </Button>
       {showScenes && (
         <div className="gm-scenes">
           {project.scenes.map((s, i) => (
             <div className="gm-row gm-scene" key={s}>
-              <button className="gm-link" title={s} onClick={() => void openFile(s)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gm-link"
+                title={s}
+                onClick={() => void openFile(s)}
+              >
                 {s.slice(project.dir ? project.dir.length + 1 : 0)}
-              </button>
+              </Button>
               {i === 0 && info.mainScene && s.endsWith(info.mainScene.slice(6)) && (
                 <span className="gm-tag">{tgm('mainScene')}</span>
               )}
               <div className="spacer" />
-              <button
-                className="icon-btn"
+              <IconButton
+                size="sm"
                 disabled={!ready}
-                title={tgm('runScene')}
                 aria-label={tgm('runScene')}
+                icon={<Icon name="play" size={13} />}
                 onClick={() => start(s)}
-              >
-                <Icon name="play" size={13} />
-              </button>
+              />
             </div>
           ))}
         </div>
@@ -541,8 +545,9 @@ function GodotBox({
         </span>
         <div className="spacer" />
         {(out || checkProblems.length > 0) && (
-          <button
-            className="btn ghost gm-small"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => {
               setRun({ out: '', code: undefined, dir: project.dir });
               setCheckProblems([]);
@@ -550,7 +555,7 @@ function GodotBox({
             }}
           >
             {tgm('clear')}
-          </button>
+          </Button>
         )}
       </div>
       {problems.length > 0 && (
@@ -559,16 +564,18 @@ function GodotBox({
             <span className="gm-dim">{tgm('problems', { n: problems.length })}</span>
             <div className="spacer" />
             {errors > 0 && (
-              <button className="btn gm-small" onClick={fix}>
-                <Icon name="message" size={13} /> {tgm('fix')}
-              </button>
+              <Button size="sm" start={<Icon name="message" size={13} />} onClick={fix}>
+                {tgm('fix')}
+              </Button>
             )}
           </div>
           {problems.slice(0, 100).map((p, i) => {
             const rel = resToRel(p.file, project.dir);
             return (
-              <button
+              <Button
                 key={i}
+                variant="ghost"
+                size="sm"
                 className={`gm-problem ${p.severity}`}
                 disabled={!rel}
                 onClick={() => openProblem(p)}
@@ -584,7 +591,7 @@ function GodotBox({
                     {p.line ? `:${p.line}` : ''}
                   </span>
                 )}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -596,25 +603,22 @@ function GodotBox({
       <div className="gm-row gm-export">
         {project.presets.length ? (
           <>
-            <select
+            <Select
+              className="gm-grow"
               value={preset}
               onChange={(e) => setPreset(e.target.value)}
               aria-label={tgm('export')}
-            >
-              {project.presets.map((p) => (
-                <option key={p.name} value={p.name}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <button
-              className="btn ghost gm-small"
+              options={project.presets.map((p) => ({ value: p.name, label: p.name }))}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
               disabled={!ready || busy !== null}
               title={tgm('exportHint')}
               onClick={() => void doExport()}
             >
               {busy === 'export' ? tgm('exporting') : tgm('export')}
-            </button>
+            </Button>
           </>
         ) : (
           <span className="gm-dim">{tgm('noPresets')}</span>
@@ -646,6 +650,22 @@ function NewGame({
       .replace(/^-+|-+$/g, '')
       .slice(0, 60) || 'mi-juego';
   const target = folder || autoFolder;
+  // The template cards are a radio group: the arrows move the choice, like native radios.
+  const onTemplateKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const step = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as const)[
+      e.key as 'ArrowDown'
+    ];
+    if (!step) return;
+    e.preventDefault();
+    const at = GAME_TEMPLATES.findIndex((tp) => tp.id === template);
+    const next = (at + step + GAME_TEMPLATES.length) % GAME_TEMPLATES.length;
+    const tp = GAME_TEMPLATES[next];
+    if (tp) setTemplate(tp.id);
+    const group = e.currentTarget.parentElement;
+    requestAnimationFrame(() =>
+      group?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus(),
+    );
+  };
 
   const create = async () => {
     setBusy(true);
@@ -667,43 +687,44 @@ function NewGame({
       <div className="gm-subtitle">{tgm('newTitle')}</div>
       <div className="gm-templates" role="radiogroup" aria-label={tgm('template')}>
         {GAME_TEMPLATES.map((tp) => (
-          <label key={tp.id} className={`gm-template ${template === tp.id ? 'on' : ''}`}>
-            <input
-              type="radio"
-              name="gm-template"
-              checked={template === tp.id}
-              onChange={() => setTemplate(tp.id)}
-            />
+          <Button
+            key={tp.id}
+            variant="ghost"
+            role="radio"
+            aria-checked={template === tp.id}
+            tabIndex={template === tp.id ? 0 : -1}
+            className={`gm-template ${template === tp.id ? 'on' : ''}`}
+            onClick={() => setTemplate(tp.id)}
+            onKeyDown={onTemplateKey}
+          >
             <span className="gm-tname">{tgm(`tpl.${tp.id}` as KeyGames)}</span>
             <span className="gm-dim">{tgm(`tpl.${tp.id}.d` as KeyGames)}</span>
-          </label>
+          </Button>
         ))}
       </div>
-      <label className="gm-field">
-        <span>{tgm('gameName')}</span>
-        <input
+      <Field label={tgm('gameName')}>
+        <Input
           value={name}
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Mi juego"
+          placeholder={tgm('gameNamePh')}
         />
-      </label>
-      <label className="gm-field">
-        <span>{tgm('folder')}</span>
-        <input
+      </Field>
+      <Field label={tgm('folder')}>
+        <Input
           value={folder}
           maxLength={60}
           onChange={(e) => setFolder(e.target.value)}
           placeholder={autoFolder}
         />
-      </label>
+      </Field>
       <div className="gm-btns">
-        <button className="btn" disabled={busy} onClick={() => void create()}>
+        <Button variant="primary" loading={busy} onClick={() => void create()}>
           {busy ? tgm('creating') : tgm('create')}
-        </button>
-        <button className="btn ghost" disabled={busy} onClick={onCancel}>
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={onCancel}>
           {tgm('cancel')}
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { errText } from '../../errText';
 import { confirmDialog } from '../../confirm';
 import { lang } from '../../i18n';
 import { Icon } from '../Icon';
+import { Button, Checkbox, Field, IconButton, Input, Select } from '../../ui';
 import { formatDuration } from '../../../shared/gcode';
 import type { PrinterConfig, PrinterKind, PrinterStatus } from '../../../shared/slicer';
 import { tc } from './cadStrings';
@@ -126,14 +127,12 @@ function PrinterRow({ p, onEdit }: { p: Saved; onEdit: () => void }) {
         <strong>{p.name}</strong>
         <span className="cad-hint">{p.kind === 'octoprint' ? 'OctoPrint' : 'Klipper'}</span>
         <span className="cad-grow" />
-        <button
-          className="icon-btn"
-          title={tc('editPrinter')}
+        <IconButton
+          size="sm"
           aria-label={tc('editPrinter')}
+          icon={<Icon name="edit" />}
           onClick={onEdit}
-        >
-          <Icon name="edit" />
-        </button>
+        />
       </div>
       <div className="cad-printer-state" aria-live="polite">
         {s.text}
@@ -154,17 +153,22 @@ function PrinterRow({ p, onEdit }: { p: Saved; onEdit: () => void }) {
       {(st?.printing || st?.paused) && (
         <div className="cad-row-btns">
           {st.paused ? (
-            <button className="btn ghost cad-small" onClick={() => void act('resume')}>
-              <Icon name="play" /> {tc('resume')}
-            </button>
+            <Button size="sm" start={<Icon name="play" />} onClick={() => void act('resume')}>
+              {tc('resume')}
+            </Button>
           ) : (
-            <button className="btn ghost cad-small" onClick={() => void act('pause')}>
-              <Icon name="pause" /> {tc('pause')}
-            </button>
+            <Button size="sm" start={<Icon name="pause" />} onClick={() => void act('pause')}>
+              {tc('pause')}
+            </Button>
           )}
-          <button className="btn ghost cad-small danger" onClick={() => void act('cancel')}>
-            <Icon name="stop" /> {tc('cancelPrint')}
-          </button>
+          <Button
+            variant="danger"
+            size="sm"
+            start={<Icon name="stop" />}
+            onClick={() => void act('cancel')}
+          >
+            {tc('cancelPrint')}
+          </Button>
         </div>
       )}
     </li>
@@ -226,41 +230,41 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
         void save();
       }}
     >
-      <label className="cad-field">
-        <span>{tc('pKind')}</span>
-        <select value={kind} onChange={(e) => setKind(e.target.value as PrinterKind)}>
-          <option value="octoprint">OctoPrint</option>
-          <option value="moonraker">Klipper (Moonraker: Mainsail / Fluidd)</option>
-        </select>
-      </label>
-      <label className="cad-field">
-        <span>{tc('pName')}</span>
-        <input
+      <Field label={tc('pKind')} className="cad-field">
+        <Select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as PrinterKind)}
+          options={[
+            { value: 'octoprint', label: 'OctoPrint' },
+            { value: 'moonraker', label: 'Klipper (Moonraker: Mainsail / Fluidd)' },
+          ]}
+        />
+      </Field>
+      <Field label={tc('pName')} className="cad-field">
+        <Input
           value={name}
           maxLength={60}
           placeholder="Ender 3"
           onChange={(e) => setName(e.target.value)}
         />
-      </label>
-      <label className="cad-field">
-        <span>{tc('pUrl')}</span>
-        <input
+      </Field>
+      <Field label={tc('pUrl')} className="cad-field">
+        <Input
           value={url}
           required
           placeholder={kind === 'octoprint' ? 'http://octopi.local' : 'http://192.168.1.50:7125'}
           onChange={(e) => setUrl(e.target.value)}
         />
-      </label>
-      <label className="cad-field">
-        <span>{tc('pKey')}</span>
-        <input
+      </Field>
+      <Field label={tc('pKey')} className="cad-field">
+        <Input
           type="password"
           autoComplete="off"
           value={key}
           placeholder={p?.hasKey ? tc('pKeySaved') : ''}
           onChange={(e) => setKey(e.target.value)}
         />
-      </label>
+      </Field>
       <p className="cad-hint">{kind === 'octoprint' ? tc('pKeyHintOcto') : tc('pKeyHintMoon')}</p>
       {msg && (
         <p className={`cad-print-line ${msg.ok ? 'note' : 'bad'}`} role="status">
@@ -268,28 +272,24 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
         </p>
       )}
       <div className="cad-row-btns">
-        <button
-          type="button"
-          className="btn ghost cad-small"
-          disabled={busy || !url.trim()}
-          onClick={() => void test()}
-        >
+        <Button size="sm" disabled={busy || !url.trim()} onClick={() => void test()}>
           {tc('test')}
-        </button>
-        <button type="submit" className="btn cad-small" disabled={busy || !url.trim()}>
+        </Button>
+        <Button type="submit" variant="primary" size="sm" disabled={busy || !url.trim()}>
           {tc('save')}
-        </button>
-        <button type="button" className="btn ghost cad-small" onClick={onDone}>
+        </Button>
+        <Button size="sm" onClick={onDone}>
           {tc('cancelForm')}
-        </button>
+        </Button>
         {p && (
-          <button
-            type="button"
-            className="btn ghost cad-small danger"
+          <Button
+            variant="danger"
+            size="sm"
+            start={<Icon name="trash" />}
             onClick={() => void remove()}
           >
-            <Icon name="trash" /> {tc('removePrinter')}
-          </button>
+            {tc('removePrinter')}
+          </Button>
         )}
       </div>
     </form>
@@ -320,9 +320,9 @@ export function PrintersBox() {
       {editing === 'new' ? (
         <PrinterForm p={null} onDone={() => setEditing(null)} />
       ) : (
-        <button className="btn ghost cad-small" onClick={() => setEditing('new')}>
-          <Icon name="plus" /> {tc('addPrinter')}
-        </button>
+        <Button size="sm" start={<Icon name="plus" />} onClick={() => setEditing('new')}>
+          {tc('addPrinter')}
+        </Button>
       )}
     </section>
   );
@@ -361,36 +361,35 @@ export function SendBox({ path }: { path: string }) {
   };
   return (
     <div className="cad-send">
-      <label className="cad-field">
-        <span>{tc('slicePrinter')}</span>
-        <select
+      <Field label={tc('slicePrinter')} className="cad-field">
+        <Select
           value={chosen?.id ?? ''}
           onChange={(e) => {
             setId(e.target.value);
             localStorage.setItem(LAST_KEY, e.target.value);
           }}
-        >
-          {list.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={list.map((p) => ({ value: p.id, label: p.name }))}
+        />
+      </Field>
       <div className={`cad-printer-state ${s.kind}`} aria-live="polite">
         <span className={`cad-dot ${s.kind}`} aria-hidden /> {s.text}
       </div>
-      <label className="cad-check">
-        <input type="checkbox" checked={start} onChange={(e) => setStart(e.target.checked)} />
-        {tc('sendStart')}
-      </label>
-      <button
-        className="btn cad-small"
-        disabled={busy || !st?.online || (start && (st.printing || st.paused))}
+      <Checkbox
+        className="cad-check"
+        label={tc('sendStart')}
+        checked={start}
+        onChange={(e) => setStart(e.target.checked)}
+      />
+      <Button
+        variant="primary"
+        size="sm"
+        start={<Icon name="send" />}
+        loading={busy}
+        disabled={!st?.online || (start && (st.printing || st.paused))}
         onClick={() => void send()}
       >
-        <Icon name="send" /> {tc('sendBtn')}
-      </button>
+        {tc('sendBtn')}
+      </Button>
     </div>
   );
 }

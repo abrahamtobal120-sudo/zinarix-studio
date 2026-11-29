@@ -1,0 +1,281 @@
+name: Todas las plataformas
+
+# Builds every Zinarix app at once, each one in ITS OWN folder:
+#
+#   windows/          Zinarix Studio for Windows (.exe installer, .zip)
+#   mac/              Zinarix Studio for Mac (.dmg, .zip; Apple Silicon and Intel)
+#   android/          Zinarix Remote for Android phones (.apk)
+#   android-tablet/   Zinarix Studio for Android tablets (.apk)
+#   ipad/             Zinarix Studio for iPad (.ipa when the Apple secrets exist, else the
+#                     simulator app)
+#   iphone/           Zinarix Remote for iPhone (same)
+#
+# Each app is its own artifact (zinarix-<folder>) and the last job puts them all together
+# in "zinarix-todas-las-plataformas", one folder per app. Nothing is published: releases
+# are still release.yml (tags) and TestFlight is ios.yml. Start it from GitHub → Actions →
+# "Todas las plataformas" → Run workflow, or from this PC:
+#
+#   node plataformas/compilar-todo.mjs --solo-nube
+#
+# Whatever has no signing secrets comes out unsigned, with a yellow warning. Guide:
+# plataformas/LEEME.md.
+on:
+  workflow_dispatch:
+    inputs:
+      plataformas:
+        description: 'Cuáles (separadas por coma)'
+        type: string
+        default: 'windows,mac,android,android-tablet,ipad,iphone'
+
+permissions:
+  contents: read
+
+env:
+  WANTED: ',${{ inputs.plataformas }},'
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - id: v
+        run: echo "v=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+
+  desktop:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: windows
+            os: windows-latest
+            target: --win nsis zip --x64
+            files: |
+              apps/desktop/release/*.exe
+              apps/desktop/release/*.zip
+          - dir: mac
+            os: macos-latest
+            target: --mac dmg zip --arm64 --x64
+            files: |
+              apps/desktop/release/*.dmg
+              apps/desktop/release/*.zip
+    runs-on: ${{ matrix.os }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - name: Wanted?
+        id: on
+        shell: bash
+        run: case "$WANTED" in *",${{ matrix.dir }},"*) echo "go=1" >> "$GITHUB_OUTPUT" ;; esac
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.on.outputs.go
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        if: steps.on.outputs.go
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.on.outputs.go
+        with:
+          node-version: 24
+          cache: pnpm
+      - if: steps.on.outputs.go
+        run: pnpm install --frozen-lockfile
+      - if: steps.on.outputs.go
+        run: pnpm build
+      - name: Build the installers
+        if: steps.on.outputs.go
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+          WIN_CSC_LINK: ${{ runner.os == 'Windows' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+        run: |
+          [ -n "$CSC_LINK$WIN_CSC_LINK" ] || echo "::warning::${{ matrix.dir }}: no signing certificate, the installer is unsigned (see plataformas/${{ matrix.dir }}/LEEME.md)"
+          node scripts/build-editions.mjs standard -- ${{ matrix.target }} --publish never
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.on.outputs.go
+        with:
+          name: zinarix-${{ matrix.dir }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+
+  android:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: android
+            project: apps/remote-android
+            apk: Zinarix-Remote
+          - dir: android-tablet
+            project: plataformas/android-tablet
+            apk: Zinarix-Studio-Tablet
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wanted?
+        id: on
+        run: case "$WANTED" in *",${{ matrix.dir }},"*) echo "go=1" >> "$GITHUB_OUTPUT" ;; esac
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.on.outputs.go
+        with:
+          persist-credentials: false
+      - name: The tablet has the latest page of the iPad
+        if: steps.on.outputs.go && matrix.dir == 'android-tablet'
+        run: node plataformas/android-tablet/copiar-web.mjs --check
+      - name: Build ${{ matrix.apk }}.apk
+        if: steps.on.outputs.go
+        working-directory: ${{ matrix.project }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          V: ${{ needs.version.outputs.v }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          chmod +x gradlew
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            umask 077
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/zx.jks"
+            ZX_KEYSTORE="$RUNNER_TEMP/zx.jks" ZX_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD" \
+              ./gradlew --no-daemon assembleRelease lintRelease -PzxVersion="$V"
+            rm -f "$RUNNER_TEMP/zx.jks"
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/${{ matrix.apk }}-$V.apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/out/${{ matrix.apk }}-$V.apk"
+          else
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set: ${{ matrix.apk }} is a debug build"
+            ./gradlew --no-daemon assembleDebug lintDebug -PzxVersion="$V"
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/out/${{ matrix.apk }}-$V-debug.apk"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.on.outputs.go
+        with:
+          name: zinarix-${{ matrix.dir }}
+          path: ${{ runner.temp }}/out/*.apk
+          if-no-files-found: error
+
+  apple:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: ipad
+            scheme: ZinarixStudioPad
+          - dir: iphone
+            scheme: ZinarixRemote
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: plataformas/${{ matrix.dir }}
+    steps:
+      - name: Wanted?
+        id: on
+        working-directory: .
+        run: case "$WANTED" in *",${{ matrix.dir }},"*) echo "go=1" >> "$GITHUB_OUTPUT" ;; esac
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.on.outputs.go
+        with:
+          persist-credentials: false
+      - name: Generate the Xcode project
+        if: steps.on.outputs.go
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+      - name: Build (simulator, unsigned)
+        if: steps.on.outputs.go
+        env:
+          V: ${{ needs.version.outputs.v }}
+        run: |
+          v="${V%%-*}"
+          xcodebuild -project "${{ matrix.scheme }}.xcodeproj" -scheme "${{ matrix.scheme }}" \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" MARKETING_VERSION="$v" CODE_SIGNING_ALLOWED=NO build
+          mkdir -p "$RUNNER_TEMP/out"
+          app="$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name '*.app' | head -n 1)"
+          (cd "$(dirname "$app")" && ditto -c -k --keepParent "$(basename "$app")" "$RUNNER_TEMP/out/${{ matrix.scheme }}-$V-simulador.zip")
+      - name: Signed .ipa (when the Apple secrets exist)
+        if: steps.on.outputs.go
+        env:
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          V: ${{ needs.version.outputs.v }}
+        run: |
+          if [ -z "$APPSTORE_PRIVATE_KEY" ] || [ -z "$APPSTORE_KEY_ID" ] || [ -z "$APPSTORE_ISSUER_ID" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "::warning::${{ matrix.dir }}: the APPSTORE_* / APPLE_TEAM_ID secrets are not all set, only the simulator app was built (see plataformas/${{ matrix.dir }}/LEEME.md)"
+            exit 0
+          fi
+          v="${V%%-*}"
+          umask 077
+          key="$RUNNER_TEMP/AuthKey_$APPSTORE_KEY_ID.p8"
+          printf '%s\n' "$APPSTORE_PRIVATE_KEY" > "$key"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$APPSTORE_KEY_ID" -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID")
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -project "${{ matrix.scheme }}.xcodeproj" -scheme "${{ matrix.scheme }}" \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            MARKETING_VERSION="$v" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" "${auth[@]}" archive
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${auth[@]}"
+          rm -f "$key"
+          cp "$RUNNER_TEMP"/export/*.ipa "$RUNNER_TEMP/out/${{ matrix.scheme }}-$V.ipa"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.on.outputs.go
+        with:
+          name: zinarix-${{ matrix.dir }}
+          path: ${{ runner.temp }}/out/*
+          if-no-files-found: error
+
+  # Every app in its own folder, in one download.
+  juntar:
+    needs: [desktop, android, apple]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: zinarix-*
+          path: todas
+      - name: One folder per app
+        run: |
+          cd todas
+          for d in zinarix-*; do [ -d "$d" ] && mv "$d" "${d#zinarix-}"; done
+          ls -R
+          {
+            echo "## Zinarix: todas las plataformas"
+            echo
+            echo "| Carpeta | Archivos |"
+            echo "| --- | --- |"
+            for d in windows mac android android-tablet ipad iphone; do
+              if [ -d "$d" ]; then echo "| $d | $(ls "$d" | tr '\n' ' ') |"; else echo "| $d | (no se compiló) |"; fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: zinarix-todas-las-plataformas
+          path: todas
+          if-no-files-found: warn

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, openFile, toast, useStore } from '../../store';
+import { Button, IconButton, Select, Tooltip } from '../../ui';
 import { Icon } from '../Icon';
 import {
   niceTicks,
@@ -183,9 +184,9 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
   return (
     <div className="hw-plot">
       <div className="hw-plotbar">
-        <select
+        <Select
+          className="hw-plotwin"
           aria-label={th('plotWindow')}
-          title={th('plotWindow')}
           value={win}
           onChange={(e) => {
             setWin(Number(e.target.value));
@@ -197,26 +198,22 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
               {th('plotLast', { n: w })}
             </option>
           ))}
-        </select>
+        </Select>
         <div className="spacer" />
-        <button
-          className="icon-btn"
-          title={paused ? th('plotResume') : th('plotPause')}
+        <IconButton
+          size="sm"
           aria-label={paused ? th('plotResume') : th('plotPause')}
-          aria-pressed={!!paused}
+          pressed={!!paused}
+          icon={<Icon name={paused ? 'continue' : 'pause'} size={12} />}
           onClick={() => setPaused(paused ? null : data.samples.slice())}
-        >
-          <Icon name={paused ? 'continue' : 'pause'} size={12} />
-        </button>
-        <button
-          className="icon-btn"
-          title={th('plotCsv')}
+        />
+        <IconButton
+          size="sm"
           aria-label={th('plotCsv')}
+          icon={<Icon name="download" size={12} />}
           disabled={!root || !data.samples.length}
           onClick={() => void saveCsv()}
-        >
-          <Icon name="download" size={12} />
-        </button>
+        />
       </div>
       <div
         className="hw-plotarea"
@@ -245,30 +242,34 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
       {!!series.length && (
         <div className="hw-legend">
           {stats.map((st) => (
-            <button
+            <Tooltip
               key={st.name}
-              className={`hw-lg ${hidden.has(st.name) ? 'off' : ''}`}
-              title={th('plotStats', { min: fmt(st.min), max: fmt(st.max), avg: fmt(st.avg) })}
-              aria-pressed={!hidden.has(st.name)}
-              onClick={() =>
-                setHidden((h) => {
-                  const n = new Set(h);
-                  if (n.has(st.name)) n.delete(st.name);
-                  else n.add(st.name);
-                  return n;
-                })
-              }
+              content={th('plotStats', { min: fmt(st.min), max: fmt(st.max), avg: fmt(st.avg) })}
             >
-              <span
-                className="hw-swatch"
-                style={{ background: color(st.name) }}
-                aria-hidden="true"
-              />
-              <span className="hw-lgname">{st.name}</span>
-              <span className="hw-lgval">
-                {fmt(hovered ? (hovered.values[st.name] ?? Number.NaN) : st.last)}
-              </span>
-            </button>
+              <Button
+                size="sm"
+                className={`hw-lg ${hidden.has(st.name) ? 'off' : ''}`}
+                pressed={!hidden.has(st.name)}
+                onClick={() =>
+                  setHidden((h) => {
+                    const n = new Set(h);
+                    if (n.has(st.name)) n.delete(st.name);
+                    else n.add(st.name);
+                    return n;
+                  })
+                }
+              >
+                <span
+                  className="hw-swatch"
+                  style={{ background: color(st.name) }}
+                  aria-hidden="true"
+                />
+                <span className="hw-lgname">{st.name}</span>
+                <span className="hw-lgval">
+                  {fmt(hovered ? (hovered.values[st.name] ?? Number.NaN) : st.last)}
+                </span>
+              </Button>
+            </Tooltip>
           ))}
         </div>
       )}

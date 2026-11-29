@@ -3,6 +3,7 @@ import { symbolChain, type SymbolNode } from '../../shared/symbolPath';
 import { t } from '../i18n';
 import { monaco } from '../monaco';
 import { getMainEditor, setState, shallow, useStore, type State } from '../store';
+import { Button, Tooltip } from '../ui';
 
 type Editor = monaco.editor.IStandaloneCodeEditor;
 
@@ -87,19 +88,27 @@ export function SymbolCrumbs({ path }: { path: string }) {
   const chain = useStore(select, shallow);
   if (!chain.length) return null;
   return (
-    <button
-      className="crumb-symbols"
-      title={t('crumbSymbols')}
-      onClick={() => setState({ modal: { kind: 'symbols' } })}
-    >
-      {chain.map((s, i) => (
-        <span key={`${i}:${s.name}`}>
-          <span className="crumb-sep" aria-hidden="true">
-            ›
-          </span>
-          {s.name}
-        </span>
-      ))}
-    </button>
+    // An item of the breadcrumb list in Editor.tsx (F4.3.1), after the parts of the path.
+    <li className="crumb-symbols-item">
+      <Tooltip content={t('crumbSymbols')}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="crumb-symbols"
+          onClick={() => setState({ modal: { kind: 'symbols' } })}
+        >
+          {chain.map((s, i) => (
+            <span key={`${i}:${s.name}`}>
+              {i > 0 && (
+                <span className="crumb-sep" aria-hidden="true">
+                  ›
+                </span>
+              )}
+              {s.name}
+            </span>
+          ))}
+        </Button>
+      </Tooltip>
+    </li>
   );
 }

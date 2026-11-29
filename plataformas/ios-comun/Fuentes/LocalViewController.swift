@@ -4,6 +4,8 @@ import WebKit
 
 protocol LocalDelegate: AnyObject {
     func localWantsOptions(_ local: LocalViewController)
+    /// The activity bar of the desktop layout: show the saved computers (side bar).
+    func localWantsComputers(_ local: LocalViewController)
 }
 
 /// Zinarix on this device, on its own (no computer): the page of `Web/` that ships inside
@@ -158,6 +160,7 @@ final class LocalViewController: UIViewController, WKNavigationDelegate, WKUIDel
             case "copy": UIPasteboard.general.string = str("value")
             case "options": delegate?.localWantsOptions(self)
             case "window": newWindowTapped()
+            case "computers": delegate?.localWantsComputers(self)
             default: break
             }
         default:

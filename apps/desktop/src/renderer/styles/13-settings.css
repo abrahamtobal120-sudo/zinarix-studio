@@ -309,4 +309,36 @@
     width: 200px;
     text-align: center;
   }
+  /* Memories, Docs and Cloud: a row to add with its controls side by side, and the list. */
+  .knowledge-add {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-2) 0;
+  }
+  .knowledge-add > .ui-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .knowledge-add > .knowledge-name {
+    flex: 0 0 140px;
+  }
+  .knowledge-list {
+    list-style: none;
+    margin: var(--space-2) 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .knowledge-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .knowledge-list li > .ui-input,
+  .knowledge-text {
+    flex: 1;
+    min-width: 0;
+  }
 }

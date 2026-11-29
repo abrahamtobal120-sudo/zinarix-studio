@@ -4,6 +4,7 @@ import { confirmDialog } from '../confirm';
 import { pressable } from '../a11y';
 import { t, type Key } from '../i18n';
 import { api, attachToChat, getState, openFile, setState, toast, useStore } from '../store';
+import { Badge, Button, IconButton, PanelState, Spinner } from '../ui';
 import { fileIcon } from './icons';
 import { openRunTerminal, runInTerminal, showTerminal, terminalContext } from './Terminal';
 import { Icon, type IconName } from './Icon';
@@ -367,6 +368,8 @@ export interface RunRecord {
   tracked?: boolean;
   /** Loaded from the history of an earlier session (no terminal, no live state). */
   old?: boolean;
+  /** Why it could not start (the command never reached the terminal). */
+  error?: string;
 }
 
 type ShellKind = 'pwsh' | 'cmd' | 'posix' | 'fish' | 'unknown';
@@ -575,8 +578,9 @@ async function startRun(task: RunTask, reuse?: number): Promise<void> {
   try {
     await api().terminal.write(id, wrapCommand(task.command, kind) + '\r');
   } catch (e) {
-    patchRun(rec.id, { status: 'failed', endedAt: Date.now() });
-    toast(String((e as Error).message ?? e));
+    const error = String((e as Error).message ?? e);
+    patchRun(rec.id, { status: 'failed', endedAt: Date.now(), error });
+    toast(error);
     return;
   }
   // Superseded runs in the same terminal (a restart) are not live any more.
@@ -727,8 +731,7 @@ function statusText(r: RunRecord, now: number): string {
 }
 
 function StatusIcon({ status }: { status: RunStatus }) {
-  if (status === 'starting' || status === 'running')
-    return <span className="rp-spinner" aria-hidden="true" />;
+  if (status === 'starting' || status === 'running') return <Spinner size="sm" />;
   const icon: IconName =
     status === 'ok'
       ? 'check'
@@ -799,33 +802,50 @@ function RunStatusCard({ run, now }: { run: RunRecord; now: number }) {
       <div className="rp-status-actions">
         {live ? (
           <>
-            <button className="rp-btn danger" title={t('runStopHint')} onClick={() => stopRun(run)}>
-              <Icon name="stop" size={13} /> {t('runStop')}
-            </button>
-            <button className="rp-btn" title={t('runRestartHint')} onClick={() => restartRun(run)}>
-              <Icon name="refresh" size={13} /> {t('runRestart')}
-            </button>
+            <Button
+              size="sm"
+              variant="danger"
+              title={t('runStopHint')}
+              start={<Icon name="stop" size={13} />}
+              onClick={() => stopRun(run)}
+            >
+              {t('runStop')}
+            </Button>
+            <Button
+              size="sm"
+              title={t('runRestartHint')}
+              start={<Icon name="refresh" size={13} />}
+              onClick={() => restartRun(run)}
+            >
+              {t('runRestart')}
+            </Button>
           </>
         ) : (
-          <button className="rp-btn" onClick={() => restartRun(run)}>
-            <Icon name="play" size={13} /> {t('runRerun')}
-          </button>
+          <Button size="sm" start={<Icon name="play" size={13} />} onClick={() => restartRun(run)}>
+            {t('runRerun')}
+          </Button>
         )}
         {run.termId !== undefined && (
-          <button
-            className="rp-btn"
+          <Button
+            size="sm"
+            start={<Icon name="terminal" size={13} />}
             onClick={() => {
               setState({ panelOpen: true, panelView: 'terminal' });
               showTerminal(run.termId!);
             }}
           >
-            <Icon name="terminal" size={13} /> {t('runShowTerminal')}
-          </button>
+            {t('runShowTerminal')}
+          </Button>
         )}
         {run.status === 'failed' && (
-          <button className="rp-btn ai" onClick={() => askAiAboutRun(run)}>
-            <Icon name="message" size={13} /> {t('runFixWithAi')}
-          </button>
+          <Button
+            size="sm"
+            className="rp-ai"
+            start={<Icon name="message" size={13} />}
+            onClick={() => askAiAboutRun(run)}
+          >
+            {t('runFixWithAi')}
+          </Button>
         )}
       </div>
     </div>
@@ -838,6 +858,8 @@ export function RunPanel() {
   const allRuns = useRuns();
   const [detection, setDetection] = useState<Detection | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Why the last full detection failed (a quiet refresh never sets it). */
+  const [failure, setFailure] = useState<string | null>(null);
   const [allTasks, setAllTasks] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -852,9 +874,14 @@ export function RunPanel() {
       const [d, fp] = await Promise.all([detectRunTasks(), configFingerprint().catch(() => null)]);
       seen.current = fp;
       setDetection(d);
+      setFailure(null);
       return d;
-    } catch {
-      if (!quiet) setDetection({ tasks: [], files: [] });
+    } catch (e) {
+      // A failure is never drawn as "nothing to run".
+      if (!quiet) {
+        setDetection(null);
+        setFailure(String((e as Error)?.message ?? e));
+      }
       return null;
     } finally {
       if (!quiet) setBusy(false);
@@ -863,6 +890,7 @@ export function RunPanel() {
 
   useEffect(() => {
     setDetection(null);
+    setFailure(null);
     setAllTasks(false);
     seen.current = null;
     setSelected(workspace ? savedSelection(workspace.root) : null);
@@ -902,16 +930,21 @@ export function RunPanel() {
         <div className="sidebar-title">
           <span>{t('runTitle')}</span>
         </div>
-        <div className="rp-empty">
-          <div className="rp-empty-icon">
-            <Icon name="play" size={22} />
-          </div>
-          <h3>{t('runNoFolderTitle')}</h3>
-          <p>{t('runNoFolderBody')}</p>
-          <button className="primary" onClick={() => void api().workspace.openDialog()}>
-            <Icon name="folder" size={14} /> {t('openFolder')}
-          </button>
-        </div>
+        <PanelState
+          kind="empty"
+          icon={<Icon name="play" size={22} />}
+          title={t('runNoFolderTitle')}
+          hint={t('runNoFolderBody')}
+          action={
+            <Button
+              variant="primary"
+              start={<Icon name="folder" size={14} />}
+              onClick={() => void api().workspace.openDialog()}
+            >
+              {t('openFolder')}
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -947,22 +980,35 @@ export function RunPanel() {
 
   const targetKind = target ? taskKind(target) : null;
   const targetDesc = target ? taskDesc(target) : null;
+  // The newest run of the target, when it could not even start: its card says why.
+  const targetLast = target
+    ? runsHere.find(
+        (r) => !r.old && r.task.command === target.command && r.task.file === target.file,
+      )
+    : undefined;
+  const startError = targetLast?.status === 'failed' ? targetLast.error : undefined;
 
   return (
     <div className="run-panel rp">
       <div className="sidebar-title">
         <span>{t('runTitle')}</span>
         <span className="sidebar-actions">
-          <button title={t('runRescan')} aria-label={t('runRescan')} onClick={() => void detect()}>
-            <Icon name="refresh" size={14} />
-          </button>
+          <IconButton
+            icon={<Icon name="refresh" size={14} />}
+            aria-label={t('runRescan')}
+            onClick={() => void detect()}
+          />
         </span>
       </div>
       <div className="rp-body">
-        {busy && !detection && (
-          <p className="rp-detecting">
-            <span className="rp-spinner" aria-hidden="true" /> {t('runDetecting')}
-          </p>
+        {busy && !detection && <PanelState kind="loading" label={t('runDetecting')} />}
+        {!busy && failure && (
+          <PanelState
+            kind="error"
+            message={t('runDetectFailed')}
+            detail={failure}
+            onRetry={() => void detect()}
+          />
         )}
 
         {target && targetKind && (
@@ -975,23 +1021,26 @@ export function RunPanel() {
                 <span className="rp-hero-name">{taskName(target)}</span>
                 <span className="rp-hero-kind">
                   {targetKind.kind}
-                  {target === tasks[0] && <span className="rp-badge">{t('runSuggested')}</span>}
+                  {target === tasks[0] && <Badge tone="accent">{t('runSuggested')}</Badge>}
                 </span>
               </div>
             </div>
             {targetDesc && <p className="rp-hero-desc">{targetDesc}</p>}
-            <code className="rp-cmd block" title={describeTask(target)}>
-              {describeTask(target)}
-            </code>
-            <button
-              className="primary rp-go"
+            <code className="rp-cmd block">{describeTask(target)}</code>
+            {startError && (
+              <p className="rp-start-error" role="alert">
+                <Icon name="warning" size={13} /> {t('runStartFailed', { err: startError })}
+              </p>
+            )}
+            <Button
+              variant="primary"
+              className="rp-go"
               disabled={busy && !detection}
-              title={describeTask(target)}
+              start={<Icon name={targetRun ? 'refresh' : 'play'} size={15} />}
               onClick={() => void runTarget()}
             >
-              <Icon name={targetRun ? 'refresh' : 'play'} size={15} />{' '}
               {targetRun ? t('runRestart') : t('runPrimary')}
-            </button>
+            </Button>
             <p className="rp-hint">
               {t('runWhere')}{' '}
               <span className="rp-file" {...pressable(() => void openFile(target.file))}>
@@ -1004,26 +1053,38 @@ export function RunPanel() {
         {latest && <RunStatusCard run={latest} now={now} />}
 
         {!busy && detection && tasks.length === 0 && (
-          <div className="rp-empty">
-            <div className="rp-empty-icon">
-              <Icon name="info" size={22} />
-            </div>
-            <h3>{t('runEmptyTitle')}</h3>
-            <p>{t('runEmptyBody')}</p>
-            <ol className="rp-steps">
-              <li>{t('runEmptyStep1')}</li>
-              <li>{t('runEmptyStep2')}</li>
-              <li>{t('runEmptyStep3')}</li>
-            </ol>
-            <div className="rp-empty-actions">
-              <button className="primary" onClick={() => askAiHowToRun(files)}>
-                <Icon name="message" size={14} /> {t('runAskAi')}
-              </button>
-              <button onClick={() => setState({ panelOpen: true, panelView: 'terminal' })}>
-                <Icon name="terminal" size={14} /> {t('runOpenTerminal')}
-              </button>
-            </div>
-          </div>
+          <PanelState
+            kind="empty"
+            icon={<Icon name="info" size={22} />}
+            title={t('runEmptyTitle')}
+            hint={
+              <>
+                <p>{t('runEmptyBody')}</p>
+                <ol className="rp-steps">
+                  <li>{t('runEmptyStep1')}</li>
+                  <li>{t('runEmptyStep2')}</li>
+                  <li>{t('runEmptyStep3')}</li>
+                </ol>
+              </>
+            }
+            action={
+              <span className="rp-empty-actions">
+                <Button
+                  variant="primary"
+                  start={<Icon name="message" size={14} />}
+                  onClick={() => askAiHowToRun(files)}
+                >
+                  {t('runAskAi')}
+                </Button>
+                <Button
+                  start={<Icon name="terminal" size={14} />}
+                  onClick={() => setState({ panelOpen: true, panelView: 'terminal' })}
+                >
+                  {t('runOpenTerminal')}
+                </Button>
+              </span>
+            }
+          />
         )}
 
         {tasks.length > 1 && (
@@ -1058,14 +1119,21 @@ export function RunPanel() {
                     <span className="rp-target-text">
                       <span className="rp-target-name">
                         {taskName(task)}
-                        {i === 0 && <span className="rp-badge">{t('runSuggested')}</span>}
-                        {live && <span className="rp-live-dot" title={t('runStatusStarting')} />}
+                        {i === 0 && <Badge tone="accent">{t('runSuggested')}</Badge>}
+                        {live && (
+                          <span
+                            className="rp-live-dot"
+                            role="img"
+                            aria-label={t('runStatusStarting')}
+                          />
+                        )}
                       </span>
                       <code className="rp-cmd">{task.command}</code>
                     </span>
-                    <button
+                    <IconButton
+                      size="sm"
                       className="rp-target-go"
-                      title={`${t('runRun')}: ${describeTask(task)}`}
+                      icon={<Icon name={live ? 'refresh' : 'play'} size={13} />}
                       aria-label={`${t('runRun')}: ${describeTask(task)}`}
                       onClick={(e) => {
                         e.stopPropagation();
@@ -1073,17 +1141,20 @@ export function RunPanel() {
                         if (live) restartRun(live);
                         else runTask(task);
                       }}
-                    >
-                      <Icon name={live ? 'refresh' : 'play'} size={13} />
-                    </button>
+                    />
                   </div>
                 );
               })}
             </div>
             {tasks.length > TASKS_SHOWN && (
-              <button className="link rp-more" onClick={() => setAllTasks((v) => !v)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rp-more"
+                onClick={() => setAllTasks((v) => !v)}
+              >
                 {allTasks ? t('runLess') : `${t('runMoreTasks')} (${tasks.length - TASKS_SHOWN})`}
-              </button>
+              </Button>
             )}
           </section>
         )}
@@ -1092,9 +1163,14 @@ export function RunPanel() {
           <section className="rp-section">
             <h4 className="rp-section-title">
               {t('runRecent')}
-              <button className="link rp-clear" onClick={() => clearHistory(root)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="rp-clear"
+                onClick={() => clearHistory(root)}
+              >
                 {t('runClearRecent')}
-              </button>
+              </Button>
             </h4>
             <div className="rp-list">
               {history.map((r) => (
@@ -1113,23 +1189,22 @@ export function RunPanel() {
                     </span>
                   </span>
                   {isLive(r) ? (
-                    <button
+                    <IconButton
+                      size="sm"
                       className="rp-target-go"
-                      title={t('runStop')}
+                      icon={<Icon name="stop" size={13} />}
                       aria-label={t('runStop')}
                       onClick={() => stopRun(r)}
-                    >
-                      <Icon name="stop" size={13} />
-                    </button>
+                    />
                   ) : (
-                    <button
+                    <IconButton
+                      size="sm"
                       className="rp-target-go"
-                      title={t('runRerun')}
+                      icon={<Icon name="play" size={13} />}
                       aria-label={`${t('runRerun')}: ${r.task.command}`}
+                      tooltip={t('runRerun')}
                       onClick={() => runTask(r.task)}
-                    >
-                      <Icon name="play" size={13} />
-                    </button>
+                    />
                   )}
                 </div>
               ))}

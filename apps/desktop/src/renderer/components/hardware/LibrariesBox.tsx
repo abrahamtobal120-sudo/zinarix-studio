@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { confirmDialog } from '../../confirm';
 import { api, toast } from '../../store';
+import { Button, IconButton, Input } from '../../ui';
 import { Icon } from '../Icon';
 import {
   libName,
@@ -97,18 +98,20 @@ export function LibrariesBox({
 
   return (
     <div className="hw-section hw-libs">
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         className="hw-subtitle hw-fold"
         aria-expanded={open}
+        start={<Icon name={open ? 'chevronDown' : 'chevron'} size={12} />}
         onClick={() => {
           setOpen(!open);
           localStorage.setItem('zs.hw.libsOpen', open ? '0' : '1');
         }}
       >
-        <Icon name={open ? 'chevronDown' : 'chevron'} size={12} />
         <Icon name="package" size={13} /> {th('libs')}
         {libs && <span className="hw-dim"> ({libs.deps.length})</span>}
-      </button>
+      </Button>
       {open && (
         <>
           {!libs ? (
@@ -134,15 +137,14 @@ export function LibrariesBox({
                           ? d.slice(d.indexOf('@') + 1).trim()
                           : ''}
                     </span>
-                    <button
-                      className="icon-btn"
-                      title={th('libRemove')}
+                    <IconButton
+                      size="sm"
                       aria-label={`${th('libRemove')} ${name}`}
+                      tooltip={th('libRemove')}
+                      icon={<Icon name="x" size={12} />}
                       disabled={!!busy}
                       onClick={() => void change(d, true)}
-                    >
-                      <Icon name="x" size={12} />
-                    </button>
+                    />
                   </li>
                 );
               })}
@@ -160,15 +162,21 @@ export function LibrariesBox({
               void search(1);
             }}
           >
-            <input
+            <Input
               value={query}
               placeholder={th('libSearchPh')}
               aria-label={th('libSearchPh')}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <button className="btn hw-small" type="submit" disabled={searching || !query.trim()}>
-              <Icon name="search" size={12} /> {th('libSearch')}
-            </button>
+            <Button
+              size="sm"
+              type="submit"
+              disabled={!query.trim()}
+              loading={searching}
+              start={<Icon name="search" size={12} />}
+            >
+              {th('libSearch')}
+            </Button>
           </form>
           {searching && <div className="hw-dim">{th('libSearching')}</div>}
           {results && !searching && (
@@ -190,13 +198,13 @@ export function LibrariesBox({
                       {installed ? (
                         <span className="hw-libok">{th('libHave')}</span>
                       ) : (
-                        <button
-                          className="btn hw-small"
+                        <Button
+                          size="sm"
                           disabled={!!busy}
                           onClick={() => void change(spec, false)}
                         >
                           {busy === spec ? th('libInstalling') : th('libInstall')}
-                        </button>
+                        </Button>
                       )}
                     </div>
                     {l.description && <div className="hw-libdesc">{l.description}</div>}
@@ -205,21 +213,21 @@ export function LibrariesBox({
               })}
               {pages > 1 && (
                 <div className="hw-row-btns">
-                  <button
-                    className="btn ghost hw-small"
+                  <IconButton
+                    size="sm"
+                    aria-label={th('libPrev')}
+                    icon="‹"
                     disabled={page <= 1}
                     onClick={() => void search(page - 1)}
-                  >
-                    ‹
-                  </button>
+                  />
                   <span className="hw-dim">{th('libPage', { page, pages })}</span>
-                  <button
-                    className="btn ghost hw-small"
+                  <IconButton
+                    size="sm"
+                    aria-label={th('libNext')}
+                    icon="›"
                     disabled={page >= pages}
                     onClick={() => void search(page + 1)}
-                  >
-                    ›
-                  </button>
+                  />
                 </div>
               )}
             </div>

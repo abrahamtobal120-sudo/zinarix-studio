@@ -25,6 +25,8 @@ import { startTestDebug } from './debug';
 export interface TestsView {
   discovery: TestDiscovery | null;
   loading: boolean;
+  /** Why the last discovery failed (null when it worked). */
+  error: string | null;
   running: boolean;
   /** What is running ("math adds", a file…). */
   label?: string;
@@ -43,6 +45,7 @@ const ON_SAVE_KEY = 'zs.testsOnSave';
 let view: TestsView = {
   discovery: null,
   loading: false,
+  error: null,
   running: false,
   summary: null,
   status: new Map(),
@@ -82,10 +85,12 @@ export async function discover(): Promise<void> {
   try {
     const [d, last] = await Promise.all([api().tests.discover(), api().tests.last()]);
     templates.clear();
-    set({ discovery: d, summary: last ?? view.summary });
+    set({ discovery: d, summary: last ?? view.summary, error: null });
     recompute();
   } catch (e) {
-    toast(e instanceof Error ? e.message : String(e));
+    const message = e instanceof Error ? e.message : String(e);
+    set({ error: message });
+    toast(message);
   } finally {
     set({ loading: false });
   }
@@ -455,7 +460,7 @@ export function installTests(): void {
   api().on((ev) => {
     if (ev.type === 'workspace') {
       templates.clear();
-      set({ discovery: null, summary: null, status: new Map(), output: '' });
+      set({ discovery: null, summary: null, status: new Map(), output: '', error: null });
       void discover();
       return;
     }
