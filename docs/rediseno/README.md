@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 21     |
+| 4    | Rediseño panel por panel                               | 41      | 22     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **85** |
+|      | **Total**                                              | **167** | **86** |
 
 ---
 
@@ -499,6 +499,16 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **CSS:** fuera `.chat-tabs`, `.chat-tab`, sus estados, `.chat-tabs-more` y la `.chat-tab-x` base de `14-chat-extras.css`, y los selectores `.chat-tab:focus-within` de `chat-a11y.css` y `20-a11y.css`. Quedan `.chat-tab-status`, `-spin`, `-dot` y `-label`, que usa la lista lateral.
   - **VA:** app compilada con plan Pro simulado (el gratis abre 2 chats), 26 de 26 comprobaciones con Playwright, sin errores de consola: 12 chats, menú de desborde, aprobación pendiente en el nombre, flechas/Inicio/Enter, Supr y Ctrl+W con foco a la vecina (y sin cerrar la pestaña del editor abierta), clic central y cabecera a 330 px sin desbordarse.
   - **Pruebas:** `test/ui/chatTabs.test.tsx` (9 casos); `test/multi-ai.test.ts` y `editorTabs.test.tsx` pasan. typecheck, eslint y prettier bien; vitest 2881 bien y 6 en rojo, los mismos de B.2 (`uiTokens` por `optional-integrations.css` y `main-hardening` por CRLF en `main.ts`).
+- **2026-11-29 · F4.2.1 (C.5, `1ce2d2d`):** tarjeta de herramienta y `ApprovalRow`.
+  - **Tarjeta:** la cabecera es un `ui/Button` fantasma a todo el ancho (`aria-expanded`): icono, nombre, resumen de una línea, resumen corto del resultado, estado como `Badge` con icono y palabra (Trabajando, Espera tu aprobación, Hecho, Error) y chevron. Ya no hay `<button>` en `ToolCard.tsx`.
+  - **`components/chat/ApprovalRow.tsx` (nuevo):** Aprobar / Siempre / Rechazar con `ui/Button` (el `title` de "Siempre" pasa a `Tooltip`). Lo usan la tarjeta y `TasksPanel` (B-01). El riesgo se ve como `Badge` con icono y texto ("RIESGO ALTO" con escudo, "Atención" con aviso), no solo con el color del borde. El aviso del cuerpo lleva el mismo icono y perdió la etiqueta de color `.tool-risk`. Rechazar es un contorno rojo, no `ui-btn-danger` (contraste bajo en oscuro, ver C.2).
+  - **Teclado:** mientras espera, la tarjeta es enfocable (`role="group"`, "Aprobación pendiente: <herramienta>"). Con la tarjeta enfocada, Enter aprueba y Esc rechaza, y la fila lo dice ("Enter aprueba · Esc rechaza" con `Kbd`). Enter sobre un botón conserva su sentido (Enter en Rechazar no aprueba). La tarjeta no se roba el foco al aparecer. Las tareas siguen con Y / N.
+  - **Qué se aprueba:** sin cambios. Las mismas decisiones (`approve`, `always`, `deny`) llegan a `main`, y "Siempre" sigue sin ofrecerse en las acciones de riesgo alto (`noAlways`).
+  - **Scripts de humo:** los que pulsaban `.tool-actions button.primary` / `.danger` usan ahora `.approval-approve` / `.approval-deny`.
+  - **VA con Ollama (`qwen2.5-coder:7b`, modo Agente):** 12 de 12, sin errores de consola. Aprobar con clic ejecutó `echo hola-zinarix` (Hecho), Esc en la tarjeta enfocada rechazó `echo segundo` (Error, sin salida) y Enter aprobó `echo tercero` (Hecho). Panel de tareas con una aprobación simulada desde el proceso principal.
+  - **Audit:** `ui-audit.mjs` no tiene pantalla con tarjetas de herramienta, así que se aplicó su misma comprobación (`inspect()`) a los cuatro estados, a una aprobación de riesgo alto y a la fila de tareas en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados.
+  - **Pruebas:** `test/ui/toolCard.test.tsx` (8 casos) y `approvalPolicy` pasan. typecheck, eslint y prettier bien; vitest 2889 bien y 6 en rojo, los mismos de B.2 (`uiTokens` por `optional-integrations.css` y `main-hardening` por CRLF en `main.ts`).
+  - **Para I.6 / I.8:** la fila del chat sigue con `role="alert"`; el anunciador central puede sustituirlo.
 
 ---
 
@@ -1566,7 +1576,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.2.1 — Tarjeta de herramienta
 
-- [ ] Hecha
+- [x] Hecha (1ce2d2d) — verificado en la app (C.5)
 - **Agente:** COMP
 - **Depende de:** F4.1.2
 - **Archivos:** `components/chat/ToolCard.tsx`, `components/chat/ApprovalRow.tsx` (NUEVO), `components/TasksPanel.tsx` (437–446), `styles/08-agent.css`
@@ -1576,9 +1586,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   3. La fila de aprobación muestra el nivel de riesgo con texto e icono, no solo con color.
   4. Atajos dentro de la tarjeta enfocada: Enter aprueba, Esc deniega (con texto visible que lo dice).
 - **Aceptación:**
-  - [ ] Los cuatro estados se distinguen en escala de grises.
-  - [ ] `TasksPanel` y `ToolCard` usan el mismo `ApprovalRow`.
-  - [ ] `test/approvalPolicy.test.ts` pasa.
+  - [x] Los cuatro estados se distinguen en escala de grises. (Cada estado es un `Badge` con icono propio y palabra: reloj "Trabajando", pausa "Espera tu aprobación", ✓ "Hecho", ✕ "Error"; capturas con `filter: grayscale(1)` y prueba de componente con cuatro iconos distintos.)
+  - [x] `TasksPanel` y `ToolCard` usan el mismo `ApprovalRow`. (VA: en el panel de tareas, grupo "Arreglar pruebas: run_command" con tres `ui/Button`; "Siempre" envía la misma decisión `always`.)
+  - [x] `test/approvalPolicy.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F4.2.2–F4.2.4, subfases 4.3–4.14.
 - **Riesgo y reversa:** medio (es el punto donde el usuario aprueba acciones: no cambies **qué** se aprueba, solo cómo se ve). Reversa: `git revert`.
