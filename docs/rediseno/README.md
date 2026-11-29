@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 22     |
+| 4    | Rediseño panel por panel                               | 41      | 23     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **86** |
+|      | **Total**                                              | **167** | **87** |
 
 ---
 
@@ -509,6 +509,17 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Audit:** `ui-audit.mjs` no tiene pantalla con tarjetas de herramienta, así que se aplicó su misma comprobación (`inspect()`) a los cuatro estados, a una aprobación de riesgo alto y a la fila de tareas en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados.
   - **Pruebas:** `test/ui/toolCard.test.tsx` (8 casos) y `approvalPolicy` pasan. typecheck, eslint y prettier bien; vitest 2889 bien y 6 en rojo, los mismos de B.2 (`uiTokens` por `optional-integrations.css` y `main-hardening` por CRLF en `main.ts`).
   - **Para I.6 / I.8:** la fila del chat sigue con `role="alert"`; el anunciador central puede sustituirlo.
+- **2026-11-29 · F4.2.3 (C.6, `68176e9`):** plan, tareas y fases con `ui/`.
+  - **Barras (M-02):** la lista de tareas y el panel de fases usan `ProgressBar` (`transform: scaleX`, con nombre: "Avance de las tareas: 2 de 5"); la tercera es el análisis del documento, ahora una barra indeterminada con el aviso en `role="status"`. Se quitaron las dos `transition: width` y la animación propia de las subfases (usa `spin-slow`), y la lista base de `uiTokens` pierde esas 3 líneas.
+  - **Estado de cada tarea y subfase:** icono distinto por estado (tareas: reloj, flechas, ✓; subfases: reloj, flechas, ✓, aviso y saltar en lugar de ○ ◐ ✓ ! –) y la palabra para el lector en `ui-sr-only`, además del tachado. El `aria-label` sobre un `<span>` sin rol, que no se leía, desaparece.
+  - **`QuestionCard` única (B-01):** `TasksPanel` usa la de `AgentPlan.tsx` con `context` (título de la tarea) y `autoFocus={false}` (hay varias en la lista). Se borró `TaskQuestion` y sus reglas `.tasks-question*`. En las tareas, las teclas 1–n ahora también eligen opción, como en el chat.
+  - **Selector de fases (M-11):** `ui/Modal` con título y descripción; la lista es `ui/List` (listbox) y la opción que abre Enter lleva `aria-selected="true"`. ↑/↓ en la búsqueda la mueven (antes Enter abría siempre la primera). Sin `.md` sale `PanelState` vacío con "Crear CAMBIOS.md"; con documentos, ese botón va al pie.
+  - **Resto:** la cabecera de la lista de tareas y la de cada fase son `ui/Button` con `aria-expanded`; las acciones de una subfase son `IconButton` con nombre propio ("Reintentar 1.2") y ya se alcanzan con Tab (antes `display: none` hasta el hover); "Seguir solo" es `ui/Checkbox`. `PlanBar` son cuatro `ui/Button` y sus explicaciones pasan de `title` a `Tooltip`; Rechazar es contorno rojo como en `ApprovalRow`. `PlanEditor` es `ui/Modal` con `Textarea` y `Kbd` de Ctrl+Enter.
+  - **Textos:** los de Modo Fases pasan de `PhasesPanel.tsx` a `i18nPhases.ts` (`PhasesPanel` reexporta `ps()` para `Composer` y `helpers`). Claves nuevas en `i18n.ts`: `todoPending`, `todoInProgress`, `todoCompleted`, `tasksProgressLabel`.
+  - **VA:** app compilada con la IA y las tareas simuladas desde el proceso principal, 22 de 22 sin errores de página: selector (↓ mueve la elegida), panel de fases (barra 40 %, cuatro estados con cuatro iconos, acciones con Tab), barra del plan con tooltip, editor con foco y Esc, lista de tareas plegable, pregunta respondida con la tecla 2, la misma pregunta en el panel de tareas sin robar el foco, y el análisis con barra indeterminada. El `inspect()` de `ui-audit` en selector, fases, plan, editor, chat y tareas en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados.
+  - **Pruebas:** `test/ui/agentPlan.test.tsx` (11 casos); `planMode`, `phases`, `toolCard` y `chatStates` pasan. typecheck, eslint y prettier bien; vitest 2900 bien y 6 en rojo, los mismos de B.2.
+  - **Tamaño:** unas 480 líneas cambiadas, por encima de las 300 de la regla de tamaño; buena parte es mover los textos de Fases y reescribir dos CSS. Se entregó entera porque quedó verificada.
+  - **Visto de paso, no tocado:** tras `/agente` en un chat en modo Plan sale el aviso "Modo agente activado" pero la píldora sigue en "Plan".
 
 ---
 
@@ -1614,7 +1625,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.2.3 — Plan, tareas y fases
 
-- [ ] Hecha
+- [x] Hecha (68176e9) — verificado en la app (C.6)
 - **Agente:** COMP
 - **Depende de:** F4.1.3, F1.4.9
 - **Archivos:** `components/AgentPlan.tsx` (`TaskList`, `QuestionCard`, `PlanBar`, `PlanEditor`), `components/PhasesPanel.tsx`, `components/TasksPanel.tsx` (698–731), `components/agent-plan.css`, `components/phases.css`, `components/tasks-panel.css`
@@ -1625,9 +1636,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   4. El selector de fases corrige `role="option"`: marca `aria-selected` en la elegida (problema M-11).
   5. Cada tarea de la lista muestra su estado con icono (pendiente, en curso, hecha) además del tachado.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] `grep -n "transition: width" components/agent-plan.css components/phases.css` no devuelve nada.
-  - [ ] `test/planMode.test.ts` y `test/phases.test.ts` pasan.
+  - [x] Criterios comunes de RM. (`grep` en 0 en `AgentPlan.tsx` y `PhasesPanel.tsx` y en la parte de preguntas de `TasksPanel.tsx`; los `title=` que quedan son props de `Modal`, `ListRow` y `PanelState`, y el del botón de modo es de F4.1.3. Estados forzados en la app: análisis de fases (barra indeterminada con `role="status"`), selector sin `.md` (`PanelState` vacío con "Crear CAMBIOS.md") y sin coincidencias; los fallos de leer o crear el documento ya salían con aviso. Audit en 4 temas: 0 sin nombre y 0 de contraste.)
+  - [x] `grep -n "transition: width" components/agent-plan.css components/phases.css` no devuelve nada.
+  - [x] `test/planMode.test.ts` y `test/phases.test.ts` pasan.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F4.2.1, F4.2.2, F4.2.4.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
