@@ -18,16 +18,26 @@ const app = await electron.launch({
 });
 const win = await app.firstWindow();
 await win.waitForSelector('.tree-row');
-await win.locator('.activity[title="Buscar"]').click();
+// The first-run questionnaire covers the window of a fresh profile.
+await win.waitForTimeout(1200);
+if (await win.locator('.onboarding-backdrop').count()) await win.keyboard.press('Escape');
+await win.evaluate(() => document.querySelector('.onboarding-backdrop')?.remove());
+await app.evaluate(({ BrowserWindow }) =>
+  BrowserWindow.getAllWindows()[0].webContents.send('omni:event', {
+    type: 'command',
+    command: 'view.search',
+  }),
+);
 await win.locator('.sx-field input').first().fill('rojo');
-await win.locator('.sx-toggle[title^="Solo palabras"]').click(); // whole word: skip rojoClaro
+await win.locator('.sx-toggle[aria-label^="Solo palabras"]').click(); // whole word: skip rojoClaro
 await win.locator('.sx-filters-btn').click();
 await win.locator('.sx-filters input').nth(1).fill('*.md'); // exclude notas.md
 await win.locator('.sx-chevron').click();
 await win.locator('.sx-field input').nth(1).fill('azul');
 await win.waitForSelector('.sx-hit');
-win.once('dialog', (d) => d.accept());
-await win.locator('.sx-toggle[title="Reemplazar todo"]').click();
+await win.locator('.sx-toggle[aria-label="Reemplazar todo"]').click();
+// The confirmation is the app's own dialog, not a native one.
+await win.getByRole('button', { name: 'Aceptar' }).click();
 await win.waitForTimeout(1200);
 const a = readFileSync(join(proj, 'src', 'a.js'), 'utf8');
 const b = readFileSync(join(proj, 'src', 'b.js'), 'utf8');

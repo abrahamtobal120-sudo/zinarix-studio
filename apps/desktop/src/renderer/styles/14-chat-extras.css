@@ -187,9 +187,6 @@
   .icon {
     vertical-align: -0.2em;
   }
-  .sx-empty-icon .icon {
-    opacity: 0.5;
-  }
   .sidebar-title > span:first-child,
   .panel-header > span:first-child {
     min-width: 0;

@@ -17,7 +17,17 @@ const win = await app.firstWindow();
 const errors = [];
 win.on('pageerror', (e) => errors.push(e.message));
 await win.waitForSelector('.tree-row');
-await win.locator('.activity[title="Buscar"]').click();
+// The first-run questionnaire covers the window of a fresh profile.
+await win.waitForTimeout(1200);
+if (await win.locator('.onboarding-backdrop').count()) await win.keyboard.press('Escape');
+await win.evaluate(() => document.querySelector('.onboarding-backdrop')?.remove());
+// Search lives in the Explorer: the "view.search" command opens its search box.
+await app.evaluate(({ BrowserWindow }) =>
+  BrowserWindow.getAllWindows()[0].webContents.send('omni:event', {
+    type: 'command',
+    command: 'view.search',
+  }),
+);
 const q = win.locator('.sx-field input').first();
 await q.fill('normalizeUrl');
 await win.waitForSelector('.sx-hit', { timeout: 10000 });
@@ -31,7 +41,7 @@ await win.locator('.sx-filters-btn').click();
 await win.locator('.sx-filters input').first().fill('apps/**');
 await win.waitForTimeout(500);
 await win.screenshot({ path: join(out, 'search-replace.png') });
-await win.locator('.sx-tabs button').nth(1).click();
+await win.locator('.sx-tabs [role="tab"]').nth(1).click();
 await win.locator('.sx-field input').first().fill('brws');
 await win.waitForSelector('.sx-filerow');
 await win.waitForTimeout(300);

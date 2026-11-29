@@ -31,26 +31,49 @@ export async function documentSymbols(ed: Editor | null): Promise<SymbolNode[]> 
  * `enabled` is false or the editor shows another file (a viewer tab, a tab switch in flight).
  */
 export function useDocumentSymbols(path: string | null, enabled = true): SymbolNode[] {
+  return useDocumentSymbolsState(path, enabled).symbols;
+}
+
+/**
+ * The symbols of the file, and whether they may still be on their way: right after a file opens
+ * the language worker can answer "none" because it is still starting, so `loading` stays on until
+ * the second ask (2.5 s later) has answered too, or until some symbols arrive.
+ */
+export function useDocumentSymbolsState(
+  path: string | null,
+  enabled = true,
+): { symbols: SymbolNode[]; loading: boolean } {
   const [symbols, setSymbols] = useState<SymbolNode[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     setSymbols([]);
+    setLoading(!!path && enabled);
     if (!path || !enabled) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const uri = monaco.Uri.from({ scheme: 'file', path: `/${path}` }).toString();
-    const load = (wait: number) => {
+    const load = (wait: number, last: boolean) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         const ed = getMainEditor();
-        if (ed?.getModel()?.uri.toString() !== uri) return void (live && setSymbols([]));
-        void documentSymbols(ed).then((s) => live && setSymbols(s));
+        if (ed?.getModel()?.uri.toString() !== uri) {
+          if (!live) return;
+          setSymbols([]);
+          setLoading(false);
+          return;
+        }
+        void documentSymbols(ed).then((s) => {
+          if (!live) return;
+          setSymbols(s);
+          if (s.length || last) setLoading(false);
+        });
       }, wait);
     };
     // The language worker may still be starting when the file opens: ask again a bit later.
-    load(150);
-    const again = setTimeout(() => load(0), 2500);
-    const sub = getMainEditor()?.onDidChangeModelContent(() => load(600));
+    load(150, false);
+    const again = setTimeout(() => load(0, true), 2500);
+    const sub = getMainEditor()?.onDidChangeModelContent(() => load(600, true));
     return () => {
       live = false;
       clearTimeout(timer);
@@ -59,7 +82,7 @@ export function useDocumentSymbols(path: string | null, enabled = true): SymbolN
     };
   }, [path, enabled]);
 
-  return symbols;
+  return { symbols, loading };
 }
 
 const NO_SYMBOLS: readonly SymbolNode[] = [];

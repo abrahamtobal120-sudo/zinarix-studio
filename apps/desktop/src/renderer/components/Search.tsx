@@ -6,6 +6,7 @@ import { confirmDialog } from '../confirm';
 import { errText } from '../errText';
 import { t } from '../i18n';
 import { api, getState, openFile, reloadFromDisk, toast, useStore } from '../store';
+import { Button, Field, IconButton, Input, Kbd, PanelState, Spinner, Tabs } from '../ui';
 import { mountedRows, offsetRange, rowAt, useListWindow, useRowHeight } from '../virtualList';
 import { fileIcon } from './icons';
 import { fuzzy } from './QuickPick';
@@ -108,17 +109,19 @@ function Toggle({
   children: ReactNode;
 }) {
   return (
-    <button
+    <IconButton
+      size="sm"
       className={`sx-toggle ${on ? 'on' : ''}`}
-      title={title}
       aria-label={title}
-      aria-pressed={on}
+      pressed={on}
       onClick={onClick}
-    >
-      {children}
-    </button>
+      icon={<span aria-hidden="true">{children}</span>}
+    />
   );
 }
+
+/** Id of the box under the mode tabs (form and results), the panel the tabs point at. */
+const SEARCH_PANEL = 'search-mode-panel';
 
 /** Window event that focuses (and selects) the search box of the mounted search view. */
 export const FOCUS_SEARCH_EVENT = 'zs:focus-search';
@@ -162,7 +165,11 @@ export function SearchView({
   const fileRowH = useRowHeight(win.el, '.sx-filerow', FILE_ROW);
   const hitRowH = useRowHeight(win.el, '.sx-hit', HIT_ROW);
 
-  useEffect(() => input.current?.focus(), [mode]);
+  // A new mode puts the cursor in the box, unless the arrows are moving along the mode tabs.
+  useEffect(() => {
+    if (document.activeElement?.getAttribute('role') === 'tab') return;
+    input.current?.focus();
+  }, [mode]);
   useEffect(() => {
     const focus = () => {
       input.current?.focus();
@@ -361,6 +368,13 @@ export function SearchView({
     setNonce((n) => n + 1);
   };
 
+  const placeholder =
+    mode === 'content'
+      ? t('searchFiles')
+      : mode === 'name'
+        ? t('searchNamePlaceholder')
+        : t('searchMeaningPlaceholder');
+
   const nResults =
     mode === 'name' ? nameMatches.length : grouped.reduce((n, [, l]) => n + l.length, 0);
   const capped = mode === 'content' && hits.length >= 2000;
@@ -368,30 +382,31 @@ export function SearchView({
   const actions = (
     <span className="sx-actions">
       {mode === 'content' && grouped.length > 0 && (
-        <button
-          title={collapsed.size ? t('expandAll') : t('collapseAll')}
+        <IconButton
+          size="sm"
           aria-label={collapsed.size ? t('expandAll') : t('collapseAll')}
+          icon={<span aria-hidden="true">{collapsed.size ? '⊞' : '⊟'}</span>}
           onClick={() =>
             setCollapsed(collapsed.size ? new Set() : new Set(grouped.map(([p]) => p)))
           }
-        >
-          <span aria-hidden="true">{collapsed.size ? '⊞' : '⊟'}</span>
-        </button>
+        />
       )}
-      <button title={t('refresh')} aria-label={t('refresh')} onClick={() => setNonce((n) => n + 1)}>
-        <Icon name="refresh" size={14} />
-      </button>
-      <button
-        title={t('clear')}
+      <IconButton
+        size="sm"
+        aria-label={t('refresh')}
+        icon={<Icon name="refresh" size={14} />}
+        onClick={() => setNonce((n) => n + 1)}
+      />
+      <IconButton
+        size="sm"
         aria-label={t('clear')}
+        icon={<Icon name="x" size={14} />}
         onClick={() => {
           setQuery('');
           setReplace('');
           input.current?.focus();
         }}
-      >
-        <Icon name="x" size={14} />
-      </button>
+      />
     </span>
   );
 
@@ -450,17 +465,16 @@ export function SearchView({
         <span className="sx-fname">{name}</span>
         <span className="sx-fdir">{dir}</span>
         {showReplace && (
-          <button
+          <IconButton
+            size="sm"
             className="sx-mini"
-            title={t('replaceInFile')}
             aria-label={t('replaceInFile')}
+            icon={<Icon name="replace" size={14} />}
             onClick={(e) => {
               e.stopPropagation();
               void replaceIn([path]);
             }}
-          >
-            <Icon name="replace" size={14} />
-          </button>
+          />
         )}
         <span className="sx-count">{r.count}</span>
       </div>
@@ -494,186 +508,222 @@ export function SearchView({
         </div>
       )}
       <div className="sx-head-row">
-        <div className="sx-tabs" role="tablist">
-          {(['content', 'name', 'meaning'] as const).map((m) => (
-            <button
-              key={m}
-              role="tab"
-              aria-selected={mode === m}
-              className={mode === m ? 'on' : ''}
-              onClick={() => setMode(m)}
-            >
-              {m === 'content'
-                ? t('searchInContent')
-                : m === 'name'
-                  ? t('searchByName')
-                  : t('searchMeaning')}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          className="sx-tabs"
+          label={t('searchModes')}
+          value={mode}
+          onValueChange={(v) => setMode(v as Mode)}
+          panelId={SEARCH_PANEL}
+          items={[
+            { value: 'content', label: t('searchInContent') },
+            { value: 'name', label: t('searchByName') },
+            { value: 'meaning', label: t('searchMeaning') },
+          ]}
+        />
         {embedded && actions}
       </div>
 
-      <div className="sx-form">
-        <div className="sx-row">
-          {mode === 'content' && (
-            <button
-              className={`sx-chevron ${showReplace ? 'open' : ''}`}
-              title={t('toggleReplace')}
-              aria-label={t('toggleReplace')}
-              aria-expanded={showReplace}
-              aria-pressed={showReplace}
-              onClick={() => setShowReplace(!showReplace)}
-            >
-              <span aria-hidden="true">›</span>
-            </button>
-          )}
-          <div className={`sx-field ${reError ? 'error' : ''}`}>
-            <span className="sx-icon">
-              <Icon name="search" size={14} />
-            </span>
-            <input
-              ref={input}
-              value={query}
-              placeholder={
-                mode === 'content'
-                  ? t('searchFiles')
-                  : mode === 'name'
-                    ? t('searchNamePlaceholder')
-                    : t('searchMeaningPlaceholder')
-              }
-              spellCheck={false}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowDown') {
-                  e.preventDefault();
-                  setCursor((c) => Math.max(0, Math.min(c + 1, rows.length - 1)));
-                } else if (e.key === 'ArrowUp') {
-                  e.preventDefault();
-                  setCursor((c) => Math.max(c - 1, 0));
-                } else if (e.key === 'Enter') {
-                  e.preventDefault();
-                  activateRow(mode === 'content' && cursor === 0 && rows[1]?.hit ? 1 : cursor);
-                } else if (e.key === 'Escape') {
-                  if (query) setQuery('');
-                  else onClose?.();
-                }
-              }}
-            />
+      <div className="sx-panel" id={SEARCH_PANEL} role="tabpanel" aria-label={t('searchModes')}>
+        <div className="sx-form">
+          <div className="sx-row">
             {mode === 'content' && (
-              <span className="sx-toggles">
-                <Toggle
-                  on={matchCase}
-                  title={t('optMatchCase')}
-                  onClick={() => setMatchCase(!matchCase)}
-                >
-                  Aa
-                </Toggle>
-                <Toggle on={word} title={t('optWholeWord')} onClick={() => setWord(!word)}>
-                  <u>ab</u>
-                </Toggle>
-                <Toggle on={regex} title={t('optRegex')} onClick={() => setRegex(!regex)}>
-                  .*
-                </Toggle>
-              </span>
+              <IconButton
+                size="sm"
+                className={`sx-chevron ${showReplace ? 'open' : ''}`}
+                aria-label={t('toggleReplace')}
+                aria-expanded={showReplace}
+                icon={<span aria-hidden="true">›</span>}
+                onClick={() => setShowReplace(!showReplace)}
+              />
             )}
-          </div>
-        </div>
-        {mode === 'content' && showReplace && (
-          <div className="sx-row sx-indent">
-            <div className="sx-field">
+            <div className={`sx-field ${reError ? 'error' : ''}`}>
               <span className="sx-icon">
-                <Icon name="replace" size={14} />
+                <Icon name="search" size={14} />
               </span>
-              <input
-                value={replace}
-                placeholder={t('replacePlaceholder')}
+              <Input
+                ref={input}
+                value={query}
+                placeholder={placeholder}
+                aria-label={placeholder}
+                invalid={!!reError}
+                aria-describedby={reError ? 'sx-regex-error' : undefined}
                 spellCheck={false}
-                onChange={(e) => setReplace(e.target.value)}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setCursor((c) => Math.max(0, Math.min(c + 1, rows.length - 1)));
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setCursor((c) => Math.max(c - 1, 0));
+                  } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    activateRow(mode === 'content' && cursor === 0 && rows[1]?.hit ? 1 : cursor);
+                  } else if (e.key === 'Escape') {
+                    if (query) setQuery('');
+                    else onClose?.();
+                  }
+                }}
               />
-              <button
-                className="sx-toggle"
-                title={t('replaceAll')}
-                aria-label={t('replaceAll')}
-                disabled={!grouped.length}
-                onClick={() => void replaceIn(grouped.map(([p]) => p))}
-              >
-                <Icon name="replace" size={14} />
-              </button>
+              {mode === 'content' && (
+                <span className="sx-toggles">
+                  <Toggle
+                    on={matchCase}
+                    title={t('optMatchCase')}
+                    onClick={() => setMatchCase(!matchCase)}
+                  >
+                    Aa
+                  </Toggle>
+                  <Toggle on={word} title={t('optWholeWord')} onClick={() => setWord(!word)}>
+                    <u>ab</u>
+                  </Toggle>
+                  <Toggle on={regex} title={t('optRegex')} onClick={() => setRegex(!regex)}>
+                    .*
+                  </Toggle>
+                </span>
+              )}
             </div>
           </div>
-        )}
-        {reError && <div className="sx-error">{reError}</div>}
-        <button className="sx-filters-btn" onClick={() => setShowFilters(!showFilters)}>
-          <Icon name={showFilters ? 'chevronDown' : 'chevron'} size={12} /> {t('searchFilters')}
-          {(include || exclude) && <span className="sx-dot" />}
-        </button>
-        {showFilters && (
-          <div className="sx-filters">
-            <label>
-              {t('filesToInclude')}
-              <input
-                value={include}
-                placeholder="src/**/*.ts, *.md"
-                spellCheck={false}
-                onChange={(e) => setInclude(e.target.value)}
-              />
-            </label>
-            <label>
-              {t('filesToExclude')}
-              <input
-                value={exclude}
-                placeholder="**/*.test.ts, docs"
-                spellCheck={false}
-                onChange={(e) => setExclude(e.target.value)}
-              />
-            </label>
-          </div>
-        )}
-      </div>
-
-      {mode === 'meaning' && <SemanticResults query={query} nonce={nonce} />}
-      <div className="sx-summary" hidden={mode === 'meaning'}>
-        {busy ? (
-          <span className="sx-spinner" />
-        ) : !workspace ? (
-          t('openFolder')
-        ) : !query ? (
-          ''
-        ) : searchErr ? (
-          <span className="sx-warn" role="alert">
-            {t('searchFailed', { err: searchErr })}
-          </span>
-        ) : capped && !grouped.length ? (
-          // Every result of the (capped) search was hidden by the filters: more may exist.
-          <span className="sx-warn">{t('searchCappedFiltered')}</span>
-        ) : nResults ? (
-          <>
-            {mode === 'content'
-              ? t('resultsIn', { n: nResults, f: grouped.length })
-              : t('filesFound', { n: nResults })}
-            {capped && <span className="sx-warn">&nbsp;· {t('resultsCapped')}</span>}
-            {ms !== null && mode === 'content' && <span className="dim">&nbsp;· {ms} ms</span>}
-          </>
-        ) : (
-          t('noResults')
-        )}
-      </div>
-
-      <div className="sx-results" ref={win.ref} onScroll={win.onScroll} hidden={mode === 'meaning'}>
-        {!query && workspace && !embedded && (
-          <div className="sx-empty">
-            <div className="sx-empty-icon">
-              <Icon name={mode === 'content' ? 'search' : 'file'} size={34} />
+          {mode === 'content' && showReplace && (
+            <div className="sx-row sx-indent">
+              <div className="sx-field">
+                <span className="sx-icon">
+                  <Icon name="replace" size={14} />
+                </span>
+                <Input
+                  value={replace}
+                  placeholder={t('replacePlaceholder')}
+                  aria-label={t('replacePlaceholder')}
+                  spellCheck={false}
+                  onChange={(e) => setReplace(e.target.value)}
+                />
+                <IconButton
+                  size="sm"
+                  className="sx-toggle"
+                  aria-label={t('replaceAll')}
+                  icon={<Icon name="replace" size={14} />}
+                  disabled={!grouped.length}
+                  onClick={() => void replaceIn(grouped.map(([p]) => p))}
+                />
+              </div>
             </div>
-            <p>{mode === 'content' ? t('searchHelpContent') : t('searchHelpName')}</p>
-            <p className="dim">
-              <kbd>↑</kbd> <kbd>↓</kbd> {t('navigate')} · <kbd>Enter</kbd> {t('openKey')}
-            </p>
-          </div>
-        )}
+          )}
+          {reError && (
+            <div className="sx-error" id="sx-regex-error">
+              {reError}
+            </div>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="sx-filters-btn"
+            aria-expanded={showFilters}
+            start={<Icon name={showFilters ? 'chevronDown' : 'chevron'} size={12} />}
+            onClick={() => setShowFilters(!showFilters)}
+          >
+            {t('searchFilters')}
+            {(include || exclude) && <span className="sx-dot" aria-hidden="true" />}
+          </Button>
+          {showFilters && (
+            <div className="sx-filters">
+              <Field label={t('filesToInclude')}>
+                <Input
+                  value={include}
+                  placeholder="src/**/*.ts, *.md"
+                  spellCheck={false}
+                  onChange={(e) => setInclude(e.target.value)}
+                />
+              </Field>
+              <Field label={t('filesToExclude')}>
+                <Input
+                  value={exclude}
+                  placeholder="**/*.test.ts, docs"
+                  spellCheck={false}
+                  onChange={(e) => setExclude(e.target.value)}
+                />
+              </Field>
+            </div>
+          )}
+        </div>
 
-        {windowed}
+        {mode === 'meaning' && <SemanticResults query={query} nonce={nonce} />}
+        <div className="sx-summary" hidden={mode === 'meaning'}>
+          {busy ? (
+            <>
+              <Spinner size="sm" /> <span className="dim">{t('searchSearching')}</span>
+            </>
+          ) : !workspace || !query || searchErr ? (
+            ''
+          ) : capped && !grouped.length ? (
+            // Every result of the (capped) search was hidden by the filters: more may exist.
+            <span className="sx-warn">{t('searchCappedFiltered')}</span>
+          ) : nResults ? (
+            <>
+              {mode === 'content'
+                ? t('resultsIn', { n: nResults, f: grouped.length })
+                : t('filesFound', { n: nResults })}
+              {capped && <span className="sx-warn">&nbsp;· {t('resultsCapped')}</span>}
+              {ms !== null && mode === 'content' && <span className="dim">&nbsp;· {ms} ms</span>}
+            </>
+          ) : (
+            ''
+          )}
+        </div>
+
+        <div
+          className="sx-results"
+          ref={win.ref}
+          onScroll={win.onScroll}
+          hidden={mode === 'meaning'}
+        >
+          {!workspace && !embedded ? (
+            <PanelState
+              kind="empty"
+              className="sx-state"
+              icon={<Icon name="folder" size={20} />}
+              title={t('noFolder')}
+              action={
+                <Button variant="primary" onClick={() => void api().workspace.openDialog()}>
+                  {t('openFolder')}
+                </Button>
+              }
+            />
+          ) : !query && workspace && !embedded ? (
+            <PanelState
+              kind="empty"
+              className="sx-state"
+              icon={<Icon name={mode === 'content' ? 'search' : 'file'} size={20} />}
+              title={mode === 'content' ? t('searchHelpContent') : t('searchHelpName')}
+              hint={
+                <>
+                  <Kbd keys="↑" /> <Kbd keys="↓" /> {t('navigate')} · <Kbd keys="Enter" />{' '}
+                  {t('openKey')}
+                </>
+              }
+            />
+          ) : !query || !workspace || mode === 'meaning' ? null : searchErr ? (
+            // A failed search (ripgrep missing, a bad pattern…) is never drawn as "no results".
+            <PanelState
+              kind="error"
+              className="sx-state"
+              message={t('searchFailedTitle')}
+              detail={searchErr}
+              onRetry={() => setNonce((n) => n + 1)}
+            />
+          ) : busy && !rows.length ? (
+            <PanelState kind="loading" className="sx-state" label={t('searchSearching')} />
+          ) : !busy && !rows.length && !(capped && !grouped.length) && !reError ? (
+            <PanelState
+              kind="empty"
+              className="sx-state"
+              icon={<Icon name="search" size={20} />}
+              title={t('noResults')}
+              hint={t('searchNoResultsHint')}
+            />
+          ) : null}
+
+          {windowed}
+        </div>
       </div>
     </div>
   );

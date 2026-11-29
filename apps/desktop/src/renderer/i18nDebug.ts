@@ -96,6 +96,10 @@ const es = {
   // Rediseño F4.13.4
   dbgVarLoading: 'Leyendo variables…',
   dbgVarFailed: 'No se pudo leer: {err}',
+  // Rediseño F4.3.3
+  probNoMatch: 'Ningún problema coincide con el filtro.',
+  probClearFilters: 'Quitar los filtros',
+  probSeverity: 'Gravedad',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -191,6 +195,10 @@ const en: Record<keyof typeof es, string> = {
   // Rediseño F4.13.4
   dbgVarLoading: 'Reading variables…',
   dbgVarFailed: 'Could not read it: {err}',
+  // Rediseño F4.3.3
+  probNoMatch: 'No problem matches the filter.',
+  probClearFilters: 'Clear the filters',
+  probSeverity: 'Severity',
 };
 
 export type DebugKey = keyof typeof es;

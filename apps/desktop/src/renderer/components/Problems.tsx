@@ -5,6 +5,7 @@ import { clearConsole, evaluateInConsole, useDebug } from '../debug';
 import { td } from '../i18nDebug';
 import { monaco } from '../monaco';
 import { openFile } from '../store';
+import { Button, IconButton, Input, PanelState, Tooltip } from '../ui';
 import { mountedRows, rowRange, useListWindow, useRowHeight } from '../virtualList';
 import { Icon } from './Icon';
 
@@ -105,18 +106,18 @@ export function goToNextProblem(): void {
 function sevIcon(s: monaco.MarkerSeverity) {
   if (s === monaco.MarkerSeverity.Error)
     return (
-      <span className="prob-sev err" aria-label={td('probErrors')}>
+      <span className="prob-sev err" role="img" aria-label={td('probErrors')}>
         ●
       </span>
     );
   if (s === monaco.MarkerSeverity.Warning)
     return (
-      <span className="prob-sev warn" aria-label={td('probWarnings')}>
+      <span className="prob-sev warn" role="img" aria-label={td('probWarnings')}>
         <Icon name="warning" size={12} />
       </span>
     );
   return (
-    <span className="prob-sev info" aria-label={td('probInfos')}>
+    <span className="prob-sev info" role="img" aria-label={td('probInfos')}>
       <Icon name="info" size={12} />
     </span>
   );
@@ -125,6 +126,20 @@ function sevIcon(s: monaco.MarkerSeverity) {
 /** Row height of the stylesheet, used until a row is on screen to be measured. */
 const PROBLEM_ROW = 22;
 
+type Severity = 'error' | 'warning' | 'info';
+
+function sevKind(s: monaco.MarkerSeverity): Severity {
+  if (s === monaco.MarkerSeverity.Error) return 'error';
+  if (s === monaco.MarkerSeverity.Warning) return 'warning';
+  return 'info';
+}
+
+const SEVERITIES: readonly { kind: Severity; label: () => string; icon: ReactNode }[] = [
+  { kind: 'error', label: () => td('probErrors'), icon: <span aria-hidden="true">●</span> },
+  { kind: 'warning', label: () => td('probWarnings'), icon: <Icon name="warning" size={12} /> },
+  { kind: 'info', label: () => td('probInfos'), icon: <Icon name="info" size={12} /> },
+];
+
 /** A row of the flat list: a file with its count, or one of its problems. */
 type ProblemRow =
   { path: string; count: number; open: boolean } | { path: string; problem: Problem; i: number };
@@ -132,16 +147,27 @@ type ProblemRow =
 export function ProblemsView() {
   const list = useProblems();
   const [filter, setFilter] = useState('');
+  // Severities shown: all three until one is switched off.
+  const [shown, setShown] = useState<ReadonlySet<Severity>>(
+    () => new Set<Severity>(['error', 'warning', 'info']),
+  );
   const [closed, setClosed] = useState<Set<string>>(new Set());
+  const counts = useMemo(() => {
+    const c: Record<Severity, number> = { error: 0, warning: 0, info: 0 };
+    for (const p of list) c[sevKind(p.severity)]++;
+    return c;
+  }, [list]);
+  const filtered = filter.trim() !== '' || shown.size < SEVERITIES.length;
   const groups = useMemo(() => {
     const f = filter.trim().toLowerCase();
     const out = new Map<string, Problem[]>();
     for (const p of list) {
+      if (!shown.has(sevKind(p.severity))) continue;
       if (f && !p.message.toLowerCase().includes(f) && !p.path.toLowerCase().includes(f)) continue;
       out.set(p.path, [...(out.get(p.path) ?? []), p]);
     }
     return [...out.entries()];
-  }, [list, filter]);
+  }, [list, filter, shown]);
   // One flat list (file rows and, under the open ones, their problems), so only the rows on
   // screen are mounted: a project can have thousands of markers.
   const rows = useMemo(() => {
@@ -239,16 +265,66 @@ export function ProblemsView() {
   return (
     <div className="prob-view">
       <div className="prob-bar">
-        <input
+        <Input
           className="prob-filter"
           placeholder={td('probFilter')}
           aria-label={td('probFilter')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
+        <div className="prob-sevs" role="group" aria-label={td('probSeverity')}>
+          {SEVERITIES.map((s) => (
+            <Tooltip key={s.kind} content={s.label()}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className={`prob-sev-btn ${s.kind}`}
+                pressed={shown.has(s.kind)}
+                aria-label={`${s.label()}: ${counts[s.kind]}`}
+                start={s.icon}
+                onClick={() =>
+                  setShown((cur) => {
+                    const next = new Set(cur);
+                    if (next.has(s.kind)) next.delete(s.kind);
+                    else next.add(s.kind);
+                    return next;
+                  })
+                }
+              >
+                {counts[s.kind]}
+              </Button>
+            </Tooltip>
+          ))}
+        </div>
       </div>
-      <div className="prob-list" role="tree" ref={win.ref} onScroll={win.onScroll}>
-        {groups.length === 0 && <p className="dim small prob-empty">{td('probNone')}</p>}
+      <div
+        className="prob-list"
+        // A tree holds only tree items: the empty states go in a plain box.
+        role={groups.length ? 'tree' : undefined}
+        aria-label={groups.length ? td('probTitle') : undefined}
+        ref={win.ref}
+        onScroll={win.onScroll}
+      >
+        {groups.length === 0 &&
+          (list.length === 0 || !filtered ? (
+            <PanelState kind="empty" className="prob-empty" title={td('probNone')} />
+          ) : (
+            <PanelState
+              kind="empty"
+              className="prob-empty"
+              title={td('probNoMatch')}
+              action={
+                <Button
+                  onClick={() => {
+                    setFilter('');
+                    setShown(new Set<Severity>(['error', 'warning', 'info']));
+                  }}
+                >
+                  {td('probClearFilters')}
+                </Button>
+              }
+            />
+          ))}
         {windowed}
       </div>
     </div>
@@ -279,7 +355,8 @@ export function DebugConsole() {
       </div>
       <div className="dbg-console-in">
         <span className="dim">›</span>
-        <input
+        <Input
+          className="dbg-console-input"
           value={input}
           placeholder={td('dbgConsoleHint')}
           aria-label={td('dbgConsoleHint')}
@@ -304,14 +381,13 @@ export function DebugConsole() {
             }
           }}
         />
-        <button
+        <IconButton
+          size="sm"
           className="dbg-row-x"
-          title={td('dbgClear')}
           aria-label={td('dbgClear')}
+          icon={<Icon name="trash" size={12} />}
           onClick={clearConsole}
-        >
-          <Icon name="trash" size={12} />
-        </button>
+        />
       </div>
     </div>
   );
