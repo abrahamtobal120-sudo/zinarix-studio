@@ -61,6 +61,35 @@ export const OPTIONAL_IDS: readonly IntegrationId[] = INTEGRATIONS.filter(
 ).map((i) => i.id);
 
 // ---------------------------------------------------------------------------------------
+// Plan B of services without a usable public API (TikTok, Printables, MakerWorld, JLCPCB):
+// open their upload page in the user's browser and show the file in the file manager.
+
+export interface Desktop {
+  openUrl(url: string): Promise<void>;
+  showFile(path: string): void;
+}
+
+let desktop: Desktop | null = null;
+
+/** Tests replace it; by default Electron's shell (loaded only when used). */
+export function setDesktop(d: Desktop | null): void {
+  desktop = d;
+}
+
+export async function getDesktop(): Promise<Desktop> {
+  if (desktop) return desktop;
+  const { shell } = await import('electron');
+  return {
+    openUrl: (url) => {
+      if (!/^https:\/\//i.test(url))
+        return Promise.reject(new Error(`Dirección no permitida: ${url}`));
+      return shell.openExternal(url);
+    },
+    showFile: (path) => shell.showItemInFolder(path),
+  };
+}
+
+// ---------------------------------------------------------------------------------------
 // Notices of the agent (run finished, run failed, build failed) to Slack / Discord
 
 export type Notifier = (creds: Record<string, string>, text: string) => Promise<void>;
