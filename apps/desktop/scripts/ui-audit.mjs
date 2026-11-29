@@ -2,7 +2,7 @@
 // console errors, clipped text without an ellipsis, untranslated keys, "undefined"/"NaN"
 // on screen, buttons without a name, broken images, popups outside the window and
 // text below WCAG contrast. Saves one screenshot per screen.
-// node scripts/ui-audit.mjs <out-dir> [theme...]   (themes: dark light)
+// node scripts/ui-audit.mjs <out-dir> [theme...]   (any theme id: dark light hc-dark hc-light…)
 import { _electron as electron } from 'playwright';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -377,12 +377,17 @@ const esc = async () => {
 };
 
 for (const theme of themes) {
-  await win.evaluate((t) => {
-    localStorage.setItem('omni.theme', t);
-  }, theme);
-  const now = await win.evaluate(() => document.documentElement.dataset.theme);
-  if (now !== theme) await cmd('view.toggleTheme');
-  await win.waitForTimeout(600);
+  // view.toggleTheme only goes between dark and light, so any other theme (hc-dark, hc-light…)
+  // is saved through the API and the window reloads to paint it.
+  await win.evaluate((t) => window.omni.ai.setTheme(t), theme);
+  await win.reload();
+  await win.waitForSelector('.status-bar', { timeout: 30000 });
+  await win.waitForTimeout(1500);
+  await win.keyboard.press('Escape');
+  const painted = await win.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
+  );
+  console.log(`theme ${theme}: --bg ${painted}`);
   const p = (s) => `${theme}-${s}`;
   await visit(p('start'), async () => {});
   // view.explorer toggles the side bar: only send it when the Explorer is not already showing.
@@ -487,8 +492,17 @@ for (const theme of themes) {
   await esc();
 }
 
-await app.close();
+// The report goes first: closing can hang (a native "close anyway?" question, a studio still
+// busy), so the app gets 15 s to close and is killed after that.
 writeFileSync(join(out, 'report.json'), JSON.stringify({ results, logs }, null, 2));
+const closed = await Promise.race([
+  app.close().then(() => true),
+  new Promise((r) => setTimeout(() => r(false), 15000)),
+]);
+if (!closed) {
+  console.log('the app did not close in 15 s: killed');
+  app.process().kill();
+}
 console.log(`\n${logs.length} console entries`);
 for (const l of logs)
   console.log(`[${l.screen}] ${l.type}: ${l.text.replace(/\s+/g, ' ').slice(0, 220)}`);

@@ -446,6 +446,19 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 - **2026-11-29 · VB sobre HEAD (`5782f6b`, en un worktree limpio):** typecheck, lint y vitest en verde. Vitest: 1812 pruebas pasan en la copia de trabajo, y los 22 archivos que allí no cargaban pasan en HEAD (373 pruebas); `platformio` y `watch` también pasan. Solo `prettier --check` falla, por `FileViewers.tsx` (de `e46695f`). En la copia de trabajo, en cambio, fallan typecheck y 23 archivos de prueba al cargar, por `src/main/integrations/` sin confirmar de otra sesión (faltan `publish.js` y `figma.js`). Prettier también marca los restos de compilación de `plataformas/android-tablet/app/build/`, que no están en `.prettierignore`. Nada de eso está en HEAD.
 - **2026-11-29 · Pendientes de F3.1.1 y F5.2.3:** comprobado en el código, no hubo que tocar nada. El footer de `layout/StatusBar.tsx` lleva `aria-label={tl('lyStatusBar')}`, con la clave en `layout/i18nLayout.ts` (es + en), no en `i18n.ts`. `ui/Modal.tsx` sale en `Math.round(motionMs('medium') * 0.7)` con `easing: 'exit'`, y con movimiento reducido solo hace un fundido de `--motion-micro`. Pasan `test/ui/modalExit.test.tsx`, `primitives.test.tsx`, `statusBar.test.tsx` y `layout.test.ts` (75 pruebas), además de typecheck, eslint y prettier en esos archivos. Las dos tareas siguen con "falta verificar en la app" hasta la pasada de VA.
 - **2026-11-29 · F3.2.5:** `.sidebar-title`, `.panel-header` y `.ui-panel-head` miden `calc(var(--control-h) + var(--space-2))` (36 px), con título `--text-sm` 600 y línea `1px var(--border)` abajo; con barra de herramientas la línea de `Panel` pasa debajo de ella. `PanelViews` usa `Tabs` (`panelId="bottom-panel-view"`, la vista es un `tabpanel` con nombre; clave `lyPanelViews` en `layout/i18nLayout.ts`, porque `i18n.ts` tiene cambios ajenos sin confirmar) y se quitaron las reglas `.panel-view*` de `debug.css`. El explorador es el primer panel con `Panel` e `IconButton`. VA (app compilada, 1440×900, oscuro): explorador, Git, búsqueda y panel inferior miden 36 px con la misma línea; → y ← cambian entre Terminal y Problemas, con foco en la pestaña; sin errores de consola. Las pestañas de terminales (`.term-tabs`) siguen viejas hasta F4.4.1.
+- **2026-11-29 · Pasada de VA de Fases 1 y 2 (B.2):** build bien; `pnpm e2e` 777 ms hasta usable (1440×900) y 745 ms (1024×728). Se marcaron 24 criterios y pasan a "verificado en la app" F1.3.1, F1.4.7, F1.5.1, F2.1.2, F2.1.4 y F2.2.6. Lo comprobado:
+  - **ui-audit, 4 temas (59 pantallas cada uno):** unnamed 0 y sin errores de consola en todos. Contraste 0 salvo Proveedores en `hc-dark` (10: iniciales de logos `.plogo.initials` con color de marca, 3.3–3.9:1, para E.5 o J.4) y la pestaña 4 de Video en claro y `hc-light` (24: las muestras `.vs-sticker` se pintan con su propio color, para J.4). Texto cortado en Git, paleta, abrir rápido y tareas (1–2 por pantalla, Fase 4). `ui-audit.mjs` tenía dos fallos y se corrigieron: con `hc-dark`/`hc-light` usaba `view.toggleTheme`, que solo alterna claro/oscuro, así que esas pasadas medían los temas normales (ahora guarda el tema con `ai.setTheme` y recarga), y se colgaba en `app.close()` sin escribir `report.json` (ahora lo escribe antes y mata la app si no cierra en 15 s). El paso del 3D (`.s3-panel .s3-btn.s3-wide`) ya no encuentra su botón.
+  - **Escala de texto (F1.2.4):** con `--font-scale` en 0.8 y 2 cambian la barra de menú, el chat, las cabeceras y el pie, pero no las filas del explorador ni el placeholder de la caja de mensaje (px fijos; queda para J.1/J.2). Por eso el primer criterio sigue abierto.
+  - **Alto contraste (F1.3.1):** los dos temas salen en Ajustes → Apariencia, pintan `#000`/`#fff` con borde igual a `--fg`, y Monaco usa `hc-black` y `hc-light`. F1.3.2 (contraste de Windows) y el 1.4.11 siguen a mano.
+  - **Modal y foco (F1.4.4, F2.2.6):** en Ajustes, Proveedores, Uso, Atajos y Licencias el foco entra, 40 Tab/Shift+Tab no salen, Esc cierra y el foco vuelve al botón que abrió. Con el foco en ✕, el primer Esc cierra el tooltip "Cerrar" y el segundo el diálogo (correcto: el tooltip se descarta primero). Paleta y abrir rápido tampoco dejan salir el foco. Falta probar "confirmación encima de un modal".
+  - **Avisos (F1.4.6):** 4 avisos seguidos dejan 3, en la región `polite`, abajo a la derecha (lejos de − □ ×); no queda ninguna regla `.toast` cargada. Falta ver `toastError` en la región `assertive` dentro de la app.
+  - **Tooltips (F1.4.7):** aparece al enfocar con Tab y se va con Esc; los de la barra de actividad quedan en 47 y 131 px, nunca sobre la barra de título.
+  - **Preferencias (F1.5.1, F1.5.2):** `fontScale: 500` y `reduceMotion: 'x'` se rechazan; `fontScale: 150` se guarda y sigue tras reiniciar. **Ojo para G.1:** `window.omni.app.setPrefs(...)` desde la consola de la misma ventana guarda pero no repinta, porque `broadcastSettings` solo avisa a las demás ventanas; con el evento `settings:changed` (otra ventana) o con `updatePrefs` del store, `data-motion="reduce"` y `--font-scale: 1.5` se aplican sin recargar. La verificación de G.1 tiene que pasar por ese camino.
+  - **Barreras (F2.1.1, F2.1.2):** con un `throw` temporal (ya quitado) en `TurnBody` y en `KeysSection`: la sección de Ajustes muestra "Falló esta sección de Ajustes" con `role="alert"` y foco en "Reintentar"; al tercer fallo ofrece "Recargar la ventana"; la navegación sigue y Apariencia abre bien. En el chat, el turno roto queda en una línea con "Copiar texto" y la caja de mensaje sigue escribiendo.
+  - **Ventana caída (F2.1.4):** con `webContents.forcefullyCrashRenderer()` (no desde el administrador de tareas) sale "La ventana dejó de funcionar · Recargar/Cerrar"; respondiendo Recargar (el diálogo nativo se sustituyó desde main para contestarlo), la ventana vuelve, y `main.log` tiene `[renderer:gone] window 1: crashed (exit 2)`.
+  - **Navegación (F2.2.2):** `location.href = 'app://x/otra.html'` no cambia la interfaz.
+  - **Sin verificar en esta pasada** (no los pedía B.2 o necesitan a una persona): F1.2.3 y F1.2.5 contra las capturas base, F1.3.2/F1.3.3 a mano, F2.1.3, F2.2.1 (ratón real), F2.2.3–F2.2.5 con IPC forzado a fallar y F2.3.x con el perfilador.
+  - **Pruebas en rojo ajenas a esta pasada:** `uiTokens.test.ts` falla en HEAD por `components/settings/optional-integrations.css` (de `daa0f1a`: fuera de capa CSS y `font-size: 12px`). `main-hardening.test.ts` (F2.1.4) pasa en HEAD, pero falla en la copia de trabajo porque `main/main.ts` quedó con finales CRLF y su expresión regular busca `\n}\n`.
 
 ---
 
@@ -542,7 +555,7 @@ Ninguna. Es la primera fase.
   1. Lista los casos: `grep -rnE "rgba?\(" --include=*.css apps/desktop/src/renderer | grep -v tokens.css` (hoy son 50; `overrides.css` queda fuera).
   2. Velos de fondo → `var(--scrim)` o `var(--scrim-soft)`. Sombras → `var(--elevation-N)` o `var(--shadow-color)`. Tintes de diff → `var(--diff-add)` y `var(--diff-del)`. Cualquier otro → `color-mix(in srgb, <token> N%, transparent)`.
 - **Aceptación:**
-  - [ ] El `grep` del paso 1 devuelve 0 líneas fuera de `overrides.css`.
+  - [x] El `grep` del paso 1 devuelve 0 líneas fuera de `overrides.css`.
   - [ ] Las capturas de Video Studio, editor de imagen y un modal no cambian a simple vista respecto de `docs/rediseno/base/`.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F1.3.1, F1.4.x.
@@ -561,7 +574,7 @@ Ninguna. Es la primera fase.
   4. En `test/uiTokens.test.ts` añade un caso: los 10 `--text-*` contienen `var(--font-scale)`.
 - **Aceptación:**
   - [ ] Con `document.documentElement.style.setProperty('--font-scale','1.5')` en la consola, todo el texto de la interfaz crece.
-  - [ ] La prueba "8 interface sizes and 2 display sizes" sigue pasando.
+  - [x] La prueba "8 interface sizes and 2 display sizes" sigue pasando.
 - **Prueba:** VB; VA con `--font-scale` en 0.8 y 2.
 - **Paralelo con:** F1.5.1, F7.1.1.
 - **Riesgo y reversa:** medio (texto dentro de contenedores de alto fijo puede cortarse a escalas altas; eso lo arregla `F6.3.2`). Reversa: `git revert`.
@@ -577,7 +590,7 @@ Ninguna. Es la primera fase.
   2. En `ui/tokens.css` deja los cuatro nombres viejos como alias de los nuevos, con el comentario `/* deprecated: remove in F8.5.1 */`.
   3. Si pasa de 300 líneas, parte la tarea en `a` (`styles/`) y `b` (`components/`).
 - **Aceptación:**
-  - [ ] `grep -rnE "var\(--(radius|radius-sm|shadow|elev)\)" --include=*.css apps/desktop/src/renderer | grep -v tokens.css` devuelve 0.
+  - [x] `grep -rnE "var\(--(radius|radius-sm|shadow|elev)\)" --include=*.css apps/desktop/src/renderer | grep -v tokens.css` devuelve 0.
   - [ ] Las capturas no cambian a simple vista.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F1.3.x, F1.4.x (no tocan los mismos `.css`).
@@ -603,7 +616,7 @@ Ninguna. Es la primera fase.
 
 #### F1.3.1 — Temas de alto contraste
 
-- [x] Hecha (da231c6) — falta verificar en la app
+- [x] Hecha (da231c6) — verificado en la app (B.2)
 - **Agente:** DIS
 - **Depende de:** F1.2.2
 - **Archivos:** `shared/api.ts` (`THEME_IDS`, línea 277), `themes.ts`, `test/themes.test.ts`, `i18n.ts`
@@ -614,9 +627,9 @@ Ninguna. Es la primera fase.
   4. Añade sus nombres en `i18n.ts` ("Alto contraste oscuro", "Alto contraste claro").
   5. En `test/themes.test.ts` añade: para los dos temas, `--fg`, `--fg-dim`, `--accent-text`, `--danger`, `--ok`, `--warn` e `--info` tienen 7:1 o más sobre `--bg`, `--bg-2`, `--bg-3` y `--bg-4`.
 - **Aceptación:**
-  - [ ] Los dos temas aparecen en Ajustes → Apariencia y se aplican.
-  - [ ] La prueba de 7:1 pasa.
-  - [ ] El editor Monaco cambia a su tema de alto contraste.
+  - [x] Los dos temas aparecen en Ajustes → Apariencia y se aplican.
+  - [x] La prueba de 7:1 pasa.
+  - [x] El editor Monaco cambia a su tema de alto contraste.
 - **Prueba:** VB; VA con `node apps/desktop/scripts/ui-audit.mjs <salida> hc-dark hc-light` (si el script no acepta el tema, añádele esos dos nombres a su lista).
 - **Paralelo con:** F1.4.x. **No** con F1.5.1 (ambas tocan `shared/api.ts`).
 - **Riesgo y reversa:** medio (`THEME_IDS` lo valida también `main/phone.ts`). Reversa: `git revert`.
@@ -722,7 +735,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
   3. Convierte `components/ModalShell.tsx` en un adaptador fino que traduce sus propiedades actuales a `Modal`, de modo que sus 28 usos sigan funcionando sin tocarse.
   4. Conserva estas conductas de `ModalShell`: pila de diálogos (solo el de arriba atrapa el foco), `onBackdrop={null}` y no cerrar con Esc mientras haya un `.confirm-dialog` abierto.
 - **Aceptación:**
-  - [ ] Abrir Ajustes, Proveedores y Uso: el foco entra, Tab no sale, Esc cierra y el foco vuelve al botón que abrió.
+  - [x] Abrir Ajustes, Proveedores y Uso: el foco entra, Tab no sale, Esc cierra y el foco vuelve al botón que abrió.
   - [ ] Con una confirmación encima de un modal, Esc cierra solo la confirmación.
   - [ ] `test/ui/primitives.test.tsx` cubre los tres puntos anteriores.
 - **Prueba:** VB y VA; abrir a mano 5 modales distintos.
@@ -757,16 +770,16 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
   4. Borra las reglas `.toast`, `.toast-live` y los dos `@keyframes toast-in` de los CSS viejos.
   5. Quita `toast` del estado del store si nada más lo lee.
 - **Aceptación:**
-  - [ ] Tres avisos seguidos se apilan; el cuarto saca al más viejo.
+  - [x] Tres avisos seguidos se apilan; el cuarto saca al más viejo.
   - [ ] `toastError` usa la región `assertive`; `toast` la `polite`.
-  - [ ] `grep -rn "\.toast\b" --include=*.css apps/desktop/src/renderer` solo encuentra reglas `.ui-toast`.
+  - [x] `grep -rn "\.toast\b" --include=*.css apps/desktop/src/renderer` solo encuentra reglas `.ui-toast`.
 - **Prueba:** VB y VA; con el ratón real, comprobar que un aviso no tapa − □ ×.
 - **Paralelo con:** F1.4.4, F1.4.5, F1.4.7–F1.4.11. **No** con F1.5.2 (ambas tocan `App.tsx`).
 - **Riesgo y reversa:** medio (los avisos cambian de sitio). Reversa: `git revert`.
 
 #### F1.4.7 — Tooltip en toda la app
 
-- [x] Hecha (1334328) — falta verificar en la app
+- [x] Hecha (1334328) — verificado en la app (B.2)
 - **Agente:** COMP
 - **Depende de:** F1.4.1
 - **Archivos:** `ui/Tooltip.tsx`, `ui/tooltip.css` (NUEVO), `main.tsx`
@@ -776,8 +789,8 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
   3. Aparece también con el foco del teclado y se cierra con Esc.
   4. `IconButton` acepta `tooltip` y, si no se da, usa su `aria-label`.
 - **Aceptación:**
-  - [ ] Prueba: el tooltip aparece al enfocar con Tab y desaparece con Esc.
-  - [ ] No aparece nunca por encima de los 34 px de la barra de título.
+  - [x] Prueba: el tooltip aparece al enfocar con Tab y desaparece con Esc.
+  - [x] No aparece nunca por encima de los 34 px de la barra de título.
 - **Prueba:** VB.
 - **Paralelo con:** F1.4.4–F1.4.6, F1.4.8–F1.4.11.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -853,7 +866,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
 
 #### F1.5.1 — Añadir todas las preferencias nuevas
 
-- [x] Hecha (4308b3f) — falta verificar en la app
+- [x] Hecha (4308b3f) — verificado en la app (B.2)
 - **Agente:** ARQ
 - **Depende de:** F1.1.1
 - **Archivos:** `shared/api.ts` (`Prefs` en la línea 310, `DEFAULT_PREFS` en la 349), `main/main.ts` (`prefsPatch`, línea 2400), `test/fase5-mejoras.test.ts` o la prueba que ya cubra las preferencias
@@ -863,9 +876,9 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
   3. Comprueba que un `desktop.json` viejo (sin esas claves) se lee bien y toma los valores por defecto.
   4. **No** las añadas a `PHONE_PREF_KEYS`: no se cambian desde el celular.
 - **Aceptación:**
-  - [ ] `api().app.setPrefs({ fontScale: 150 })` se guarda y sobrevive a reiniciar.
-  - [ ] `setPrefs({ fontScale: 500 })` y `setPrefs({ reduceMotion: 'x' })` se rechazan.
-  - [ ] `test/ipc-contract.test.ts` pasa.
+  - [x] `api().app.setPrefs({ fontScale: 150 })` se guarda y sobrevive a reiniciar.
+  - [x] `setPrefs({ fontScale: 500 })` y `setPrefs({ reduceMotion: 'x' })` se rechazan.
+  - [x] `test/ipc-contract.test.ts` pasa.
 - **Prueba:** VB.
 - **Paralelo con:** F1.1.2, F1.2.1, F7.1.1. **No** con F1.3.1.
 - **Riesgo y reversa:** medio (archivos calientes). Reversa: `git revert`; las claves de más en `desktop.json` se ignoran.
@@ -883,7 +896,7 @@ Todas las tareas de esta subfase añaden su prueba en `test/ui/primitives.test.t
   4. Llama a `applyA11yPrefs` al final de `loadPrefs` y de `updatePrefs`.
 - **Aceptación:**
   - [ ] `test/a11yPrefs.test.ts` cubre las 6 claves que tocan `<html>` y la resolución de `system`.
-  - [ ] Cambiar `reduceMotion` a `'on'` pone `data-motion="reduce"` sin recargar.
+  - [x] Cambiar `reduceMotion` a `'on'` pone `data-motion="reduce"` sin recargar.
 - **Prueba:** VB.
 - **Paralelo con:** F1.4.x salvo F1.4.6.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -915,16 +928,16 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
   4. Añade `onError?: (error) => void` para que el modo desarrollador pueda contar fallos.
   5. La barrera raíz muestra también la versión y el botón "Copiar detalle" (resuelve B-08).
 - **Aceptación:**
-  - [ ] Prueba: un hijo que lanza muestra la vista; "Reintentar" lo vuelve a montar; al tercer fallo ofrece recargar.
+  - [x] Prueba: un hijo que lanza muestra la vista; "Reintentar" lo vuelve a montar; al tercer fallo ofrece recargar.
   - [ ] Prueba: una barrera `silent` llama al aviso de error.
-  - [ ] La vista tiene `role="alert"` y el foco pasa a "Reintentar".
+  - [x] La vista tiene `role="alert"` y el foco pasa a "Reintentar".
 - **Prueba:** VB.
 - **Paralelo con:** F2.2.x, F2.3.x.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F2.1.2 — Barreras más finas
 
-- [x] Hecha (a2cacd0+73c1980+4cb8072) — falta verificar en la app
+- [x] Hecha (a2cacd0+73c1980+4cb8072) — verificado en la app (B.2)
 - **Agente:** COMP
 - **Depende de:** F2.1.1
 - **Archivos:** `components/Chat.tsx` (render de cada `ChatSession`, líneas 2082–2089), `components/chat/TurnView.tsx`, `components/Editor.tsx`, `components/Terminal.tsx`, `components/Settings.tsx`
@@ -935,8 +948,8 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
   4. Una barrera por vista del panel inferior (terminal, problemas, depuración).
   5. Una barrera por sección de Ajustes (`resetKey` = sección).
 - **Aceptación:**
-  - [ ] Forzar un error en un turno deja visibles los demás turnos y la caja de mensaje.
-  - [ ] Forzar un error en una sección de Ajustes deja usable la navegación de Ajustes.
+  - [x] Forzar un error en un turno deja visibles los demás turnos y la caja de mensaje.
+  - [x] Forzar un error en una sección de Ajustes deja usable la navegación de Ajustes.
 - **Prueba:** VB; a mano, lanzando un error temporal en un componente (y quitándolo después).
 - **Paralelo con:** F2.2.1–F2.2.5. **No** con F2.3.2 (`Chat.tsx`).
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -959,7 +972,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.1.4 — Ventana que se cae o deja de responder
 
-- [x] Hecha (b2c486f) — falta verificar en la app
+- [x] Hecha (b2c486f) — verificado en la app (B.2)
 - **Agente:** ARQ
 - **Depende de:** F1.1.1
 - **Archivos:** `main/main.ts` (escucha `render-process-gone`, línea 273, y `createWindow`, cerca de la 5860)
@@ -968,8 +981,8 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
   2. Escucha `win.on('unresponsive')`: diálogo "La ventana no responde" con "Esperar" y "Recargar". Y `responsive` para cerrarlo.
   3. Protege contra bucles: si la ventana se cae 3 veces en 60 s, no recargues más y ofrece "Exportar diagnóstico".
 - **Aceptación:**
-  - [ ] Matar el proceso del renderer desde el administrador de tareas muestra el diálogo y "Recargar" recupera la ventana.
-  - [ ] El log tiene una línea `renderer:gone`.
+  - [x] Matar el proceso del renderer desde el administrador de tareas muestra el diálogo y "Recargar" recupera la ventana.
+  - [x] El log tiene una línea `renderer:gone`.
 - **Prueba:** VB; a mano.
 - **Paralelo con:** todo lo que no toque `main/main.ts`.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
@@ -1006,7 +1019,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
   3. Si la URL bloqueada es `http(s)`, ábrela con `openLink` como hace `setWindowOpenHandler`.
   4. Añade el caso a `test/main-hardening.test.ts` (prueba sobre el texto de `main.ts`, como las demás de ese archivo).
 - **Aceptación:**
-  - [ ] `location.href = 'app://x/otra.html'` ya no cambia la interfaz.
+  - [x] `location.href = 'app://x/otra.html'` ya no cambia la interfaz.
   - [ ] Cambiar de idioma (que recarga la ventana) sigue funcionando.
   - [ ] La respuesta del agente incluye lo observado en el paso 1.
 - **Prueba:** VB; a mano.
@@ -1064,7 +1077,7 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
 
 #### F2.2.6 — La paleta y "abrir rápido" como diálogos de verdad
 
-- [x] Hecha (107f648) — falta verificar en la app
+- [x] Hecha (107f648) — verificado en la app (B.2)
 - **Agente:** COMP
 - **Depende de:** F1.4.4
 - **Archivos:** `components/Palette.tsx` (línea 349), `components/QuickPick.tsx` (línea 80), `components/palette.css`, `test/palette.test.ts`
@@ -1073,8 +1086,8 @@ Subfases 2.1 y 2.2: Fase 1, subfase 1.4. Subfase 2.3: solo `F1.1.1`.
   2. Conserva el patrón `combobox` + `listbox` con `aria-activedescendant` que ya tienen.
   3. Esc cierra desde cualquier elemento, no solo desde el campo. Al cerrar, el foco vuelve a donde estaba.
 - **Aceptación:**
-  - [ ] Con la paleta abierta, Tab y Shift+Tab no salen de ella (resuelve C-08).
-  - [ ] `test/palette.test.ts` sigue pasando.
+  - [x] Con la paleta abierta, Tab y Shift+Tab no salen de ella (resuelve C-08).
+  - [x] `test/palette.test.ts` sigue pasando.
 - **Prueba:** VB; a mano con Ctrl+Shift+P y Ctrl+P.
 - **Paralelo con:** F2.2.1–F2.2.5.
 - **Riesgo y reversa:** medio (la paleta se usa mucho). Reversa: `git revert`.
