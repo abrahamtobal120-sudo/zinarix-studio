@@ -438,6 +438,12 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 - **2026-11-25 · Modo de ejecución:** el usuario pidió ejecutar todo el plan en automático, sin intervenir. La orquestadora reparte con sus propios subagentes (no con `delegate_to_ai`, que cuesta crédito y pide aprobación) y no espera visto bueno al cerrar las Fases 3 y 4. Fusionar en `main`, etiquetar y publicar (F9.1.2–F9.1.4) sigue necesitando aprobación.
 - **2026-11-26 · Fases 1 y 2 cerradas.** Pendiente de F6.3.5: `.ui-btn-danger` en oscuro da 2.51:1 (texto `--on-color` sobre `--danger`); es lo único que impide "contrast 0" en la galería. `ListRow` con acciones dentro de un `listbox` puede dar `nested-interactive` en axe (F8.1.2): en ese caso usar `role="list"`. `Modal` ignora `size` con `bare` (la paleta sigue a 640 px). F2.1.1 ofrece "Recargar la ventana" tras 3 _reintentos_ fallidos (constante `MAX_RETRIES`). El nuevo `fallback` de `lazy.tsx` también se ve en Video Studio, 3D, WhatsApp y Playground (pasar `null` si molesta). La clave `panelCrash` de `i18n.ts` quedó sin uso (F8.5.1).
 - **2026-11-29 · Puesta al día:** 15 tareas con commit seguían sin marcar (F3.2.3, F4.1.1, F4.1.2, F4.2.2, F4.6.2, F4.7.1, F4.10.1, F4.11.1–F4.11.3, F4.13.1–F4.13.3, F5.2.5 y F6.3.3); quedan marcadas con "falta verificar en la app". F3.1.1 suma `d843bda` (nombre del footer) y F5.2.3 suma `193aadb` (salida animada de `Modal`). F4.13.6 sigue abierta: solo está hecha la parte d (móvil, `128e223`). El commit `e46695f` ("f") no lleva tarea: se revisa en la subfase siguiente.
+- **2026-11-29 · Revisión de `e46695f` ("f"):** además de la tableta Android (`plataformas/`, `.github/workflows/plataformas.yml`; fuera de alcance por 0.9), aplica RM a varios paneles sin nombrar tarea. Queda así:
+  - **F4.3.1 parcial.** `Editor.tsx`, `FileViewers.tsx` y `SymbolCrumbs.tsx` ya no tienen elementos nativos. Pasos 2–5 hechos: `SegmentedControl` en el visor, nombre en zoom − y +, el visor hex muestra el error de lectura con "Reintentar", y las migas van en `<nav aria-label>` con `<ol>`. Falta: `styles/04-editor.css` (15 espaciados en px y reglas sin uso), `FileViewers.tsx:541` sin formato de prettier, y VA con `viewer-shot.mjs`.
+  - **F4.13.4 parcial.** Los tres `.tsx` ya no tienen elementos nativos. Pasos 2–5 hechos: `Spinner` y fallo en la fila de la variable, `PanelState kind="error"` al descubrir pruebas, fallo de arranque en la tarjeta e iconos ✓/✗ en los resultados. `run.css` y `test-explorer.css` ya usan tokens. Falta: `debug.css` (15 espaciados en px) y VA.
+  - **F4.13.6 parcial.** Migra a (CAD), b (juegos), c (hardware) y e (SketchUp) en un solo commit en vez de uno por carpeta, con pruebas nuevas en `test/ui/{cad,games,hardware,sketchup}Panel.test.tsx`. Ya tiene anillo de foco en `.cad-canvas`, `alt` en las miniaturas de SketchUp y ningún `span` con clic en `SceneView.tsx`. Con d (móvil, `128e223`) quedan 5 de 6. Falta: f (`graphics/GraphicsPanel.tsx`: 13 elementos nativos y `alt=""` en la línea 208; `graphics.css`: 20 espaciados en px), 1 espaciado en px en `hardware.css`, y VA.
+  - **Fuera de esas tareas:** `CloudSettings.tsx`, `KnowledgeSettings.tsx`, `McpSettings.tsx` y `13-settings.css` terminan RM de F4.11.3 (ya marcada). `i18n.ts`, `i18nDebug.ts`, `testExplorer.ts` y `eslint.config.js` son de apoyo.
+- **2026-11-29 · VB sobre HEAD (`5782f6b`, en un worktree limpio):** typecheck, lint y vitest en verde. Vitest: 1812 pruebas pasan en la copia de trabajo, y los 22 archivos que allí no cargaban pasan en HEAD (373 pruebas); `platformio` y `watch` también pasan. Solo `prettier --check` falla, por `FileViewers.tsx` (de `e46695f`). En la copia de trabajo, en cambio, fallan typecheck y 23 archivos de prueba al cargar, por `src/main/integrations/` sin confirmar de otra sesión (faltan `publish.js` y `figma.js`). Prettier también marca los restos de compilación de `plataformas/android-tablet/app/build/`, que no están en `.prettierignore`. Nada de eso está en HEAD.
 
 ---
 
@@ -1585,7 +1591,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.3.1 — Marco del editor y visores
 
-- [ ] Hecha
+- [ ] Hecha — parcial en `e46695f` (ver E)
 - **Agente:** COMP
 - **Depende de:** F3.2.3
 - **Archivos:** `components/Editor.tsx` (212–320), `components/FileViewers.tsx`, `components/SymbolCrumbs.tsx`, `styles/04-editor.css`
@@ -2089,7 +2095,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.4 — Ejecutar, depurar y pruebas
 
-- [ ] Hecha
+- [ ] Hecha — parcial en `e46695f` (ver E)
 - **Agente:** COMP
 - **Depende de:** F3.2.2, F1.4.8
 - **Archivos:** `components/RunPanel.tsx`, `components/run.css`, `components/DebugPanel.tsx`, `components/debug.css`, `components/TestExplorer.tsx`, `components/test-explorer.css`
@@ -2125,7 +2131,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.6 — CAD, juegos, hardware, móvil, SketchUp y gráficos
 
-- [ ] Hecha
+- [ ] Hecha — a, b, c y e en `e46695f`, d en `128e223`; falta f (ver E)
 - **Agente:** COMP (nivel Económico tras la primera)
 - **Depende de:** F2.2.3, F2.2.5
 - **Archivos:** `components/cad/*.tsx` y `cad.css`; `components/games/*.tsx` y `games.css`; `components/hardware/*.tsx` y `hardware.css`; `components/mobile/*.tsx` y `mobile.css`; `components/sketchup/SketchupPanel.tsx` y `sketchup.css`; `components/graphics/GraphicsPanel.tsx` y `graphics.css`
