@@ -13,79 +13,99 @@
   .mode-item-text {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: var(--space-0-5);
     font-size: var(--text-sm);
   }
 
   /* Task list (todo_write) */
   .task-list {
-    margin: 0 0 6px;
+    margin: 0 0 var(--space-1-5);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-2);
     font-size: var(--text-sm);
   }
+  /* The toggle (ui/Button) and the ui/ProgressBar beside it. */
   .task-list-head {
-    width: 100%;
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 8px;
+    gap: var(--space-2);
+    padding: var(--space-0-5) var(--space-2) var(--space-0-5) var(--space-0-5);
+  }
+  .task-list-toggle.ui-btn {
+    flex: none;
+    max-width: 70%;
     color: var(--fg);
   }
-  .task-list-bar {
-    flex: 1;
-    height: 4px;
-    border-radius: var(--radius-xs);
-    background: var(--bg-4);
-    overflow: hidden;
+  .task-list-toggle .ui-btn-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-width: 0;
   }
-  .task-list-bar span {
-    display: block;
-    height: 100%;
+  .task-list-bar.ui-progress {
+    flex: 1;
+    width: auto;
+    min-width: 40px;
+  }
+  .task-list-bar .ui-progress-fill {
     background: var(--ok);
-    transition: width 0.25s ease;
   }
   .task-list-items {
     list-style: none;
     margin: 0;
-    padding: 0 8px 6px;
+    padding: 0 var(--space-2) var(--space-1-5);
     max-height: 160px;
     overflow: auto;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .task {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: var(--space-1-5);
     color: var(--fg-dim);
+  }
+  .task svg {
+    flex: none;
+    align-self: center;
   }
   .task.in_progress {
     color: var(--fg-strong);
     font-weight: 600;
   }
-  .task.completed span {
+  .task.in_progress svg {
+    color: var(--accent);
+  }
+  .task.completed .task-text {
     text-decoration: line-through;
   }
   .task.completed svg {
     color: var(--ok);
   }
 
-  /* ask_user */
+  /* ask_user (the chat's tool card and the tasks panel) */
   .ask-card {
-    padding: 8px 10px;
+    padding: var(--space-2) var(--space-2);
     border-top: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .ask-question {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
     color: var(--fg-strong);
+  }
+  .ask-question svg {
+    align-self: center;
+  }
+  .ask-context {
+    color: var(--fg-dim);
+    font-weight: 600;
   }
   .ask-keys {
     margin-left: auto;
@@ -95,49 +115,60 @@
   .ask-options {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
-  .ask-option {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  /* One option: a ui/Button, or a ui/Checkbox with its label when several can be picked. */
+  .ask-option.ui-btn,
+  .ask-option.ui-check {
+    justify-content: flex-start;
+    gap: var(--space-2);
+    height: auto;
+    min-height: var(--target-min, 24px);
+    padding: var(--space-1-5) var(--space-2);
     text-align: left;
-    padding: 6px 8px;
+    white-space: normal;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-3);
     color: var(--fg);
     cursor: pointer;
   }
-  .ask-option:hover,
-  .ask-option:focus-visible,
+  .ask-option.ui-btn:hover,
+  .ask-option.ui-check:hover,
+  .ask-option.ui-check:focus-within,
   .ask-option.on {
     border-color: var(--accent);
   }
+  .ask-option .ui-check-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
   .ask-own {
     display: flex;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
   }
-  .ask-own input {
+  .ask-own .ui-input {
     flex: 1;
-    min-width: 0;
+    min-width: 160px;
   }
 
   /* Plan bar under a proposed plan */
   .plan-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-    padding: 8px;
+    gap: var(--space-1-5);
+    margin-top: var(--space-2);
+    padding: var(--space-2);
     border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
     border-radius: var(--radius-md);
     background: color-mix(in srgb, var(--warn) 8%, var(--bg-2));
   }
-  .plan-bar button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  /* Reject: a red outline, like Rechazar in ApprovalRow (ui-btn-danger is too dim in dark). */
+  .plan-bar .plan-reject {
+    color: var(--danger);
+    border-color: var(--danger);
   }
   .plan-bar.done {
     font-size: var(--text-sm);
@@ -148,21 +179,11 @@
     border-color: color-mix(in srgb, var(--ok) 45%, var(--border));
     background: color-mix(in srgb, var(--ok) 8%, var(--bg-2));
   }
-  .plan-editor {
-    width: min(760px, 92vw);
-  }
-  .plan-editor textarea {
+  .plan-editor .ui-textarea {
     width: 100%;
     min-height: 46vh;
     resize: vertical;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-    margin: 8px 0;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .task-list-bar span {
-      transition: none;
-    }
   }
 }

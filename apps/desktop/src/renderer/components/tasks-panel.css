@@ -230,36 +230,13 @@
   .tasks-sub.warn {
     color: var(--warn);
   }
-  .tasks-question {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: var(--text-sm);
-    padding: 6px 0;
-    border-bottom: 1px dashed var(--border);
+  /* ask_user questions of tasks use QuestionCard (agent-plan.css). */
+  .tasks-approvals .ask-card {
+    padding-inline: 0;
   }
-  .tasks-question:last-child {
-    border-bottom: 0;
-  }
-  .tasks-question-head {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-  }
-  .tasks-question-text {
-    color: var(--fg);
-    flex: 1;
-    min-width: 0;
-  }
-  .tasks-question-options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .tasks-question-options .check {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  .tasks-approvals .ask-option.ui-btn,
+  .tasks-approvals .ask-option.ui-check {
+    background: var(--bg-2);
   }
 
   /* Fase 5A: a task's terminal and diff */

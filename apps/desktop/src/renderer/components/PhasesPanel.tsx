@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { ChatMode } from '../../shared/agentModes';
 import type { PhasePlan, SubStatus } from '../../shared/phases';
 import {
@@ -19,9 +19,21 @@ import {
   subphasePrompt,
 } from '../../shared/phases';
 import { lang } from '../i18n';
+import { fill, ps } from '../i18nPhases';
 import { api, openFile, toast } from '../store';
-import { Icon } from './Icon';
-import { ModalShell } from './ModalShell';
+import { Icon, type IconName } from './Icon';
+import {
+  Button,
+  Checkbox,
+  IconButton,
+  Input,
+  List,
+  ListRow,
+  Modal,
+  PanelState,
+  ProgressBar,
+  Tooltip,
+} from '../ui';
 import './phases.css';
 
 /**
@@ -30,86 +42,7 @@ import './phases.css';
  * done / failed from the agent's "RESULTADO:" line. The progress is saved in .zinarix/fases/.
  */
 
-const ES = {
-  menu: 'Modo Fases (plan por fases desde un .md)',
-  pickTitle: 'Modo Fases: elige el documento de cambios',
-  pickHint:
-    'Escribe en un .md los cambios que quieres. La IA lo analiza, lo divide en fases y subfases y luego las hace una por una.',
-  pickFilter: 'Buscar .md…',
-  pickNone:
-    'No hay archivos .md en el proyecto. Crea uno (por ejemplo CAMBIOS.md) con lo que quieres.',
-  pickNoMatch: 'Ningún archivo coincide con lo que escribiste.',
-  pickNew: 'Crear CAMBIOS.md',
-  noFolder: 'El Modo Fases necesita una carpeta abierta.',
-  analyzing: 'Analizando el documento y armando las fases…',
-  noPlan: 'La IA no devolvió fases válidas; usé los títulos del documento.',
-  noPlanAtAll:
-    'No se pudo sacar un plan del documento. Agrégale títulos (##) o una lista de cambios.',
-  resumed: 'Plan guardado retomado: {done} de {total} subfases hechas.',
-  title: 'Fases',
-  start: 'Empezar',
-  resume: 'Continuar',
-  pause: 'Pausar al terminar esta',
-  runOne: 'Solo la siguiente',
-  skip: 'Saltar',
-  retry: 'Reintentar',
-  redo: 'Rehacer',
-  reanalyze: 'Volver a analizar',
-  close: 'Cerrar el Modo Fases',
-  allDone: 'Se completaron todas las subfases.',
-  failed: 'La subfase {id} falló. Revísala y pulsa Reintentar o Saltar.',
-  stopped: 'Modo Fases en pausa.',
-  auto: 'Seguir solo con la siguiente',
-  progress: '{done}/{total}',
-  status: {
-    pending: 'Pendiente',
-    running: 'En curso',
-    done: 'Hecha',
-    failed: 'Falló',
-    skipped: 'Saltada',
-  } as Record<SubStatus, string>,
-};
-const EN: typeof ES = {
-  menu: 'Phases mode (phased plan from a .md)',
-  pickTitle: 'Phases mode: pick the changes document',
-  pickHint:
-    'Write the changes you want in a .md. The AI reads it, splits it into phases and subphases and then does them one by one.',
-  pickFilter: 'Search .md…',
-  pickNone:
-    'There are no .md files in the project. Create one (e.g. CHANGES.md) with what you want.',
-  pickNoMatch: 'No file matches what you typed.',
-  pickNew: 'Create CHANGES.md',
-  noFolder: 'Phases mode needs an open folder.',
-  analyzing: 'Reading the document and building the phases…',
-  noPlan: 'The AI gave no usable phases; the document headings were used.',
-  noPlanAtAll: 'No plan could be made from the document. Add headings (##) or a list of changes.',
-  resumed: 'Saved plan resumed: {done} of {total} subphases done.',
-  title: 'Phases',
-  start: 'Start',
-  resume: 'Continue',
-  pause: 'Pause after this one',
-  runOne: 'Only the next one',
-  skip: 'Skip',
-  retry: 'Retry',
-  redo: 'Redo',
-  reanalyze: 'Analyse again',
-  close: 'Close phases mode',
-  allDone: 'Every subphase is complete.',
-  failed: 'Subphase {id} failed. Check it and press Retry or Skip.',
-  stopped: 'Phases mode paused.',
-  auto: 'Go on with the next one by itself',
-  progress: '{done}/{total}',
-  status: {
-    pending: 'Pending',
-    running: 'Running',
-    done: 'Done',
-    failed: 'Failed',
-    skipped: 'Skipped',
-  },
-};
-export const ps = (): typeof ES => (lang === 'en' ? EN : ES);
-const fill = (s: string, v: Record<string, string | number>) =>
-  s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
+export { ps };
 
 export interface PhasesSend {
   (prompt: string, context: { source: string; content: string }[], mode: ChatMode): void;
@@ -317,29 +250,39 @@ export function usePhases(opts: {
 
 export type PhasesState = ReturnType<typeof usePhases>;
 
-const ICON: Record<SubStatus, string> = {
-  pending: '○',
-  running: '◐',
-  done: '✓',
-  failed: '!',
-  skipped: '–',
+const ICON: Record<SubStatus, IconName> = {
+  pending: 'clock',
+  running: 'refresh',
+  done: 'check',
+  failed: 'warning',
+  skipped: 'stepOver',
 };
 
 /** The phases above the message box: progress, each subphase with its state, and the controls. */
 export function PhasesPanel({ s, busy }: { s: PhasesState; busy: boolean }) {
   const str = ps();
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const closeBtn = (
+    <IconButton
+      size="sm"
+      className="phases-x"
+      aria-label={str.close}
+      icon={<Icon name="x" size={12} />}
+      onClick={s.close}
+    />
+  );
   if (s.analyzing)
     return (
       <div className="phases-panel" role="region" aria-label={str.title}>
         <div className="phases-head">
           <Icon name="layers" size={13} />
           <span className="phases-title">{s.analyzing}</span>
-          <span className="phases-note">{str.analyzing}</span>
-          <button className="phases-x" title={str.close} aria-label={str.close} onClick={s.close}>
-            <Icon name="x" size={12} />
-          </button>
+          <span className="phases-note" role="status">
+            {str.analyzing}
+          </span>
+          {closeBtn}
         </div>
+        <ProgressBar className="phases-bar phases-bar-wait" label={str.analyzing} />
       </div>
     );
   const plan = s.plan;
@@ -352,25 +295,24 @@ export function PhasesPanel({ s, busy }: { s: PhasesState; busy: boolean }) {
     <div className="phases-panel" role="region" aria-label={str.title}>
       <div className="phases-head">
         <Icon name="layers" size={13} />
-        <span className="phases-title" title={plan.source}>
-          {plan.title}
-        </span>
+        <Tooltip content={plan.source !== plan.title ? plan.source : null}>
+          <span className="phases-title">{plan.title}</span>
+        </Tooltip>
         <span className="phases-count">{fill(str.progress, { done, total })}</span>
-        <div className="phases-bar" aria-hidden>
-          <div style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
-        </div>
-        <button
+        <ProgressBar
+          className="phases-bar"
+          value={total ? done / total : 0}
+          label={fill(str.progressLabel, { done, total })}
+        />
+        <IconButton
+          size="sm"
           className="phases-x"
-          title={str.reanalyze}
           aria-label={str.reanalyze}
+          icon={<Icon name="refresh" size={12} />}
           disabled={busy}
           onClick={() => void s.open(plan.source, true)}
-        >
-          <Icon name="refresh" size={12} />
-        </button>
-        <button className="phases-x" title={str.close} aria-label={str.close} onClick={s.close}>
-          <Icon name="x" size={12} />
-        </button>
+        />
+        {closeBtn}
       </div>
       <div className="phases-list">
         {plan.phases.map((p) => {
@@ -380,64 +322,74 @@ export function PhasesPanel({ s, busy }: { s: PhasesState; busy: boolean }) {
           const expanded = open[p.id] ?? p === current;
           return (
             <div key={p.id} className="phases-phase">
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 className="phases-phase-head"
                 aria-expanded={expanded}
+                start={<Icon name={expanded ? 'chevronDown' : 'chevron'} size={11} />}
                 onClick={() => setOpen((o) => ({ ...o, [p.id]: !expanded }))}
               >
-                <Icon name={expanded ? 'chevronDown' : 'chevron'} size={11} />
                 <span className="phases-phase-title">
                   {p.id}. {p.title}
                 </span>
                 <span className="phases-count">
-                  {pd}/{p.subphases.length}
+                  <span aria-hidden="true">
+                    {pd}/{p.subphases.length}
+                  </span>
+                  <span className="ui-sr-only">
+                    {fill(str.phaseProgress, { done: pd, total: p.subphases.length })}
+                  </span>
                 </span>
-              </button>
+              </Button>
               {expanded && (
                 <ul className="phases-subs">
                   {p.subphases.map((x) => (
-                    <li
-                      key={x.id}
-                      className={`phases-sub is-${x.status}`}
-                      title={x.detail || x.title}
-                    >
-                      <span className="phases-mark" aria-label={str.status[x.status]}>
-                        {ICON[x.status]}
+                    <li key={x.id} className={`phases-sub is-${x.status}`}>
+                      <span className="phases-mark">
+                        <Icon
+                          name={ICON[x.status]}
+                          size={12}
+                          className={x.status === 'running' ? 'spin-slow' : undefined}
+                        />
                       </span>
-                      <span className="phases-sub-text">
-                        <span className="phases-sub-title">
-                          {x.id} {x.title}
+                      <span className="ui-sr-only">{str.status[x.status]}: </span>
+                      <Tooltip content={x.detail && x.detail !== x.title ? x.detail : null}>
+                        <span className="phases-sub-text">
+                          <span className="phases-sub-title">
+                            {x.id} {x.title}
+                          </span>
+                          {x.summary && <span className="phases-sub-sum">{x.summary}</span>}
                         </span>
-                        {x.summary && <span className="phases-sub-sum">{x.summary}</span>}
-                      </span>
+                      </Tooltip>
                       {!busy && !running && (
                         <span className="phases-sub-actions">
                           {(x.status === 'pending' || x.status === 'failed') && (
-                            <button
-                              title={str.skip}
-                              aria-label={str.skip}
+                            <IconButton
+                              size="sm"
+                              aria-label={`${str.skip} ${x.id}`}
+                              tooltip={str.skip}
+                              icon={<Icon name="stepOver" size={11} />}
                               onClick={() => s.skip(x.id)}
-                            >
-                              <Icon name="stepOver" size={11} />
-                            </button>
+                            />
                           )}
                           {x.status === 'failed' && (
-                            <button
-                              title={str.retry}
-                              aria-label={str.retry}
+                            <IconButton
+                              size="sm"
+                              aria-label={`${str.retry} ${x.id}`}
+                              tooltip={str.retry}
+                              icon={<Icon name="refresh" size={11} />}
                               onClick={() => s.runSub(x.id)}
-                            >
-                              <Icon name="refresh" size={11} />
-                            </button>
+                            />
                           )}
                           {(x.status === 'done' || x.status === 'skipped') && (
-                            <button
-                              title={str.redo}
-                              aria-label={str.redo}
+                            <IconButton
+                              size="sm"
+                              aria-label={`${str.redo} ${x.id}`}
+                              tooltip={str.redo}
+                              icon={<Icon name="undo" size={11} />}
                               onClick={() => s.reset(x.id)}
-                            >
-                              <Icon name="undo" size={11} />
-                            </button>
+                            />
                           )}
                         </span>
                       )}
@@ -450,19 +402,32 @@ export function PhasesPanel({ s, busy }: { s: PhasesState; busy: boolean }) {
         })}
       </div>
       <div className="phases-foot">
-        <label className="phases-auto" title={str.auto}>
-          <input type="checkbox" checked={s.auto} onChange={(e) => s.setAuto(e.target.checked)} />
-          {str.auto}
-        </label>
+        <Checkbox
+          className="phases-auto"
+          label={str.auto}
+          checked={s.auto}
+          onCheckedChange={(v) => s.setAuto(v)}
+        />
         {next && !busy && !running && (
-          <button className="phases-go" onClick={() => s.runNext()}>
-            <Icon name="play" size={12} /> {done ? str.resume : str.start} · {next.id}
-          </button>
+          <Button
+            size="sm"
+            variant="primary"
+            className="phases-go"
+            start={<Icon name="play" size={12} />}
+            onClick={() => s.runNext()}
+          >
+            {done ? str.resume : str.start} · {next.id}
+          </Button>
         )}
         {(busy || running) && s.auto && (
-          <button className="phases-pause" onClick={() => s.setAuto(false)}>
-            <Icon name="pause" size={12} /> {str.pause}
-          </button>
+          <Button
+            size="sm"
+            className="phases-pause"
+            start={<Icon name="pause" size={12} />}
+            onClick={() => s.setAuto(false)}
+          >
+            {str.pause}
+          </Button>
         )}
       </div>
     </div>
@@ -483,8 +448,8 @@ export function PhasesPicker({
 }) {
   const str = ps();
   const [q, setQ] = useState('');
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
+  /** The document Enter opens: marked as the chosen option (aria-selected) in the list. */
+  const [sel, setSel] = useState(0);
   const docs = useMemo(() => {
     const all = files.filter((f) => isPhasesDoc(f) && !f.startsWith('.zinarix/'));
     const md = all.filter((f) => /\.(md|markdown)$/i.test(f));
@@ -499,6 +464,7 @@ export function PhasesPicker({
     const n = q.trim().toLowerCase();
     return (n ? list.filter((f) => f.toLowerCase().includes(n)) : list).slice(0, 200);
   }, [files, active, q]);
+  const chosen = Math.min(sel, Math.max(0, docs.length - 1));
   const createNew = async () => {
     const name = lang === 'en' ? 'CHANGES.md' : 'CAMBIOS.md';
     const body =
@@ -513,37 +479,64 @@ export function PhasesPicker({
       toast(String(e instanceof Error ? e.message : e));
     }
   };
+  const newBtn = (
+    <Button start={<Icon name="filePlus" size={13} />} onClick={() => void createNew()}>
+      {str.pickNew}
+    </Button>
+  );
   return (
-    <ModalShell onClose={onClose} className="phases-picker" label={str.pickTitle}>
-      <h3>
-        <Icon name="layers" size={14} /> {str.pickTitle}
-      </h3>
-      <p className="phases-picker-hint">{str.pickHint}</p>
-      <input
-        ref={input}
+    <Modal
+      onClose={onClose}
+      className="phases-picker"
+      title={
+        <>
+          <Icon name="layers" size={14} /> {str.pickTitle}
+        </>
+      }
+      description={str.pickHint}
+      footer={docs.length || q.trim() ? newBtn : undefined}
+    >
+      <Input
+        autoFocus
         className="phases-picker-q"
         placeholder={str.pickFilter}
+        aria-label={str.pickFilter}
         value={q}
-        onChange={(e) => setQ(e.target.value)}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setSel(0);
+        }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && docs[0]) onPick(docs[0]);
+          if (e.key === 'Enter' && docs[chosen]) onPick(docs[chosen]);
+          else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            const d = e.key === 'ArrowDown' ? 1 : -1;
+            setSel(Math.min(docs.length - 1, Math.max(0, chosen + d)));
+          }
         }}
       />
-      <div className="phases-picker-list" role="listbox">
-        {docs.map((f) => (
-          <button key={f} role="option" aria-selected={false} onClick={() => onPick(f)}>
-            <Icon name="file" size={13} /> {f}
-          </button>
-        ))}
-        {!docs.length && (
-          <div className="phases-picker-none">{q.trim() ? str.pickNoMatch : str.pickNone}</div>
-        )}
-      </div>
-      <div className="phases-picker-foot">
-        <button onClick={() => void createNew()}>
-          <Icon name="filePlus" size={13} /> {str.pickNew}
-        </button>
-      </div>
-    </ModalShell>
+      {docs.length ? (
+        <List className="phases-picker-list" aria-label={str.pickList}>
+          {docs.map((f, i) => (
+            <ListRow
+              key={f}
+              icon={<Icon name="file" size={13} />}
+              title={f}
+              selected={i === chosen}
+              onPress={() => onPick(f)}
+            />
+          ))}
+        </List>
+      ) : q.trim() ? (
+        <PanelState kind="empty" icon={<Icon name="search" size={18} />} title={str.pickNoMatch} />
+      ) : (
+        <PanelState
+          kind="empty"
+          icon={<Icon name="file" size={18} />}
+          title={str.pickNone}
+          action={newBtn}
+        />
+      )}
+    </Modal>
   );
 }

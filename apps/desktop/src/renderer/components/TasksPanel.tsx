@@ -8,7 +8,6 @@ import {
   splitDiff,
   taskModel,
   USAGE_WARN_BYTES,
-  type TaskApprovalView,
 } from '../../shared/tasks';
 import { sandboxComplete, sandboxConfines, type SandboxCaps } from '../../shared/sandbox';
 import { confirmDialog } from '../confirm';
@@ -16,6 +15,7 @@ import { errText } from '../errText';
 import { t, type Key } from '../i18n';
 import { api, focusedChat, refreshModels, setState, toast, updatePrefs, useStore } from '../store';
 import { Icon } from './Icon';
+import { QuestionCard } from './AgentPlan';
 import { ApprovalRow } from './chat/ApprovalRow';
 import { ModalShell } from './ModalShell';
 import './tasks-panel.css';
@@ -411,10 +411,11 @@ export function TasksPanel({
         <section className="tasks-approvals" aria-label={t('taskQuestions')}>
           <div className="tasks-section-title">{t('taskQuestions')}</div>
           {questions.map(({ task: x, p }) => (
-            <TaskQuestion
+            <QuestionCard
               key={`${x.id}:${p.id}`}
-              task={x}
-              p={p}
+              q={p.question!}
+              context={x.title}
+              autoFocus={false}
               onAnswer={(a) => void act(() => api().tasks.answer(x.id, p.id, a))}
             />
           ))}
@@ -665,65 +666,6 @@ function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-function TaskQuestion({
-  task,
-  p,
-  onAnswer,
-}: {
-  task: TaskView;
-  p: TaskApprovalView;
-  onAnswer: (answer: string[] | null) => void;
-}) {
-  const q = p.question!;
-  const [picked, setPicked] = useState<string[]>([]);
-  const [own, setOwn] = useState('');
-  const toggle = (o: string) =>
-    setPicked((s) => (s.includes(o) ? s.filter((x) => x !== o) : [...s, o]));
-  return (
-    <div className="tasks-question">
-      <div className="tasks-question-head">
-        <span className="tasks-approval-task">{task.title}</span>
-        <span className="tasks-question-text">{q.question}</span>
-      </div>
-      <div className="tasks-question-options" role="group" aria-label={q.question}>
-        {q.options.map((o) =>
-          q.multiple ? (
-            <label key={o} className="check">
-              <input type="checkbox" checked={picked.includes(o)} onChange={() => toggle(o)} />
-              {o}
-            </label>
-          ) : (
-            <button key={o} onClick={() => onAnswer([o])}>
-              {o}
-            </button>
-          ),
-        )}
-      </div>
-      <div className="task-follow">
-        <input
-          value={own}
-          placeholder={t('askOther')}
-          aria-label={t('askOther')}
-          onChange={(e) => setOwn(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && own.trim()) onAnswer([...picked, own.trim()]);
-          }}
-        />
-        {(q.multiple || own.trim()) && (
-          <button
-            className="primary"
-            disabled={!picked.length && !own.trim()}
-            onClick={() => onAnswer([...picked, ...(own.trim() ? [own.trim()] : [])])}
-          >
-            {t('askSend')}
-          </button>
-        )}
-        <button onClick={() => onAnswer(null)}>{t('askSkip')}</button>
-      </div>
     </div>
   );
 }
