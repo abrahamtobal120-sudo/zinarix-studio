@@ -2,20 +2,20 @@
 
 Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Zinarix Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
 
-**Estado general:** Fases 1 y 2 terminadas; 3, 4, 5, 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
+**Estado general:** Fases 1, 2 y 3 terminadas (la 3 falta verificarla en la app); 4, 5, 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
-| 3    | Layout y navegación                                    | 11      | 10     |
+| 3    | Layout y navegación                                    | 11      | 11     |
 | 4    | Rediseño panel por panel                               | 41      | 17     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **80** |
+|      | **Total**                                              | **167** | **81** |
 
 ---
 
@@ -445,6 +445,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Fuera de esas tareas:** `CloudSettings.tsx`, `KnowledgeSettings.tsx`, `McpSettings.tsx` y `13-settings.css` terminan RM de F4.11.3 (ya marcada). `i18n.ts`, `i18nDebug.ts`, `testExplorer.ts` y `eslint.config.js` son de apoyo.
 - **2026-11-29 · VB sobre HEAD (`5782f6b`, en un worktree limpio):** typecheck, lint y vitest en verde. Vitest: 1812 pruebas pasan en la copia de trabajo, y los 22 archivos que allí no cargaban pasan en HEAD (373 pruebas); `platformio` y `watch` también pasan. Solo `prettier --check` falla, por `FileViewers.tsx` (de `e46695f`). En la copia de trabajo, en cambio, fallan typecheck y 23 archivos de prueba al cargar, por `src/main/integrations/` sin confirmar de otra sesión (faltan `publish.js` y `figma.js`). Prettier también marca los restos de compilación de `plataformas/android-tablet/app/build/`, que no están en `.prettierignore`. Nada de eso está en HEAD.
 - **2026-11-29 · Pendientes de F3.1.1 y F5.2.3:** comprobado en el código, no hubo que tocar nada. El footer de `layout/StatusBar.tsx` lleva `aria-label={tl('lyStatusBar')}`, con la clave en `layout/i18nLayout.ts` (es + en), no en `i18n.ts`. `ui/Modal.tsx` sale en `Math.round(motionMs('medium') * 0.7)` con `easing: 'exit'`, y con movimiento reducido solo hace un fundido de `--motion-micro`. Pasan `test/ui/modalExit.test.tsx`, `primitives.test.tsx`, `statusBar.test.tsx` y `layout.test.ts` (75 pruebas), además de typecheck, eslint y prettier en esos archivos. Las dos tareas siguen con "falta verificar en la app" hasta la pasada de VA.
+- **2026-11-29 · F3.2.5:** `.sidebar-title`, `.panel-header` y `.ui-panel-head` miden `calc(var(--control-h) + var(--space-2))` (36 px), con título `--text-sm` 600 y línea `1px var(--border)` abajo; con barra de herramientas la línea de `Panel` pasa debajo de ella. `PanelViews` usa `Tabs` (`panelId="bottom-panel-view"`, la vista es un `tabpanel` con nombre; clave `lyPanelViews` en `layout/i18nLayout.ts`, porque `i18n.ts` tiene cambios ajenos sin confirmar) y se quitaron las reglas `.panel-view*` de `debug.css`. El explorador es el primer panel con `Panel` e `IconButton`. VA (app compilada, 1440×900, oscuro): explorador, Git, búsqueda y panel inferior miden 36 px con la misma línea; → y ← cambian entre Terminal y Problemas, con foco en la pestaña; sin errores de consola. Las pestañas de terminales (`.term-tabs`) siguen viejas hasta F4.4.1.
 
 ---
 
@@ -1371,7 +1372,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.2.5 — Cabeceras de panel iguales en todas partes
 
-- [ ] Hecha
+- [x] Hecha (57394ac)
 - **Agente:** COMP (nivel Económico)
 - **Depende de:** F1.4.8, F3.1.2
 - **Archivos:** `styles/03-layout.css` (`.sidebar-title`, `.panel-title`), `styles/21-side-panel.css`, `components/Terminal.tsx` (`PanelViews`, líneas 15–37), `components/Explorer.tsx` (cabecera, 408–440)
@@ -1380,8 +1381,8 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   2. `PanelViews` (Terminal / Problemas / Depuración) usa `Tabs` de `ui/`.
   3. El explorador es el primero en usar `Panel`; los demás paneles lo adoptan en la Fase 4.
 - **Aceptación:**
-  - [ ] Las cabeceras de la barra lateral y del panel inferior miden lo mismo.
-  - [ ] Las vistas del panel inferior se recorren con flechas.
+  - [x] Las cabeceras de la barra lateral y del panel inferior miden lo mismo.
+  - [x] Las vistas del panel inferior se recorren con flechas.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F3.2.1–F3.2.4.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
