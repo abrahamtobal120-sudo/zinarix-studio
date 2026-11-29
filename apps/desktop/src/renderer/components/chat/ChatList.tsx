@@ -36,7 +36,7 @@ export function ChatStatus({
   c: Pick<ChatTab, 'waiting' | 'busy' | 'unread'> & { model?: ChatTab['model'] };
 }) {
   return (
-    <span className="chat-tab-status">
+    <span className="chat-tab-status" data-waiting={c.waiting ? '' : undefined}>
       {c.waiting ? (
         <Icon name="pause" size={11} />
       ) : c.busy ? (

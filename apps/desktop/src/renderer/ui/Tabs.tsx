@@ -24,6 +24,15 @@ export type TabItem = {
   dirty?: boolean;
   /** Hover text of the tab (a file path, say) when the label alone is not enough. */
   title?: string;
+  /**
+   * State read after the label by screen readers ("waiting for your approval"); the icon shows
+   * it on screen. It also goes beside the label in the overflow menu.
+   */
+  status?: string;
+  /** Id of the tab element, for panels the owner draws that point back at it. */
+  id?: string;
+  /** Id of a panel of this tab that the owner draws and keeps mounted (no panel is drawn here). */
+  controls?: string;
 };
 
 export type TabsProps = {
@@ -385,7 +394,8 @@ export function Tabs({
                 data-ui="tab"
                 title={it.title}
                 // Radix points each tab at its own panel; an undefined value would erase that.
-                {...(panelId ? { 'aria-controls': panelId } : {})}
+                {...((it.controls ?? panelId) ? { 'aria-controls': it.controls ?? panelId } : {})}
+                {...(it.id ? { id: it.id } : {})}
                 onKeyDown={(e) => onTabKeyDown(e, it)}
                 ref={(el) => {
                   if (el) triggers.current.set(it.value, el);
@@ -398,6 +408,7 @@ export function Tabs({
                   </span>
                 )}
                 <span className="ui-tab-label">{it.label}</span>
+                {it.status && <span className="ui-sr-only">, {it.status}</span>}
                 {it.badge !== undefined && it.badge !== null && (
                   <span className="ui-tab-badge">{it.badge}</span>
                 )}
@@ -437,6 +448,7 @@ export function Tabs({
             items={overflowed.map((it) => ({
               label: it.label,
               icon: it.icon,
+              hint: it.status,
               disabled: it.disabled,
               onSelect: () => change(it.value),
             }))}
@@ -444,11 +456,13 @@ export function Tabs({
         )}
       </div>
       {!panelId &&
-        items.map((it) => (
-          <R.Content key={it.value} value={it.value} className="ui-tabs-content">
-            {it.content === undefined ? children : it.content}
-          </R.Content>
-        ))}
+        items.map((it) =>
+          it.controls ? null : (
+            <R.Content key={it.value} value={it.value} className="ui-tabs-content">
+              {it.content === undefined ? children : it.content}
+            </R.Content>
+          ),
+        )}
     </R.Root>
   );
 }

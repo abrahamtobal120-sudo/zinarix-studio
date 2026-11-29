@@ -13,8 +13,7 @@
     font-size: var(--text-sm);
   }
 
-  /* Close (x) of a chat tab and actions of the list: also visible while focused from the keyboard. */
-  .chat-tab:focus-within .chat-tab-x,
+  /* Close (x) and actions of a row of the chat list: also visible while focused from the keyboard. */
   .chat-list-item:focus-within .chat-tab-x {
     opacity: 1;
   }

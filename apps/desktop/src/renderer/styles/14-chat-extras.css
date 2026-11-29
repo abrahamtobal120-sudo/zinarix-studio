@@ -267,56 +267,45 @@
     min-height: 0;
   }
   .chat-tabs-bar {
-    gap: 6px;
-    padding: 0 6px 0 4px;
+    gap: var(--space-1);
+    padding: 0 var(--space-1) 0 0;
     border-bottom: 1px solid var(--border);
   }
-  .chat-tabs {
-    display: flex;
-    align-items: stretch;
-    gap: 2px;
+  /* F4.1.6: the chat tabs are ui/Tabs; the tabs that do not fit go to its "more" menu. */
+  .chat-tabs-wrap {
+    flex: 1 1 auto;
     min-width: 0;
-    flex: 1;
-    height: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .chat-tabs::-webkit-scrollbar {
-    display: none;
-  }
-  .chat-tab {
+    align-self: stretch;
     display: flex;
-    align-items: center;
-    gap: 6px;
+  }
+  .chat-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .chat-tabs .ui-tabs-bar {
+    height: 100%;
+    border-bottom: 0;
+  }
+  .chat-tabs .ui-tab > .ui-tabs-trigger {
     max-width: 180px;
-    /* Many chats: tabs get narrower before they overflow (then the strip scrolls). */
-    flex: 0 1 auto;
-    min-width: 74px;
-    padding: 0 6px 0 9px;
+    padding: 0 var(--space-1) 0 var(--space-2);
     font-size: var(--text-sm);
-    letter-spacing: 0;
-    color: var(--fg-dim);
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    white-space: nowrap;
+    font-weight: 400;
   }
-  .chat-tab:hover {
-    color: var(--fg);
-    background: var(--hover);
-  }
-  .chat-tab.on {
-    color: var(--fg);
-  }
-  .chat-tab.focus {
-    color: var(--fg-strong);
-    border-bottom-color: var(--brand);
-  }
-  .chat-tab.waiting {
-    color: var(--warn);
-  }
-  .chat-tab-label {
+  .chat-tabs .ui-tab-label {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* The close button shows on the tab in front, on hover and with the keyboard on the tab. */
+  .chat-tabs .ui-tab:not([data-active], :hover, :focus-within) > .ui-tab-close {
+    opacity: 0;
+  }
+  .chat-head-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: var(--space-0-5);
   }
   .chat-tab-status {
     display: inline-grid;
@@ -339,33 +328,8 @@
     border-radius: 50%;
     background: var(--ok);
   }
-  .chat-tab-x {
-    display: inline-grid;
-    place-items: center;
-    width: 18px;
-    height: 18px;
-    padding: 0;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--fg-dim);
-    opacity: 0;
-  }
-  .chat-tab:hover .chat-tab-x,
-  .chat-tab.focus .chat-tab-x {
-    opacity: 1;
-  }
-  .chat-tabs-more {
-    min-width: 26px;
-    padding: 0 6px;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--brand);
-    border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--brand) 14%, transparent);
-  }
-  .chat-tab-x:hover {
-    background: var(--bg-4);
-    color: var(--fg-strong);
+  .chat-tab-status[data-waiting] {
+    color: var(--warn);
   }
   .sidebar-actions button.on {
     color: var(--fg-strong);

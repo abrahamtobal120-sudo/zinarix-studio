@@ -71,7 +71,7 @@ import {
 import { listTerminals, sendTerminalToChat, type TerminalSession } from './Terminal';
 import { ChatList, ChatStatus, chatStatusText, folderName } from './chat/ChatList';
 import { CompactCard, TurnView } from './chat/TurnView';
-import { closeChatFromTab, handles, requestCloseChat, type ChatHandle } from './chat/handles';
+import { handles, requestCloseChat, type ChatHandle } from './chat/handles';
 import { EDIT_TOOLS, stepsOf, type Turn, type TurnActions } from './chat/types';
 
 import {
@@ -110,7 +110,7 @@ import {
   SuggestList,
   suggestOptionId,
 } from './chat/Composer';
-import { Button, IconButton, PanelState, Tooltip } from '../ui';
+import { Button, IconButton, Menu, PanelState, Tabs, Tooltip, type TabItem } from '../ui';
 import { currentFileContext, mentionContext, suggestFor } from './chat/context';
 import { applyUpdates, batcher, chatHistory, eventUpdate } from './chat/stream';
 import { runSlashCommand } from './chat/slash';
@@ -2016,208 +2016,176 @@ export function ChatPanel() {
   const historyFor = useStore((s) => s.chatHistoryFor);
   const list = useStore((s) => s.chatList);
   const focusedId = focus === 1 && split ? split : activeChat;
-  const strip = useRef<HTMLDivElement>(null);
   const phoneOn = useStore((s) => s.phone.running);
   const appSettings = useStore((s) => s.settings);
   useEffect(() => {
     if (phoneOn) pushToPhone();
   }, [phoneOn, chats, focusedId, appSettings]);
 
-  /** Tab that holds the keyboard focus stop (← / → move it; Enter shows that chat). */
-  const [rove, setRove] = useState<string | null>(null);
-  const roveId = rove && chats.some((c) => c.id === rove) ? rove : focusedId;
-  useEffect(() => setRove(null), [focusedId]);
-  const onTabsKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const tab = (e.target as HTMLElement).closest<HTMLElement>('[role="tab"]');
-    const cid = tab?.dataset.chat;
-    if (!tab || !cid || e.target !== tab) return;
-    const i = chats.findIndex((c) => c.id === cid);
-    let next = -1;
-    if (e.key === 'ArrowRight') next = (i + 1) % chats.length;
-    else if (e.key === 'ArrowLeft') next = (i - 1 + chats.length) % chats.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = chats.length - 1;
-    else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      selectChat(cid);
-      return;
-    } else if (e.key === 'Delete' && chats.length > 1) {
-      e.preventDefault();
-      void closeChatFromTab(cid);
-      return;
-    }
-    if (next < 0) return;
-    e.preventDefault();
-    const to = chats[next]!.id;
-    setRove(to);
-    strip.current?.querySelector<HTMLElement>(`[data-chat="${CSS.escape(to)}"]`)?.focus();
-  };
-
-  // Keep the focused tab in view when there are many. Only the tab strip scrolls (not
-  // scrollIntoView, which also scrolled the panels around it and moved the whole chat).
+  // The header buttons do not fit next to the tabs in a narrow panel: all but "new chat" and
+  // close go to a "more" menu.
+  const root = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
   useEffect(() => {
-    const el = strip.current;
-    const tab = el?.querySelector<HTMLElement>('.chat-tab.focus');
-    if (!el || !tab) return;
-    const box = el.getBoundingClientRect();
-    const r = tab.getBoundingClientRect();
-    if (r.left < box.left) el.scrollLeft -= box.left - r.left + 8;
-    else if (r.right > box.right) el.scrollLeft += r.right - box.right + 8;
-  }, [focusedId, chats.length]);
-
-  // Tabs that do not fit: the mouse wheel scrolls the strip sideways, and a "+N" button
-  // opens the chat list so no chat is out of reach.
-  const [hiddenTabs, setHiddenTabs] = useState(0);
-  useEffect(() => {
-    const el = strip.current;
-    if (!el) return;
-    const count = () => {
-      const box = el.getBoundingClientRect();
-      let n = 0;
-      for (const tab of el.querySelectorAll<HTMLElement>('.chat-tab')) {
-        const r = tab.getBoundingClientRect();
-        if (r.right > box.right + 1 || r.left < box.left - 1) n++;
-      }
-      setHiddenTabs(n);
-    };
-    const onWheel = (e: WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      el.scrollLeft += e.deltaY;
-    };
-    count();
-    const ro = new ResizeObserver(count);
+    const el = root.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setNarrow(el.clientWidth > 0 && el.clientWidth < 360));
     ro.observe(el);
-    el.addEventListener('scroll', count, { passive: true });
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      ro.disconnect();
-      el.removeEventListener('scroll', count);
-      el.removeEventListener('wheel', onWheel);
+    return () => ro.disconnect();
+  }, []);
+
+  const tabs: TabItem[] = chats.map((c, i) => {
+    const label = c.title || t('chatTabN', { n: i + 1 });
+    const partner = Boolean(split) && c.id !== focusedId && (c.id === activeChat || c.id === split);
+    return {
+      value: c.id,
+      id: `chat-tab-${c.id}`,
+      controls: `chat-pane-${c.id}`,
+      label,
+      icon: <ChatStatus c={c} />,
+      status: [chatStatusText(c), partner && t('chatSplitShown')].filter(Boolean).join(', '),
+      badge: partner ? <Icon name="columns" size={10} /> : undefined,
+      title: [label, c.folder && folderName(c.folder)].filter(Boolean).join(' · '),
+      closable: chats.length > 1,
     };
-  }, [chats]);
+  });
+  /** Middle click on a tab closes its chat, as before. */
+  const tabChat = (target: EventTarget) => {
+    const id = (target as Element).closest?.('[role="tab"]')?.id ?? '';
+    return id.startsWith('chat-tab-') ? id.slice('chat-tab-'.length) : null;
+  };
+  const historyOn = historyFor === focusedId;
+  const toggleHistory = () => setState({ chatHistoryFor: historyOn ? null : focusedId });
 
   return (
-    <div className="chat chat-multi">
+    <div className="chat chat-multi" ref={root}>
       <div className="panel-header chat-tabs-bar">
         <div
-          className="chat-tabs"
-          role="tablist"
-          aria-label={t('chatListTitle')}
-          ref={strip}
-          onKeyDown={onTabsKey}
+          className="chat-tabs-wrap"
+          onMouseDown={(e) => {
+            const id = e.button === 1 ? tabChat(e.target) : null;
+            if (!id) return;
+            e.preventDefault();
+            void requestCloseChat(id);
+          }}
         >
-          {chats.map((c, i) => {
-            const shown = c.id === activeChat || c.id === split;
-            const label = c.title || t('chatTabN', { n: i + 1 });
-            const status = chatStatusText(c);
-            return (
-              <div
-                key={c.id}
-                id={`chat-tab-${c.id}`}
-                data-chat={c.id}
-                role="tab"
-                tabIndex={c.id === roveId ? 0 : -1}
-                aria-selected={shown}
-                aria-controls={`chat-pane-${c.id}`}
-                className={`chat-tab ${shown ? 'on' : ''} ${c.id === focusedId ? 'focus' : ''} ${c.waiting ? 'waiting' : ''}`}
-                title={[label, c.folder && folderName(c.folder), status]
-                  .filter(Boolean)
-                  .join(' · ')}
-                onClick={() => selectChat(c.id)}
-                onAuxClick={(e) => {
-                  if (e.button === 1) void requestCloseChat(c.id);
-                }}
-              >
-                <ChatStatus c={c} />
-                <span className="chat-tab-label">{label}</span>
-                {chats.length > 1 && (
-                  <button
-                    className="chat-tab-x"
-                    // Closed from the keyboard with Delete / Ctrl+W on the tab: one stop per tab.
-                    tabIndex={-1}
-                    aria-label={t('chatCloseTab')}
-                    title={t('chatCloseTab')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void requestCloseChat(c.id);
-                    }}
-                  >
-                    <Icon name="x" size={11} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          <Tabs
+            className="chat-tabs"
+            label={t('chatListTitle')}
+            items={tabs}
+            value={focusedId ?? ''}
+            onValueChange={(id) => selectChat(id)}
+            onClose={(id) => void requestCloseChat(id)}
+            overflow="menu"
+            activationMode="manual"
+            closeLabel={t('close')}
+            moreLabel={t('chatTabsMore')}
+          />
         </div>
-        <span className="sidebar-actions">
-          {hiddenTabs > 0 && !list && (
-            <button
-              className="chat-tabs-more"
-              title={t('chatListToggle')}
+        <span className="chat-head-actions">
+          {!narrow && (
+            <IconButton
+              size="sm"
               aria-label={t('chatListToggle')}
+              icon={<Icon name="menu" size={15} />}
+              pressed={list}
               onClick={toggleChatList}
-            >
-              +{hiddenTabs}
-            </button>
+            />
           )}
-          <button
-            title={t('chatListToggle')}
-            aria-label={t('chatListToggle')}
-            aria-pressed={list}
-            className={list ? 'on' : ''}
-            onClick={toggleChatList}
-          >
-            <Icon name="menu" size={15} />
-          </button>
-          <button
-            title={`${t('chatNewTab')} (${shortcutOf('chat.new')})`}
-            aria-label={`${t('chatNewTab')} (${shortcutOf('chat.new')})`}
+          <IconButton
+            size="sm"
+            aria-label={t('chatNewTab')}
+            shortcut={shortcutOf('chat.new')}
+            icon={<Icon name="plus" size={15} />}
             onClick={() => newChat()}
-          >
-            <Icon name="plus" size={15} />
-          </button>
-          <button
-            title={t('chatNewQuestion')}
-            aria-label={t('chatNewQuestion')}
-            onClick={() => newQuestionChat()}
-          >
-            <Icon name="message" size={15} />
-          </button>
-          <button
-            title={t('chatNewInFolder')}
-            aria-label={t('chatNewInFolder')}
-            onClick={() => void newChatInFolder()}
-          >
-            <Icon name="folderPlus" size={15} />
-          </button>
-          <button
-            title={split ? t('chatUnsplit') : `${t('chatSplit')} (${shortcutOf('chat.split')})`}
-            aria-label={t('chatSplit')}
-            aria-pressed={Boolean(split)}
-            className={split ? 'on' : ''}
-            onClick={toggleChatSplit}
-          >
-            <Icon name="columns" size={15} />
-          </button>
-          <button
-            title={t('histTitle')}
-            aria-label={t('histTitle')}
-            aria-pressed={historyFor === focusedId}
-            className={historyFor === focusedId ? 'on' : ''}
-            onClick={() =>
-              setState({ chatHistoryFor: historyFor === focusedId ? null : focusedId })
-            }
-          >
-            <Icon name="history" size={15} />
-          </button>
-          <button
-            title={t('close')}
+          />
+          {narrow ? (
+            <Menu
+              align="end"
+              label={t('chatHeadMore')}
+              trigger={
+                <IconButton
+                  size="sm"
+                  aria-label={t('chatHeadMore')}
+                  // ⋮, not ⋯: the tabs' own "more chats" button sits right beside it.
+                  icon={<span aria-hidden="true">⋮</span>}
+                />
+              }
+              items={[
+                {
+                  label: t('chatNewQuestionShort'),
+                  title: t('chatNewQuestion'),
+                  icon: <Icon name="message" size={14} />,
+                  onSelect: () => newQuestionChat(),
+                },
+                {
+                  label: t('chatNewInFolder'),
+                  icon: <Icon name="folderPlus" size={14} />,
+                  onSelect: () => void newChatInFolder(),
+                },
+                { type: 'separator' },
+                {
+                  type: 'checkbox',
+                  label: t('chatSplit'),
+                  shortcut: shortcutOf('chat.split'),
+                  icon: <Icon name="columns" size={14} />,
+                  checked: Boolean(split),
+                  onCheckedChange: () => toggleChatSplit(),
+                },
+                {
+                  type: 'checkbox',
+                  label: t('histTitle'),
+                  icon: <Icon name="history" size={14} />,
+                  checked: historyOn,
+                  onCheckedChange: toggleHistory,
+                },
+                {
+                  type: 'checkbox',
+                  label: t('chatListToggle'),
+                  icon: <Icon name="menu" size={14} />,
+                  checked: list,
+                  onCheckedChange: () => toggleChatList(),
+                },
+              ]}
+            />
+          ) : (
+            <>
+              <IconButton
+                size="sm"
+                aria-label={t('chatNewQuestion')}
+                icon={<Icon name="message" size={15} />}
+                onClick={() => newQuestionChat()}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('chatNewInFolder')}
+                icon={<Icon name="folderPlus" size={15} />}
+                onClick={() => void newChatInFolder()}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('chatSplit')}
+                tooltip={split ? t('chatUnsplit') : t('chatSplit')}
+                shortcut={split ? undefined : shortcutOf('chat.split')}
+                icon={<Icon name="columns" size={15} />}
+                pressed={Boolean(split)}
+                onClick={toggleChatSplit}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('histTitle')}
+                icon={<Icon name="history" size={15} />}
+                pressed={historyOn}
+                onClick={toggleHistory}
+              />
+            </>
+          )}
+          <IconButton
+            size="sm"
             aria-label={t('close')}
+            icon={<Icon name="close" size={15} />}
             onClick={() => setState({ chatOpen: false })}
-          >
-            <Icon name="close" size={15} />
-          </button>
+          />
         </span>
       </div>
       <div className="chat-body">

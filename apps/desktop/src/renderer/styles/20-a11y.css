@@ -38,7 +38,6 @@
   .ch-item:focus-within .ch-actions {
     display: flex;
   }
-  .chat-tab:focus-within .chat-tab-x,
   .chat-list-item:focus-within .chat-tab-x,
   .chat-list-folder:focus-within button,
   .sv-finding:focus-within .sv-finding-actions button,
