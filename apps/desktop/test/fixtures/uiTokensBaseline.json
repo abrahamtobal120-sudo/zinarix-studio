@@ -2,8 +2,6 @@
   "components/agent-plan.css|transition: width 0.25s ease": 1,
   "components/chat-list.css|transition: background 0.12s, border-color 0.12s": 1,
   "components/chat-list.css|transition: background 0.1s": 1,
-  "components/chat/composer.css|transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease": 1,
-  "components/chat/composer.css|transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease": 1,
   "components/chat/composer.css|transition: border-color 0.13s ease, box-shadow 0.13s ease": 1,
   "components/chat/composer.css|transition: transform 0.15s ease": 1,
   "components/chat/turns.css|animation: reasoning-pulse 1.6s ease-in-out infinite": 1,

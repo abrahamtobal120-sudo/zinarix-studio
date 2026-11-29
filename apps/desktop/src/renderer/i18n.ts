@@ -188,6 +188,9 @@ const es = {
   chatOptions: 'Opciones',
   saverMenu: 'Ahorrador de tokens',
   saverPill: 'Ahorro',
+  reasoningLabel: 'Nivel de razonamiento',
+  pillRemove: 'Quitar: {name}',
+  chatPills: 'Activado en este chat',
   saverTitle:
     'Ahorrador de tokens: la IA responde más breve, se envía menos historial y menos texto de los archivos adjuntos, y en modo Agente los resultados largos se recortan y la conversación se resume antes. Gastas menos por mensaje; para tareas muy grandes puede convenir apagarlo.',
   saverOnToast: 'Ahorrador de tokens encendido en todos los chats',
@@ -2901,6 +2904,9 @@ const en: Record<Key, string> = {
   chatOptions: 'Options',
   saverMenu: 'Token saver',
   saverPill: 'Saver',
+  reasoningLabel: 'Reasoning level',
+  pillRemove: 'Remove: {name}',
+  chatPills: 'On in this chat',
   saverTitle:
     'Token saver: the AI answers more briefly, less history and less text of attached files is sent, and in Agent mode long results are trimmed and the conversation is summarized sooner. Each message costs less; for very large tasks you may want to turn it off.',
   saverOnToast: 'Token saver is on in every chat',

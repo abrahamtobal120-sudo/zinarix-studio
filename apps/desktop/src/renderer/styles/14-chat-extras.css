@@ -32,23 +32,6 @@
     text-overflow: ellipsis;
   }
 
-  .rules-chip {
-    background: transparent;
-    padding: 0 4px;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    color: var(--fg-dim);
-  }
-  .rules-chip:hover,
-  .rules-chip.on {
-    color: var(--fg);
-    background: var(--bg-4);
-  }
-  .rules-count {
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
-  }
   /* security section — advanced dashboard */
   .sv-spark {
     margin-left: 4px;

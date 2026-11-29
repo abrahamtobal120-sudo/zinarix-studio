@@ -227,11 +227,6 @@
     outline-offset: 1px;
   }
 
-  /* The chat chip: a task waits for approval. */
-  .rules-chip.warn {
-    color: var(--warn);
-  }
-
   /* Fase 5: ask_user questions of background tasks, and disk usage. */
   .tasks-sub.warn {
     color: var(--warn);

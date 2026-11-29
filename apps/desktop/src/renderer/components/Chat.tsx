@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -100,11 +101,15 @@ import {
   ChatEmpty,
   PendingAttachments,
   PendingImages,
+  Pill,
   QueuePanel,
   ReasoningSelect,
   rulesMenuItems,
+  saveReasoning,
   SuggestList,
+  suggestOptionId,
 } from './chat/Composer';
+import { Button, IconButton, Tooltip } from '../ui';
 import { currentFileContext, mentionContext, suggestFor } from './chat/context';
 import { applyUpdates, batcher, chatHistory, eventUpdate } from './chat/stream';
 import { runSlashCommand } from './chat/slash';
@@ -312,6 +317,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   /** The requests streaming into their turns, with their event unsubscribe. */
   const runs = useRef(new Map<string, () => void>());
   const [suggest, setSuggest] = useState<Suggest | null>(null);
+  const suggestId = useId();
   /** Fase 8: names of the indexed docs, for the "@docs:" menu (loaded on first use). */
   const docNamesRef = useRef<string[]>([]);
   const loadDocNames = async () => {
@@ -1499,6 +1505,10 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     !settings.localOnly &&
     !(shownModel && localProviders?.includes(shownModel.split('/')[0]!));
 
+  const fileOn = includeFile && !noFolder && Boolean(active) && !active!.startsWith('::');
+  const showPills =
+    Boolean(reasoning) || (agentMode && computerOn) || saverOn || fileOn || tasksNow.active > 0;
+
   return (
     <div
       id={`chat-pane-${id}`}
@@ -1554,9 +1564,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         }}
       >
         {hidden > 0 && (
-          <button className="link chat-earlier" onClick={earlier}>
+          <Button variant="ghost" size="sm" className="chat-earlier" onClick={earlier}>
             {t('chatShowEarlier', { n: hidden })}
-          </button>
+          </Button>
         )}
         {turns.length === 0 && (
           <ChatEmpty
@@ -1582,10 +1592,10 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         />
       </div>
       {!atBottom && turns.length > 0 && !showHistory && (
-        <button
+        <IconButton
           className="chat-to-bottom"
-          title={t('chatScrollBottom')}
-          aria-label={t('chatScrollBottom')}
+          label={t('chatScrollBottom')}
+          icon={<Icon name="arrowDown" size={15} />}
           onClick={() => {
             stick.current = true;
             setAtBottom(true);
@@ -1594,9 +1604,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               behavior: 'smooth',
             });
           }}
-        >
-          <Icon name="arrowDown" size={15} />
-        </button>
+        />
       )}
       {rewindAt !== null && turns[rewindAt] && (
         <RewindDialog
@@ -1629,9 +1637,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       {changed.length > 0 && !busy && (
         <div className="agent-changes">
           <Icon name="edit" size={14} /> {t('agentChanged', { n: changed.length })}
-          <button onClick={() => void revert()}>
-            <Icon name="undo" size={13} /> {t('revert')}
-          </button>
+          <Button size="sm" start={<Icon name="undo" size={13} />} onClick={() => void revert()}>
+            {t('revert')}
+          </Button>
         </div>
       )}
       {offlineBanner && (
@@ -1673,7 +1681,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             }}
           />
         )}
-        {suggest && <SuggestList suggest={suggest} onPick={(i) => pickSuggest(suggest, i)} />}
+        {suggest && (
+          <SuggestList id={suggestId} suggest={suggest} onPick={(i) => pickSuggest(suggest, i)} />
+        )}
         {(phases.plan || phases.analyzing) && <PhasesPanel s={phases} busy={Boolean(busy)} />}
         {phases.picker && (
           <PhasesPicker
@@ -1711,6 +1721,10 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
                 : t('askPlaceholder')
           }
           aria-label={t('chatInputLabel')}
+          // The "/" and "@" list: the arrows move its active row while the focus stays here.
+          aria-autocomplete="list"
+          aria-controls={suggest ? suggestId : undefined}
+          aria-activedescendant={suggest ? suggestOptionId(suggestId, suggest.index) : undefined}
           onChange={(e) => {
             setInput(e.target.value);
             updateSuggest(e.target.value, e.target.selectionStart);
@@ -1784,49 +1798,79 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             }}
           />
           <ModeMenu mode={chatMode} onChange={(m) => setChatMode(m)} />
-          {reasoning && (
-            <label className="pill reasoning-pick on" title={t('reasoningTitle')}>
-              <Icon name="thinking" size={14} />
-              <ReasoningSelect value={reasoning} onChange={setReasoning} />
-              <Icon name="chevronDown" size={12} className="reasoning-caret" />
-            </label>
-          )}
-          {agentMode && computerOn && (
-            <button
-              type="button"
-              className={`pill computer-pill ${computerOn ? 'on' : ''}`}
-              title={t('computerPillTitle')}
-              aria-pressed={computerOn}
-              onClick={() => void toggleComputer()}
-            >
-              <Icon name="monitor" size={14} />
-              <span className="pill-label">
-                {computerOn ? t('computerPillOn') : t('computerPill')}
-              </span>
-            </button>
-          )}
-          {saverOn && (
-            <button
-              type="button"
-              className="pill saver-pill on"
-              title={t('saverTitle')}
-              aria-pressed={saverOn}
-              onClick={toggleSaver}
-            >
-              <Icon name="leaf" size={14} />
-              <span className="pill-label">{t('saverPill')}</span>
-            </button>
-          )}
-          {includeFile && !noFolder && active && !active.startsWith('::') && (
-            <label className="check pill on" title={t('includeFile')}>
-              <input
-                type="checkbox"
-                checked={includeFile}
-                onChange={(e) => setIncludeFile(e.target.checked)}
-              />
-              <Icon name="file" size={14} />
-              <span className="pill-label">{active.split('/').pop()}</span>
-            </label>
+          {showPills && (
+            <div className="chat-pills" role="group" aria-label={t('chatPills')}>
+              {reasoning && (
+                <Pill
+                  icon={<Icon name="thinking" size={13} />}
+                  className="reasoning-pill"
+                  removeName={t('reasoningLabel')}
+                  hint={t('reasoningTitle')}
+                  onRemove={() => {
+                    setReasoning('');
+                    saveReasoning('');
+                  }}
+                >
+                  <ReasoningSelect value={reasoning} onChange={setReasoning} />
+                </Pill>
+              )}
+              {agentMode && computerOn && (
+                <Pill
+                  tone="warn"
+                  icon={<Icon name="monitor" size={13} />}
+                  className="computer-pill"
+                  removeName={t('computerPillOn')}
+                  hint={t('computerPillTitle')}
+                  onRemove={() => void toggleComputer()}
+                >
+                  <span className="pill-label">{t('computerPillOn')}</span>
+                </Pill>
+              )}
+              {saverOn && (
+                <Pill
+                  tone="ok"
+                  icon={<Icon name="leaf" size={13} />}
+                  className="saver-pill"
+                  removeName={t('saverMenu')}
+                  hint={t('saverTitle')}
+                  onRemove={toggleSaver}
+                >
+                  <span className="pill-label">{t('saverPill')}</span>
+                </Pill>
+              )}
+              {fileOn && (
+                <Pill
+                  icon={<Icon name="file" size={13} />}
+                  className="file-pill"
+                  removeName={t('includeFile')}
+                  hint={active!}
+                  onRemove={() => setIncludeFile(false)}
+                >
+                  <span className="pill-label">{active!.split('/').pop()}</span>
+                </Pill>
+              )}
+              {tasksNow.active > 0 && (
+                <Pill
+                  tone={tasksNow.waiting ? 'warn' : 'neutral'}
+                  icon={<Icon name="layers" size={13} />}
+                  className="tasks-pill"
+                >
+                  <Tooltip content={t('tasksChip', tasksNow)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="chat-pill-open"
+                      aria-label={`${t('tasksPanel')}: ${t('tasksChip', tasksNow)}`}
+                      aria-haspopup="dialog"
+                      pressed={tasksOpen}
+                      onClick={() => setTasksOpen(true)}
+                    >
+                      {tasksNow.active}
+                    </Button>
+                  </Tooltip>
+                </Pill>
+              )}
+            </div>
           )}
           <input
             ref={imagePicker}
@@ -1839,65 +1883,51 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               e.target.value = '';
             }}
           />
-          {tasksNow.active > 0 && (
-            <button
-              className={`rules-chip ${tasksOpen ? 'on' : ''} ${tasksNow.waiting ? 'warn' : ''}`}
-              title={t('tasksChip', tasksNow)}
-              aria-label={t('tasksPanel')}
-              aria-haspopup="dialog"
-              onClick={() => setTasksOpen(true)}
-            >
-              <Icon name="layers" size={15} />
-              {tasksNow.active > 0 && <span className="rules-count">{tasksNow.active}</span>}
-            </button>
-          )}
           {(compacting || canCompact) && (
-            <button
-              className={`rules-chip compact-btn ${compacting ? 'on' : ''}`}
-              title={compacting ? t('chatCompacting') : t('chatCompact')}
-              aria-label={t('chatCompact')}
-              aria-busy={compacting}
-              disabled={compacting}
+            <IconButton
+              className="bar-btn compact-btn"
+              label={t('chatCompact')}
+              tooltip={compacting ? t('chatCompacting') : t('chatCompact')}
+              loading={compacting}
+              icon={<Icon name="minimize" size={15} />}
               onClick={() => void compactChat()}
-            >
-              {compacting ? <span className="chat-tab-spin" /> : <Icon name="minimize" size={15} />}
-            </button>
+            />
           )}
           <span className="chat-input-spacer" aria-hidden="true" />
-          <button
-            className={`model-chip ${chatModel ? 'own' : ''}`}
-            onClick={pickModel}
-            title={chatModel ? t('chatModelOwn') : t('chatModelFor')}
-          >
-            {shownModel && <ProviderLogo id={shownModel.split('/')[0]!} size={13} />}
-            <span className="model-chip-label">{shownModel ?? t('noModel')}</span>
-            <Icon name="chevronDown" size={12} />
-          </button>
+          <Tooltip content={chatModel ? t('chatModelOwn') : t('chatModelFor')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`model-chip ${chatModel ? 'own' : ''}`}
+              aria-haspopup="dialog"
+              start={shownModel && <ProviderLogo id={shownModel.split('/')[0]!} size={13} />}
+              onClick={pickModel}
+            >
+              <span className="model-chip-label">{shownModel ?? t('noModel')}</span>
+              <Icon name="chevronDown" size={12} />
+            </Button>
+          </Tooltip>
           {beforeImprove !== null && (
-            <button
-              className="rules-chip"
-              title={t('chatImproveUndo')}
-              aria-label={t('chatImproveUndo')}
+            <IconButton
+              className="bar-btn"
+              label={t('chatImproveUndo')}
+              icon={<Icon name="undo" size={15} />}
               onClick={() => {
                 setInput(beforeImprove);
                 setBeforeImprove(null);
                 textarea.current?.focus();
               }}
-            >
-              <Icon name="undo" size={15} />
-            </button>
+            />
           )}
           {input.trim() && (
-            <button
-              className={`rules-chip improve-btn ${improving ? 'on' : ''}`}
-              title={improving ? t('chatImproving') : t('chatImprove')}
-              aria-label={t('chatImprove')}
-              aria-busy={improving}
-              disabled={improving}
+            <IconButton
+              className="bar-btn improve-btn"
+              label={t('chatImprove')}
+              tooltip={improving ? t('chatImproving') : t('chatImprove')}
+              loading={improving}
+              icon={<Icon name="edit" size={15} />}
               onClick={() => void improvePrompt()}
-            >
-              {improving ? <span className="chat-tab-spin" /> : <Icon name="edit" size={15} />}
-            </button>
+            />
           )}
           {(!busy || input.trim()) && (
             // One send button; "send now", "queue" and "in parallel" are in its menu.
@@ -1910,9 +1940,17 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             />
           )}
           {busy && (
-            <button className="danger stop-btn" title={t('chatStopHint')} onClick={stop}>
-              <Icon name="stop" size={13} /> {t('stop')}
-            </button>
+            <Tooltip content={t('chatStopHint')}>
+              <Button
+                variant="danger"
+                size="sm"
+                className="stop-btn"
+                start={<Icon name="stop" size={13} />}
+                onClick={stop}
+              >
+                {t('stop')}
+              </Button>
+            </Tooltip>
           )}
         </div>
       </div>

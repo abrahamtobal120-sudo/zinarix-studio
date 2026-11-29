@@ -17,7 +17,8 @@ import {
   type ReasoningLevel,
   type Suggest,
 } from './helpers';
-import { IconButton, Menu, type MenuItem } from '../../ui';
+import type { ReactNode } from 'react';
+import { Badge, Button, IconButton, Menu, Select, type BadgeTone, type MenuItem } from '../../ui';
 import './composer.css';
 
 /**
@@ -44,9 +45,9 @@ export function ChatEmpty({
         <>
           <img className="chat-logo" src="./logo.svg" alt="" />
           <p>{t('noProviders')}</p>
-          <button className="primary" onClick={() => setState({ modal: { kind: 'providers' } })}>
+          <Button variant="primary" onClick={() => setState({ modal: { kind: 'providers' } })}>
             {t('connectProvider')}
-          </button>
+          </Button>
           <OfflineGames offline={!online} />
         </>
       ) : !online ? (
@@ -85,7 +86,7 @@ export function ChatEmpty({
 }
 
 /** Remembers the reasoning level for the next chats. */
-function saveReasoning(v: ReasoningLevel | ''): void {
+export function saveReasoning(v: ReasoningLevel | ''): void {
   if (v) localStorage.setItem(REASONING_KEY, v);
   else localStorage.removeItem(REASONING_KEY);
 }
@@ -99,19 +100,57 @@ export function ReasoningSelect({
   onChange: (v: ReasoningLevel | '') => void;
 }) {
   return (
-    <select
+    <Select
+      className="reasoning-select"
+      aria-label={t('reasoningLabel')}
       value={value}
+      options={REASONING_LEVELS.map(([v, key]) => ({ value: v, label: t(key) }))}
       onChange={(e) => {
         const v = e.target.value as ReasoningLevel | '';
         onChange(v);
         saveReasoning(v);
       }}
-    >
-      <option value="">{t('reasoningAuto')}</option>
-      <option value="low">{t('reasoningLow')}</option>
-      <option value="medium">{t('reasoningMedium')}</option>
-      <option value="high">{t('reasoningHigh')}</option>
-    </select>
+    />
+  );
+}
+
+/**
+ * A pill of the message bar: something switched on for this chat (reasoning, computer, saver,
+ * the current file, background tasks). A Badge with its icon, its content and, when it can be
+ * switched off from here, a button that removes it. `hint` goes in that button's tooltip.
+ */
+export function Pill({
+  icon,
+  tone = 'neutral',
+  className,
+  children,
+  removeName,
+  hint,
+  onRemove,
+}: {
+  icon: ReactNode;
+  tone?: BadgeTone;
+  className?: string;
+  children: ReactNode;
+  /** What the remove button says it removes ("Quitar: ..."). */
+  removeName?: string;
+  hint?: string;
+  onRemove?: () => void;
+}) {
+  return (
+    <Badge tone={tone} icon={icon} className={`chat-pill${className ? ` ${className}` : ''}`}>
+      {children}
+      {onRemove && (
+        <IconButton
+          size="sm"
+          className="chat-pill-remove"
+          label={t('pillRemove', { name: removeName ?? '' })}
+          hint={hint}
+          icon={<Icon name="x" size={11} />}
+          onClick={onRemove}
+        />
+      )}
+    </Badge>
   );
 }
 
@@ -129,13 +168,12 @@ export function PendingImages({
       {images.map((im, k) => (
         <span key={k} className="chat-image" title={im.name}>
           <img src={`data:${im.mediaType};base64,${im.data}`} alt={im.name} />
-          <button
-            aria-label={t('removeAttachment')}
-            title={t('removeAttachment')}
+          <IconButton
+            size="sm"
+            label={t('pillRemove', { name: im.name })}
+            icon={<Icon name="x" size={11} />}
             onClick={() => onRemove(k)}
-          >
-            <Icon name="x" size={11} />
-          </button>
+          />
         </span>
       ))}
     </div>
@@ -151,17 +189,16 @@ export function PendingAttachments({ attachments }: { attachments: ChatContext[]
         <span key={c.source} className="chat-attachment" title={c.content.slice(-600)}>
           <Icon name={c.source.startsWith('terminal:') ? 'terminal' : 'paperclip'} size={12} />{' '}
           {contextLabel(c.source)}
-          <button
-            aria-label={t('removeAttachment')}
-            title={t('removeAttachment')}
+          <IconButton
+            size="sm"
+            label={t('pillRemove', { name: contextLabel(c.source) })}
+            icon={<Icon name="x" size={11} />}
             onClick={() =>
               setState((st) => ({
                 chatAttachments: st.chatAttachments.filter((x) => x.source !== c.source),
               }))
             }
-          >
-            <Icon name="x" size={11} />
-          </button>
+          />
         </span>
       ))}
     </div>
@@ -429,22 +466,32 @@ export function AddMenu({
   );
 }
 
+/** The id of row `index` of the "/" and "@" list, for aria-activedescendant on the text area. */
+export function suggestOptionId(listId: string, index: number): string {
+  return `${listId}-opt-${index}`;
+}
+
 /** The "/" commands and "@" mentions list over the message box. */
 export function SuggestList({
+  id,
   suggest,
   onPick,
 }: {
+  /** The text area points at it with aria-controls. */
+  id: string;
   suggest: Suggest;
   onPick: (index: number) => void;
 }) {
+  const title = suggest.kind === 'slash' ? t('slashTitle') : t('mentionTitle');
   return (
-    <div className="chat-suggest" role="listbox">
-      <div className="term-menu-title">
-        {suggest.kind === 'slash' ? t('slashTitle') : t('mentionTitle')}
+    <div className="chat-suggest" role="listbox" id={id} aria-label={title}>
+      <div className="term-menu-title" aria-hidden="true">
+        {title}
       </div>
       {suggest.items.map((it, i) => (
         <div
           key={it.id}
+          id={suggestOptionId(id, i)}
           role="option"
           aria-selected={i === suggest.index}
           className={`chat-suggest-item ${i === suggest.index ? 'active' : ''}`}
@@ -499,13 +546,12 @@ export function QueuePanel({
               : t('chatQueuedPaused')}
         </span>
         {retry && (
-          <button
-            title={t('chatQueueRetryCancel')}
-            aria-label={t('chatQueueRetryCancel')}
+          <IconButton
+            size="sm"
+            label={t('chatQueueRetryCancel')}
+            icon={<Icon name="x" size={12} />}
             onClick={onCancelRetry}
-          >
-            <Icon name="x" size={12} />
-          </button>
+          />
         )}
       </div>
       <div className="chat-queue-list">
@@ -513,24 +559,25 @@ export function QueuePanel({
           <div key={i} className="chat-queue-item" title={q}>
             <span className="chat-queue-text">{q}</span>
             {!busy && i === 0 && (
-              <button title={t('send')} aria-label={t('send')} onClick={onSend}>
-                <Icon name="send" size={12} />
-              </button>
+              <IconButton
+                size="sm"
+                label={t('send')}
+                icon={<Icon name="send" size={12} />}
+                onClick={onSend}
+              />
             )}
-            <button
-              title={t('chatQueueEdit')}
-              aria-label={t('chatQueueEdit')}
+            <IconButton
+              size="sm"
+              label={t('chatQueueEdit')}
+              icon={<Icon name="edit" size={12} />}
               onClick={() => onEdit(i)}
-            >
-              <Icon name="edit" size={12} />
-            </button>
-            <button
-              title={t('chatQueueRemove')}
-              aria-label={t('chatQueueRemove')}
+            />
+            <IconButton
+              size="sm"
+              label={t('chatQueueRemove')}
+              icon={<Icon name="x" size={12} />}
               onClick={() => onRemove(i)}
-            >
-              <Icon name="x" size={12} />
-            </button>
+            />
           </div>
         ))}
       </div>
