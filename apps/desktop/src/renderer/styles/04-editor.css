@@ -55,57 +55,65 @@
     display: flex;
     flex-direction: column;
   }
+  /* F4.3.1: a <nav> with the parts of the path and the symbols around the cursor as one <ol>,
+   * then the "open in its viewer" buttons (design, scene, G-code). Those buttons are here because
+   * the viewers' own CSS loads with their chunks, and they show while the file is open as text. */
   .breadcrumbs {
-    height: 22px;
-    padding: 0 14px;
+    min-height: var(--control-h-sm);
+    padding: 0 var(--space-3);
     color: var(--fg-dim);
     font-size: var(--text-sm);
     display: flex;
     align-items: center;
     flex-shrink: 0;
   }
-  /* "Open in its viewer" buttons (design, scene, G-code). Here because the viewers' own CSS
-     loads with their chunks, and these buttons show while the file is open as text. */
-  .breadcrumbs .crumb-path {
+  .breadcrumbs .crumb-list {
+    display: flex;
+    align-items: center;
+    flex: 0 1 auto;
+    min-width: 40px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow: hidden;
     white-space: nowrap;
+  }
+  .breadcrumbs .crumb-part {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    min-width: 40px;
+  }
+  /* The separator before every item but the first; "/ ''" keeps it out of the accessible name. */
+  .breadcrumbs .crumb-list > li + li::before {
+    content: '›' / '';
+    margin: 0 var(--space-1);
+    color: var(--fg-dim);
   }
   /* B7: the symbols around the cursor; a click lists the symbols of the file. */
-  .breadcrumbs .crumb-symbols {
-    background: none;
-    border: 0;
-    padding: 0;
-    color: var(--fg);
-    font: inherit;
-    cursor: pointer;
-    white-space: nowrap;
+  .breadcrumbs .crumb-symbols-item {
+    display: flex;
+    align-items: center;
     flex-shrink: 0;
     max-width: 60%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 0;
   }
-  .breadcrumbs .crumb-symbols:hover {
-    text-decoration: underline;
+  .breadcrumbs .crumb-symbols {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0 var(--space-1);
+    color: var(--fg);
+    font-size: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    justify-content: flex-start;
   }
   .breadcrumbs .crumb-sep {
     color: var(--fg-dim);
-    margin: 0 5px;
+    margin: 0 var(--space-1);
   }
   .breadcrumbs .crumb-action {
     flex-shrink: 0;
-    margin-left: 10px;
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    color: inherit;
-    border-radius: var(--radius-xs);
-    padding: 0 8px;
-    font-size: var(--text-xs);
-    cursor: pointer;
-  }
-  .breadcrumbs .crumb-action:hover {
-    background: var(--hover);
+    margin-left: var(--space-2);
   }
   .editor-host {
     flex: 1;
@@ -192,8 +200,8 @@
   .image-tools {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 12px;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-3);
     border-bottom: 1px solid var(--border);
     font-size: var(--text-sm);
     flex-shrink: 0;
@@ -212,46 +220,8 @@
   .viewer-dim {
     color: var(--fg-dim);
   }
-  .viewer-seg {
-    display: flex;
-  }
-  .viewer-seg button,
-  .image-tools button {
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    color: inherit;
-    padding: 2px 9px;
-    font-size: var(--text-sm);
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-  }
-  .viewer-seg button {
-    border-radius: 0;
-  }
-  .viewer-seg button:first-child {
-    border-radius: var(--radius-xs) 0 0 var(--radius-xs);
-  }
-  .viewer-seg button:last-child {
-    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
-    border-left: none;
-  }
-  .viewer-seg button.on,
-  .image-tools button.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-color);
-  }
-  .image-tools button:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
+  /* The "go to offset" and "page %" fields: ui/Input with a fixed width. */
   .viewer-input {
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    color: inherit;
-    padding: 2px 6px;
-    font-size: var(--text-sm);
-    border-radius: var(--radius-xs);
     width: 230px;
   }
   .viewer-input.small {
@@ -263,7 +233,7 @@
     overflow: auto;
     display: grid;
     place-items: center;
-    padding: 16px;
+    padding: var(--space-4);
     background-color: var(--bg-2);
     background-image:
       linear-gradient(45deg, var(--bg-3) 25%, transparent 25%),
@@ -281,6 +251,17 @@
     image-rendering: auto;
     box-shadow: var(--elevation-2);
   }
+  /* While the picture loads: its progress bar and the percentage under it. */
+  .image-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    width: min(240px, 80%);
+  }
+  .image-loading .ui-progress {
+    width: 100%;
+  }
   .image-stage.fit img {
     max-width: 100%;
     max-height: 100%;
@@ -297,14 +278,14 @@
   .hex-rows {
     position: sticky;
     top: 0;
-    padding: 0 12px;
+    padding: 0 var(--space-3);
   }
   .hex-row {
     height: 20px;
     line-height: 20px;
     white-space: pre;
     display: flex;
-    gap: 18px;
+    gap: var(--space-4);
   }
   .hex-off {
     color: var(--fg-dim);
@@ -316,10 +297,16 @@
     flex: 1;
     min-height: 0;
   }
-  .viewer-error {
-    padding: 4px 12px;
-    color: var(--danger);
-    font-size: var(--text-sm);
+  /* A page that could not be read (hex and large-file viewers): PanelState kind="error" as one
+   * row between the toolbar and the content, so the pages already shown stay in view. */
+  .viewer-error.ui-panel-error {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    flex-shrink: 0;
+    padding: var(--space-1-5) var(--space-3);
+    text-align: start;
+    border-bottom: 1px solid var(--border);
   }
   .notice-pane {
     flex: 1;
@@ -333,10 +320,10 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .welcome h1 {
-    margin: 6px 0 0;
+    margin: var(--space-1-5) 0 0;
     font-weight: 600;
     font-size: var(--text-2xl);
     color: var(--fg-strong);
@@ -348,6 +335,6 @@
   button.big {
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: var(--space-1-5);
   }
 }

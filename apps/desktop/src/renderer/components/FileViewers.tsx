@@ -538,7 +538,11 @@ function LargeTextViewer({ path, size }: { path: string; size: number }) {
     try {
       await openLargeInEditor(path);
     } catch (e) {
-      setError({ message: t('largeOpenError'), detail: errDetail(e), retry: () => void openFull() });
+      setError({
+        message: t('largeOpenError'),
+        detail: errDetail(e),
+        retry: () => void openFull(),
+      });
     } finally {
       setOpening(false);
     }
