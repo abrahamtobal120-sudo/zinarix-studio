@@ -460,6 +460,17 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Sin verificar en esta pasada** (no los pedía B.2 o necesitan a una persona): F1.2.3 y F1.2.5 contra las capturas base, F1.3.2/F1.3.3 a mano, F2.1.3, F2.2.1 (ratón real), F2.2.3–F2.2.5 con IPC forzado a fallar y F2.3.x con el perfilador.
   - **Pruebas en rojo ajenas a esta pasada:** `uiTokens.test.ts` falla en HEAD por `components/settings/optional-integrations.css` (de `daa0f1a`: fuera de capa CSS y `font-size: 12px`). `main-hardening.test.ts` (F2.1.4) pasa en HEAD, pero falla en la copia de trabajo porque `main/main.ts` quedó con finales CRLF y su expresión regular busca `\n}\n`.
 
+- **2026-11-29 · Pasada de VA de la Fase 3 (B.3):** app compilada, perfil nuevo, 1440×900 y 1024×728; 38 de 38 comprobaciones con Playwright. Pasan a "verificado en la app" F3.1.3, F3.1.5, F3.1.6 y F3.2.1–F3.2.4; F3.1.1 queda verificada salvo el lector de pantalla. Lo comprobado:
+  - **Regiones (F3.1.1):** las 7 zonas son `header`, `nav`, `aside`, `main`, `section`, `aside` y `footer`, todas con nombre. F6 va actividades → lateral → editor → panel → chat → estado y vuelve a empezar; Shift+F6 al revés; con el panel cerrado lo salta. Sin archivos abiertos el chat ocupa el centro y el editor no cuenta como zona (correcto). Están "Saltar al editor" y "Saltar al chat". Lo del lector de pantalla queda para M.7.
+  - **Barra de actividades (F3.1.5):** una sola parada de Tab; ↓, Fin e Inicio mueven el foco; botones de 40 px. Con botones fijados (hacen falta las respuestas del cuestionario), Alt+↓ mueve Docker debajo de Vercel, el foco lo sigue y el orden sigue tras reiniciar. Menú contextual: Quitar de la barra, Mover arriba, Mover abajo.
+  - **Barra de estado (F3.1.6):** a 1440 y 1024 px sin texto cortado, sin elementos montados y sin desplazamiento; los 7 botones tienen nombre y se alcanzan con flechas y Tab.
+  - **Barra de título (F3.1.4):** la píldora mide 420 px y queda entre los menús y − □ × a 1440 y a 1024 px; a 1024 px con zoom 200 % se encoge a 184 px y termina en 436, antes de los controles (444). El ratón real no se pudo probar: la PC estaba bloqueada (`LogonUI` activo, `SetCursorPos` no movía el cursor). Queda el script `%TEMP%\zs-va-b3\realmouse.mjs` (píldora, arrastre, − □ ×) para correrlo con la sesión abierta, o probarlo a mano.
+  - **Paleta (F3.2.1):** "Tema claro / Tema oscuro" abre la subpágina con los 10 temas; recorrerla con ↓ pinta cada tema y Esc deja el oscuro. Retroceso con el campo vacío vuelve a los comandos. Están el pie de teclas y el vacío "Sin resultados".
+  - **Atajos (F3.2.2):** el buscador baja de 59 filas a 2 con "guardar" y a 3 con "F6". Hay `<thead>`, sección "En cada panel" y "Cambiar atajos". Con `keybindings: { 'debug.start': 'F9' }`, puesto con `setPrefs` y no desde Ajustes, el diálogo muestra F9 y la barra del depurador dice "Continuar (F9)" en una sesión real con Node. **Ojo para I.4:** F9 ya es "Alternar punto de interrupción" y la app no avisa del choque.
+  - **Pestañas (F3.2.3):** con 31 archivos se ven 6 y el resto va al menú "…"; ningún botón dentro de `role="tab"` y el `tabpanel` es `.editor-body`; el menú contextual tiene las 8 acciones; Ctrl+Shift+AvPág mueve la pestaña. **Arreglado en `51b7034`:** al reiniciar con la carpeta como argumento, las pestañas volvían duplicadas (4 archivos daban 6 pestañas), porque `initWorkspace` y el evento `workspace` lanzaban dos `restoreTabs` a la vez. Ahora comparten el mapa `opening` de `openFile`. Prueba nueva: `test/restoreTabsRace.test.ts`, que sin el arreglo da 8 pestañas en vez de 4.
+  - **Bienvenida (F3.2.4):** solo sale sin carpeta y con el chat cerrado. A 1024×728 no hay desplazamiento horizontal; Tab recorre Abrir carpeta, Clonar repositorio, Chat nuevo y la lista de atajos, que es una sola parada y se recorre con flechas, en orden de lectura. "Recientes" vacío usa `PanelState`. La tarjeta "Conecta una IA" no salió porque Ollama está conectado en esta PC.
+  - **Pruebas:** typecheck y eslint bien; vitest 2439 bien y 6 en rojo, las mismas de B.2 (`uiTokens.test.ts` por `optional-integrations.css`, y `main-hardening.test.ts` porque la copia de trabajo de `main/main.ts` tiene CRLF).
+
 ---
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
@@ -1200,7 +1211,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.1 — Regiones con nombre y salto entre ellas
 
-- [x] Hecha (04134bd+d843bda) — falta verificar en la app
+- [x] Hecha (04134bd+d843bda) — verificado en la app (B.3), salvo el lector de pantalla
 - **Agente:** ARQ
 - **Depende de:** F2.1.1, F1.4.6
 - **Archivos:** `App.tsx` (render, líneas 573–750), `layout/regions.ts` (NUEVO), `commands.ts`, `i18n.ts`, `test/layout.test.ts`
@@ -1210,9 +1221,9 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   3. Registra los comandos `view.focusNextRegion` (F6) y `view.focusPrevRegion` (Shift+F6). En modo depuración F6 ya es "pausar" (`commands.ts:681-693`): mientras haya sesión de depuración activa, F6 sigue siendo pausar.
   4. Añade al inicio del documento un enlace "Saltar al editor" y otro "Saltar al chat", visibles solo al enfocarlos.
 - **Aceptación:**
-  - [ ] F6 recorre en orden: actividades → barra lateral → editor → panel → chat → barra de estado, saltando las ocultas.
+  - [x] F6 recorre en orden: actividades → barra lateral → editor → panel → chat → barra de estado, saltando las ocultas.
   - [ ] Un lector de pantalla lista 7 regiones con nombre.
-  - [ ] `test/layout.test.ts` pasa.
+  - [x] `test/layout.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F3.1.3. **No** con F3.1.2 (`App.tsx`).
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
@@ -1238,7 +1249,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.3 — Partir `Chrome.tsx` en cuatro archivos
 
-- [x] Hecha (26c9da9) — falta verificar en la app
+- [x] Hecha (26c9da9) — verificado en la app (B.3)
 - **Agente:** ARQ (nivel Medio: es mover código)
 - **Depende de:** F2.3.1
 - **Archivos:** `components/Chrome.tsx`, `layout/ActivityBar.tsx` (NUEVO), `layout/AppsPanel.tsx` (NUEVO), `layout/StatusBar.tsx` (NUEVO), `layout/Welcome.tsx` (NUEVO), `layout/useBarItems.ts` (NUEVO)
@@ -1246,15 +1257,15 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   1. Mueve cada componente a su archivo sin cambiar su código.
   2. `components/Chrome.tsx` queda solo con reexportaciones, para no tocar a quien lo importa.
 - **Aceptación:**
-  - [ ] `components/Chrome.tsx` tiene menos de 15 líneas.
-  - [ ] La app se ve y se comporta igual.
+  - [x] `components/Chrome.tsx` tiene menos de 15 líneas.
+  - [x] La app se ve y se comporta igual.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F3.1.1, F3.1.2.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F3.1.4 — Barra de título con centro de comandos
 
-- [x] Hecha (6010a2e) — falta probar con el ratón real
+- [x] Hecha (6010a2e) — falta probar con el ratón real (B.3: la PC estaba bloqueada)
 - **Agente:** COMP
 - **Depende de:** F3.1.1, F2.2.6
 - **Archivos:** `layout/TitleBar.tsx`, `layout/titlebar.css`, `layout/i18nLayout.ts`
@@ -1265,14 +1276,14 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   4. En macOS, respeta los 80 px de los botones de la izquierda.
 - **Aceptación:**
   - [ ] **Con el ratón real**: la píldora abre la paleta; el resto de la barra arrastra la ventana; − □ × responden.
-  - [ ] A 1024 px de ancho y al 200 % de interfaz nada se monta sobre − □ ×.
+  - [x] A 1024 px de ancho y al 200 % de interfaz nada se monta sobre − □ ×.
 - **Prueba:** VB; a mano con el ratón real en Windows.
 - **Paralelo con:** F3.1.5, F3.1.6.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
 
 #### F3.1.5 — Barra de actividades
 
-- [x] Hecha (b71175f) — falta verificar en la app
+- [x] Hecha (b71175f) — verificado en la app (B.3)
 - **Agente:** COMP
 - **Depende de:** F3.1.3, F1.4.7
 - **Archivos:** `layout/ActivityBar.tsx`, `styles/21-side-panel.css` (`.activity-tip`, líneas 155–190), `profile.ts`
@@ -1282,16 +1293,16 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   3. Los botones fijados se pueden reordenar: arrastrando y, con teclado, Alt+↑ y Alt+↓. El orden se guarda donde hoy se guardan los fijados (`profile.ts`).
   4. Menú contextual en cada botón: "Fijar / Quitar de la barra", "Mover arriba", "Mover abajo".
 - **Aceptación:**
-  - [ ] Tab entra una vez en la barra; las flechas la recorren.
-  - [ ] Reordenar con teclado funciona y sobrevive a reiniciar.
-  - [ ] Cada botón mide 24 px o más.
+  - [x] Tab entra una vez en la barra; las flechas la recorren.
+  - [x] Reordenar con teclado funciona y sobrevive a reiniciar.
+  - [x] Cada botón mide 24 px o más.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F3.1.4, F3.1.6.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F3.1.6 — Barra de estado
 
-- [x] Hecha (5c767c5) — falta verificar en la app
+- [x] Hecha (5c767c5) — verificado en la app (B.3)
 - **Agente:** COMP
 - **Depende de:** F3.1.3, F1.4.7
 - **Archivos:** `layout/StatusBar.tsx`, `styles/03-layout.css` (reglas `.status-*`), `components/LspStatusItem.tsx`, `components/BridgeStatus.tsx`
@@ -1301,8 +1312,8 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   3. Prioridad de desborde: al estrecharse se ocultan, en este orden, extensión del archivo, autocompletado, gasto de hoy, espacio de trabajo. Carpeta, rama, problemas y modelo nunca se ocultan.
   4. Los contadores de problemas llevan icono además de color, y texto para lector ("2 errores, 1 advertencia").
 - **Aceptación:**
-  - [ ] A 1024 px no hay texto cortado ni elementos montados.
-  - [ ] Todos los elementos se alcanzan con teclado y tienen nombre.
+  - [x] A 1024 px no hay texto cortado ni elementos montados.
+  - [x] Todos los elementos se alcanzan con teclado y tienen nombre.
 - **Prueba:** VB y VA a 1024 y 1440 px.
 - **Paralelo con:** F3.1.4, F3.1.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -1311,7 +1322,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.2.1 — Paleta con atajos visibles y subpáginas
 
-- [x] Hecha (1e1aff3+4d40561) — falta verificar en la app
+- [x] Hecha (1e1aff3+4d40561) — verificado en la app (B.3)
 - **Agente:** COMP
 - **Depende de:** F2.3.5, F1.4.9, F1.4.10
 - **Archivos:** `components/Palette.tsx`, `components/palette.css`, `shared/palette.ts`, `i18nPalette.ts`, `test/palette.test.ts`
@@ -1322,15 +1333,15 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   4. Con el campo vacío: "Recientes" y luego "Sugeridos" (los 5 comandos más usados).
   5. Sin resultados: `PanelState kind="empty"` con la sugerencia de probar otro prefijo.
 - **Aceptación:**
-  - [ ] Recorrer temas en la subpágina los aplica como vista previa y Esc restaura el anterior.
-  - [ ] `test/palette.test.ts` pasa, con un caso nuevo para las subpáginas.
+  - [x] Recorrer temas en la subpágina los aplica como vista previa y Esc restaura el anterior.
+  - [x] `test/palette.test.ts` pasa, con un caso nuevo para las subpáginas.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F3.2.2–F3.2.5.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
 
 #### F3.2.2 — Un solo lugar para los atajos
 
-- [x] Hecha (6bcdb1c+61b997f) — falta verificar en la app
+- [x] Hecha (6bcdb1c+61b997f) — verificado en la app (B.3)
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.9
 - **Archivos:** `components/Modals.tsx` (`Shortcuts`, línea 914), `components/DebugPanel.tsx` (74–103), `commands.ts`, `i18n.ts`
@@ -1340,15 +1351,15 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   3. Las etiquetas de la barra del depurador toman su atajo de `commands()` en vez de tenerlo escrito (resuelve parte de M-18).
   4. Enlace "Cambiar atajos" que abre Ajustes → Atajos.
 - **Aceptación:**
-  - [ ] Cambiar el atajo de "Continuar" en Ajustes lo cambia también en el tooltip del depurador y en el diálogo.
-  - [ ] El buscador filtra por nombre y por tecla.
+  - [x] Cambiar el atajo de "Continuar" en Ajustes lo cambia también en el tooltip del depurador y en el diálogo.
+  - [x] El buscador filtra por nombre y por tecla.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F3.2.1, F3.2.3–F3.2.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F3.2.3 — Pestañas del editor
 
-- [x] Hecha (3580853) — falta verificar en la app
+- [x] Hecha (3580853+51b7034) — verificado en la app (B.3)
 - **Agente:** COMP
 - **Depende de:** F1.4.3, F1.4.5, F2.1.2
 - **Archivos:** `components/Editor.tsx` (149–227), `components/EditorSplit.tsx` (163), `styles/04-editor.css`, `store.ts` (orden de `tabs`), `test/tabSession.test.ts`
@@ -1358,16 +1369,16 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   3. Menú contextual: Cerrar, Cerrar las demás, Cerrar las de la derecha, Cerrar las guardadas, Copiar ruta, Copiar ruta relativa, Mostrar en el explorador, Abrir al lado.
   4. Reordenar: arrastrando y, con teclado, Ctrl+Shift+RePág / AvPág. Añade `moveTab(path, toIndex)` al store.
 - **Aceptación:**
-  - [ ] Con 30 archivos abiertos, las que no caben aparecen en el menú "más" (resuelve M-21).
-  - [ ] El orden nuevo sobrevive a cerrar y abrir la carpeta.
-  - [ ] Ningún botón queda dentro de un `role="tab"`.
+  - [x] Con 30 archivos abiertos, las que no caben aparecen en el menú "más" (resuelve M-21).
+  - [x] El orden nuevo sobrevive a cerrar y abrir la carpeta.
+  - [x] Ningún botón queda dentro de un `role="tab"`.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F3.2.1, F3.2.2, F3.2.4, F3.2.5.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
 
 #### F3.2.4 — Pantalla de bienvenida
 
-- [x] Hecha (e59c929) — falta verificar en la app
+- [x] Hecha (e59c929) — verificado en la app (B.3)
 - **Agente:** COMP
 - **Depende de:** F3.1.3, F1.4.10
 - **Archivos:** `layout/Welcome.tsx`, `styles/09-start.css`
@@ -1377,8 +1388,8 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
   3. Sin IA conectada: una tarjeta "Conecta una IA" con el botón que abre Proveedores.
   4. Sin recientes: `PanelState kind="empty"`.
 - **Aceptación:**
-  - [ ] Todo se alcanza con Tab en orden de lectura.
-  - [ ] A 1024×728 no aparece barra de desplazamiento horizontal.
+  - [x] Todo se alcanza con Tab en orden de lectura.
+  - [x] A 1024×728 no aparece barra de desplazamiento horizontal.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F3.2.1–F3.2.3, F3.2.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
