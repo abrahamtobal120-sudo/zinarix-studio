@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 25     |
+| 4    | Rediseño panel por panel                               | 41      | 26     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **89** |
+|      | **Total**                                              | **167** | **90** |
 
 ---
 
@@ -537,6 +537,15 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **CSS:** `.tree-row` con tokens (`--space-1-5`, `--space-1`) y reglas nuevas `.tree-error` y `.tree-skeleton`. `.context-menu` se queda en `03-layout.css` porque aún la usa el menú de shells de `Terminal.tsx` (tarea D.4).
   - **VA:** app compilada, 19 de 19 sin errores de página: esqueleto en una carpeta con lectura retrasada desde el proceso principal, flechas (↓, → abre, ← cierra, Inicio, Fin), "re" → `readme.md` y "ru" → `run.sh`, Shift+F10 con 7 entradas y el foco dentro, Esc devuelve el foco, clic derecho en el hueco con 2 entradas, el cuadro de nombre recibe el foco al salir del menú, renombrar y crear con fallo forzado (error bajo la fila y bajo `src`), reintento con éxito, y una carpeta de 3000 archivos con 45 filas montadas. El `inspect()` de `ui-audit` en árbol, esqueleto, menú y error en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados.
   - **Pruebas:** `test/ui/explorer.test.tsx` (7 casos) y `test/pathEdit.test.ts` pasan. typecheck, eslint y prettier bien; vitest 2907 bien y 6 en rojo, los mismos de B.2.
+- **2026-11-29 · F4.3.3 (D.3, `b10435e`):** búsqueda, esquema y problemas.
+  - **Búsqueda:** los tres modos son `ui/Tabs` (con flechas; al cambiar de modo con el teclado el foco se queda en la pestaña, antes saltaba a la caja y cortaba las flechas). Aa, ab y .\* son `IconButton` con `aria-pressed`; la caja, el reemplazo y los filtros son `Input` (los filtros dentro de `Field`). Un fallo (ripgrep, patrón) es `PanelState kind="error"` con "Reintentar" y el detalle plegado, nunca "Sin resultados"; sin coincidencias, `PanelState` vacío con una pista; buscando, esqueleto. En la cabecera del explorador, si las pestañas y las acciones no caben, las acciones pasan a su fila en vez de apretar los nombres.
+  - **Significado:** su propio vacío ("Ninguna parte del proyecto se parece a lo que describes.") y su error con "Reintentar". El resumen ya no se parte en dos columnas.
+  - **Esquema:** `PanelState kind="loading"` ("Esperando al servidor de lenguaje…") mientras el servidor no ha contestado (hasta la segunda consulta, 2,5 s, o hasta que llegan símbolos), con el hook nuevo `useDocumentSymbolsState` de `SymbolCrumbs.tsx`. La lista solo es `role="tree"` cuando tiene filas.
+  - **Problemas:** "No hay problemas en los archivos abiertos." y "Ningún problema coincide con el filtro." (con "Quitar los filtros") según el caso; filtros Errores / Advertencias / Información como `Button` con `aria-pressed`, icono de color y la cuenta en el nombre ("Errores: 1"). Los iconos de gravedad de cada fila tienen `role="img"`. La consola de depuración (en el mismo archivo) usa `Input` e `IconButton` y recupera el anillo de foco.
+  - **CSS:** `03-layout.css` y `debug.css` con tokens; fuera `.sx-spinner`, `.sx-empty*` y las reglas de `button` e `input` que pisaban a `ui/`. La lista base de `uiTokens` pierde la animación de `.sx-spinner`.
+  - **Scripts:** `search-shot.mjs` abre la búsqueda con el comando `view.search` (ya no hay botón "Buscar" en la barra) y cierra el cuestionario de bienvenida; pasa sin errores. `replace-smoke.mjs` además pulsa "Aceptar" en la confirmación, que es de la app y no nativa (antes no reemplazaba nada); da REPLACE OK.
+  - **VA:** app compilada, 24 de 24 sin errores de página: pestañas con →, opciones con `aria-pressed`, resultados, "Sin resultados", **error de búsqueda forzado** desde el proceso principal (alerta, detalle plegado, "Reintentar" vuelve a buscar), vacío y error forzado de Significado, esquema cargando en un `.txt` y luego "Este archivo no tiene símbolos.", símbolos de un `.ts`, y Problemas con un error real de TypeScript: filtro por gravedad, los dos textos y "Quitar los filtros". El `inspect()` de `ui-audit` en las diez pantallas en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados.
+  - **Pruebas:** `test/outline.test.ts` y la nueva `test/ui/searchPanels.test.tsx` (7 casos) pasan. typecheck, eslint y prettier bien; vitest 2914 bien y 7 en rojo: los 6 de B.2 y `platformio.test.ts`, que compila de verdad en este PC y falla porque al toolchain ARM le falta `collect2.exe` (ajeno a esta tarea).
 
 ---
 
@@ -1723,7 +1732,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.3.3 — Búsqueda, esquema y problemas
 
-- [ ] Hecha
+- [x] Hecha (b10435e) — verificado en la app (D.3)
 - **Agente:** COMP
 - **Depende de:** F2.3.4, F1.4.3
 - **Archivos:** `components/Search.tsx`, `components/SemanticSearch.tsx`, `components/Outline.tsx`, `components/Problems.tsx`
@@ -1734,9 +1743,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   4. Esquema: `PanelState kind="loading"` mientras el servidor de lenguaje arranca.
   5. Problemas: textos distintos para "no hay problemas" y "ningún problema coincide con el filtro"; filtros por gravedad (errores, advertencias, información) con `pressed`.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] Los dos textos de Problemas aparecen en su caso.
-  - [ ] `test/outline.test.ts` pasa.
+  - [x] Criterios comunes de RM. (`grep` en 0 en los cuatro archivos; los `title=` que quedan son props de `PanelState` o rutas que no se ven enteras. Estados forzados en la app: búsqueda cargando, vacía y con error forzado con "Reintentar"; Significado vacío y con error; esquema cargando y vacío; Problemas con sus dos vacíos. Audit en 4 temas: 0 sin nombre y 0 de contraste.)
+  - [x] Los dos textos de Problemas aparecen en su caso. (En la app y en `test/ui/searchPanels.test.tsx`.)
+  - [x] `test/outline.test.ts` pasa.
 - **Prueba:** VB y VA; `node apps/desktop/scripts/search-shot.mjs`.
 - **Paralelo con:** F4.3.1, F4.3.2.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
