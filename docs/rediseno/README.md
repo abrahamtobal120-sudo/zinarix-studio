@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 24     |
+| 4    | Rediseño panel por panel                               | 41      | 25     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **88** |
+|      | **Total**                                              | **167** | **89** |
 
 ---
 
@@ -527,6 +527,16 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **PDF:** no hay visor de PDF; un `.pdf` se abre como binario en el visor hex (cabecera `%PDF` visible). Así se verificó.
   - **VA:** app compilada, 24 de 24 sin errores de página: imagen (Imagen / Hex con flechas, zoom − y + con nombre, "Ajustar" con `aria-pressed`), PDF, binario y archivo grande con fallo de lectura forzado y "Reintentar", y las migas de un `.ts` (lista en una línea, separadores, botón de símbolos que abre la lista). El `inspect()` de `ui-audit` en los cinco visores en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados. `viewer-shot.mjs` pasa entero tras cambiar su espera del editor completo a `.editor-split` (el selector `.editor-host[style*="block"]` había quedado viejo).
   - **Pruebas:** typecheck y prettier bien; vitest en `apps/desktop` 2497 bien y 6 en rojo, los mismos de B.2.
+- **2026-11-29 · F4.3.2 (D.2, `598bb94`):** explorador.
+  - **Menú contextual (A-03):** el menú hecho a mano pasa a `ui/ContextMenu` alrededor de todo el explorador; la fila bajo el puntero (o la enfocada, con Shift+F10 o la tecla de menú) decide qué entradas salen. Renombrar muestra `F2` y "Mover a la papelera" va como acción peligrosa. Esc devuelve el foco a la fila.
+  - **Esqueleto (M-13):** la primera lectura de una carpeta dibuja filas de esqueleto en su lugar (6 en la raíz, 3 en una subcarpeta), con un solo "Leyendo la carpeta…" para el lector y `aria-busy` en el árbol mientras se lee la raíz. Las relecturas (cambios en disco) no lo muestran.
+  - **Errores junto a la fila (M-14):** crear, renombrar o borrar que fallan dejan una fila de error bajo la fila afectada (al crear, bajo la carpeta destino, un nivel más adentro), con botón para cerrarla, además del aviso. El siguiente intento la quita.
+  - **Letras:** escribir salta a la siguiente fila que empieza por lo escrito (700 ms entre teclas); repetir la misma letra va a la próxima con esa letra.
+  - **Resto de RM:** sin carpeta, `PanelState` vacío con `Button` "Abrir carpeta"; "Reintentar" de una carpeta ilegible es `Button`. Las filas de error ya no llevan `aria-disabled`: dejaba deshabilitados sus botones (Playwright no podía pulsarlos y un lector los anunciaría así).
+  - **No se usó `ListRow`:** sus filas son `option` o `button` y su `List` mueve el foco sin virtualización; el árbol necesita `treeitem` con `aria-level`/`aria-expanded` y montar solo las filas visibles. Las filas siguen como `.tree-row` (también las usan `Outline.tsx` y los scripts de humo).
+  - **CSS:** `.tree-row` con tokens (`--space-1-5`, `--space-1`) y reglas nuevas `.tree-error` y `.tree-skeleton`. `.context-menu` se queda en `03-layout.css` porque aún la usa el menú de shells de `Terminal.tsx` (tarea D.4).
+  - **VA:** app compilada, 19 de 19 sin errores de página: esqueleto en una carpeta con lectura retrasada desde el proceso principal, flechas (↓, → abre, ← cierra, Inicio, Fin), "re" → `readme.md` y "ru" → `run.sh`, Shift+F10 con 7 entradas y el foco dentro, Esc devuelve el foco, clic derecho en el hueco con 2 entradas, el cuadro de nombre recibe el foco al salir del menú, renombrar y crear con fallo forzado (error bajo la fila y bajo `src`), reintento con éxito, y una carpeta de 3000 archivos con 45 filas montadas. El `inspect()` de `ui-audit` en árbol, esqueleto, menú y error en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados.
+  - **Pruebas:** `test/ui/explorer.test.tsx` (7 casos) y `test/pathEdit.test.ts` pasan. typecheck, eslint y prettier bien; vitest 2907 bien y 6 en rojo, los mismos de B.2.
 
 ---
 
@@ -1693,7 +1703,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.3.2 — Explorador
 
-- [ ] Hecha
+- [x] Hecha (598bb94) — verificado en la app (D.2)
 - **Agente:** COMP
 - **Depende de:** F3.2.5, F1.4.5
 - **Archivos:** `components/Explorer.tsx`, `styles/03-layout.css` (reglas `.tree-*`, `.context-menu`)
@@ -1704,9 +1714,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   4. Escribir letras salta al siguiente elemento que empieza por ellas.
   5. Conserva la virtualización y todas las teclas actuales.
 - **Aceptación:**
-  - [ ] Abrir una carpeta grande muestra esqueleto y no un hueco.
-  - [ ] Escribir "re" enfoca el primer elemento que empieza por "re".
-  - [ ] `test/pathEdit.test.ts` pasa.
+  - [x] Abrir una carpeta grande muestra esqueleto y no un hueco.
+  - [x] Escribir "re" enfoca el primer elemento que empieza por "re".
+  - [x] `test/pathEdit.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F4.3.1, F4.3.3.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
