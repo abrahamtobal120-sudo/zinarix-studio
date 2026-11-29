@@ -236,8 +236,8 @@
     display: flex;
     align-items: center;
     height: 24px;
-    margin: 0 6px;
-    padding-right: 4px;
+    margin: 0 var(--space-1-5);
+    padding-right: var(--space-1);
     border-radius: var(--radius-xs);
     cursor: pointer;
     white-space: nowrap;
@@ -393,6 +393,30 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* A folder that could not be read, or a create / rename / delete that failed (M-14). */
+  .tree-row.tree-error {
+    gap: var(--space-1);
+    cursor: default;
+    color: var(--danger);
+  }
+  .tree-row.tree-error .tree-label {
+    flex: 1;
+  }
+  .tree-row.tree-error:hover {
+    background: transparent;
+  }
+  /* First read of a folder: placeholder rows instead of a gap (M-13). */
+  .tree-row.tree-skeleton {
+    cursor: default;
+  }
+  .tree-row.tree-skeleton:hover {
+    background: transparent;
+  }
+  .tree-skeleton-bar {
+    flex: 1;
+    min-width: 0;
+    margin-left: var(--space-1);
   }
   .context-menu {
     position: fixed;

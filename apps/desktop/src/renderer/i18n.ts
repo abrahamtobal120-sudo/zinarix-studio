@@ -69,6 +69,11 @@ const es = {
   uxRetry: 'Reintentar',
   uxLoadFailed: 'No se pudo cargar: {err}',
   explorerReadError: 'No se pudo leer la carpeta: {err}',
+  explorerLoading: 'Leyendo la carpeta…',
+  explorerCreateError: 'No se pudo crear «{name}»: {err}',
+  explorerRenameError: 'No se pudo renombrar «{name}»: {err}',
+  explorerDeleteError: 'No se pudo borrar «{name}»: {err}',
+  explorerDismissError: 'Cerrar el aviso',
   searchMeaningError: 'No se pudo buscar por significado: {err}',
   searchFailed: 'La búsqueda falló: {err}',
   searchCappedFiltered:
@@ -2799,6 +2804,11 @@ const en: Record<Key, string> = {
   uxRetry: 'Retry',
   uxLoadFailed: 'Could not load: {err}',
   explorerReadError: 'Could not read the folder: {err}',
+  explorerLoading: 'Reading the folder…',
+  explorerCreateError: 'Could not create “{name}”: {err}',
+  explorerRenameError: 'Could not rename “{name}”: {err}',
+  explorerDeleteError: 'Could not delete “{name}”: {err}',
+  explorerDismissError: 'Dismiss',
   searchMeaningError: 'Could not search by meaning: {err}',
   searchFailed: 'The search failed: {err}',
   searchCappedFiltered:
