@@ -1,0 +1,18 @@
+/* Settings → Integraciones: the optional services (switch in the card head, groups). */
+.integration-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.integration-category > h4 {
+  margin: 18px 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.integration-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}

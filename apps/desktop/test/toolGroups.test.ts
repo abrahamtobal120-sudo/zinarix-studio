@@ -7,6 +7,7 @@ import type { ChatMessage, ToolDefinition } from '@omni/shared';
 import type { ChatEventView } from '../src/shared/api.js';
 import { Agent, TOOLS, agentSystem } from '../src/main/agent.js';
 import { Workspace } from '../src/main/workspace.js';
+import { optionalToolService } from '../src/shared/integrations.js';
 import {
   GROUP_IDS,
   TOOL_GROUPS,
@@ -180,6 +181,9 @@ describe('the agent loop with tool groups', () => {
     process.env.ZINARIX_AGENT_TOOLS = 'all';
     const { say, seen } = start([[]]);
     await say('hola');
-    for (const t of TOOLS) expect(seen.tools[0]).toContain(t.name);
+    // Everything but the optional integrations, which stay hidden while they are off.
+    for (const t of TOOLS)
+      if (optionalToolService(t.name)) expect(seen.tools[0]).not.toContain(t.name);
+      else expect(seen.tools[0]).toContain(t.name);
   });
 });

@@ -10,6 +10,7 @@ import { confirmDialog } from '../../confirm';
 import { lang, t } from '../../i18n';
 import { api, toast } from '../../store';
 import { Badge, Button, Input, Switch } from '../../ui';
+import './optional-integrations.css';
 
 /**
  * Settings → Integraciones, the optional services (AWS, Neon, Slack, Notion…): grouped by

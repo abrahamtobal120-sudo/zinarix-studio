@@ -142,7 +142,7 @@ export const SECTIONS: readonly SettingsSection[] = [
       [
         lang === 'en' ? 'Integrations' : 'Integraciones',
         undefined,
-        'sentry github issues linear jira cloudflare netlify stripe figma firebase expo eas testflight google play kubernetes kubectl kicad itch steam youtube thingiverse api key token clave',
+        'sentry github issues linear jira cloudflare netlify stripe figma firebase expo eas testflight google play kubernetes kubectl kicad itch steam youtube thingiverse api key token clave aws s3 lambda neon planetscale turso upstash redis railway fly render notion slack discord webhook app store connect posthog plausible resend postmark tiktok instagram reels printables makerworld sketchfab freesound pixabay home assistant bambu jlcpcb mercado pago mercado libre google sheets hojas airtable',
       ],
     ],
   },
