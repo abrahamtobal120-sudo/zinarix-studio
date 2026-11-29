@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 19     |
+| 4    | Rediseño panel por panel                               | 41      | 20     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **83** |
+|      | **Total**                                              | **167** | **84** |
 
 ---
 
@@ -483,6 +483,15 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Detener (`7c45295`):** sigue siendo un contorno rojo como antes. El `ui-btn-danger` relleno da 2,51:1 (blanco sobre el rojo del tema oscuro) y el audit lo marcó; queda anotado para J.4 porque otros 15 botones usan esa variante.
   - **VA:** app compilada, 20 de 20 comprobaciones con Playwright y sin errores de consola: las tres píldoras son `Badge` con icono y botón con nombre; ningún control propio en la caja salvo las dos excepciones; todos los botones tienen nombre; "/" deja la caja apuntando a la lista y ↓ mueve la fila activa sin sacar el foco; a 820 px todo en una fila; a 517 px y a 280 px nada se sale y enviar queda en la primera fila con las píldoras debajo; quitar píldoras con clic y con Enter funciona. `ui-audit` en los cuatro temas: chat y lista de chats con 0 "unnamed" y 0 "contrast". Prueba nueva `test/ui/composerControls.test.tsx` (5).
   - **Pruebas:** typecheck, eslint y prettier bien; vitest 2449 bien y 7 en rojo, en los mismos dos archivos de B.2 y B.3 (`uiTokens` por `optional-integrations.css` y `main-hardening` por CRLF en la copia de trabajo).
+- **2026-11-29 · F4.1.5 (C.3, `d25410f`):** estados del chat, del historial y de la lista con `PanelState`. Los cambios ajenos de `ChatList.tsx` y `chat-list.css` ya estaban confirmados (`a628911`), así que no hubo que esperar.
+  - **Abrir una conversación:** esqueleto (`role="status"`, "Abriendo la conversación…") si la lectura tarda más de 120 ms, y `PanelState kind="error"` con el detalle y "Reintentar" si falla (M-13). Solo cuando el chat está vacío; si ya muestra otra conversación, esta se queda y el fallo es un `toastError`. Si se pide otra conversación mientras tanto, gana la última.
+  - **"Detenido":** un turno detenido ya no muestra el error "⚠ Cancelado." con `role="alert"`: termina con un `Badge` "Detenido" y conserva las acciones (Regenerar, Continuar). El proceso principal guarda `stopped` en lugar de `error` cuando el código es `aborted` (`main/ai.ts`, `TurnRecorder`), así que la marca sale también al reabrir la conversación. Las conversaciones guardadas antes siguen mostrando "Cancelado." como error. Un turno detenido desde la barra de "Controlar la compu" tampoco hace avanzar la cola (no probado en la app).
+  - **Historial:** esqueleto la primera vez, error con "Reintentar" y vacío con `PanelState` ("Ningún chat coincide con la búsqueda." es nuevo: antes salía el texto de modelos). Renombrar, borrar y exportar capturan el fallo con `toastError`. El ámbito es `SegmentedControl` (M-11); el botón de volver, la búsqueda y las acciones de fila son de `ui/`, sin `title`, y las acciones se ven también con el foco en la fila (`:focus-within`).
+  - **Lista lateral:** si fallan los chats guardados (sección suelta o de un proyecto), `PanelState kind="error"` compacto con "Reintentar", nunca la frase de vacío. Borrar un guardado que falla usa `toastError`.
+  - **B-01:** `chatBucket()` es la única función de fechas; el historial pasa de "Este mes" / "Anteriores" a "Últimos 30 días" / "Más antiguos", como la lista. El icono de estado de un proyecto plegado usa `ChatStatus`.
+  - **`ChatEmpty`:** sus cuatro variantes (sin proveedores, sin conexión, bot e ideas) son `PanelState kind="empty"`; la de ideas lleva ahora el título "Chat nuevo" y sigue alineada a la izquierda sobre la caja. Se quitó el `title` largo del modo agente; `agentHint` queda sin uso para N.3.
+  - **VA:** app compilada, 24 de 24 comprobaciones con Playwright y sin errores de consola. Las variantes sin proveedores, sin conexión y bot solo se probaron en la prueba de componente.
+  - **Pruebas:** `test/ui/chatStates.test.tsx` (14 casos, con `api()` simulado). typecheck, eslint y prettier bien; vitest 2872 bien y 6 en rojo, los mismos de B.2 (`uiTokens` por `optional-integrations.css` y `main-hardening` por CRLF en la copia de `main.ts`).
 
 ---
 
@@ -1511,7 +1520,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.1.5 — Estados del chat, del historial y de la lista
 
-- [ ] Hecha
+- [x] Hecha (d25410f) — verificado en la app (C.3)
 - **Agente:** COMP
 - **Depende de:** F1.4.8, F2.3.2
 - **Archivos:** `components/Chat.tsx` (apertura de conversación, 385–391), `components/chat/Composer.tsx` (`ChatEmpty`, 32–87), `components/ChatHistory.tsx` (48, 89–107, 131–141), `components/chat/ChatList.tsx` (116, 160–170), `components/ChatListParts.tsx` (19), `components/chat/TurnView.tsx`
@@ -1523,8 +1532,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   5. Une `bucket()` y `chatBucket()` en una sola función, y los dos iconos de estado en `ChatStatus` (problema B-01).
   6. `ChatEmpty` usa `PanelState kind="empty"` en sus cuatro variantes.
 - **Aceptación:**
-  - [ ] Los cinco estados nuevos se ven al forzarlos.
-  - [ ] Ya no existe `bucket` en `ChatHistory.tsx`.
+  - [x] Los cinco estados nuevos se ven al forzarlos. (En la app compilada, con los canales IPC forzados desde el proceso principal: esqueleto y error con "Reintentar" al abrir una conversación, "Detenido" en vivo y al reabrir, esqueleto y error del historial, fallos de renombrar, borrar y exportar como `toastError`, y error con "Reintentar" en la lista lateral.)
+  - [x] Ya no existe `bucket` en `ChatHistory.tsx`.
 - **Prueba:** VB; pruebas de componente con `api()` simulado.
 - **Paralelo con:** subfases 4.3–4.14. **No** con F4.1.3, F4.1.4, F4.1.6.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
