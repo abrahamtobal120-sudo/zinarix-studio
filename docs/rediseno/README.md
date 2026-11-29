@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 20     |
+| 4    | Rediseño panel por panel                               | 41      | 21     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **84** |
+|      | **Total**                                              | **167** | **85** |
 
 ---
 
@@ -492,6 +492,13 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **`ChatEmpty`:** sus cuatro variantes (sin proveedores, sin conexión, bot e ideas) son `PanelState kind="empty"`; la de ideas lleva ahora el título "Chat nuevo" y sigue alineada a la izquierda sobre la caja. Se quitó el `title` largo del modo agente; `agentHint` queda sin uso para N.3.
   - **VA:** app compilada, 24 de 24 comprobaciones con Playwright y sin errores de consola. Las variantes sin proveedores, sin conexión y bot solo se probaron en la prueba de componente.
   - **Pruebas:** `test/ui/chatStates.test.tsx` (14 casos, con `api()` simulado). typecheck, eslint y prettier bien; vitest 2872 bien y 6 en rojo, los mismos de B.2 (`uiTokens` por `optional-integrations.css` y `main-hardening` por CRLF en la copia de `main.ts`).
+- **2026-11-29 · F4.1.6 (C.4, `2809afb`):** pestañas y cabecera del chat con `ui/`.
+  - **Pestañas:** `ChatPanel` usa `ui/Tabs` con `closable` (solo con más de un chat), `overflow="menu"` ("Más chats") y `activationMode="manual"`: las flechas, Inicio y Fin mueven el foco sin cambiar de chat y Enter lo muestra, como antes. Supr y Ctrl+W cierran la pestaña enfocada y el foco va a la vecina; el clic central sigue cerrando. El menú de desborde sustituye al botón "+N" y al desplazamiento con la rueda. No hay `dirty`: un chat no tiene cambios sin guardar.
+  - **`ui/Tabs`** admite por pestaña `id` (el panel `chat-pane-*` sigue apuntando a `chat-tab-*`), `controls` (panel propio que dibuja el dueño, montado siempre: los chats corren en paralelo) y `status` (texto para lector tras el nombre y pista en el menú de desborde). Con dos chats a la par, solo el enfocado es la pestaña seleccionada; el otro lleva un icono de columnas y "a la par" en su nombre.
+  - **Cabecera:** `IconButton` con tooltip, sin `title`; lista, dividir e historial con `aria-pressed`. Por debajo de 360 px quedan "Nuevo chat" y cerrar, y pregunta, en carpeta, dividir, historial y lista van a "Más acciones del chat" (⋮, para no confundirlo con el ⋯ de las pestañas), con casillas para los tres que se encienden. Cerrar el panel sigue visible siempre (el plan no lo nombra).
+  - **CSS:** fuera `.chat-tabs`, `.chat-tab`, sus estados, `.chat-tabs-more` y la `.chat-tab-x` base de `14-chat-extras.css`, y los selectores `.chat-tab:focus-within` de `chat-a11y.css` y `20-a11y.css`. Quedan `.chat-tab-status`, `-spin`, `-dot` y `-label`, que usa la lista lateral.
+  - **VA:** app compilada con plan Pro simulado (el gratis abre 2 chats), 26 de 26 comprobaciones con Playwright, sin errores de consola: 12 chats, menú de desborde, aprobación pendiente en el nombre, flechas/Inicio/Enter, Supr y Ctrl+W con foco a la vecina (y sin cerrar la pestaña del editor abierta), clic central y cabecera a 330 px sin desbordarse.
+  - **Pruebas:** `test/ui/chatTabs.test.tsx` (9 casos); `test/multi-ai.test.ts` y `editorTabs.test.tsx` pasan. typecheck, eslint y prettier bien; vitest 2881 bien y 6 en rojo, los mismos de B.2 (`uiTokens` por `optional-integrations.css` y `main-hardening` por CRLF en `main.ts`).
 
 ---
 
@@ -1540,7 +1547,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.1.6 — Pestañas y cabecera del chat
 
-- [ ] Hecha
+- [x] Hecha (2809afb) — verificado en la app (C.4)
 - **Agente:** COMP
 - **Depende de:** F4.1.5, F1.4.3
 - **Archivos:** `components/Chat.tsx` (`ChatPanel`, 1867–2094), `components/chat/turns.css` o `styles/14-chat-extras.css` (reglas `.chat-tab*`)
@@ -1549,8 +1556,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   2. Los botones de la cabecera pasan a `IconButton` con `Tooltip`; "Nuevo chat" queda siempre visible y el resto (pregunta, en carpeta, dividir, historial, lista) va en un menú "más" cuando el ancho es menor de 360 px.
   3. Conserva: clic central cierra; ←/→/Inicio/Fin; Supr cierra.
 - **Aceptación:**
-  - [ ] Con 12 chats abiertos, los que no caben aparecen en el menú.
-  - [ ] El estado "esperando tu aprobación" se anuncia en el nombre de la pestaña.
+  - [x] Con 12 chats abiertos, los que no caben aparecen en el menú. (VA a 1440 px: 3 ocultas, el menú "Más chats" lista justo esas 3 y elegir una la muestra y la selecciona; la seleccionada nunca sale de la barra.)
+  - [x] El estado "esperando tu aprobación" se anuncia en el nombre de la pestaña. (VA con una aprobación pendiente simulada: nombre "haz algo, espera tu aprobación" e icono de pausa en color de aviso. Prueba de componente también para "trabajando…".)
 - **Prueba:** VB y VA; `test/multi-ai.test.ts` pasa.
 - **Paralelo con:** subfases 4.3–4.14.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
