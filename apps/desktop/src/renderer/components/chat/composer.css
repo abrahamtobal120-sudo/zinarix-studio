@@ -112,11 +112,8 @@
   }
 
   /* The mode pill (a menu with the chat modes): its color says how much the AI may do. */
-  .mode-menu-wrap {
-    position: relative;
-    display: inline-flex;
-  }
-  .mode-pill {
+  .mode-pill,
+  .mode-pill .ui-btn-label {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -275,80 +272,16 @@
   .chat-input .chat-input-bar > .add-menu-btn .icon {
     transition: transform 0.15s ease;
   }
-  .chat-input .chat-input-bar > .add-menu-btn.on .icon {
+  .chat-input .chat-input-bar > .add-menu-btn[data-state='open'] .icon {
     transform: rotate(45deg);
   }
 
-  /* The add-context menu: narrower than the box, one row per action with a dimmed hint. */
-  .chat-input .term-menu.add-menu {
-    right: auto;
-    width: min(340px, calc(100% - 16px));
-    padding: 5px;
-    border-radius: var(--radius-lg);
-    animation: add-menu-in 0.12s ease-out;
-  }
-  .chat-input .add-menu-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .chat-input .add-menu-item .icon {
-    color: var(--fg-dim);
-  }
-  .chat-input .add-menu-label {
-    flex-shrink: 0;
-  }
-  .chat-input .add-menu-hint {
-    min-width: 0;
-    margin-left: auto;
-    padding-left: 12px;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* Options that used to be loose buttons in the bar (reasoning, computer, file, tasks, kit,
-   rules) are rows here; the bar only shows a chip for what is switched on. */
-  .chat-input .add-menu-row {
-    padding: 4px 8px;
-    border-radius: var(--radius-xs);
-    font-size: var(--text-sm);
-    cursor: pointer;
-  }
-  .chat-input .add-menu-row:hover {
-    background: var(--bg-4);
-  }
-  .chat-input .add-menu-row select {
-    flex: 1;
-    min-width: 0;
-    background: transparent;
-    border: 0;
-    padding: 0;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-  .chat-input .add-menu-item .add-menu-check {
-    margin-left: auto;
-    color: var(--accent-text);
-  }
-  .chat-input .add-menu .term-menu-head {
-    margin-top: 4px;
-    padding-top: 7px;
-    border-top: 1px solid var(--border);
-  }
-  @keyframes add-menu-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
+  /* The "+" menu (ui/Menu, in a portal): narrower than the box; long submenus scroll. */
+  .ui-menu.add-menu {
+    width: min(340px, calc(100vw - 16px));
   }
   @media (prefers-reduced-motion: reduce) {
-    .chat-input .term-menu.add-menu,
     .chat-input .chat-input-bar > .add-menu-btn .icon {
-      animation: none;
       transition: none;
     }
   }
@@ -382,42 +315,6 @@
     width: 20px;
     border-top-left-radius: var(--radius-xs);
     border-bottom-left-radius: var(--radius-xs);
-  }
-  .send-menu {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 6px);
-    z-index: var(--z-dropdown);
-    display: flex;
-    flex-direction: column;
-    min-width: 210px;
-    padding: 4px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg-2);
-    box-shadow: var(--elevation-3);
-  }
-  .send-menu button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    background: transparent;
-    text-align: left;
-    padding: 5px 8px;
-    border-radius: var(--radius-xs);
-    font-size: var(--text-sm);
-  }
-  .send-menu button > span {
-    flex: 1;
-  }
-  .send-menu button:hover,
-  .send-menu button:focus-visible {
-    background: var(--bg-4);
-  }
-  .send-menu kbd {
-    font: inherit;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
   }
   .stop-btn {
     display: inline-flex;

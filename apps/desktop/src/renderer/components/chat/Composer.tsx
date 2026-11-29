@@ -1,12 +1,10 @@
-import type { ReactNode, RefObject } from 'react';
 import type { ActiveRulesView, AgentKitView, ChatContext } from '../../../shared/api';
 import { QUEUE_RETRY_DELAYS } from '../../../shared/chatQueue';
-import { t } from '../../i18n';
+import { t, type Key } from '../../i18n';
 import { setState } from '../../store';
 import { Icon } from '../Icon';
 import { fileIcon } from '../icons';
 import { OfflineGames } from '../OfflineGames';
-import { menuArrows } from '../ChatSendMenu';
 import { ps } from '../PhasesPanel';
 import { tv } from '../video/strings';
 import type { TerminalSession } from '../Terminal';
@@ -19,6 +17,7 @@ import {
   type ReasoningLevel,
   type Suggest,
 } from './helpers';
+import { IconButton, Menu, type MenuItem } from '../../ui';
 import './composer.css';
 
 /**
@@ -26,8 +25,6 @@ import './composer.css';
  * the "/" and "@" list, the queue and the pending attachments. The state lives in
  * ChatSession (Chat.tsx); these get it through props.
  */
-
-type MenuRef = RefObject<HTMLDivElement | null>;
 
 /** What an empty chat shows: connect a provider, offline games, the bot intro or the hints. */
 export function ChatEmpty({
@@ -87,7 +84,13 @@ export function ChatEmpty({
   );
 }
 
-/** The reasoning-effort select (in the "+" menu and, once set, as a pill). */
+/** Remembers the reasoning level for the next chats. */
+function saveReasoning(v: ReasoningLevel | ''): void {
+  if (v) localStorage.setItem(REASONING_KEY, v);
+  else localStorage.removeItem(REASONING_KEY);
+}
+
+/** The reasoning select of the pill, once a level is set (the "+" menu has a submenu for it). */
 export function ReasoningSelect({
   value,
   onChange,
@@ -101,8 +104,7 @@ export function ReasoningSelect({
       onChange={(e) => {
         const v = e.target.value as ReasoningLevel | '';
         onChange(v);
-        if (v) localStorage.setItem(REASONING_KEY, v);
-        else localStorage.removeItem(REASONING_KEY);
+        saveReasoning(v);
       }}
     >
       <option value="">{t('reasoningAuto')}</option>
@@ -166,10 +168,9 @@ export function PendingAttachments({ attachments }: { attachments: ChatContext[]
   );
 }
 
-/** The rules in use for this chat and the ones that can be added with "@name". */
-export function RulesMenu({
+/** The rules in use for this chat and the ones that can be added with "@name" (a submenu of "+"). */
+export function rulesMenuItems({
   view,
-  menuRef,
   readOnly,
   onOpen,
   onMention,
@@ -177,77 +178,63 @@ export function RulesMenu({
   onInit,
 }: {
   view: ActiveRulesView;
-  menuRef: MenuRef;
   /** The chat works in its own folder: the rule files are not opened in the editor. */
   readOnly: boolean;
   onOpen: (path: string) => void;
   onMention: (name: string) => void;
   onEdit: () => void;
   onInit: () => void;
-}) {
-  return (
-    <div
-      ref={menuRef}
-      className="term-menu rules-menu"
-      role="menu"
-      aria-label={t('rulesPanel')}
-      onKeyDown={menuArrows}
-    >
-      <div className="term-menu-title">
-        {t('rulesPanel')} · {t('rulesTokens', { tokens: view.tokens.toLocaleString() })}
-      </div>
-      {view.active.length === 0 && <div className="rules-empty">{t('rulesNone')}</div>}
-      {view.active.map((r) => (
-        <button
-          key={r.path}
-          role="menuitem"
-          title={r.description || r.path}
-          disabled={readOnly}
-          onClick={() => onOpen(r.path)}
-        >
-          <Icon name="scroll" size={13} />
-          <span className="rules-path">{r.path}</span>
-          <span className="rules-why">
-            {ruleReason(r.reason)}
-            {view.truncated.includes(r.path) ? ` · ${t('rulesCut')}` : ''} ·{' '}
-            {t('rulesTokens', { tokens: r.tokens.toLocaleString() })}
-          </span>
-        </button>
-      ))}
-      {view.available.length > 0 && (
-        <>
-          <div className="term-menu-head">{t('rulesAvailable')}</div>
-          {view.available.map((r) => (
-            <button
-              key={r.path}
-              role="menuitem"
-              title={r.description || r.path}
-              onClick={() => onMention(r.name)}
-            >
-              <Icon name="plus" size={13} />
-              <span className="rules-path">@{r.name}</span>
-              <span className="rules-why">
-                {r.applies === 'glob' ? r.globs.join(', ') : r.description || r.path}
-              </span>
-            </button>
-          ))}
-        </>
-      )}
-      <div className="rules-actions">
-        <button role="menuitem" onClick={onEdit}>
-          <Icon name="edit" size={13} /> {t('rulesEdit')}
-        </button>
-        <button role="menuitem" onClick={onInit}>
-          <Icon name="filePlus" size={13} /> /init
-        </button>
-      </div>
-    </div>
+}): MenuItem[] {
+  const tokens = (n: number) => t('rulesTokens', { tokens: n.toLocaleString() });
+  const items: MenuItem[] = [
+    { type: 'label', label: `${t('rulesPanel')} · ${tokens(view.tokens)}` },
+  ];
+  if (view.active.length === 0) items.push({ type: 'label', label: t('rulesNone') });
+  for (const r of view.active) {
+    const cut = view.truncated.includes(r.path) ? ` · ${t('rulesCut')}` : '';
+    items.push({
+      icon: <Icon name="scroll" size={13} />,
+      label: r.path,
+      hint: `${ruleReason(r.reason)}${cut} · ${tokens(r.tokens)}`,
+      title: r.description || r.path,
+      disabled: readOnly,
+      onSelect: () => onOpen(r.path),
+    });
+  }
+  if (view.available.length > 0) {
+    items.push({ type: 'separator' }, { type: 'label', label: t('rulesAvailable') });
+    for (const r of view.available) {
+      items.push({
+        icon: <Icon name="plus" size={13} />,
+        label: `@${r.name}`,
+        hint: r.applies === 'glob' ? r.globs.join(', ') : r.description || r.path,
+        title: r.description || r.path,
+        onSelect: () => onMention(r.name),
+      });
+    }
+  }
+  items.push(
+    { type: 'separator' },
+    { icon: <Icon name="edit" size={13} />, label: t('rulesEdit'), onSelect: onEdit },
+    { icon: <Icon name="filePlus" size={13} />, label: '/init', onSelect: onInit },
   );
+  return items;
 }
 
-/** The "+" menu of the message box: attach, options, panels and the terminals. */
+const REASONING_LEVELS: [ReasoningLevel | '', Key][] = [
+  ['', 'reasoningAuto'],
+  ['low', 'reasoningLow'],
+  ['medium', 'reasoningMedium'],
+  ['high', 'reasoningHigh'],
+];
+
+/**
+ * The "+" menu of the message box with its button: attach, options, panels and the terminals.
+ * The agent kit and the rules are submenus; the reasoning level is a submenu of radio rows.
+ */
 export function AddMenu({
-  menuRef,
+  open,
+  onOpenChange,
   terminals,
   reasoning,
   agentMode,
@@ -257,9 +244,9 @@ export function AddMenu({
   tasks,
   showTasks,
   kit,
-  showKit,
+  kitItems,
   rules,
-  onClose,
+  rulesItems,
   onAttachFile,
   onPhases,
   onAttachImage,
@@ -269,12 +256,11 @@ export function AddMenu({
   onToggleSaver,
   onToggleIncludeFile,
   onTasks,
-  onKit,
-  onRules,
   onOpenTerminal,
   onTerminal,
 }: {
-  menuRef: MenuRef;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   terminals: TerminalSession[];
   reasoning: ReasoningLevel | '';
   agentMode: boolean;
@@ -284,10 +270,11 @@ export function AddMenu({
   tasks: { active: number; waiting: number };
   showTasks: boolean;
   kit: AgentKitView | null;
-  showKit: boolean;
+  /** The rows of the agent kit submenu; null hides it. */
+  kitItems: MenuItem[] | null;
   rules: ActiveRulesView | null;
-  /** Closes the menu; every action but the two toggles that stay open calls it first. */
-  onClose: () => void;
+  /** The rows of the rules submenu; null hides it. */
+  rulesItems: MenuItem[] | null;
   onAttachFile: () => void;
   onPhases: () => void;
   onAttachImage: () => void;
@@ -297,174 +284,148 @@ export function AddMenu({
   onToggleSaver: () => void;
   onToggleIncludeFile: () => void;
   onTasks: () => void;
-  onKit: () => void;
-  onRules: () => void;
   onOpenTerminal: () => void;
   onTerminal: (id: number, what: 'session' | 'selection') => void;
 }) {
-  const item = (
-    icon: Parameters<typeof Icon>[0]['name'],
-    label: string,
-    run: () => void,
-    extra?: { title?: string; hint?: ReactNode },
-  ) => (
-    <button
-      role="menuitem"
-      className="add-menu-item"
-      title={extra?.title}
-      onClick={() => {
-        onClose();
-        run();
-      }}
-    >
-      <Icon name={icon} size={14} />
-      <span className="add-menu-label">{label}</span>
-      {extra?.hint}
-    </button>
+  const items: MenuItem[] = (
+    [
+      ['paperclip', t('chatAttach'), onAttachFile],
+      ['layers', ps().menu, onPhases],
+      ['image', t('chatAttachImage'), onAttachImage],
+      ['film', tv('openStudioHint'), onStudio],
+    ] as const
+  ).map(([icon, text, run]): MenuItem => {
+    // "Label (hint)" / "Label · hint": the hint goes right, dimmed.
+    const [label, hint] = text.split(/ \(| · /);
+    return {
+      icon: <Icon name={icon} size={14} />,
+      label: label!,
+      hint: hint?.replace(/\)$/, ''),
+      onSelect: run,
+    };
+  });
+  const reasoningKey = REASONING_LEVELS.find(([v]) => v === reasoning)?.[1] ?? 'reasoningAuto';
+  items.push(
+    { type: 'separator' },
+    { type: 'label', label: t('chatOptions') },
+    {
+      type: 'submenu',
+      icon: <Icon name="thinking" size={14} />,
+      label: t(reasoningKey),
+      title: t('reasoningTitle'),
+      items: REASONING_LEVELS.map(([v, key]): MenuItem => ({
+        type: 'radio',
+        label: t(key),
+        checked: v === reasoning,
+        onSelect: () => {
+          saveReasoning(v);
+          onReasoning(v);
+        },
+      })),
+    },
   );
+  if (agentMode) {
+    items.push({
+      type: 'checkbox',
+      icon: <Icon name="monitor" size={14} />,
+      label: t('computerMenu'),
+      title: t('computerPillTitle'),
+      checked: computerOn,
+      onCheckedChange: onToggleComputer,
+    });
+  }
+  items.push(
+    {
+      type: 'checkbox',
+      icon: <Icon name="leaf" size={14} />,
+      label: t('saverMenu'),
+      title: t('saverTitle'),
+      checked: saverOn,
+      keepOpen: true,
+      onCheckedChange: onToggleSaver,
+    },
+    {
+      type: 'checkbox',
+      icon: <Icon name="file" size={14} />,
+      label: t('includeFile'),
+      checked: includeFile,
+      keepOpen: true,
+      onCheckedChange: onToggleIncludeFile,
+    },
+  );
+  if (showTasks) {
+    items.push({
+      icon: <Icon name="layers" size={14} />,
+      label: t('tasksPanel'),
+      title: t('tasksChip', tasks),
+      hint: tasks.active > 0 ? String(tasks.active) : undefined,
+      onSelect: onTasks,
+    });
+  }
+  if (kit && kitItems) {
+    const n = kit.agents.length + kit.skills.length;
+    items.push({
+      type: 'submenu',
+      icon: <Icon name="package" size={14} />,
+      label: t('kitPanel'),
+      title: t('kitChip', {
+        agents: kit.agents.length,
+        skills: kit.skills.length,
+        commands: kit.commands.length,
+        hooks: kit.hooks.length,
+      }),
+      hint: n > 0 ? String(n) : undefined,
+      items: kitItems,
+    });
+  }
+  if (rules && rulesItems) {
+    items.push({
+      type: 'submenu',
+      icon: <Icon name="scroll" size={14} />,
+      label: t('rulesPanel'),
+      title: t('rulesActive', { n: rules.active.length, tokens: rules.tokens.toLocaleString() }),
+      hint: rules.active.length > 0 ? String(rules.active.length) : undefined,
+      items: rulesItems,
+    });
+  }
+  items.push({ type: 'separator' }, { type: 'label', label: t('terminal') });
+  if (terminals.length === 0) {
+    items.push({
+      icon: <Icon name="plus" size={13} />,
+      label: t('termOpenNew'),
+      onSelect: onOpenTerminal,
+    });
+  }
+  for (const term of terminals) {
+    items.push({
+      icon: <Icon name="terminal" size={13} />,
+      label: t('termSession', { n: term.n }),
+      onSelect: () => onTerminal(term.id, 'session'),
+    });
+    if (term.hasSelection) {
+      items.push({
+        icon: <Icon name="scissors" size={13} />,
+        label: t('termSelection', { n: term.n }),
+        onSelect: () => onTerminal(term.id, 'selection'),
+      });
+    }
+  }
   return (
-    <div
-      ref={menuRef}
-      className="term-menu add-menu"
-      role="menu"
-      aria-label={t('chatAddMenu')}
-      onKeyDown={menuArrows}
-    >
-      {(
-        [
-          ['paperclip', t('chatAttach'), onAttachFile],
-          ['layers', ps().menu, onPhases],
-          ['image', t('chatAttachImage'), onAttachImage],
-          ['film', tv('openStudioHint'), onStudio],
-        ] as const
-      ).map(([icon, text, run]) => {
-        // "Label (hint)" / "Label · hint": the hint goes right, dimmed.
-        const [label, hint] = text.split(/ \(| · /);
-        return (
-          <button
-            key={icon}
-            role="menuitem"
-            className="add-menu-item"
-            onClick={() => {
-              onClose();
-              run();
-            }}
-          >
-            <Icon name={icon} size={14} />
-            <span className="add-menu-label">{label}</span>
-            {hint && <span className="add-menu-hint">{hint.replace(/\)$/, '')}</span>}
-          </button>
-        );
-      })}
-      <div className="term-menu-head">{t('chatOptions')}</div>
-      <label className="add-menu-item add-menu-row" title={t('reasoningTitle')}>
-        <Icon name="thinking" size={14} />
-        <ReasoningSelect value={reasoning} onChange={onReasoning} />
-      </label>
-      {agentMode && (
-        <button
-          role="menuitemcheckbox"
-          aria-checked={computerOn}
-          className="add-menu-item"
-          title={t('computerPillTitle')}
-          onClick={() => {
-            onClose();
-            onToggleComputer();
-          }}
-        >
-          <Icon name="monitor" size={14} />
-          <span className="add-menu-label">{t('computerMenu')}</span>
-          {computerOn && <Icon name="check" size={13} className="add-menu-check" />}
-        </button>
-      )}
-      <button
-        role="menuitemcheckbox"
-        aria-checked={saverOn}
-        className="add-menu-item"
-        title={t('saverTitle')}
-        onClick={onToggleSaver}
-      >
-        <Icon name="leaf" size={14} />
-        <span className="add-menu-label">{t('saverMenu')}</span>
-        {saverOn && <Icon name="check" size={13} className="add-menu-check" />}
-      </button>
-      <button
-        role="menuitemcheckbox"
-        aria-checked={includeFile}
-        className="add-menu-item"
-        onClick={onToggleIncludeFile}
-      >
-        <Icon name="file" size={14} />
-        <span className="add-menu-label">{t('includeFile')}</span>
-        {includeFile && <Icon name="check" size={13} className="add-menu-check" />}
-      </button>
-      {showTasks &&
-        item('layers', t('tasksPanel'), onTasks, {
-          title: t('tasksChip', tasks),
-          hint: tasks.active > 0 && <span className="add-menu-hint">{tasks.active}</span>,
-        })}
-      {kit &&
-        showKit &&
-        item('package', t('kitPanel'), onKit, {
-          title: t('kitChip', {
-            agents: kit.agents.length,
-            skills: kit.skills.length,
-            commands: kit.commands.length,
-            hooks: kit.hooks.length,
-          }),
-          hint: kit.agents.length + kit.skills.length > 0 && (
-            <span className="add-menu-hint">{kit.agents.length + kit.skills.length}</span>
-          ),
-        })}
-      {rules?.enabled &&
-        rules.active.length + rules.available.length > 0 &&
-        item('scroll', t('rulesPanel'), onRules, {
-          title: t('rulesActive', {
-            n: rules.active.length,
-            tokens: rules.tokens.toLocaleString(),
-          }),
-          hint: rules.active.length > 0 && (
-            <span className="add-menu-hint">{rules.active.length}</span>
-          ),
-        })}
-      <div className="term-menu-head">{t('terminal')}</div>
-      {terminals.length === 0 ? (
-        <button
-          role="menuitem"
-          onClick={() => {
-            onOpenTerminal();
-            onClose();
-          }}
-        >
-          <Icon name="plus" size={13} /> {t('termOpenNew')}
-        </button>
-      ) : (
-        terminals.flatMap((term) => [
-          <button
-            key={`${term.id}:s`}
-            role="menuitem"
-            onClick={() => {
-              onTerminal(term.id, 'session');
-              onClose();
-            }}
-          >
-            <Icon name="terminal" size={13} /> {t('termSession', { n: term.n })}
-          </button>,
-          term.hasSelection && (
-            <button
-              key={`${term.id}:sel`}
-              role="menuitem"
-              onClick={() => {
-                onTerminal(term.id, 'selection');
-                onClose();
-              }}
-            >
-              <Icon name="scissors" size={13} /> {t('termSelection', { n: term.n })}
-            </button>
-          ),
-        ])
-      )}
-    </div>
+    <Menu
+      open={open}
+      onOpenChange={onOpenChange}
+      side="top"
+      label={t('chatAddMenu')}
+      className="add-menu"
+      items={items}
+      trigger={
+        <IconButton
+          className="term-pick add-menu-btn"
+          label={t('chatAddMenu')}
+          icon={<Icon name="plus" size={15} />}
+        />
+      }
+    />
   );
 }
 

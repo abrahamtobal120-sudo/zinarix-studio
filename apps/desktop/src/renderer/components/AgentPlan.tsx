@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { ChatMode, Question, Todo } from '../../shared/agentModes';
 import { CHAT_MODES, parseTodos, todoProgress } from '../../shared/agentModes';
 import { t } from '../i18n';
 import type { Key } from '../i18n';
 import { Icon, type IconName } from './Icon';
 import { ModalShell } from './ModalShell';
-import { useDismiss, menuArrows } from './ChatSendMenu';
+import { Button, Kbd, Menu, type MenuItem } from '../ui';
 import './agent-plan.css';
 
 /**
@@ -27,66 +27,34 @@ export const modeHint = (m: ChatMode): string => t(MODE_TEXT[m].hint);
 /** The mode pill next to the message box: a menu with the five modes (Shift+Tab cycles the
  * first four; full access is only chosen here). */
 export function ModeMenu({ mode, onChange }: { mode: ChatMode; onChange: (m: ChatMode) => void }) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  // Stable, so the listeners of useDismiss are registered once per opening, not per render.
-  const close = useCallback(() => setOpen(false), []);
-  useDismiss(open, close, [menu, button], button);
-  useEffect(() => {
-    if (open) menu.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
-  }, [open]);
-  const pick = (m: ChatMode) => {
-    setOpen(false);
-    onChange(m);
-    button.current?.focus();
-  };
+  const title = t('modeTitle', { mode: modeLabel(mode), hint: modeHint(mode) });
+  const items: MenuItem[] = CHAT_MODES.map((m): MenuItem => ({
+    type: 'radio',
+    checked: m === mode,
+    icon: <Icon name={MODE_TEXT[m].icon} size={14} />,
+    label: (
+      <span className="mode-item-text">
+        <b>{modeLabel(m)}</b>
+        <span className="dim">{modeHint(m)}</span>
+      </span>
+    ),
+    onSelect: () => onChange(m),
+  }));
+  items.push({ type: 'separator' }, { type: 'label', label: <Kbd keys="Shift+Tab" /> });
   return (
-    <div className="mode-menu-wrap">
-      <button
-        ref={button}
-        type="button"
-        className={`pill mode-pill mode-${mode}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title={t('modeTitle', { mode: modeLabel(mode), hint: modeHint(mode) })}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name={MODE_TEXT[mode].icon} size={13} />
-        <span>{modeLabel(mode)}</span>
-        <Icon name="chevronDown" size={11} />
-      </button>
-      {open && (
-        <div
-          ref={menu}
-          className="mode-menu"
-          role="menu"
-          aria-label={t('modeTitle', { mode: modeLabel(mode), hint: modeHint(mode) })}
-          onKeyDown={menuArrows}
-        >
-          {CHAT_MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="menuitem"
-              aria-current={m === mode}
-              className={`mode-item mode-${m} ${m === mode ? 'on' : ''}`}
-              onClick={() => pick(m)}
-            >
-              <Icon name={MODE_TEXT[m].icon} size={14} />
-              <span className="mode-item-text">
-                <b>{modeLabel(m)}</b>
-                <span className="dim">{modeHint(m)}</span>
-              </span>
-              {m === mode && <Icon name="check" size={13} />}
-            </button>
-          ))}
-          <div className="mode-menu-foot dim">
-            <kbd>Shift</kbd>+<kbd>Tab</kbd>
-          </div>
-        </div>
-      )}
-    </div>
+    <Menu
+      side="top"
+      label={title}
+      className="mode-menu"
+      items={items}
+      trigger={
+        <Button variant="ghost" size="sm" className={`pill mode-pill mode-${mode}`} title={title}>
+          <Icon name={MODE_TEXT[mode].icon} size={13} />
+          <span>{modeLabel(mode)}</span>
+          <Icon name="chevronDown" size={11} />
+        </Button>
+      }
+    />
   );
 }
 

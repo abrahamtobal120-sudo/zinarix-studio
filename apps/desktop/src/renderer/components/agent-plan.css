@@ -1,53 +1,20 @@
 @layer features {
   /* Fase 3 — chat modes, the agent's task list, ask_user questions and the plan bar. */
 
-  /* Full access: the strongest warning (filled), so it is never mistaken for auto-approve. */
-  .mode-menu {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 0;
-    z-index: var(--z-overlay);
+  /* The mode menu (ui/Menu): each mode with its explanation under the name. */
+  .ui-menu.mode-menu {
     width: 300px;
-    padding: 4px;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--elevation-4);
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
   }
-  .mode-item {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 6px 8px;
-    border: none;
-    background: none;
-    border-radius: var(--radius-md);
-    text-align: left;
-    color: var(--fg);
-    cursor: pointer;
-  }
-  .mode-item:hover,
-  .mode-item:focus-visible {
-    background: var(--hover);
-  }
-  .mode-item.on {
-    background: var(--sel);
+  /* The explanation wraps inside the menu instead of widening it. */
+  .ui-menu.mode-menu .ui-menu-label {
+    flex: 1 1 0;
+    min-width: 0;
   }
   .mode-item-text {
-    flex: 1;
     display: flex;
     flex-direction: column;
     gap: 1px;
     font-size: var(--text-sm);
-  }
-  .mode-menu-foot {
-    font-size: var(--text-xs);
-    padding: 4px 8px 2px;
-    border-top: 1px solid var(--border);
-    margin-top: 2px;
   }
 
   /* Task list (todo_write) */

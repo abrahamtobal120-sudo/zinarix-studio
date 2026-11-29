@@ -17,7 +17,7 @@ import type {
   OmniApi,
   ToolDecision,
 } from '../../shared/api';
-import { AgentKitMenu, type KitKind } from './AgentKitMenu';
+import { agentKitItems, type KitKind } from './AgentKitMenu';
 import { NEW_TASK_EVENT, TasksPanel, taskBadge, useTasks, type NewTaskSeed } from './TasksPanel';
 import { confirmDialog } from '../confirm';
 import { errText } from '../errText';
@@ -54,7 +54,7 @@ import { useOnline } from './OfflineGames';
 import { openStudio } from './video/videoStore';
 import { ProviderLogo } from './ProviderLogo';
 import { ChatHistory } from './ChatHistory';
-import { SendButton, useDismiss } from './ChatSendMenu';
+import { SendButton } from './ChatSendMenu';
 import { DiffReview, RewindDialog, type RewindMode } from './DiffReview';
 import { latestTodos, ModeMenu, modeHint, modeLabel, PlanEditor, TaskList } from './AgentPlan';
 import type { ChatMode } from '../../shared/agentModes';
@@ -102,7 +102,7 @@ import {
   PendingImages,
   QueuePanel,
   ReasoningSelect,
-  RulesMenu,
+  rulesMenuItems,
   SuggestList,
 } from './chat/Composer';
 import { currentFileContext, mentionContext, suggestFor } from './chat/context';
@@ -307,14 +307,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     setState({ chatHistoryFor: next ? id : null });
   };
   const attachments = useStore((s) => s.chatAttachments);
+  /** The "+" menu while open, with the terminals it lists (read when it opens). */
   const [termMenu, setTermMenu] = useState<TerminalSession[] | null>(null);
-  const termMenuEl = useRef<HTMLDivElement>(null);
-  const termMenuBtn = useRef<HTMLButtonElement>(null);
-  const closeTermMenu = useCallback(() => setTermMenu(null), []);
-  useDismiss(termMenu !== null, closeTermMenu, [termMenuEl, termMenuBtn], termMenuBtn);
-  useEffect(() => {
-    if (termMenu) termMenuEl.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-  }, [termMenu]);
   /** The requests streaming into their turns, with their event unsubscribe. */
   const runs = useRef(new Map<string, () => void>());
   const [suggest, setSuggest] = useState<Suggest | null>(null);
@@ -329,10 +323,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   };
   const [files, setFiles] = useState<string[]>([]);
   const [rulesView, setRulesView] = useState<ActiveRulesView | null>(null);
-  const [rulesMenu, setRulesMenu] = useState(false);
-  const rulesMenuEl = useRef<HTMLDivElement>(null);
-  const closeRulesMenu = useCallback(() => setRulesMenu(false), []);
-  useDismiss(rulesMenu, closeRulesMenu, [rulesMenuEl, termMenuBtn], termMenuBtn);
   const projectRules = useStore((s) => s.prefs.projectRules);
   const fsVersion = useStore((s) => s.fsVersion);
   /** Prompts sent in this session, for ↑ / ↓ in an empty box. */
@@ -420,7 +410,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   }, [root, ownFolder, noFolder, fsVersion, kitTick]);
   const kitCommands = kit?.commands ?? NO_KIT_COMMANDS;
   const kitSkills = kit?.skills ?? NO_KIT_SKILLS;
-  const [kitMenu, setKitMenu] = useState(false);
   // Fase 5: background tasks (worktrees).
   const [tasksOpen, setTasksOpen] = useState(false);
   // "Nueva tarea en segundo plano" (palette, approved plan): this chat opens the form.
@@ -437,12 +426,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   }, [id]);
   const tasksStatus = useTasks();
   const tasksNow = taskBadge(tasksStatus);
-  const kitMenuEl = useRef<HTMLDivElement>(null);
-  const closeKitMenu = useCallback(() => setKitMenu(false), []);
-  useDismiss(kitMenu, closeKitMenu, [kitMenuEl, termMenuBtn], termMenuBtn);
   /** "Nuevo subagente / skill / comando": the file from a template, open in the editor. */
   const createKit = async (kind: KitKind) => {
-    setKitMenu(false);
     const name = { agent: 'nuevo-subagente', skill: 'nueva-skill', command: 'nuevo-comando' }[kind];
     try {
       const path = await api().ai.createKitFile(kind, name, ownFolder);
@@ -1688,82 +1673,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             }}
           />
         )}
-        {kitMenu && kit && (
-          <AgentKitMenu
-            kit={kit}
-            menuRef={kitMenuEl}
-            canEdit={!noFolder && !ownFolder && Boolean(root)}
-            onOpen={(path) => {
-              setKitMenu(false);
-              void openFile(path).catch((err: unknown) => toast(errText(err)));
-            }}
-            onInsert={(name) => {
-              setKitMenu(false);
-              setInput(`/${name} `);
-              textarea.current?.focus();
-            }}
-            onCreate={(kind) => void createKit(kind)}
-          />
-        )}
-        {rulesMenu && rulesView && (
-          <RulesMenu
-            view={rulesView}
-            menuRef={rulesMenuEl}
-            readOnly={Boolean(ownFolder)}
-            onOpen={(path) => {
-              setRulesMenu(false);
-              void openFile(path);
-            }}
-            onMention={(name) => {
-              setRulesMenu(false);
-              setInput((v) => `${v}${v && !/\s$/.test(v) ? ' ' : ''}@${name} `);
-              textarea.current?.focus();
-            }}
-            onEdit={() => {
-              setRulesMenu(false);
-              void runCommand('ai.rules');
-            }}
-            onInit={() => {
-              setRulesMenu(false);
-              void runSlash('/init');
-            }}
-          />
-        )}
-        {termMenu && (
-          <AddMenu
-            menuRef={termMenuEl}
-            terminals={termMenu}
-            reasoning={reasoning}
-            agentMode={agentMode}
-            computerOn={computerOn}
-            saverOn={saverOn}
-            includeFile={includeFile}
-            tasks={tasksNow}
-            showTasks={Boolean(root) || tasksNow.active > 0}
-            kit={kit}
-            showKit={
-              !noFolder || kitCommands.length + kitSkills.length + (kit?.agents.length ?? 0) > 0
-            }
-            rules={rulesView}
-            onClose={() => setTermMenu(null)}
-            onAttachFile={attachFile}
-            onPhases={() => phases.setPicker(true)}
-            onAttachImage={() => imagePicker.current?.click()}
-            onStudio={() => void openStudio()}
-            onReasoning={setReasoning}
-            onToggleComputer={() => void toggleComputer()}
-            onToggleSaver={toggleSaver}
-            onToggleIncludeFile={() => setIncludeFile(!includeFile)}
-            onTasks={() => setTasksOpen(true)}
-            onKit={() => setKitMenu(true)}
-            onRules={() => setRulesMenu(true)}
-            onOpenTerminal={() => setState({ panelOpen: true })}
-            onTerminal={(tid, what) => {
-              sendTerminalToChat(tid, what);
-              textarea.current?.focus();
-            }}
-          />
-        )}
         {suggest && <SuggestList suggest={suggest} onPick={(i) => pickSuggest(suggest, i)} />}
         {(phases.plan || phases.analyzing) && <PhasesPanel s={phases} busy={Boolean(busy)} />}
         {phases.picker && (
@@ -1816,21 +1725,64 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
           }}
         />
         <div className="chat-input-bar">
-          <button
-            ref={termMenuBtn}
-            className={`term-pick add-menu-btn ${termMenu ? 'on' : ''}`}
-            title={t('chatAddMenu')}
-            aria-label={t('chatAddMenu')}
-            aria-haspopup="menu"
-            aria-expanded={termMenu !== null}
-            onClick={() => {
-              setKitMenu(false);
-              setRulesMenu(false);
-              setTermMenu((m) => (m ? null : listTerminals()));
+          <AddMenu
+            open={termMenu !== null}
+            onOpenChange={(o) => setTermMenu(o ? listTerminals() : null)}
+            terminals={termMenu ?? []}
+            reasoning={reasoning}
+            agentMode={agentMode}
+            computerOn={computerOn}
+            saverOn={saverOn}
+            includeFile={includeFile}
+            tasks={tasksNow}
+            showTasks={Boolean(root) || tasksNow.active > 0}
+            kit={kit}
+            kitItems={
+              kit && (!noFolder || kitCommands.length + kitSkills.length + kit.agents.length > 0)
+                ? agentKitItems({
+                    kit,
+                    canEdit: !noFolder && !ownFolder && Boolean(root),
+                    onOpen: (path) =>
+                      void openFile(path).catch((err: unknown) => toast(errText(err))),
+                    onInsert: (name) => {
+                      setInput(`/${name} `);
+                      textarea.current?.focus();
+                    },
+                    onCreate: (kind) => void createKit(kind),
+                  })
+                : null
+            }
+            rules={rulesView}
+            rulesItems={
+              rulesView?.enabled && rulesView.active.length + rulesView.available.length > 0
+                ? rulesMenuItems({
+                    view: rulesView,
+                    readOnly: Boolean(ownFolder),
+                    onOpen: (path) => void openFile(path),
+                    onMention: (name) => {
+                      setInput((v) => `${v}${v && !/\s$/.test(v) ? ' ' : ''}@${name} `);
+                      textarea.current?.focus();
+                    },
+                    onEdit: () => void runCommand('ai.rules'),
+                    onInit: () => void runSlash('/init'),
+                  })
+                : null
+            }
+            onAttachFile={attachFile}
+            onPhases={() => phases.setPicker(true)}
+            onAttachImage={() => imagePicker.current?.click()}
+            onStudio={() => void openStudio()}
+            onReasoning={setReasoning}
+            onToggleComputer={() => void toggleComputer()}
+            onToggleSaver={toggleSaver}
+            onToggleIncludeFile={() => setIncludeFile(!includeFile)}
+            onTasks={() => setTasksOpen(true)}
+            onOpenTerminal={() => setState({ panelOpen: true })}
+            onTerminal={(tid, what) => {
+              sendTerminalToChat(tid, what);
+              textarea.current?.focus();
             }}
-          >
-            <Icon name="plus" size={15} />
-          </button>
+          />
           <ModeMenu mode={chatMode} onChange={(m) => setChatMode(m)} />
           {reasoning && (
             <label className="pill reasoning-pick on" title={t('reasoningTitle')}>

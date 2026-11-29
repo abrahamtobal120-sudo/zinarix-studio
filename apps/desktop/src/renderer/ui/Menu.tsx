@@ -11,6 +11,10 @@ type MenuItemBase = {
   shortcut?: string;
   disabled?: boolean;
   danger?: boolean;
+  /** Secondary text after the label, dimmed and cut with an ellipsis ("3 activas", a path). */
+  hint?: ReactNode;
+  /** Native tooltip of the row, for a longer explanation. */
+  title?: string;
 };
 
 /**
@@ -23,6 +27,8 @@ export type MenuItem =
       type: 'checkbox';
       checked: boolean;
       onCheckedChange?: (checked: boolean) => void;
+      /** Keep the menu open after toggling, to change several options in a row. */
+      keepOpen?: boolean;
     })
   /** Radio rows that follow one another form one group. */
   | (MenuItemBase & { type: 'radio'; checked: boolean; onSelect?: () => void })
@@ -60,7 +66,29 @@ function Body({ it }: { it: MenuItemBase }) {
     <>
       {it.icon != null && <span className="ui-menu-icon">{it.icon}</span>}
       <span className="ui-menu-label">{it.label}</span>
+      {it.hint != null && it.hint !== false && <span className="ui-menu-hint">{it.hint}</span>}
       {it.shortcut && <Kbd keys={it.shortcut} className="ui-menu-kbd" />}
+    </>
+  );
+}
+
+/**
+ * A checkbox or radio row. Without an icon the mark sits in the icon column, so labels stay
+ * aligned; with one, the icon keeps its column and the mark goes to the right end.
+ */
+function Marked({ it, mark }: { it: MenuItemBase; mark: ReactNode }) {
+  if (it.icon == null) {
+    return (
+      <>
+        <span className="ui-menu-icon">{mark}</span>
+        <Body it={it} />
+      </>
+    );
+  }
+  return (
+    <>
+      <Body it={it} />
+      <span className="ui-menu-mark">{mark}</span>
     </>
   );
 }
@@ -86,12 +114,11 @@ export function MenuItems({ items, parts: P }: { items: MenuItem[]; parts: MenuP
           disabled={it.disabled}
           checked={it.checked}
           onCheckedChange={it.onCheckedChange}
+          onSelect={it.keepOpen ? (e) => e.preventDefault() : undefined}
           textValue={textOf(it.label)}
+          title={it.title}
         >
-          <span className="ui-menu-icon">
-            <P.ItemIndicator className="ui-menu-check" />
-          </span>
-          <Body it={it} />
+          <Marked it={it} mark={<P.ItemIndicator className="ui-menu-check" />} />
         </P.CheckboxItem>,
       );
     } else if (it.type === 'radio') {
@@ -114,11 +141,9 @@ export function MenuItems({ items, parts: P }: { items: MenuItem[]; parts: MenuP
               className={itemClass(r.danger)}
               disabled={r.disabled}
               textValue={textOf(r.label)}
+              title={r.title}
             >
-              <span className="ui-menu-icon">
-                <P.ItemIndicator className="ui-menu-dot" />
-              </span>
-              <Body it={r} />
+              <Marked it={r} mark={<P.ItemIndicator className="ui-menu-dot" />} />
             </P.RadioItem>
           ))}
         </P.RadioGroup>,
@@ -130,9 +155,13 @@ export function MenuItems({ items, parts: P }: { items: MenuItem[]; parts: MenuP
             className={itemClass(it.danger)}
             disabled={it.disabled}
             textValue={textOf(it.label)}
+            title={it.title}
           >
             <span className="ui-menu-icon">{it.icon}</span>
             <span className="ui-menu-label">{it.label}</span>
+            {it.hint != null && it.hint !== false && (
+              <span className="ui-menu-hint">{it.hint}</span>
+            )}
             <span className="ui-menu-chevron" aria-hidden="true">
               ›
             </span>
@@ -152,10 +181,9 @@ export function MenuItems({ items, parts: P }: { items: MenuItem[]; parts: MenuP
           disabled={it.disabled}
           onSelect={it.onSelect}
           textValue={textOf(it.label)}
+          title={it.title}
         >
-          <span className="ui-menu-icon">{it.icon}</span>
-          <span className="ui-menu-label">{it.label}</span>
-          {it.shortcut && <Kbd keys={it.shortcut} className="ui-menu-kbd" />}
+          <Body it={it} />
         </P.Item>,
       );
     }
@@ -165,7 +193,8 @@ export function MenuItems({ items, parts: P }: { items: MenuItem[]; parts: MenuP
 
 /**
  * Drop-down menu on Radix: arrow keys, Enter, Escape, type-ahead and submenus (right arrow).
- * Focus goes back to the trigger when it closes. The trigger must take a ref.
+ * Focus goes back to the trigger when it closes, unless the chosen row already moved it somewhere
+ * else (Radix leaves it there). The trigger must take a ref.
  */
 export function Menu({
   trigger,
@@ -175,6 +204,7 @@ export function Menu({
   label,
   open,
   onOpenChange,
+  className,
 }: {
   trigger: ReactElement;
   items: MenuItem[];
@@ -184,13 +214,15 @@ export function Menu({
   label?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Extra class of the floating box (its width, say). */
+  className?: string;
 }) {
   return (
     <R.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <R.Trigger asChild>{trigger}</R.Trigger>
       <R.Portal container={portalContainer()}>
         <R.Content
-          className="ui-menu"
+          className={className ? `ui-menu ${className}` : 'ui-menu'}
           align={align}
           side={side}
           sideOffset={4}
