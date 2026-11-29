@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 18     |
+| 4    | Rediseño panel por panel                               | 41      | 19     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **82** |
+|      | **Total**                                              | **167** | **83** |
 
 ---
 
@@ -476,6 +476,13 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Disparadores:** "+" es `IconButton` y la píldora de modo y los dos botones de enviar son `Button`; ya no queda ningún `<button>` en los menús ni en sus disparadores. Mismo aspecto, salvo que "+" mide 32 px (el mínimo de objetivo).
   - **VA:** app compilada, 22 de 22 comprobaciones con Playwright y sin errores de consola. "+" recorre con ↓ sus 12 filas, con las tres casillas incluidas. Modo: 5 radios y Enter elige uno. Shift+Tab en la caja sigue cambiando de modo, y ↓ en el botón pequeño de enviar abre su menú. Elegir una skill del kit la escribe en la caja y el foco se queda ahí. El ahorrador cambia sin cerrar el menú. Prueba nueva `test/ui/composerMenus.test.tsx` (11).
   - **Pruebas:** typecheck, eslint y prettier bien; vitest 2853 bien y 6 en rojo, las mismas de B.2 y B.3.
+
+- **2026-11-29 · F4.1.4 (C.2, `8970974`):** la barra de la caja de mensaje usa `ui/`. Las píldoras (razonamiento, compu, ahorro, archivo y tareas) son `Badge` con icono y un `IconButton` "Quitar: …" (su tooltip lleva la explicación que antes estaba en `title`), dentro de un grupo con nombre ("Activado en este chat"). La de tareas no se quita: su botón abre el panel. Quitar el razonamiento lo vuelve a "auto" y lo olvida para los chats nuevos; quitar el archivo desmarca "Incluir archivo actual" del menú "+". El selector de razonamiento es `ui/Select` con etiqueta "Nivel de razonamiento" (A-11). Modelo, mejorar, deshacer, compactar, detener, "ir al final", revertir, "ver anteriores", los botones de la cola y los de quitar adjuntos son `Button`/`IconButton`, sin `title`. Textos nuevos en `i18n.ts` (es y en). Se borró el CSS sin uso (`.rules-chip`, `.rules-count`, `.reasoning-pick`, las píldoras viejas) y los espacios de `composer.css` pasan a tokens; la línea base de `uiTokens` pierde dos transiciones.
+  - **Caja de texto:** recibe `aria-controls` y `aria-activedescendant` hacia la lista "/" y "@" (con id en cada fila) y `aria-autocomplete="list"`. **No** lleva `aria-expanded`, aunque el paso 1 lo pida: ARIA no lo permite en un `textbox` (el rol del `<textarea>`) y axe lo marcaría en M.2; `aria-controls` solo aparece mientras la lista está abierta, que da la misma información.
+  - **Distribución:** con espacio, todo va en una fila: "+", modo y píldoras a la izquierda; modelo, mejorar y enviar a la derecha (las píldoras ocupan el hueco y envuelven dentro de su grupo). Si la caja mide menos de 600 px, las píldoras bajan a su propia fila para que enviar no salte; con menos de 440 px muestran solo el icono, y con menos de 360 px el nombre del modelo se acorta.
+  - **Detener (`7c45295`):** sigue siendo un contorno rojo como antes. El `ui-btn-danger` relleno da 2,51:1 (blanco sobre el rojo del tema oscuro) y el audit lo marcó; queda anotado para J.4 porque otros 15 botones usan esa variante.
+  - **VA:** app compilada, 20 de 20 comprobaciones con Playwright y sin errores de consola: las tres píldoras son `Badge` con icono y botón con nombre; ningún control propio en la caja salvo las dos excepciones; todos los botones tienen nombre; "/" deja la caja apuntando a la lista y ↓ mueve la fila activa sin sacar el foco; a 820 px todo en una fila; a 517 px y a 280 px nada se sale y enviar queda en la primera fila con las píldoras debajo; quitar píldoras con clic y con Enter funciona. `ui-audit` en los cuatro temas: chat y lista de chats con 0 "unnamed" y 0 "contrast". Prueba nueva `test/ui/composerControls.test.tsx` (5).
+  - **Pruebas:** typecheck, eslint y prettier bien; vitest 2449 bien y 7 en rojo, en los mismos dos archivos de B.2 y B.3 (`uiTokens` por `optional-integrations.css` y `main-hardening` por CRLF en la copia de trabajo).
 
 ---
 
@@ -1486,7 +1493,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.1.4 — Controles de la caja de mensaje
 
-- [ ] Hecha
+- [x] Hecha (8970974, 7c45295) — verificado en la app (C.2)
 - **Agente:** COMP
 - **Depende de:** F4.1.3
 - **Archivos:** `components/Chat.tsx` (1563–1858), `components/chat/Composer.tsx` (resto), `components/chat/composer.css`
@@ -1496,8 +1503,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   3. Las píldoras (razonamiento, compu, incluir archivo, tareas) usan `Badge` con icono y botón para quitarlas.
   4. El selector de razonamiento recibe etiqueta (problema A-11).
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] A 280 px de ancho de chat la barra no se desborda: las píldoras pasan a una segunda fila.
+  - [x] Criterios comunes de RM. (`grep` en 0 en `Composer.tsx`; en la parte de la caja de `Chat.tsx` solo quedan el `<textarea>` exceptuado y el `<input type="file" hidden>` de imágenes, que no se ve ni recibe foco. La barra no tiene estados de carga, vacío o error propios; `ChatEmpty` es de F4.1.5. `ui-audit`: 0 "unnamed" y 0 "contrast" en el chat en los cuatro temas.)
+  - [x] A 280 px de ancho de chat la barra no se desborda: las píldoras pasan a una segunda fila.
 - **Prueba:** VB y VA.
 - **Paralelo con:** subfases 4.3–4.14.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
