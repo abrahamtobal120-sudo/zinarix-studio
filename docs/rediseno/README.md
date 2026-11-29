@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 17     |
+| 4    | Rediseño panel por panel                               | 41      | 18     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **81** |
+|      | **Total**                                              | **167** | **82** |
 
 ---
 
@@ -470,6 +470,12 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Pestañas (F3.2.3):** con 31 archivos se ven 6 y el resto va al menú "…"; ningún botón dentro de `role="tab"` y el `tabpanel` es `.editor-body`; el menú contextual tiene las 8 acciones; Ctrl+Shift+AvPág mueve la pestaña. **Arreglado en `51b7034`:** al reiniciar con la carpeta como argumento, las pestañas volvían duplicadas (4 archivos daban 6 pestañas), porque `initWorkspace` y el evento `workspace` lanzaban dos `restoreTabs` a la vez. Ahora comparten el mapa `opening` de `openFile`. Prueba nueva: `test/restoreTabsRace.test.ts`, que sin el arreglo da 8 pestañas en vez de 4.
   - **Bienvenida (F3.2.4):** solo sale sin carpeta y con el chat cerrado. A 1024×728 no hay desplazamiento horizontal; Tab recorre Abrir carpeta, Clonar repositorio, Chat nuevo y la lista de atajos, que es una sola parada y se recorre con flechas, en orden de lectura. "Recientes" vacío usa `PanelState`. La tarjeta "Conecta una IA" no salió porque Ollama está conectado en esta PC.
   - **Pruebas:** typecheck y eslint bien; vitest 2439 bien y 6 en rojo, las mismas de B.2 (`uiTokens.test.ts` por `optional-integrations.css`, y `main-hardening.test.ts` porque la copia de trabajo de `main/main.ts` tiene CRLF).
+
+- **2026-11-29 · F4.1.3 (C.1, `aaa22bb`):** los cinco menús de la caja de mensaje son `ui/Menu`. Reglas y kit del agente ya no son ventanas sueltas ancladas al "+": son **submenús** de "+" (→ los abre, Esc cierra todo y el foco vuelve a "+"). El razonamiento es un submenú de radio; la píldora de razonamiento de la barra sigue siendo un `<select>` (es de F4.1.4). "Controlar la compu", "Ahorrador de tokens" e "Incluir archivo actual" son casillas; las dos últimas no cierran el menú, como antes. Se borraron `useDismiss` y `menuArrows` (nadie más los usaba) y el CSS de los menús viejos (`.add-menu-*`, `.send-menu`, `.mode-menu-wrap`, `.mode-item`, `.rules-*`); la línea base de `uiTokens` pierde la animación `add-menu-in`.
+  - **`ui/Menu` crece:** filas con `hint` (texto secundario a la derecha, cortado con puntos suspensivos) y `title`, casillas con `keepOpen` y `className` para la caja. En casillas y radios con icono la marca va al final de la fila para no descuadrar los iconos. Los menús muy altos se desplazan (`--radix-dropdown-menu-content-available-height`).
+  - **Disparadores:** "+" es `IconButton` y la píldora de modo y los dos botones de enviar son `Button`; ya no queda ningún `<button>` en los menús ni en sus disparadores. Mismo aspecto, salvo que "+" mide 32 px (el mínimo de objetivo).
+  - **VA:** app compilada, 22 de 22 comprobaciones con Playwright y sin errores de consola. "+" recorre con ↓ sus 12 filas, con las tres casillas incluidas. Modo: 5 radios y Enter elige uno. Shift+Tab en la caja sigue cambiando de modo, y ↓ en el botón pequeño de enviar abre su menú. Elegir una skill del kit la escribe en la caja y el foco se queda ahí. El ahorrador cambia sin cerrar el menú. Prueba nueva `test/ui/composerMenus.test.tsx` (11).
+  - **Pruebas:** typecheck, eslint y prettier bien; vitest 2853 bien y 6 en rojo, las mismas de B.2 y B.3.
 
 ---
 
@@ -1462,7 +1468,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.1.3 — Menús de la caja de mensaje con el componente Menu
 
-- [ ] Hecha
+- [x] Hecha (aaa22bb) — verificado en la app (C.1)
 - **Agente:** COMP
 - **Depende de:** F4.1.1, F1.4.5
 - **Archivos:** `components/chat/Composer.tsx` (`AddMenu` 248–453, `RulesMenu` 169–245), `components/AgentKitMenu.tsx`, `components/ChatSendMenu.tsx`, `components/AgentPlan.tsx` (`ModeMenu` 29–89), `components/Chat.tsx` (apertura de menús, 222–242 y 1723–1737)
@@ -1471,9 +1477,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   2. Borra `useDismiss` y `menuArrows` de `ChatSendMenu.tsx` si ya nadie los usa.
   3. Conserva: Shift+Tab en la caja cambia de modo; ↓ en el botón de enviar abre su menú.
 - **Aceptación:**
-  - [ ] En el menú "+", las flechas llegan a **todos** los elementos, incluidas las dos casillas.
-  - [ ] Los cinco menús se abren con el foco dentro y Esc lo devuelve a su botón.
-  - [ ] `test/agentModes.test.ts` y `test/agentKit.test.ts` pasan.
+  - [x] En el menú "+", las flechas llegan a **todos** los elementos, incluidas las dos casillas.
+  - [x] Los cinco menús se abren con el foco dentro y Esc lo devuelve a su botón.
+  - [x] `test/agentModes.test.ts` y `test/agentKit.test.ts` pasan.
 - **Prueba:** VB y VA.
 - **Paralelo con:** subfases 4.3–4.14. **No** con F4.1.4 ni F4.1.6 (`Chat.tsx`, `Composer.tsx`).
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
