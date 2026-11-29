@@ -208,13 +208,6 @@
     flex-wrap: wrap;
     column-gap: 6px;
     row-gap: 2px;
-    height: auto;
-    min-height: 40px;
-    padding: 6px 8px 6px 14px;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--fg);
-    border-bottom: 1px solid var(--border);
   }
   /* The title keeps at least ~100px: with many actions (Git) these go to a second row instead
    of squeezing the title to "CONTRO…". */

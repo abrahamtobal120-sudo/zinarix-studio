@@ -16,6 +16,11 @@
     flex-shrink: 0;
     min-height: calc(var(--control-h) + var(--space-2));
     padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+    /* Same line as .sidebar-title and .panel-header (F3.2.5). With a toolbar, the line moves under it. */
+    border-bottom: 1px solid var(--border);
+  }
+  .ui-panel-head:has(+ .ui-panel-toolbar) {
+    border-bottom: 0;
   }
   .ui-panel-title {
     flex: 1;

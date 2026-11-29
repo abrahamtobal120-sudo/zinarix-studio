@@ -433,45 +433,7 @@
     text-overflow: ellipsis;
   }
 
-  /* ---------- bottom panel: view switcher ---------- */
-  .panel-views {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    height: 100%;
-    flex-shrink: 0;
-  }
-  .panel-view {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 100%;
-    padding: 0 8px;
-    background: transparent;
-    border-bottom: 1px solid transparent;
-    border-radius: 0;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    letter-spacing: 0.4px;
-    color: var(--fg-dim);
-  }
-  .panel-view:hover {
-    color: var(--fg);
-  }
-  .panel-view.active {
-    color: var(--fg-strong);
-    border-bottom-color: var(--brand);
-  }
-  .panel-view-badge {
-    min-width: 16px;
-    padding: 0 4px;
-    border-radius: var(--radius-md);
-    background: var(--bg-4);
-    color: var(--fg);
-    font-size: var(--text-2xs);
-    line-height: 16px;
-    text-align: center;
-  }
+  /* ---------- bottom panel: the view tabs are ui/Tabs (styles in 03-layout.css) ---------- */
   .panel-other-actions {
     margin-left: auto;
   }

@@ -77,17 +77,49 @@
   }
 
   /* ---------- sidebar ---------- */
+  /* F3.2.5: every panel header (side bar, bottom panel and ui/Panel) shares one height, one type
+   * and one bottom line. Keep these three in step with .ui-panel-head in ui/panel.css. */
   .sidebar-title,
   .panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 35px;
-    padding: 0 8px 0 14px;
+    min-height: calc(var(--control-h) + var(--space-2));
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
     font-size: var(--text-sm);
     font-weight: 600;
-    color: var(--fg);
+    color: var(--fg-strong);
+    border-bottom: 1px solid var(--border);
     flex-shrink: 0;
+  }
+  /* The bottom panel's view tabs fill the header from top to bottom, so their line sits on the
+   * header's own bottom line. */
+  .panel-header {
+    padding-block: 0;
+    padding-left: var(--space-1);
+  }
+  .panel-views {
+    align-self: stretch;
+    display: flex;
+    flex-shrink: 0;
+  }
+  .panel-views > .ui-tabs-bar {
+    border-bottom: 0;
+  }
+  .panel-views .ui-tabs-trigger {
+    font-weight: 600;
+  }
+  .panel-view-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  /* The explorer is the first side panel drawn with ui/Panel: its tree scrolls on its own. */
+  .explorer-panel > .ui-panel-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   .panel-title {
     font-weight: 600;

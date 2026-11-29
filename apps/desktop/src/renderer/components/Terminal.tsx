@@ -11,29 +11,37 @@ import { Icon } from './Icon';
 import { DebugConsole, ProblemsView, useProblemCounts } from './Problems';
 import { td } from '../i18nDebug';
 import { useDebug } from '../debug';
+import { tl } from '../layout/i18nLayout';
+import { Tabs } from '../ui';
+import type { TabItem } from '../ui';
 
-/** Switcher of the bottom panel: terminal, problems, debug console. */
+/** Id of the view area under the bottom panel's header (the tabs point at it). */
+export const PANEL_VIEW_BODY = 'bottom-panel-view';
+
+/** Switcher of the bottom panel: terminal, problems, debug console. Arrow keys move between them. */
 function PanelViews() {
   const view = useStore((s) => s.panelView);
   const { errors, warnings } = useProblemCounts();
   const debugOn = useDebug((v) => v.state !== 'idle' || v.console.length > 0);
-  const tab = (id: 'terminal' | 'problems' | 'debug', label: string, badge?: number) => (
-    <button
-      role="tab"
-      aria-selected={view === id}
-      className={`panel-view ${view === id ? 'active' : ''}`}
-      onClick={() => setState({ panelView: id })}
-    >
-      {label}
-      {badge ? <span className="panel-view-badge">{badge > 99 ? '99+' : badge}</span> : null}
-    </button>
-  );
+  const count = errors + warnings;
+  const items: TabItem[] = [
+    { value: 'terminal', label: t('terminal') },
+    {
+      value: 'problems',
+      label: td('probTitle'),
+      badge: count ? (count > 99 ? '99+' : count) : undefined,
+    },
+  ];
+  if (debugOn || view === 'debug') items.push({ value: 'debug', label: td('dbgConsole') });
   return (
-    <div className="panel-views" role="tablist">
-      {tab('terminal', t('terminal'))}
-      {tab('problems', td('probTitle'), errors + warnings)}
-      {(debugOn || view === 'debug') && tab('debug', td('dbgConsole'))}
-    </div>
+    <Tabs
+      className="panel-views"
+      items={items}
+      value={view}
+      onValueChange={(v) => setState({ panelView: v as 'terminal' | 'problems' | 'debug' })}
+      label={tl('lyPanelViews')}
+      panelId={PANEL_VIEW_BODY}
+    />
   );
 }
 
@@ -533,21 +541,34 @@ export function TerminalPanel() {
         )}
       </div>
       <div
-        className="terminal-host"
-        ref={host}
-        style={view === 'terminal' ? undefined : { display: 'none' }}
-      />
-      {/* One barrier per view of the bottom panel (the terminal itself is drawn by xterm). */}
-      {view === 'problems' && (
-        <ErrorBoundary scope="panel:problems">
-          <ProblemsView />
-        </ErrorBoundary>
-      )}
-      {view === 'debug' && (
-        <ErrorBoundary scope="panel:debug">
-          <DebugConsole />
-        </ErrorBoundary>
-      )}
+        className="panel-view-body"
+        id={PANEL_VIEW_BODY}
+        role="tabpanel"
+        aria-label={
+          view === 'terminal'
+            ? t('terminal')
+            : view === 'problems'
+              ? td('probTitle')
+              : td('dbgConsole')
+        }
+      >
+        <div
+          className="terminal-host"
+          ref={host}
+          style={view === 'terminal' ? undefined : { display: 'none' }}
+        />
+        {/* One barrier per view of the bottom panel (the terminal itself is drawn by xterm). */}
+        {view === 'problems' && (
+          <ErrorBoundary scope="panel:problems">
+            <ProblemsView />
+          </ErrorBoundary>
+        )}
+        {view === 'debug' && (
+          <ErrorBoundary scope="panel:debug">
+            <DebugConsole />
+          </ErrorBoundary>
+        )}
+      </div>
       {menu && (
         <div
           className="context-menu term-shell-menu"

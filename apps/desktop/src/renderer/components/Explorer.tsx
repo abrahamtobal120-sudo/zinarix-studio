@@ -26,6 +26,7 @@ import { errText } from '../errText';
 import { fileIcon, folderIcon } from './icons';
 import { Icon } from './Icon';
 import { Outline } from './Outline';
+import { IconButton, Panel } from '../ui';
 import { SearchView } from './Search';
 import { isStudioFile } from './video/videoCommands';
 import { openStudio } from './video/videoStore';
@@ -423,58 +424,58 @@ export function Explorer() {
         setMenu({ x: ev.clientX, y: ev.clientY, entry: null });
       }}
     >
-      <div className="sidebar-title">
-        <span>{workspace.name}</span>
-        <span className="sidebar-actions">
-          <button
-            className={searching ? 'on' : ''}
-            title={`${t('searchFiles')} (Ctrl+Shift+F)`}
-            aria-label={t('searchFiles')}
-            aria-pressed={searching}
-            onClick={() => (searching ? closeSearch() : setState({ sidebar: 'search' }))}
-          >
-            <Icon name="search" size={15} />
-          </button>
-          <button
-            title={t('newFile')}
-            aria-label={t('newFile')}
-            onClick={() => void create('file', null)}
-          >
-            <Icon name="filePlus" size={15} />
-          </button>
-          <button
-            title={t('newFolder')}
-            aria-label={t('newFolder')}
-            onClick={() => void create('dir', null)}
-          >
-            <Icon name="folderPlus" size={15} />
-          </button>
-          <button
-            title={t('refresh')}
-            aria-label={t('refresh')}
-            onClick={() => open.forEach((d) => void load(d))}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
-        </span>
-      </div>
-      {searching && <SearchView embedded onActive={setSearchActive} onClose={closeSearch} />}
-      <div
-        className="tree"
-        role="tree"
-        aria-label={workspace.name}
-        ref={treeRef}
-        hidden={searching && searchActive}
-        onScroll={(ev) => {
-          const row = Math.floor(ev.currentTarget.scrollTop / ROW);
-          setView((v) => (v.row === row ? v : { ...v, row }));
-        }}
+      <Panel
+        className="explorer-panel"
+        title={workspace.name}
+        actions={
+          <>
+            <IconButton
+              size="sm"
+              aria-label={t('searchFiles')}
+              shortcut="Ctrl+Shift+F"
+              icon={<Icon name="search" size={15} />}
+              pressed={searching}
+              onClick={() => (searching ? closeSearch() : setState({ sidebar: 'search' }))}
+            />
+            <IconButton
+              size="sm"
+              aria-label={t('newFile')}
+              icon={<Icon name="filePlus" size={15} />}
+              onClick={() => void create('file', null)}
+            />
+            <IconButton
+              size="sm"
+              aria-label={t('newFolder')}
+              icon={<Icon name="folderPlus" size={15} />}
+              onClick={() => void create('dir', null)}
+            />
+            <IconButton
+              size="sm"
+              aria-label={t('refresh')}
+              icon={<Icon name="refresh" size={15} />}
+              onClick={() => open.forEach((d) => void load(d))}
+            />
+          </>
+        }
       >
-        <div className="tree-rows" role="none" style={{ height: rows.length * ROW }}>
-          {renderRows()}
+        {searching && <SearchView embedded onActive={setSearchActive} onClose={closeSearch} />}
+        <div
+          className="tree"
+          role="tree"
+          aria-label={workspace.name}
+          ref={treeRef}
+          hidden={searching && searchActive}
+          onScroll={(ev) => {
+            const row = Math.floor(ev.currentTarget.scrollTop / ROW);
+            setView((v) => (v.row === row ? v : { ...v, row }));
+          }}
+        >
+          <div className="tree-rows" role="none" style={{ height: rows.length * ROW }}>
+            {renderRows()}
+          </div>
         </div>
-      </div>
-      <Outline />
+        <Outline />
+      </Panel>
       {menu && (
         <div
           ref={menuRef}
