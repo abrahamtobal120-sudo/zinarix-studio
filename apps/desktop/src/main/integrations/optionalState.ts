@@ -101,14 +101,24 @@ export function checkOptionalKeys(id: IntegrationId, next: Record<string, string
   };
   switch (id) {
     case 'slack':
-      if (!/^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\/[\w/-]+$/.test(next.webhook ?? ''))
-        throw new Error('La URL del webhook de Slack debe empezar con https://hooks.slack.com/services/');
+      if (
+        !/^https:\/\/hooks\.slack\.com\/(services|workflows|triggers)\/[\w/-]+$/.test(
+          next.webhook ?? '',
+        )
+      )
+        throw new Error(
+          'La URL del webhook de Slack debe empezar con https://hooks.slack.com/services/',
+        );
       return;
     case 'discord':
       if (
-        !/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(next.webhook ?? '')
+        !/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(
+          next.webhook ?? '',
+        )
       )
-        throw new Error('La URL del webhook de Discord debe ser https://discord.com/api/webhooks/<id>/<token>');
+        throw new Error(
+          'La URL del webhook de Discord debe ser https://discord.com/api/webhooks/<id>/<token>',
+        );
       return;
     case 'mercadopago':
       if (!mercadoPagoTestKey(next.token ?? ''))
@@ -119,20 +129,27 @@ export function checkOptionalKeys(id: IntegrationId, next: Record<string, string
     case 'homeassistant':
       trim('address');
       if (!/^https?:\/\/[\w.:[\]-]+(\/[\w./-]*)?$/i.test(next.address ?? ''))
-        throw new Error('La dirección de Home Assistant debe ser http(s)://equipo:puerto, p. ej. http://homeassistant.local:8123');
+        throw new Error(
+          'La dirección de Home Assistant debe ser http(s)://equipo:puerto, p. ej. http://homeassistant.local:8123',
+        );
       return;
     case 'upstash':
       if (!/^https:\/\/[\w-]+\.upstash\.io$/i.test(next.url ?? ''))
         throw new Error('La REST URL de Upstash es https://<nombre>.upstash.io');
       return;
     case 'bambu':
-      if (!/^[\w.-]+$/.test(next.host ?? '')) throw new Error('La IP de la impresora no es válida.');
-      if (!/^[A-Z0-9]{8,20}$/i.test(next.serial ?? '')) throw new Error('El número de serie no es válido.');
+      if (!/^[\w.-]+$/.test(next.host ?? ''))
+        throw new Error('La IP de la impresora no es válida.');
+      if (!/^[A-Z0-9]{8,20}$/i.test(next.serial ?? ''))
+        throw new Error('El número de serie no es válido.');
       return;
     case 'mercadolibre':
-      if (!/^\d{4,20}$/.test(next.clientId ?? '')) throw new Error('El Client ID de Mercado Libre son solo números.');
+      if (!/^\d{4,20}$/.test(next.clientId ?? ''))
+        throw new Error('El Client ID de Mercado Libre son solo números.');
       if (!/^https:\/\//i.test(next.redirect ?? ''))
-        throw new Error('El Redirect URI debe ser una dirección https (la misma que pusiste en tu app).');
+        throw new Error(
+          'El Redirect URI debe ser una dirección https (la misma que pusiste en tu app).',
+        );
       if (next.site && !/^M[A-Z]{2}$/.test(next.site.toUpperCase()))
         throw new Error('El país es un código como MLM (México), MLA (Argentina) o MLB (Brasil).');
       if (next.site) next.site = next.site.toUpperCase();
@@ -141,7 +158,9 @@ export function checkOptionalKeys(id: IntegrationId, next: Record<string, string
       if (!/^[\w-]{8,64}$/.test(next.issuer ?? '')) throw new Error('El Issuer ID no es válido.');
       if (!/^[A-Z0-9]{6,20}$/.test(next.keyId ?? '')) throw new Error('El Key ID no es válido.');
       if (!/PRIVATE KEY/.test(next.p8 ?? '') && (next.p8 ?? '').replace(/\s/g, '').length < 100)
-        throw new Error('Pega el contenido completo del archivo .p8 (BEGIN PRIVATE KEY … END PRIVATE KEY).');
+        throw new Error(
+          'Pega el contenido completo del archivo .p8 (BEGIN PRIVATE KEY … END PRIVATE KEY).',
+        );
       return;
     case 'googleplay': {
       let j: Record<string, unknown> = {};
@@ -151,7 +170,9 @@ export function checkOptionalKeys(id: IntegrationId, next: Record<string, string
         throw new Error('Pega el JSON completo de la cuenta de servicio.');
       }
       if (j.type !== 'service_account' || !j.client_email || !j.private_key)
-        throw new Error('Ese JSON no es la llave de una cuenta de servicio (falta client_email o private_key).');
+        throw new Error(
+          'Ese JSON no es la llave de una cuenta de servicio (falta client_email o private_key).',
+        );
       return;
     }
     default:
@@ -212,7 +233,10 @@ export class OptionalIntegrations {
   ) {
     this.settings = new IntegrationSettings(join(dir, 'integration-settings.json'));
     this.sheets = new TokenStore(join(dir, 'integration-sheets.bin'), 'integration:sheets');
-    this.ml = new TokenStore(join(dir, 'integration-mercadolibre-session.bin'), 'integration:mercadolibre-session');
+    this.ml = new TokenStore(
+      join(dir, 'integration-mercadolibre-session.bin'),
+      'integration:mercadolibre-session',
+    );
     setSessionStore('mercadolibre', this.store(this.ml));
     setSessionStore('sheets', this.store(this.sheets));
   }
@@ -223,7 +247,8 @@ export class OptionalIntegrations {
         try {
           const raw = t.get();
           const v = raw ? (JSON.parse(raw) as Record<string, string>) : null;
-          for (const k of ['refresh', 'access']) if (v?.[k] && v[k]!.length >= 8) registerSecret(v[k]!);
+          for (const k of ['refresh', 'access'])
+            if (v?.[k] && v[k]!.length >= 8) registerSecret(v[k]!);
           return v;
         } catch {
           return null;
@@ -250,7 +275,11 @@ export class OptionalIntegrations {
     const bins = CLI_OF[s.id];
     if (bins) {
       const found = bins.map((b) => findCli(b)).find(Boolean);
-      return { ...out, connected: !!found, detail: found ? `${bins[0]}: ${found}` : `${bins[0]} no está instalado` };
+      return {
+        ...out,
+        connected: !!found,
+        detail: found ? `${bins[0]}: ${found}` : `${bins[0]} no está instalado`,
+      };
     }
     if (s.id === 'sheets') {
       const g = session('sheets');
@@ -270,7 +299,11 @@ export class OptionalIntegrations {
       return {
         ...out,
         connected: keys && !!m?.refresh,
-        detail: !keys ? undefined : m?.refresh ? `Sesión iniciada (usuario ${m.user ?? '?'})` : 'Falta iniciar sesión',
+        detail: !keys
+          ? undefined
+          : m?.refresh
+            ? `Sesión iniciada (usuario ${m.user ?? '?'})`
+            : 'Falta iniciar sesión',
       };
     }
     // Nothing to type (TikTok, Printables, JLCPCB) or every field optional (Instagram).
@@ -317,7 +350,11 @@ export class OptionalIntegrations {
    * The agent's notices (run finished or failed, build failed) to the notice services that
    * are on, connected and have "avisar cuando el agente termine" turned on. Best effort.
    */
-  notifyAgent(kind: 'done' | 'failed' | 'build_failed', text: string, active: (id: IntegrationId) => boolean): void {
+  notifyAgent(
+    kind: 'done' | 'failed' | 'build_failed',
+    text: string,
+    active: (id: IntegrationId) => boolean,
+  ): void {
     for (const [id, send] of notifiers()) {
       if (!active(id) || !this.settings.options(id).notifyAgent) continue;
       const c = this.creds(id);
@@ -340,7 +377,9 @@ export class OptionalIntegrations {
     if (!this.google) throw new Error('Google no está disponible.');
     const g = await this.google.login(openUrl, `${SHEETS_SCOPE} openid email profile`);
     if (!g.scope.split(/\s+/).includes(SHEETS_SCOPE))
-      throw new Error('No diste permiso para las hojas de cálculo: vuelve a iniciar sesión y márcalo.');
+      throw new Error(
+        'No diste permiso para las hojas de cálculo: vuelve a iniciar sesión y márcalo.',
+      );
     sessionStore('sheets')?.set({ refresh: g.refresh, email: g.email });
   }
 
@@ -353,7 +392,8 @@ export class OptionalIntegrations {
   oauthStart(id: IntegrationId): string {
     if (id !== 'mercadolibre') throw new Error('Este servicio no usa inicio de sesión.');
     const c = this.creds('mercadolibre');
-    if (!c?.clientId || !c.redirect) throw new Error('Guarda primero el Client ID, el Client Secret y el Redirect URI.');
+    if (!c?.clientId || !c.redirect)
+      throw new Error('Guarda primero el Client ID, el Client Secret y el Redirect URI.');
     const verifier = randomBytes(32).toString('base64url');
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     const state = randomBytes(12).toString('hex');
@@ -365,18 +405,21 @@ export class OptionalIntegrations {
   async oauthFinish(id: IntegrationId, back: string): Promise<void> {
     if (id !== 'mercadolibre') throw new Error('Este servicio no usa inicio de sesión.');
     const c = this.creds('mercadolibre');
-    if (!c?.clientId || !c.clientSecret || !c.redirect) throw new Error('Faltan el Client ID o el Client Secret.');
+    if (!c?.clientId || !c.clientSecret || !c.redirect)
+      throw new Error('Faltan el Client ID o el Client Secret.');
     if (!this.pkce) throw new Error('Pulsa primero "Iniciar sesión".');
     let code = back.trim();
     try {
       const u = new URL(code);
       const st = u.searchParams.get('state');
-      if (st && st !== this.pkce.state) throw new Error('La dirección no corresponde a este inicio de sesión. Vuelve a empezar.');
+      if (st && st !== this.pkce.state)
+        throw new Error('La dirección no corresponde a este inicio de sesión. Vuelve a empezar.');
       code = u.searchParams.get('code') ?? '';
     } catch (e) {
       if ((e as Error).message.startsWith('La dirección')) throw e;
     }
-    if (!/^[\w-]{6,200}$/.test(code)) throw new Error('No encontré el código (?code=…) en esa dirección.');
+    if (!/^[\w-]{6,200}$/.test(code))
+      throw new Error('No encontré el código (?code=…) en esa dirección.');
     const r = await fetch('https://api.mercadolibre.com/oauth/token', {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -392,7 +435,9 @@ export class OptionalIntegrations {
     });
     const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     if (!r.ok || !j.refresh_token)
-      throw new Error(`Mercado Libre no aceptó el código: ${String(j.message ?? j.error ?? r.status)}`);
+      throw new Error(
+        `Mercado Libre no aceptó el código: ${String(j.message ?? j.error ?? r.status)}`,
+      );
     this.pkce = null;
     sessionStore('mercadolibre')?.set({
       access: String(j.access_token ?? ''),

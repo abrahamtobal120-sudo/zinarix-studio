@@ -31,7 +31,10 @@ import {
 import { TOOL_GROUPS, groupOffered, loadGroups, useToolsTool } from '../src/main/toolGroups.js';
 
 const OPTIONAL = INTEGRATIONS.filter((i) => !enabledByDefault(i));
-const REGISTRY_TOOLS = OPTIONAL.flatMap((i) => [...(i.tools?.read ?? []), ...(i.tools?.write ?? [])]);
+const REGISTRY_TOOLS = OPTIONAL.flatMap((i) => [
+  ...(i.tools?.read ?? []),
+  ...(i.tools?.write ?? []),
+]);
 
 describe('registry of the optional integrations', () => {
   it('has the 30 new services, off by default, each in a known category', () => {
@@ -158,7 +161,10 @@ describe('on / off (user settings, not the keychain)', () => {
 });
 
 describe('the tool filter', () => {
-  const only = (...ids: IntegrationId[]) => (id: IntegrationId) => ids.includes(id);
+  const only =
+    (...ids: IntegrationId[]) =>
+    (id: IntegrationId) =>
+      ids.includes(id);
 
   it('offers optional tools only when their service is active', () => {
     expect(toolOffered('aws_s3_list', only())).toBe(false);
@@ -247,21 +253,27 @@ describe('field checks', () => {
   it('accepts only Mercado Pago test credentials', () => {
     expect(mercadoPagoTestKey('TEST-1234567890123456-112233-abcdefabcdef')).toBe(true);
     expect(mercadoPagoTestKey('APP_USR-1234567890123456-112233-abcdefabcdef')).toBe(false);
-    expect(() => checkOptionalKeys('mercadopago', { token: 'APP_USR-123456789012345678901234' })).toThrow(
-      /prueba/,
-    );
+    expect(() =>
+      checkOptionalKeys('mercadopago', { token: 'APP_USR-123456789012345678901234' }),
+    ).toThrow(/prueba/);
     expect(() =>
       checkOptionalKeys('mercadopago', { token: 'TEST-1234567890123456-112233-abcdefabcdef' }),
     ).not.toThrow();
   });
 
   it('accepts only the services own webhook addresses', () => {
-    expect(() => checkOptionalKeys('slack', { webhook: 'https://hooks.slack.com/services/T0/B0/xyz' })).not.toThrow();
-    expect(() => checkOptionalKeys('slack', { webhook: 'https://evil.example/services/x' })).toThrow();
+    expect(() =>
+      checkOptionalKeys('slack', { webhook: 'https://hooks.slack.com/services/T0/B0/xyz' }),
+    ).not.toThrow();
+    expect(() =>
+      checkOptionalKeys('slack', { webhook: 'https://evil.example/services/x' }),
+    ).toThrow();
     expect(() =>
       checkOptionalKeys('discord', { webhook: 'https://discord.com/api/webhooks/123/abc-DEF_9' }),
     ).not.toThrow();
-    expect(() => checkOptionalKeys('discord', { webhook: 'http://discord.com/api/webhooks/1/a' })).toThrow();
+    expect(() =>
+      checkOptionalKeys('discord', { webhook: 'http://discord.com/api/webhooks/1/a' }),
+    ).toThrow();
   });
 
   it('allows a local http Home Assistant and trims the slash', () => {
@@ -275,14 +287,22 @@ describe('field checks', () => {
     expect(() => checkOptionalKeys('googleplay', { serviceAccount: '{"type":"user"}' })).toThrow();
     expect(() =>
       checkOptionalKeys('googleplay', {
-        serviceAccount: JSON.stringify({ type: 'service_account', client_email: 'a@b', private_key: 'k' }),
+        serviceAccount: JSON.stringify({
+          type: 'service_account',
+          client_email: 'a@b',
+          private_key: 'k',
+        }),
       }),
     ).not.toThrow();
   });
 
   it('builds the Mercado Libre sign-in with PKCE for the right country', () => {
     const u = new URL(
-      mercadoLibreAuthUrl({ clientId: '123456', redirect: 'https://x.dev/', site: 'MLA' }, 'chal', 'st'),
+      mercadoLibreAuthUrl(
+        { clientId: '123456', redirect: 'https://x.dev/', site: 'MLA' },
+        'chal',
+        'st',
+      ),
     );
     expect(u.origin).toBe('https://auth.mercadolibre.com.ar');
     expect(u.searchParams.get('code_challenge')).toBe('chal');

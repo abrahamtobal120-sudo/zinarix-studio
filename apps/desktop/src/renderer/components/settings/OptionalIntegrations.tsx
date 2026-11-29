@@ -69,10 +69,7 @@ function OptionalCard({
             void run(() => api().integrations.setEnabled(info.id, v));
           }}
         />{' '}
-        {info.name}{' '}
-        {on && (
-          <Badge tone={connected ? 'ok' : 'warn'}>{state}</Badge>
-        )}
+        {info.name} {on && <Badge tone={connected ? 'ok' : 'warn'}>{state}</Badge>}
       </h4>
       <p className="small">{info.about}</p>
       {on && (
@@ -98,7 +95,9 @@ function OptionalCard({
               <Switch
                 checked={status?.options?.[o.key] === true}
                 disabled={busy}
-                onCheckedChange={(v) => void run(() => api().integrations.setOption(info.id, o.key, v))}
+                onCheckedChange={(v) =>
+                  void run(() => api().integrations.setOption(info.id, o.key, v))
+                }
               />{' '}
               {lang === 'en' && o.key === 'notifyAgent' ? t('intgNotifyAgent') : o.label}
             </label>
@@ -119,13 +118,16 @@ function OptionalCard({
               <Button
                 disabled={busy}
                 onClick={() =>
-                  void run(async () => {
-                    const merged: Record<string, string> = {};
-                    for (const f of info.fields) merged[f.key] = value(f.key, f.secret);
-                    const r = await api().integrations.set(info.id, merged);
-                    setValues({});
-                    return r;
-                  }, t('intgSaved', { name: info.name }))
+                  void run(
+                    async () => {
+                      const merged: Record<string, string> = {};
+                      for (const f of info.fields) merged[f.key] = value(f.key, f.secret);
+                      const r = await api().integrations.set(info.id, merged);
+                      setValues({});
+                      return r;
+                    },
+                    t('intgSaved', { name: info.name }),
+                  )
                 }
               >
                 {t('intgSave')}
@@ -158,11 +160,14 @@ function OptionalCard({
                 <Button
                   disabled={busy || !back.trim()}
                   onClick={() =>
-                    void run(async () => {
-                      const r = await api().integrations.oauthFinish(info.id, back.trim());
-                      setBack('');
-                      return r;
-                    }, t('intgSaved', { name: info.name }))
+                    void run(
+                      async () => {
+                        const r = await api().integrations.oauthFinish(info.id, back.trim());
+                        setBack('');
+                        return r;
+                      },
+                      t('intgSaved', { name: info.name }),
+                    )
                   }
                 >
                   {t('intgOauthFinish')}
@@ -192,9 +197,16 @@ function OptionalCard({
                 variant="danger"
                 disabled={busy}
                 onClick={async () => {
-                  if (!(await confirmDialog(t('intgForgetConfirm', { name: info.name }), { danger: true })))
+                  if (
+                    !(await confirmDialog(t('intgForgetConfirm', { name: info.name }), {
+                      danger: true,
+                    }))
+                  )
                     return;
-                  void run(() => api().integrations.clear(info.id), t('intgForgotten', { name: info.name }));
+                  void run(
+                    () => api().integrations.clear(info.id),
+                    t('intgForgotten', { name: info.name }),
+                  );
                 }}
               >
                 {t('intgForget')}
@@ -232,7 +244,8 @@ export function OptionalIntegrations({
   return (
     <section aria-labelledby="intg-optional">
       <h3 id="intg-optional">
-        {t('intgOptionalTitle')} <span className="dim small">· {t('intgCount', { on, total })}</span>
+        {t('intgOptionalTitle')}{' '}
+        <span className="dim small">· {t('intgCount', { on, total })}</span>
       </h3>
       <p className="dim small">{t('intgOptionalIntro')}</p>
       {INTEGRATION_CATEGORIES.map((c) => {
