@@ -1004,8 +1004,17 @@ async function restoreTabs(root: string): Promise<void> {
   try {
     for (const tab of session.tabs) {
       if (state.workspace?.root !== root) return;
+      // Two restores can run at once (the folder given at start arrives both as the window's
+      // folder and as a 'workspace' event): a file the other one is loading is not loaded twice.
+      const pending = opening.get(tab.path);
+      if (pending) {
+        await pending.catch(() => undefined);
+        continue;
+      }
       if (docs.has(tab.path) || state.tabs.some((x) => x.path === tab.path)) continue;
-      await loadTab(tab.path).catch(() => undefined);
+      const load = loadTab(tab.path).finally(() => opening.delete(tab.path));
+      opening.set(tab.path, load);
+      await load.catch(() => undefined);
       const doc = docs.get(tab.path);
       if (doc && tab.line) doc.cursor = { line: tab.line, column: tab.column ?? 1 };
     }
