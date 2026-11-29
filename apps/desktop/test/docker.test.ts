@@ -10,8 +10,8 @@ import {
   validPort,
   validVolume,
 } from '../src/shared/docker.js';
-import { DockerService, runArgs } from '../src/main/docker.js';
-import { dockerPreview, runDockerTool, specFrom } from '../src/main/dockerTools.js';
+import { DockerService, runArgs } from '../src/main/docker/docker.js';
+import { dockerPreview, runDockerTool, specFrom } from '../src/main/docker/dockerTools.js';
 
 describe('docker CLI output', () => {
   it('reads one JSON object per line and skips the rest', () => {

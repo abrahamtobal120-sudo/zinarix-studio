@@ -16,7 +16,7 @@ import {
   type HookResult,
   type KitKind,
 } from '../shared/agentKit.js';
-import { childEnv } from './env.js';
+import { childEnv } from './terminal/env.js';
 import type { Workspace } from './workspace.js';
 
 /**

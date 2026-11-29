@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { VideoService, findFfmpeg } from '../src/main/video.js';
+import { VideoService, findFfmpeg } from '../src/main/video/video.js';
 import type { MediaItem, VideoProject } from '../src/shared/video.js';
 import {
   clipDur,

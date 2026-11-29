@@ -8,8 +8,8 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
-import { BLENDER_RUNNER_PY, type BlenderOp, type BlenderReport } from '../shared/blenderOps.js';
-import { taskEnv } from '../shared/sandbox.js';
+import { BLENDER_RUNNER_PY, type BlenderOp, type BlenderReport } from '../../shared/blenderOps.js';
+import { taskEnv } from '../../shared/sandbox.js';
 
 export interface BlenderModelJob {
   /** .blend to open, or a mesh (.glb/.fbx/.obj/.stl/.ply) to import into an empty scene. */

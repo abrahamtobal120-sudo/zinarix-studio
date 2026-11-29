@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { AccountList, type SavedAccount } from './accounts.js';
+import { AccountList, type SavedAccount } from '../accounts.js';
 import type {
   SupabaseApiInfo,
   SupabaseAuthConfig,
@@ -20,7 +20,7 @@ import type {
   SupabaseStatus,
   SupabaseTableView,
   SupabaseUserView,
-} from '../shared/api.js';
+} from '../../shared/api.js';
 
 const API = 'https://api.supabase.com';
 const EMAIL_KINDS: SupabaseEmailKind[] = [

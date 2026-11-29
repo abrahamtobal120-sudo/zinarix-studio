@@ -6,7 +6,7 @@ import { connect, createServer } from 'node:net';
 import { createRequire } from 'node:module';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
-import { childEnv } from './env.js';
+import { childEnv } from '../terminal/env.js';
 import {
   cleanGodotOutput,
   gameTemplateFiles,
@@ -28,7 +28,7 @@ import {
   type GodotStatus,
   type OtherEngineProject,
   type WebGameProject,
-} from '../shared/games.js';
+} from '../../shared/games.js';
 import {
   hasPlaytest,
   overrideWithPlaytest,
@@ -37,7 +37,7 @@ import {
   stripPlaytest,
   type PlayOutput,
   type PlayPlan,
-} from '../shared/godotPlaytest.js';
+} from '../../shared/godotPlaytest.js';
 
 export type { GamesScan, GodotProject, GodotStatus, WebGameProject };
 
@@ -942,6 +942,8 @@ async function phaserBuild(): Promise<string | null> {
   for (const p of [
     join(here, '..', 'vendor', 'phaser.min.js'),
     join(here, '..', '..', 'node_modules', 'phaser', 'dist', 'phaser.min.js'),
+    // Tests run this source file from src/main/games.
+    join(here, '..', '..', '..', 'node_modules', 'phaser', 'dist', 'phaser.min.js'),
   ]) {
     const text = await readFile(p, 'utf8').catch(() => null);
     if (text) return text;

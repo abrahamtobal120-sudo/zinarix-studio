@@ -8,7 +8,7 @@ import {
   parseLicense,
   signLicense,
   type LicensePayload,
-} from '../src/main/license.js';
+} from '../src/main/license/license.js';
 import { isReplay, newer, parseRemote, verifyConfig } from '../src/main/remote.js';
 import { EDITIONS, editionOf } from '../src/shared/edition.js';
 import {

@@ -1,8 +1,8 @@
 import { readFileSync, statSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, session } from 'electron';
-import { COOKIE_FILE_MAX, parseCookieFile } from '../shared/cookieFile.js';
-import type { ImportCookie } from '../shared/cookieFile.js';
+import { COOKIE_FILE_MAX, parseCookieFile } from '../../shared/cookieFile.js';
+import type { ImportCookie } from '../../shared/cookieFile.js';
 import { BROWSER_PARTITION } from './browser.js';
 
 /** What the browser settings show about its cookies. */

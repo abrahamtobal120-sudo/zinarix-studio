@@ -7,10 +7,10 @@ import type {
   PhoneAction,
   PhoneRepo,
   PhoneSnapshot,
-} from '../shared/api.js';
-import type { PinCheck } from './pairing.js';
-import type { PhoneRepos } from './phone.js';
-import { TokenStore } from './token-store.js';
+} from '../../shared/api.js';
+import type { PinCheck } from '../phone/pairing.js';
+import type { PhoneRepos } from '../phone/phone.js';
+import { TokenStore } from '../token-store.js';
 
 const KINDS: BotKind[] = ['telegram', 'discord'];
 /** WhatsApp Web (see whatsapp.ts) rides on the same commands, without a token or a PIN. */

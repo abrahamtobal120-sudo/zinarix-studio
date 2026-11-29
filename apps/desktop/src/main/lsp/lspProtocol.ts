@@ -1,7 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import { delimiter, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { WS_URI } from '../shared/lsp.js';
+import { WS_URI } from '../../shared/lsp.js';
 
 /** One JSON-RPC message with its Content-Length header (the LSP base protocol). */
 export function encodeMessage(msg: unknown): Buffer {

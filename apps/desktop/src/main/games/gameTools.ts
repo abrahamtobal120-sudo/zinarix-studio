@@ -2,9 +2,9 @@ import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { ToolDefinition } from '@omni/shared';
-import type { ComputerShot } from './computerTools.js';
+import type { ComputerShot } from '../computer/computerTools.js';
 import type { GodotProject, GodotRunResult, GodotService } from './godot.js';
-import type { SystemPreview } from './system.js';
+import type { SystemPreview } from '../system.js';
 import type { WebGameServers } from './webGame.js';
 import {
   describeScene,
@@ -16,15 +16,15 @@ import {
   validProjectDir,
   validScene,
   type GodotProblem,
-} from '../shared/games.js';
-import { buildPlaytestPlan, describeProbes } from '../shared/godotPlaytest.js';
+} from '../../shared/games.js';
+import { buildPlaytestPlan, describeProbes } from '../../shared/godotPlaytest.js';
 import {
   applySceneOpsFull,
   applyScriptRenames,
   describeSceneOp,
   parseSceneOps,
   scriptRenames,
-} from '../shared/tscnEdit.js';
+} from '../../shared/tscnEdit.js';
 
 /**
  * Fase 6 (plan de funciones): video games for the agent. Looking (projects, scenes) is free;

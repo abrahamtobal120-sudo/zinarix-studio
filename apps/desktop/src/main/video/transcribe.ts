@@ -16,14 +16,14 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import type { OmniCore } from '@omni/core';
 import { applyAuth, errorFromResponse, joinUrl } from '@omni/providers';
-import type { Transcript } from '../shared/video.js';
-import type { Range } from '../shared/videoAi.js';
+import type { Transcript } from '../../shared/video.js';
+import type { Range } from '../../shared/videoAi.js';
 import {
   parseScenes,
   parseSilences,
   parseVerboseJson,
   parseWhisperCpp,
-} from '../shared/videoAi.js';
+} from '../../shared/videoAi.js';
 
 export type TranscribeEngineId = 'local' | 'openai' | 'groq';
 

@@ -41,7 +41,7 @@ import { TASK_LIMIT_NOTICE, runCommand, type TaskScope } from './agent.js';
 import type { Scope } from './ai.js';
 import { run, runUntrustedGit } from './git.js';
 import { Workspace } from './workspace.js';
-import { sandboxCaps, sandboxPaths } from './sandbox.js';
+import { sandboxCaps, sandboxPaths } from './sandbox/sandbox.js';
 import type { SandboxCaps } from '../shared/sandbox.js';
 
 /** What the manager needs from AiService (an interface, so tests can fake it). */

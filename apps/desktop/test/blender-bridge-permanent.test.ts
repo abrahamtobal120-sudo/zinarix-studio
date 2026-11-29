@@ -7,8 +7,8 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BlenderBridge, newBridgeToken } from '../src/main/blenderBridge.js';
-import { BRIDGE_PORT, BridgeStore, discoveryPath } from '../src/main/blenderBridgeStore.js';
+import { BlenderBridge, newBridgeToken } from '../src/main/studio3d/blenderBridge.js';
+import { BRIDGE_PORT, BridgeStore, discoveryPath } from '../src/main/studio3d/blenderBridgeStore.js';
 
 const deps = {
   models: async () => [],

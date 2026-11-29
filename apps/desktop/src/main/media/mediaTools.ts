@@ -1,8 +1,8 @@
 import type { ToolDefinition } from '@omni/shared';
-import { formatEstimate, GEN_ASPECTS } from '../shared/mediaGen.js';
-import type { GenKind, GenModelView, GenRequest } from '../shared/mediaGen.js';
+import { formatEstimate, GEN_ASPECTS } from '../../shared/mediaGen.js';
+import type { GenKind, GenModelView, GenRequest } from '../../shared/mediaGen.js';
 import type { MediaService } from './media.js';
-import type { SystemPreview } from './system.js';
+import type { SystemPreview } from '../system.js';
 
 /**
  * Fase 10: agent tools that generate media. Each call spends money on the user's provider

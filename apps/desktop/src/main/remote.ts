@@ -1,6 +1,6 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { z } from 'zod';
-import { LICENSE_PUBLIC_KEY } from './license.js';
+import { LICENSE_PUBLIC_KEY } from './license/license.js';
 import type { PlansConfig, RemoteNotice } from '../shared/plans.js';
 import { CONFIG_URL, DEFAULT_PLANS, DOWNLOAD_URL } from '../shared/plans.js';
 

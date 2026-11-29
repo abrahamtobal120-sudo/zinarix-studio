@@ -13,7 +13,7 @@ import {
   riskyOpen,
   type ComputerRunHooks,
   type ComputerService,
-} from '../src/main/computerTools.js';
+} from '../src/main/computer/computerTools.js';
 import {
   BAR_LABELS,
   BAR_LOOKS,
@@ -21,7 +21,7 @@ import {
   barHtml,
   ComputerControlRun,
   type BarLook,
-} from '../src/main/computerMode.js';
+} from '../src/main/computer/computerMode.js';
 import { LOGO_SVG } from '../src/main/zinarixLogo.js';
 import { THEME_IDS } from '../src/shared/api.js';
 

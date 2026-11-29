@@ -2,8 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { isAbsolute, relative, resolve } from 'node:path';
 import type { ToolDefinition } from '@omni/shared';
 import type { NotebookKernels } from './jupyter.js';
-import type { SystemPreview } from './system.js';
-import type { ComputerShot } from './computerTools.js';
+import type { SystemPreview } from '../system.js';
+import type { ComputerShot } from '../computer/computerTools.js';
 import {
   applyIopub,
   kernelName,
@@ -19,7 +19,7 @@ import {
   type Notebook,
   type NotebookEvent,
   type OutputState,
-} from '../shared/notebook.js';
+} from '../../shared/notebook.js';
 
 /**
  * Fase 2A (plan de funciones): the agent reads, edits and runs the cells of a Jupyter

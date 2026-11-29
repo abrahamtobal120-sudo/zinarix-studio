@@ -14,7 +14,7 @@ import {
   type PrinterKind,
   type PrinterStatus,
   type Temp,
-} from '../shared/slicer.js';
+} from '../../shared/slicer.js';
 
 export {
   PRINTER_KINDS,

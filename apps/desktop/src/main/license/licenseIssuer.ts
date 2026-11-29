@@ -2,7 +2,7 @@ import { createPrivateKey, createPublicKey, randomUUID, sign, type KeyObject } f
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import type { IssuedKey, IssuerStatus, IssueRequest } from '../shared/plans.js';
+import type { IssuedKey, IssuerStatus, IssueRequest } from '../../shared/plans.js';
 import { LICENSE_PUBLIC_KEY, signLicense, type LicensePayload } from './license.js';
 
 /**

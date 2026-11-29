@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VIDEO_TOOL_NAMES, videoPreview, type VideoUi } from '../src/main/videoTools.js';
+import { VIDEO_TOOL_NAMES, videoPreview, type VideoUi } from '../src/main/video/videoTools.js';
 import type { MediaItem, VideoProject } from '../src/shared/video.js';
 import {
   defaultExport,

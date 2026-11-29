@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateSync, inflateSync } from 'node:zlib';
 import { afterAll, describe, expect, it } from 'vitest';
-import { CadService, type BuiltinRunner } from '../src/main/cad.js';
-import { runScadWasm } from '../src/main/cadWorker.js';
+import { CadService, type BuiltinRunner } from '../src/main/cad/cad.js';
+import { runScadWasm } from '../src/main/cad/cadWorker.js';
 import {
   CAD_TEMPLATES,
   coerceParam,

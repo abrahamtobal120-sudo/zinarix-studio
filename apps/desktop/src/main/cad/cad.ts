@@ -17,8 +17,8 @@ import {
   type CadFormat,
   type ScadLog,
   type ScadParam,
-} from '../shared/cad.js';
-import { taskEnv } from '../shared/sandbox.js';
+} from '../../shared/cad.js';
+import { taskEnv } from '../../shared/sandbox.js';
 import type { WasmRequest, WasmResponse } from './cadWorker.js';
 
 export interface NativeScad {

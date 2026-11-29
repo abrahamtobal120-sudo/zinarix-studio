@@ -4,9 +4,9 @@ import {
   VIDEO_READ_TOOLS,
   VIDEO_TOOL_LIST,
   type VideoAgentResult,
-} from '../shared/videoAgent.js';
-import type { SystemPreview } from './system.js';
-import { TRANSITION_KINDS } from '../shared/videoFx.js';
+} from '../../shared/videoAgent.js';
+import type { SystemPreview } from '../system.js';
+import { TRANSITION_KINDS } from '../../shared/videoFx.js';
 
 /**
  * Fase 13B: agent tools that edit Video Studio. The project lives in the renderer, so each call

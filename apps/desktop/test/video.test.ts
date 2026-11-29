@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { VideoService, findFfmpeg, fromStored, parseProbe, toStored } from '../src/main/video.js';
-import type { VideoJob } from '../src/main/video.js';
+import { VideoService, findFfmpeg, fromStored, parseProbe, toStored } from '../src/main/video/video.js';
+import type { VideoJob } from '../src/main/video/video.js';
 import {
   addMarker,
   clearKeys,

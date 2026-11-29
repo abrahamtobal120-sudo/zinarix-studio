@@ -6,9 +6,9 @@ import type { OmniCore } from '@omni/core';
 import type { ChatMessage } from '@omni/shared';
 import type { ChatEventView, ToolDecision } from '../src/shared/api.js';
 import { Agent, blockedReason, runCommand } from '../src/main/agent.js';
-import { SENSITIVE_FIELD_JS, normalizeUrl } from '../src/main/browser.js';
-import { childEnv, setCredentialEnvNames } from '../src/main/env.js';
-import { navAction } from '../src/main/navGuard.js';
+import { SENSITIVE_FIELD_JS, normalizeUrl } from '../src/main/browser/browser.js';
+import { childEnv, setCredentialEnvNames } from '../src/main/terminal/env.js';
+import { navAction } from '../src/main/browser/navGuard.js';
 import { checkSite, linuxFirewallState } from '../src/main/security.js';
 import {
   deniedPath,

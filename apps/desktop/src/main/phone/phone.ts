@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
-import { ICON_SVG, LOGO_SVG } from './zinarixLogo';
+import { ICON_SVG, LOGO_SVG } from '../zinarixLogo';
 import {
   createReadStream,
   existsSync,
@@ -22,8 +22,8 @@ import type {
   PhoneRepo,
   PhoneSnapshot,
   PhoneStatus,
-} from '../shared/api.js';
-import { THEME_IDS, UI_ZOOM_STEPS } from '../shared/api.js';
+} from '../../shared/api.js';
+import { THEME_IDS, UI_ZOOM_STEPS } from '../../shared/api.js';
 import { PairingGuard, sameSecret } from './pairing.js';
 import type { PairChannel, PinCheck } from './pairing.js';
 import { phoneLang, phonePage } from './phonePage.js';

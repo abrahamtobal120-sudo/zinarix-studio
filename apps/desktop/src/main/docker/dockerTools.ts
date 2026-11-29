@@ -1,6 +1,6 @@
 import type { ToolDefinition } from '@omni/shared';
 import type { DockerService } from './docker.js';
-import type { SystemPreview } from './system.js';
+import type { SystemPreview } from '../system.js';
 import {
   hostMounts,
   pruneArgs,
@@ -11,7 +11,7 @@ import {
   type DockerJob,
   type DockerPrune,
   type DockerRunSpec,
-} from '../shared/docker.js';
+} from '../../shared/docker.js';
 import { runArgs } from './docker.js';
 
 /**

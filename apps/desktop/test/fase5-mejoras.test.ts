@@ -27,10 +27,10 @@ import {
   validPairCode,
   type MobileTools,
 } from '../src/shared/mobile.js';
-import { PlatformioService } from '../src/main/platformio.js';
-import { pioPreview, runPioTool } from '../src/main/platformioTools.js';
-import { MobileService, type MobileRunner } from '../src/main/mobile.js';
-import { mobilePreview, runMobileTool, toInput } from '../src/main/mobileTools.js';
+import { PlatformioService } from '../src/main/hardware/platformio.js';
+import { pioPreview, runPioTool } from '../src/main/hardware/platformioTools.js';
+import { MobileService, type MobileRunner } from '../src/main/mobile/mobile.js';
+import { mobilePreview, runMobileTool, toInput } from '../src/main/mobile/mobileTools.js';
 
 /** Mejoras de la Fase 5 (plan de funciones): serial plotter, libraries, phone screen and apps. */
 

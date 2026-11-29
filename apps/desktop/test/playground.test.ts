@@ -35,7 +35,7 @@ import {
 } from '../src/main/playground.js';
 import { BuildService, collectFiles } from '../src/main/build.js';
 import { slugify, vercelName } from '../src/shared/build.js';
-import type { Vercel } from '../src/main/vercel.js';
+import type { Vercel } from '../src/main/cloud/vercel.js';
 
 const SCHEMA = {
   type: 'object',

@@ -21,8 +21,8 @@ import {
   taskEnv,
   type SandboxCaps,
 } from '../src/shared/sandbox';
-import { detectSandbox, sandboxedSpawn } from '../src/main/sandbox';
-import { detectWindowsSandbox } from '../src/main/sandboxWin';
+import { detectSandbox, sandboxedSpawn } from '../src/main/sandbox/sandbox';
+import { detectWindowsSandbox } from '../src/main/sandbox/sandboxWin';
 import { Agent, type TaskScope } from '../src/main/agent.js';
 import { Workspace } from '../src/main/workspace.js';
 

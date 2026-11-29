@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { formatEstimate, genFileName, genRequestIssue, slugify } from '../src/shared/mediaGen';
 import type { GenModelView, GenRequest } from '../src/shared/mediaGen';
-import { MEDIA_TOOL_NAMES, mediaPreview, mediaRequest } from '../src/main/mediaTools';
-import type { MediaService } from '../src/main/media';
+import { MEDIA_TOOL_NAMES, mediaPreview, mediaRequest } from '../src/main/media/mediaTools';
+import type { MediaService } from '../src/main/media/media';
 
 const IMG: GenModelView = {
   provider: 'openai',

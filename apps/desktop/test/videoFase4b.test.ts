@@ -15,7 +15,7 @@ vi.mock('electron', () => ({
   },
 }));
 
-import { Recorder } from '../src/main/recorder.js';
+import { Recorder } from '../src/main/video/recorder.js';
 import type { Clip, MediaItem, VideoProject } from '../src/shared/video.js';
 import {
   insertMedia,
@@ -36,7 +36,7 @@ import {
   withAutoZoom,
   withoutZoom,
 } from '../src/shared/videoZoom.js';
-import { VIDEO_TOOLS } from '../src/main/videoTools.js';
+import { VIDEO_TOOLS } from '../src/main/video/videoTools.js';
 
 const media = (over: Partial<MediaItem> = {}): MediaItem =>
   ({

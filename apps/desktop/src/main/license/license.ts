@@ -1,14 +1,14 @@
 import { createPublicKey, verify } from 'node:crypto';
-import type { LicenseStatus, PaidPlan, PlanFeatures, PlansConfig } from '../shared/plans.js';
+import type { LicenseStatus, PaidPlan, PlanFeatures, PlansConfig } from '../../shared/plans.js';
 import {
   AI_FEATURES,
   DEFAULT_PLANS,
   FREE_FEATURES,
   PRO_AI_FEATURES,
   PRO_FEATURES,
-} from '../shared/plans.js';
-import type { Edition } from '../shared/edition.js';
-import { clampFeatures, EDITIONS } from '../shared/edition.js';
+} from '../../shared/plans.js';
+import type { Edition } from '../../shared/edition.js';
+import { clampFeatures, EDITIONS } from '../../shared/edition.js';
 
 /**
  * License keys: `ZX1.<payload>.<signature>`, where payload is base64url JSON and the

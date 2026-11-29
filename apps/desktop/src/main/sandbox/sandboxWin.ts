@@ -28,7 +28,7 @@ import {
   winLauncherArgs,
   type SandboxCaps,
   type WinHelper,
-} from '../shared/sandbox.js';
+} from '../../shared/sandbox.js';
 
 /** Windows PowerShell 5.1 (.NET Framework, always installed): the helper is written for it. */
 export function windowsPowerShell(): string {

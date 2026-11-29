@@ -4,7 +4,7 @@
  *    embedded PNG thumbnail, without SketchUp.
  *  - validateSketchupOps: the agent never sends Ruby. It sends a list of ops that this file
  *    validates (names, numbers, enums, paths) and the FIXED Ruby runner of the Zinarix
- *    extension (main/sketchupRuby.ts) applies them inside SketchUp. What the user approves
+ *    extension (main/sketchup/sketchupRuby.ts) applies them inside SketchUp. What the user approves
  *    is exactly what happens.
  * Lengths are in the job's units (mm by default; SketchUp works in inches inside).
  */

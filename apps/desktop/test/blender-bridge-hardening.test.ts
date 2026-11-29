@@ -6,9 +6,9 @@
 import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { BlenderBridge, type BridgeChatRequest } from '../src/main/blenderBridge.js';
-import type { Scene3DService } from '../src/main/scene3d.js';
-import { MAX_SCRIPT, runScene3dTool, scene3dPreview } from '../src/main/scene3dTools.js';
+import { BlenderBridge, type BridgeChatRequest } from '../src/main/studio3d/blenderBridge.js';
+import type { Scene3DService } from '../src/main/studio3d/scene3d.js';
+import { MAX_SCRIPT, runScene3dTool, scene3dPreview } from '../src/main/studio3d/scene3dTools.js';
 
 function post(port: number, token: string, headers: Record<string, string> = {}): Promise<number> {
   return new Promise((resolve, reject) => {

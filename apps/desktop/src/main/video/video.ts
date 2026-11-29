@@ -13,10 +13,10 @@ import { mkdtemp, readFile, rename, stat, unlink, writeFile } from 'node:fs/prom
 import { tmpdir } from 'node:os';
 import { basename, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { Readable } from 'node:stream';
-import type { ExportOptions, MediaItem, VideoProject } from '../shared/video.js';
-import { mediaKindOf, uid } from '../shared/video.js';
-import { buildRender, parseLoudnorm } from '../shared/videoRender.js';
-import type { LoudnessMeasure } from '../shared/videoRender.js';
+import type { ExportOptions, MediaItem, VideoProject } from '../../shared/video.js';
+import { mediaKindOf, uid } from '../../shared/video.js';
+import { buildRender, parseLoudnorm } from '../../shared/videoRender.js';
+import type { LoudnessMeasure } from '../../shared/videoRender.js';
 import {
   LUT_MAX_BYTES,
   cleanGrade,
@@ -24,8 +24,8 @@ import {
   mixLut,
   parseCube,
   serializeCube,
-} from '../shared/videoColor.js';
-import { findExecutable } from './lspProtocol.js';
+} from '../../shared/videoColor.js';
+import { findExecutable } from '../lsp/lspProtocol.js';
 
 export interface FfmpegInfo {
   ffmpeg: string | null;

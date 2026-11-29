@@ -2,14 +2,14 @@
  * Fase 5B: the sandbox for a background task's commands. Pure (no Electron, no I/O): what
  * this machine's sandbox protects, the bubblewrap arguments (Linux) and the sandbox-exec
  * profile (macOS) that confine a command to its worktree, and the clean environment every
- * task command gets. main/sandbox.ts detects the sandbox and builds the command with these.
+ * task command gets. main/sandbox/sandbox.ts detects the sandbox and builds the command with these.
  *
  * Rules: writes only in the worktree and the temp folder; no network; no ~/.ssh, no app data
  * folder (it holds the other worktrees and the tokens). A sandbox that is missing is never
  * faked: when a protection is not active, the command goes back to asking for approval.
  *
  * Network: none, or (Linux, macOS) only through a local proxy that lets through the hosts
- * of NET_ALLOW (npm and PyPI registries). The proxy runs in the app (main/netProxy.ts);
+ * of NET_ALLOW (npm and PyPI registries). The proxy runs in the app (main/sandbox/netProxy.ts);
  * the sandbox can reach nothing but it.
  *
  * Windows (first version, like the plan says): a low-integrity token without admin rights
@@ -33,7 +33,7 @@ export interface SandboxCaps {
   secrets: boolean;
   /** Why something is missing (shown in the Tasks panel). */
   reason?: string;
-  /** Windows: the helper's C# source and its launcher script (main/sandboxWin.ts). */
+  /** Windows: the helper's C# source and its launcher script (main/sandbox/sandboxWin.ts). */
   helper?: WinHelper;
   /** Network is not cut entirely: these hosts are reachable through the allow-list proxy
    * (Linux and macOS; missing = no network at all). */

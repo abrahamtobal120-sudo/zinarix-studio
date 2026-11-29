@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { GodotService } from '../src/main/godot.js';
-import { WebGameServers } from '../src/main/webGame.js';
+import { GodotService } from '../src/main/games/godot.js';
+import { WebGameServers } from '../src/main/games/webGame.js';
 import { gameTemplateFiles, isGameTemplate } from '../src/shared/games.js';
 
 const root = mkdtempSync(join(tmpdir(), 'zinarix-phaser-'));

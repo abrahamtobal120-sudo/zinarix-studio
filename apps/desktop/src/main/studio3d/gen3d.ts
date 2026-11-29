@@ -17,7 +17,7 @@ import {
   type Gen3DEvent,
   type Gen3DRequest,
   type InputProps,
-} from '../shared/gen3d.js';
+} from '../../shared/gen3d.js';
 
 /**
  * Fase 14: generates a 3D model (GLB) on Replicate and saves it to <project>/media/3d (or the

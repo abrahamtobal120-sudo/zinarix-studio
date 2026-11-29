@@ -3,8 +3,8 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { licenseStatus, parseLicense } from '../src/main/license';
-import { GIFT_COUNT, LicenseIssuer } from '../src/main/licenseIssuer';
+import { licenseStatus, parseLicense } from '../src/main/license/license';
+import { GIFT_COUNT, LicenseIssuer } from '../src/main/license/licenseIssuer';
 
 function setup() {
   const dir = mkdtempSync(join(tmpdir(), 'zs-issuer-'));

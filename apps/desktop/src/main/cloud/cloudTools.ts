@@ -1,9 +1,9 @@
 import type { ToolDefinition } from '@omni/shared';
-import { GCLOUD_KINDS } from '../shared/api.js';
-import type { GCloudResourceKind, SupabaseQueryResult } from '../shared/api.js';
+import { GCLOUD_KINDS } from '../../shared/api.js';
+import type { GCloudResourceKind, SupabaseQueryResult } from '../../shared/api.js';
 import type { Supabase } from './supabase.js';
-import { isWriteSql } from './system.js';
-import type { SystemPreview } from './system.js';
+import { isWriteSql } from '../system.js';
+import type { SystemPreview } from '../system.js';
 import type { Vercel } from './vercel.js';
 import type { GCloud } from './gcloud.js';
 

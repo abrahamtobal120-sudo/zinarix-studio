@@ -3,7 +3,7 @@
  * - Linux: bubblewrap (bwrap). Not installed, or user namespaces off = no sandbox.
  * - macOS: sandbox-exec with a generated profile (deprecated by Apple, still works; Codex
  *   CLI uses it too).
- * - Windows: a low-integrity token in a Job Object (main/sandboxWin.ts). Writes are confined;
+ * - Windows: a low-integrity token in a Job Object (main/sandbox/sandboxWin.ts). Writes are confined;
  *   network and reads are not, so its commands still ask (and then run confined).
  * A sandbox is never faked.
  * Detection runs a probe once and is cached; the rules themselves are in shared/sandbox.ts.
@@ -20,7 +20,7 @@ import {
   winLauncherArgs,
   type SandboxCaps,
   type SandboxPaths,
-} from '../shared/sandbox.js';
+} from '../../shared/sandbox.js';
 import { detectWindowsSandbox, windowsPowerShell } from './sandboxWin.js';
 
 const SANDBOX_EXEC = '/usr/bin/sandbox-exec';

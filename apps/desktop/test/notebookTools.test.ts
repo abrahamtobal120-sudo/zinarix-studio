@@ -2,14 +2,14 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { NotebookKernels } from '../src/main/jupyter.js';
+import { NotebookKernels } from '../src/main/notebook/jupyter.js';
 import {
   applyEdits,
   notebookPreview,
   notebookText,
   outputsText,
   runNotebookTool,
-} from '../src/main/notebookTools.js';
+} from '../src/main/notebook/notebookTools.js';
 import {
   emptyNotebook,
   newCell,

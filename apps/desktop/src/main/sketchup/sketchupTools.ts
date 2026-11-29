@@ -2,11 +2,11 @@ import { existsSync, statSync } from 'node:fs';
 import { mkdir, open, readFile } from 'node:fs/promises';
 import { dirname, relative, sep } from 'node:path';
 import type { ToolDefinition } from '@omni/shared';
-import type { ComputerShot } from './computerTools.js';
-import type { SystemPreview } from './system.js';
+import type { ComputerShot } from '../computer/computerTools.js';
+import type { SystemPreview } from '../system.js';
 import type { SketchupService } from './sketchup.js';
 import { pluginsDir } from './sketchup.js';
-import { projectFile } from './cadTools.js';
+import { projectFile } from '../cad/cadTools.js';
 import {
   SKETCHUP_EXPORTS,
   SKETCHUP_OP_NAMES,
@@ -19,8 +19,8 @@ import {
   validateSketchupOps,
   type SketchupOp,
   type SketchupUnits,
-} from '../shared/sketchup.js';
-import { analyzeMesh, checkPrint, describeMesh, parseStl } from '../shared/mesh3d.js';
+} from '../../shared/sketchup.js';
+import { analyzeMesh, checkPrint, describeMesh, parseStl } from '../../shared/mesh3d.js';
 
 /**
  * SketchUp for the agent. Reading a .skp (version + the preview picture stored in it) needs

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { WebContentsView, session, shell } from 'electron';
 import type { BrowserWindow, Rectangle, Session } from 'electron';
-import type { WhatsAppChat, WhatsAppEvent, WhatsAppStatus, WhatsAppWho } from '../shared/api.js';
+import type { WhatsAppChat, WhatsAppEvent, WhatsAppStatus, WhatsAppWho } from '../../shared/api.js';
 
 const URL_HOME = 'https://web.whatsapp.com/';
 const PARTITION = 'persist:zinarix-whatsapp';

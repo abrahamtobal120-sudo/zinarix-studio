@@ -11,10 +11,10 @@ import { hostname } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { OmniCore, StoredMessage, Conversation } from '@omni/core';
-import type { CloudSyncStatus, MemoryView } from '../shared/api.js';
-import type { Knowledge } from './knowledge.js';
+import type { CloudSyncStatus, MemoryView } from '../../shared/api.js';
+import type { Knowledge } from '../knowledge.js';
 import type { Supabase } from './supabase.js';
-import { TokenStore } from './token-store.js';
+import { TokenStore } from '../token-store.js';
 
 /**
  * Cloud sync with the user's own Supabase project ("cada quien conecta la suya").

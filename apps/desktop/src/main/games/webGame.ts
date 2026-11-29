@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type Server } from 'node:http';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
-import { PREVIEW_TYPES } from './design/previewServer.js';
+import { PREVIEW_TYPES } from '../design/previewServer.js';
 
 /**
  * Fase 6 (plan de funciones): live preview of web games (three.js, Phaser, canvas…). Serves

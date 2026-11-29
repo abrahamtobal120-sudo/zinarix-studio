@@ -12,9 +12,9 @@ import { createWriteStream, existsSync, mkdirSync, statSync, type WriteStream } 
 import { rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DesktopCapturerSource, Display, Session } from 'electron';
-import type { CaptureSourceView } from '../shared/api.js';
+import type { CaptureSourceView } from '../../shared/api.js';
 import { desktopCapturer, screen } from 'electron';
-import { CURSOR_RATE, type CursorTrack, cursorFile } from '../shared/videoZoom.js';
+import { CURSOR_RATE, type CursorTrack, cursorFile } from '../../shared/videoZoom.js';
 
 /** Recording files are this big at most (a few hours of screen at 8 Mbit/s). */
 export const REC_MAX_BYTES = 16 * 1024 ** 3;

@@ -2,7 +2,7 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { childEnv } from './env.js';
+import { childEnv } from '../terminal/env.js';
 import type {
   DockerAction,
   DockerContainer,
@@ -16,7 +16,7 @@ import type {
   DockerRunSpec,
   DockerStatus,
   DockerVolume,
-} from '../shared/docker.js';
+} from '../../shared/docker.js';
 import {
   composeProject,
   isDockerfile,
@@ -31,7 +31,7 @@ import {
   validPort,
   validEnv,
   validVolume,
-} from '../shared/docker.js';
+} from '../../shared/docker.js';
 
 /**
  * Fase 2B (plan de funciones): Docker through its own CLI (`docker … --format '{{json .}}'`),

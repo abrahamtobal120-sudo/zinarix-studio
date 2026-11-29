@@ -9,7 +9,7 @@ import type { AddressObject, ParsedMail } from 'mailparser';
 import { createTransport } from 'nodemailer';
 import MailComposer from 'nodemailer/lib/mail-composer/index.js';
 import { GoogleAuth } from './googleMail.js';
-import { TokenStore } from './token-store.js';
+import { TokenStore } from '../token-store.js';
 import type {
   MailAccount,
   MailDraft,
@@ -18,7 +18,7 @@ import type {
   MailMessageView,
   MailStatus,
   MailTarget,
-} from '../shared/api.js';
+} from '../../shared/api.js';
 
 const PAGE = 50;
 /** Inline (cid:) images bigger than this are left out of the shown HTML. */

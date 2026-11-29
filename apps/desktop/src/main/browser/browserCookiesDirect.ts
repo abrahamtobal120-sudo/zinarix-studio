@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
-import { buildImportCookie } from '../shared/cookieFile.js';
-import type { ImportCookie } from '../shared/cookieFile.js';
+import { buildImportCookie } from '../../shared/cookieFile.js';
+import type { ImportCookie } from '../../shared/cookieFile.js';
 import { injectCookies } from './browserCookies.js';
 import type { CookieImportResult } from './browserCookies.js';
 

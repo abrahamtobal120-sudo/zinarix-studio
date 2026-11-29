@@ -10,13 +10,13 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { taskEnv } from '../shared/sandbox.js';
+import { taskEnv } from '../../shared/sandbox.js';
 import {
   sketchupYear,
   type SketchupJob,
   type SketchupResult,
   type SketchupStatusView,
-} from '../shared/sketchup.js';
+} from '../../shared/sketchup.js';
 import {
   SKETCHUP_EXT_VERSION,
   SKETCHUP_LOADER_NAME,

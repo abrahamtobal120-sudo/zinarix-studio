@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import type { ToolDefinition } from '@omni/shared';
-import type { ComputerShot } from './computerTools.js';
-import type { SystemPreview } from './system.js';
+import type { ComputerShot } from '../computer/computerTools.js';
+import type { SystemPreview } from '../system.js';
 import type { CadService } from './cad.js';
-import type { BlenderModelService } from './blenderModel.js';
+import type { BlenderModelService } from '../studio3d/blenderModel.js';
 import type { SlicerService } from './slicer.js';
 import {
   describeStatus,
@@ -15,7 +15,7 @@ import {
   type PrinterAction,
   type PrinterStore,
 } from './printers.js';
-import { describeGcode, gcodeTris, parseGcode } from '../shared/gcode.js';
+import { describeGcode, gcodeTris, parseGcode } from '../../shared/gcode.js';
 import {
   INFILL_PATTERNS,
   MATERIALS,
@@ -25,14 +25,14 @@ import {
   bedOf,
   describeSlice,
   validateSlice,
-} from '../shared/slicer.js';
+} from '../../shared/slicer.js';
 import {
   CAD_FORMATS,
   CAD_TEMPLATES,
   parseScadParams,
   type CadFormat,
   type ScadLog,
-} from '../shared/cad.js';
+} from '../../shared/cad.js';
 import {
   BLENDER_EXPORTS,
   BLENDER_IMPORTS,
@@ -45,7 +45,7 @@ import {
   exportsOf,
   validateBlenderOps,
   type BlenderOp,
-} from '../shared/blenderOps.js';
+} from '../../shared/blenderOps.js';
 import {
   analyzeMesh,
   checkPrint,
@@ -54,8 +54,8 @@ import {
   parseOff,
   parseStl,
   type Tris,
-} from '../shared/mesh3d.js';
-import { encodePng, rasterViews } from '../shared/meshRaster.js';
+} from '../../shared/mesh3d.js';
+import { encodePng, rasterViews } from '../../shared/meshRaster.js';
 
 /**
  * Fase 7 (plan de funciones): 3D modelling for the agent. CAD with OpenSCAD (code -> model):

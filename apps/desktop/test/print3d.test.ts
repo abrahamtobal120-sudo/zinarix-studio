@@ -22,17 +22,17 @@ import {
   slicerProblems,
   validateSlice,
 } from '../src/shared/slicer.js';
-import { SlicerService, slicerCandidates } from '../src/main/slicer.js';
+import { SlicerService, slicerCandidates } from '../src/main/cad/slicer.js';
 import {
   PrinterClient,
   PrinterStore,
   normalizePrinterUrl,
   printerFileName,
   type Secret,
-} from '../src/main/printers.js';
-import { cadPreview, runCadTool } from '../src/main/cadTools.js';
-import { CadService } from '../src/main/cad.js';
-import { runScadWasm } from '../src/main/cadWorker.js';
+} from '../src/main/cad/printers.js';
+import { cadPreview, runCadTool } from '../src/main/cad/cadTools.js';
+import { CadService } from '../src/main/cad/cad.js';
+import { runScadWasm } from '../src/main/cad/cadWorker.js';
 import { writeStl } from '../src/shared/mesh3d.js';
 
 const root = mkdtempSync(join(tmpdir(), 'zs-print3d-'));

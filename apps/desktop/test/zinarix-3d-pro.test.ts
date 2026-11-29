@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { Scene3DService } from '../src/main/scene3d.js';
+import { Scene3DService } from '../src/main/studio3d/scene3d.js';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const scripts = join(appRoot, 'blender', 'scripts');

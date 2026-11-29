@@ -78,18 +78,18 @@ import {
   run as runGit,
   runUntrustedGit,
 } from './git.js';
-import { BrowserController, browserData } from './browser.js';
-import { clearCookies, cookieInfo, importCookieFile } from './browserCookies.js';
-import { importFromBrowser, listBrowserSources } from './browserCookiesDirect.js';
-import { Mail } from './mail.js';
-import { Supabase, linkedSupabase } from './supabase.js';
-import { CloudSync } from './cloudSync.js';
-import { Vercel, linkedProject } from './vercel.js';
-import { CLOUD_SCOPE, GCloud } from './gcloud.js';
-import { GOOGLE_ALL_SCOPE } from './googleMail.js';
-import { licenseStatus, normalizeKey, parseLicense } from './license.js';
-import type { StoredLicense } from './license.js';
-import { LicenseIssuer } from './licenseIssuer.js';
+import { BrowserController, browserData } from './browser/browser.js';
+import { clearCookies, cookieInfo, importCookieFile } from './browser/browserCookies.js';
+import { importFromBrowser, listBrowserSources } from './browser/browserCookiesDirect.js';
+import { Mail } from './mail/mail.js';
+import { Supabase, linkedSupabase } from './cloud/supabase.js';
+import { CloudSync } from './cloud/cloudSync.js';
+import { Vercel, linkedProject } from './cloud/vercel.js';
+import { CLOUD_SCOPE, GCloud } from './cloud/gcloud.js';
+import { GOOGLE_ALL_SCOPE } from './mail/googleMail.js';
+import { licenseStatus, normalizeKey, parseLicense } from './license/license.js';
+import type { StoredLicense } from './license/license.js';
+import { LicenseIssuer } from './license/licenseIssuer.js';
 import { ZinarixAccount } from './zinarixAccount.js';
 import type { AccountStatus } from '../shared/account.js';
 import { startUpdates } from './updates.js';
@@ -97,11 +97,11 @@ import { diagnosticReport, initLog, logError, logInfo, logWarn } from './log.js'
 import { editionOf } from '../shared/edition.js';
 import { buildInfo, channelOf, osLabel } from '../shared/buildInfo.js';
 import { fetchRemote, latestRelease, newer } from './remote.js';
-import { PhoneRemote } from './phone.js';
-import { githubBeacon } from './phoneBeacon.js';
-import type { PairRequest, PhoneRepos, PhoneTerm, PhoneTools } from './phone.js';
-import { ChatBots } from './bots.js';
-import { WhatsApp } from './whatsapp.js';
+import { PhoneRemote } from './phone/phone.js';
+import { githubBeacon } from './phone/phoneBeacon.js';
+import type { PairRequest, PhoneRepos, PhoneTerm, PhoneTools } from './phone/phone.js';
+import { ChatBots } from './messaging/bots.js';
+import { WhatsApp } from './messaging/whatsapp.js';
 import { Watcher } from './watch.js';
 import { Automations } from './automations.js';
 import {
@@ -115,7 +115,7 @@ import {
   widgetUrlIssue,
   type WidgetTarget,
 } from '../shared/automations.js';
-import { LspHost } from './lsp.js';
+import { LspHost } from './lsp/lsp.js';
 import { Knowledge } from './knowledge.js';
 import type { RemoteNotice } from '../shared/plans.js';
 import { DOWNLOAD_URL, isActivated } from '../shared/plans.js';
@@ -128,26 +128,26 @@ import {
   runScan,
   scanProject,
 } from './security.js';
-import { shellProfiles, Terminals } from './terminal.js';
+import { shellProfiles, Terminals } from './terminal/terminal.js';
 import { Workspace } from './workspace.js';
 import { applyChrome, chromeOptions } from './windowChrome.js';
 import { isInside } from '../shared/tasks.js';
 import { SETUP_SCRIPT, TaskManager } from './tasks.js';
 import { ReviewManager } from './review.js';
 import { PlaygroundService } from './playground.js';
-import { MediaService } from './media.js';
-import { ImageService } from './imageTools.js';
-import { rasterSvg } from './svgRaster.js';
-import { NotebookKernels } from './jupyter.js';
-import { DockerService } from './docker.js';
-import { PlatformioService } from './platformio.js';
-import { GodotService, LSP_TCP_BRIDGE } from './godot.js';
-import { CadService, builtinViaProcess } from './cad.js';
-import { BgRemoveService, bgViaProcess } from './bgRemove.js';
+import { MediaService } from './media/media.js';
+import { ImageService } from './media/imageTools.js';
+import { rasterSvg } from './media/svgRaster.js';
+import { NotebookKernels } from './notebook/jupyter.js';
+import { DockerService } from './docker/docker.js';
+import { PlatformioService } from './hardware/platformio.js';
+import { GodotService, LSP_TCP_BRIDGE } from './games/godot.js';
+import { CadService, builtinViaProcess } from './cad/cad.js';
+import { BgRemoveService, bgViaProcess } from './media/bgRemove.js';
 import { BG_MODELS, type BgStatusView } from '../shared/bgRemove.js';
-import { BlenderModelService } from './blenderModel.js';
-import { SketchupService } from './sketchup.js';
-import { readSkpHead } from './sketchupTools.js';
+import { BlenderModelService } from './studio3d/blenderModel.js';
+import { SketchupService } from './sketchup/sketchup.js';
+import { readSkpHead } from './sketchup/sketchupTools.js';
 import {
   SKETCHUP_PREVIEWABLE,
   SKETCHUP_UNITS,
@@ -157,8 +157,8 @@ import {
   type SketchupStatusView,
   type SkpInfoView,
 } from '../shared/sketchup.js';
-import { SlicerService } from './slicer.js';
-import { PrinterClient, PrinterStore, normalizePrinterUrl, printerFileName } from './printers.js';
+import { SlicerService } from './cad/slicer.js';
+import { PrinterClient, PrinterStore, normalizePrinterUrl, printerFileName } from './cad/printers.js';
 import { TokenStore } from './token-store.js';
 import {
   PRINTER_KINDS,
@@ -177,14 +177,14 @@ import {
   type CadRenderView,
   type ScadLog,
 } from '../shared/cad.js';
-import { WebGameServers } from './webGame.js';
+import { WebGameServers } from './games/webGame.js';
 import { setGodotLocator } from './debug/manager.js';
 import { isGameTemplate } from '../shared/games.js';
-import { MobileService } from './mobile.js';
+import { MobileService } from './mobile/mobile.js';
 import { projectCommand, type MobileInput } from '../shared/mobile.js';
 import type { PioEvent, PioResult } from '../shared/platformio.js';
-import { Computer } from './computer.js';
-import { barAppearance, barLabelsFor, ComputerControlRun } from './computerMode.js';
+import { Computer } from './computer/computer.js';
+import { barAppearance, barLabelsFor, ComputerControlRun } from './computer/computerMode.js';
 import { BuildService } from './build.js';
 import { rulesPrompt } from '../shared/rules.js';
 import { redact } from '@omni/security';
@@ -207,25 +207,25 @@ import {
 } from './testing.js';
 import { ExtensionStore } from './extensions/store.js';
 import { HelperService, MODEL_NAME } from './helper.js';
-import { navAction } from './navGuard.js';
+import { navAction } from './browser/navGuard.js';
 import { uiPrefsShape } from './prefsSchema.js';
 import { gitMention, webMention } from './mentions.js';
-import { VideoService, fromStored, readLut, toStored } from './video.js';
+import { VideoService, fromStored, readLut, toStored } from './video/video.js';
 import { CURSOR_MAX_BYTES, cursorFile } from '../shared/videoZoom.js';
-import { PROXY_HEIGHTS, ProxyMaker } from './videoProxy.js';
-import { Recorder, recordingName } from './recorder.js';
-import { Transcriber } from './transcribe.js';
-import { Scene3DService } from './scene3d.js';
-import { BlenderBridge, newBridgeToken, type BridgeDeps } from './blenderBridge.js';
-import { BridgeStore, MAX_ORIGINS, cleanOrigins } from './blenderBridgeStore.js';
-import { BridgeJobQueue } from './bridgeJobs.js';
+import { PROXY_HEIGHTS, ProxyMaker } from './video/videoProxy.js';
+import { Recorder, recordingName } from './video/recorder.js';
+import { Transcriber } from './video/transcribe.js';
+import { Scene3DService } from './studio3d/scene3d.js';
+import { BlenderBridge, newBridgeToken, type BridgeDeps } from './studio3d/blenderBridge.js';
+import { BridgeStore, MAX_ORIGINS, cleanOrigins } from './studio3d/blenderBridgeStore.js';
+import { BridgeJobQueue } from './studio3d/bridgeJobs.js';
 import { withProtocol } from './textTools.js';
-import { Gen3DService } from './gen3d.js';
+import { Gen3DService } from './studio3d/gen3d.js';
 import { GEN3D_MODELS, isGen3dImage } from '../shared/gen3d.js';
 import { isModelPath, sanitizeScene, type Scene3D } from '../shared/scene3d.js';
 import type { VideoProject } from '../shared/video.js';
 import type { VideoAgentResult } from '../shared/videoAgent.js';
-import { communityTransitions } from './communityTransitions.js';
+import { communityTransitions } from './video/communityTransitions.js';
 import { MEDIA_EXTENSIONS, PROJECT_EXT, mediaKindOf, validProject } from '../shared/video.js';
 
 let mcp: McpManager | undefined;

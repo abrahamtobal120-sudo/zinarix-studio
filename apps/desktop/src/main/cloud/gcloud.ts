@@ -1,5 +1,5 @@
-import { AccountList, type SavedAccount } from './accounts.js';
-import type { GoogleAuth } from './googleMail.js';
+import { AccountList, type SavedAccount } from '../accounts.js';
+import type { GoogleAuth } from '../mail/googleMail.js';
 import type {
   GCloudBucket,
   GCloudDataset,
@@ -13,7 +13,7 @@ import type {
   GCloudSqlInstance,
   GCloudStatus,
   GCloudTable,
-} from '../shared/api.js';
+} from '../../shared/api.js';
 
 /**
  * Google Cloud with "Sign in with Google": the same OAuth client as Gmail (Google Cloud →

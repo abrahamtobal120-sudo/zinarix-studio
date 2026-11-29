@@ -28,7 +28,7 @@ import type {
   TurnDiffFileView,
 } from '../shared/api.js';
 import { logWarn } from './log.js';
-import { diagnosticsNote } from './lspCheck.js';
+import { diagnosticsNote } from './lsp/lspCheck.js';
 import type { RuleFeed } from '../shared/rules.js';
 import type { AgentRunMode } from '../shared/agentModes.js';
 import { taskCwd } from '../shared/tasks.js';
@@ -53,8 +53,8 @@ import {
 } from '../shared/tokenSaver.js';
 import { CheckpointStore } from './checkpointStore.js';
 import { beforeData, bytesOf, isAsBefore, snapshot } from './checkpointBytes.js';
-import type { BrowserController, BrowserTab, PageSnapshot } from './browser.js';
-import { normalizeUrl, siteOf } from './browser.js';
+import type { BrowserController, BrowserTab, PageSnapshot } from './browser/browser.js';
+import { normalizeUrl, siteOf } from './browser/browser.js';
 import {
   ToolTagFilter,
   leakedToolCalls,
@@ -65,7 +65,7 @@ import {
   withProtocol,
 } from './textTools.js';
 import { globToRegExp } from '../shared/glob.js';
-import { childEnv } from './env.js';
+import { childEnv } from './terminal/env.js';
 import {
   sandboxConfines,
   sandboxNote,
@@ -73,7 +73,7 @@ import {
   type SandboxCaps,
   type SandboxPaths,
 } from '../shared/sandbox.js';
-import { sandboxedSpawn } from './sandbox.js';
+import { sandboxedSpawn } from './sandbox/sandbox.js';
 import { MCP_PREFIX, type McpManager } from './mcp.js';
 import { dropOldImages } from './chatImages.js';
 import { isSecretFile, protectedWrite } from './guard.js';
@@ -81,62 +81,62 @@ import { alwaysAsks, decide, type PolicyContext } from '../shared/approvalPolicy
 
 export { globToRegExp };
 import type { Workspace } from './workspace.js';
-import type { Mail } from './mail.js';
-import type { Supabase } from './supabase.js';
-import type { GCloud } from './gcloud.js';
-import type { Vercel } from './vercel.js';
+import type { Mail } from './mail/mail.js';
+import type { Supabase } from './cloud/supabase.js';
+import type { GCloud } from './cloud/gcloud.js';
+import type { Vercel } from './cloud/vercel.js';
 import {
   CLOUD_READ_ONLY,
   CLOUD_TOOL_NAMES,
   CLOUD_TOOLS,
   cloudPreview,
   runCloudTool,
-} from './cloudTools.js';
-import { MEDIA_TOOL_NAMES, MEDIA_TOOLS, mediaPreview, runMediaTool } from './mediaTools.js';
+} from './cloud/cloudTools.js';
+import { MEDIA_TOOL_NAMES, MEDIA_TOOLS, mediaPreview, runMediaTool } from './media/mediaTools.js';
 import {
   IMAGE_TOOL_NAMES,
   IMAGE_TOOLS,
   imagePreview,
   runImageTool,
   type ImageService,
-} from './imageTools.js';
+} from './media/imageTools.js';
 import {
   NOTEBOOK_TOOL_NAMES,
   NOTEBOOK_TOOLS,
   notebookPreview,
   runNotebookTool,
   type NotebookHost,
-} from './notebookTools.js';
+} from './notebook/notebookTools.js';
 import {
   GRAPHICS_READ_ONLY,
   GRAPHICS_TOOL_NAMES,
   GRAPHICS_TOOLS,
   graphicsPreview,
   runGraphicsTool,
-} from './graphicsTools.js';
-import type { Raster } from './svgRaster.js';
-import { DOCKER_TOOL_NAMES, DOCKER_TOOLS, dockerPreview, runDockerTool } from './dockerTools.js';
-import type { DockerService } from './docker.js';
-import { PIO_TOOL_NAMES, PIO_TOOLS, pioPreview, runPioTool } from './platformioTools.js';
-import type { PlatformioService } from './platformio.js';
-import { MOBILE_TOOL_NAMES, MOBILE_TOOLS, mobilePreview, runMobileTool } from './mobileTools.js';
-import { GAME_TOOL_NAMES, GAME_TOOLS, gamePreview, runGameTool } from './gameTools.js';
-import { CAD_TOOL_NAMES, CAD_TOOLS, cadPreview, runCadTool } from './cadTools.js';
+} from './media/graphicsTools.js';
+import type { Raster } from './media/svgRaster.js';
+import { DOCKER_TOOL_NAMES, DOCKER_TOOLS, dockerPreview, runDockerTool } from './docker/dockerTools.js';
+import type { DockerService } from './docker/docker.js';
+import { PIO_TOOL_NAMES, PIO_TOOLS, pioPreview, runPioTool } from './hardware/platformioTools.js';
+import type { PlatformioService } from './hardware/platformio.js';
+import { MOBILE_TOOL_NAMES, MOBILE_TOOLS, mobilePreview, runMobileTool } from './mobile/mobileTools.js';
+import { GAME_TOOL_NAMES, GAME_TOOLS, gamePreview, runGameTool } from './games/gameTools.js';
+import { CAD_TOOL_NAMES, CAD_TOOLS, cadPreview, runCadTool } from './cad/cadTools.js';
 import {
   SKETCHUP_READ_ONLY,
   SKETCHUP_TOOL_NAMES,
   SKETCHUP_TOOLS,
   runSketchupTool,
   sketchupPreview,
-} from './sketchupTools.js';
-import type { SketchupService } from './sketchup.js';
-import type { CadService } from './cad.js';
-import type { BlenderModelService } from './blenderModel.js';
-import type { SlicerService } from './slicer.js';
-import type { PrinterStore } from './printers.js';
-import type { GodotService } from './godot.js';
-import type { WebGameServers } from './webGame.js';
-import type { MobileService } from './mobile.js';
+} from './sketchup/sketchupTools.js';
+import type { SketchupService } from './sketchup/sketchup.js';
+import type { CadService } from './cad/cad.js';
+import type { BlenderModelService } from './studio3d/blenderModel.js';
+import type { SlicerService } from './cad/slicer.js';
+import type { PrinterStore } from './cad/printers.js';
+import type { GodotService } from './games/godot.js';
+import type { WebGameServers } from './games/webGame.js';
+import type { MobileService } from './mobile/mobile.js';
 import {
   VIDEO_READ_ONLY,
   VIDEO_TOOL_NAMES,
@@ -144,15 +144,15 @@ import {
   runVideoTool,
   videoPreview,
   type VideoUi,
-} from './videoTools.js';
+} from './video/videoTools.js';
 import {
   SCENE3D_TOOL_NAMES,
   SCENE3D_TOOLS,
   runScene3dTool,
   scene3dPreview,
   type Scene3DUi,
-} from './scene3dTools.js';
-import type { Scene3DService } from './scene3d.js';
+} from './studio3d/scene3dTools.js';
+import type { Scene3DService } from './studio3d/scene3d.js';
 import {
   COMPUTER_TOOL_NAMES,
   COMPUTER_TOOLS,
@@ -164,17 +164,17 @@ import {
   type ComputerRunHooks,
   type ComputerService,
   type ComputerShot,
-} from './computerTools.js';
+} from './computer/computerTools.js';
 import { visionMode } from './chatImages.js';
-import type { Gen3DService } from './gen3d.js';
-import type { MediaService } from './media.js';
+import type { Gen3DService } from './studio3d/gen3d.js';
+import type { MediaService } from './media/media.js';
 import {
   MAIL_READ_ONLY,
   MAIL_TOOL_NAMES,
   MAIL_TOOLS,
   mailPreview,
   runMailTool,
-} from './mailTools.js';
+} from './mail/mailTools.js';
 import {
   SYSTEM_TOOLS,
   adminCommand,

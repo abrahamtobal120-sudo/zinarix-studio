@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ app: { getPath: () => tmpdir() } }));
 
-const { PhoneRemote, deviceName, lanAddress } = await import('../src/main/phone.js');
+const { PhoneRemote, deviceName, lanAddress } = await import('../src/main/phone/phone.js');
 type Remote = InstanceType<typeof PhoneRemote>;
 
 const dirs: string[] = [];
@@ -206,7 +206,7 @@ describe.skipIf(!ip)('phone remote: Zinarix settings', () => {
   });
 
   it('builds a page whose script parses and has the settings screen', async () => {
-    const { phonePage } = await import('../src/main/phonePage.js');
+    const { phonePage } = await import('../src/main/phone/phonePage.js');
     for (const lang of ['es', 'en'] as const) {
       const html = phonePage('n0nce', lang);
       const js = html.slice(

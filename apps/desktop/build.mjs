@@ -127,7 +127,7 @@ const designBuild = await build({
 // program next to the app (resources/openscad, see package.json), never inside the app bundle, with
 // its license, notice and source; it runs as its own process so a long render never blocks main.
 await build({
-  entryPoints: [join(root, 'src/main/cadWorker.ts')],
+  entryPoints: [join(root, 'src/main/cad/cadWorker.ts')],
   metafile: true,
   outfile: join(root, 'dist/openscad/cadWorker.mjs'),
   bundle: true,
@@ -150,7 +150,7 @@ for (const f of ['OPENSCAD-NOTICE.txt', 'OPENSCAD-SOURCE.txt'])
 // own program next to the app (resources/bgremove, outside the app archive so its threads can load
 // their files), with the fast U²-Net model (Apache-2.0) when the build has it (cache below).
 await build({
-  entryPoints: [join(root, 'src/main/bgWorker.ts')],
+  entryPoints: [join(root, 'src/main/media/bgWorker.ts')],
   outfile: join(root, 'dist/bgremove/bgWorker.mjs'),
   bundle: true,
   platform: 'node',

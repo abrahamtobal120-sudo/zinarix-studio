@@ -1,7 +1,7 @@
 import { BrowserWindow, globalShortcut, nativeTheme, screen } from 'electron';
-import type { Prefs, ThemeId } from '../shared/api.js';
+import type { Prefs, ThemeId } from '../../shared/api.js';
 import type { ComputerRunHooks } from './computerTools.js';
-import { LOGO_SVG } from './zinarixLogo.js';
+import { LOGO_SVG } from '../zinarixLogo.js';
 
 /**
  * "Controlar la compu" (full computer control) for one chat run: the first time the AI acts

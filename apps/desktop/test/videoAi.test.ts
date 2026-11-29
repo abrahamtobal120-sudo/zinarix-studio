@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { Transcriber } from '../src/main/transcribe.js';
-import { VideoService, findFfmpeg } from '../src/main/video.js';
+import { Transcriber } from '../src/main/video/transcribe.js';
+import { VideoService, findFfmpeg } from '../src/main/video/video.js';
 import type { MediaItem, Transcript, VideoProject } from '../src/shared/video.js';
 import {
   clipDur,

@@ -8,7 +8,7 @@ import {
   BlenderBridge,
   type BridgeChatRequest,
   type BridgeInfo,
-} from '../src/main/blenderBridge.js';
+} from '../src/main/studio3d/blenderBridge.js';
 
 const seen: BridgeChatRequest[] = [];
 let aborted = false;

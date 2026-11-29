@@ -19,10 +19,10 @@ import {
   modelPaths,
   type Render3DFormat,
   type Scene3D,
-} from '../shared/scene3d.js';
-import type { Pro3DLook } from '../shared/api.js';
-import { blenderProgress, FRAME_PATTERN, toBpy, type BlenderEngine } from '../shared/scene3dBpy.js';
-import { taskEnv } from '../shared/sandbox.js';
+} from '../../shared/scene3d.js';
+import type { Pro3DLook } from '../../shared/api.js';
+import { blenderProgress, FRAME_PATTERN, toBpy, type BlenderEngine } from '../../shared/scene3dBpy.js';
+import { taskEnv } from '../../shared/sandbox.js';
 
 export interface BlenderInfo {
   path: string;
@@ -151,7 +151,7 @@ export class Scene3DService {
   constructor(
     private readonly userData: string,
     private readonly ffmpeg: () => string | null,
-    /** 3D Pro: the local bridge to the models connected in Zinarix (main/blenderBridge.ts). */
+    /** 3D Pro: the local bridge to the models connected in Zinarix (main/studio3d/blenderBridge.ts). */
     private readonly bridge?: () => Promise<{ url: string; token: string }>,
   ) {}
 

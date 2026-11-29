@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { confirmDialog } from '../confirm';
 import { Icon } from './Icon';
 
-/** Error codes main/whatsapp.ts throws, shown translated. */
+/** Error codes main/messaging/whatsapp.ts throws, shown translated. */
 const ERRORS: Record<string, () => string> = {
   'wa:noChat': () => t('waErrNoChat'),
   'wa:openChat': () => t('waErrOpenChat'),

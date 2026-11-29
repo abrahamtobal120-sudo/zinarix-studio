@@ -3,8 +3,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, posix } from 'node:path';
-import { childEnv } from './env.js';
-import { which } from './debug/backend.js';
+import { childEnv } from '../terminal/env.js';
+import { which } from '../debug/backend.js';
 import {
   executeRequest,
   kernelMessage,
@@ -21,7 +21,7 @@ import {
   type KernelInfo,
   type KernelMessage,
   type NotebookEvent,
-} from '../shared/notebook.js';
+} from '../../shared/notebook.js';
 
 /**
  * Notebook kernels through a local Jupyter Server: one `python -m jupyter_server` per window,

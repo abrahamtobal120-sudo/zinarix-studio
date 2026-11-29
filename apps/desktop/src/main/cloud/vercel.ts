@@ -3,8 +3,8 @@ import { execFile } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { AccountList, type SavedAccount } from './accounts.js';
-import { vercelName as vercelProjectName } from '../shared/build.js';
+import { AccountList, type SavedAccount } from '../accounts.js';
+import { vercelName as vercelProjectName } from '../../shared/build.js';
 import type {
   VercelDeploymentView,
   VercelEnvView,
@@ -12,7 +12,7 @@ import type {
   VercelProjectView,
   VercelSettings,
   VercelStatus,
-} from '../shared/api.js';
+} from '../../shared/api.js';
 
 const API = 'https://api.vercel.com';
 const MAX_LOG = 400_000;

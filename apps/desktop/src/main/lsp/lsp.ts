@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { LspCandidate, LspStatus } from '../shared/lsp.js';
-import { lspLanguageFor, lspLanguageId, lspMethodAllowed, splitCommand } from '../shared/lsp.js';
-import { childEnv } from './env.js';
+import type { LspCandidate, LspStatus } from '../../shared/lsp.js';
+import { lspLanguageFor, lspLanguageId, lspMethodAllowed, splitCommand } from '../../shared/lsp.js';
+import { childEnv } from '../terminal/env.js';
 import {
   MessageReader,
   encodeMessage,
@@ -15,7 +15,7 @@ import {
   toServerUris,
   uriToRel,
 } from './lspProtocol.js';
-import { NO_CWD_EXE_SEARCH } from './bin.js';
+import { NO_CWD_EXE_SEARCH } from '../bin.js';
 import { formatDiagnostics, languageOfPath } from './lspCheck.js';
 
 const REQUEST_TIMEOUT = 20_000;

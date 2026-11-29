@@ -18,7 +18,7 @@ import {
   resizeImage,
   type ImageFormat,
   type Rgba,
-} from '../shared/imageEdit.js';
+} from '../../shared/imageEdit.js';
 import {
   BG_MODELS,
   applyMask,
@@ -27,10 +27,10 @@ import {
   isBgModelId,
   maskCoverage,
   parseHex,
-} from '../shared/bgRemove.js';
+} from '../../shared/bgRemove.js';
 import type { BgRemoveService } from './bgRemove.js';
-import type { ComputerShot } from './computerTools.js';
-import type { SystemPreview } from './system.js';
+import type { ComputerShot } from '../computer/computerTools.js';
+import type { SystemPreview } from '../system.js';
 
 /**
  * Fase 1A (plan de funciones): the agent edits pictures of the project with the same pure

@@ -8,9 +8,9 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join } from 'node:path';
-import { parseGcode, type GcodeStats } from '../shared/gcode.js';
-import { slicerProblems, sliceIni, bedOf, type SliceSettings } from '../shared/slicer.js';
-import { taskEnv } from '../shared/sandbox.js';
+import { parseGcode, type GcodeStats } from '../../shared/gcode.js';
+import { slicerProblems, sliceIni, bedOf, type SliceSettings } from '../../shared/slicer.js';
+import { taskEnv } from '../../shared/sandbox.js';
 
 export interface SlicerInfo {
   path: string;

@@ -127,7 +127,7 @@ export const DEFAULT_PLANS: PlansConfig = {
   buyUrl: BUY_URL,
 };
 
-/** One key made on the owner's PC (main/licenseIssuer.ts), kept in ~/.omni-signing/issued.json. */
+/** One key made on the owner's PC (main/license/licenseIssuer.ts), kept in ~/.omni-signing/issued.json. */
 export interface IssuedKey {
   id: string;
   /** The signed key to hand out (ZX1.…). */

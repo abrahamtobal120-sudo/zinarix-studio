@@ -12,15 +12,15 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ desktopCapturer: { getSources: async () => [] } }));
 
-import { VideoService, findFfmpeg } from '../src/main/video.js';
+import { VideoService, findFfmpeg } from '../src/main/video/video.js';
 import {
   ProxyMaker,
   parseProgress,
   proxyArgs,
   proxyFile,
   proxyScale,
-} from '../src/main/videoProxy.js';
-import { Recorder, freeName, recordingName, remux } from '../src/main/recorder.js';
+} from '../src/main/video/videoProxy.js';
+import { Recorder, freeName, recordingName, remux } from '../src/main/video/recorder.js';
 import type { MediaItem, VideoProject } from '../src/shared/video.js';
 import {
   clipDur,
@@ -44,7 +44,7 @@ import {
 import { speedRamp } from '../src/shared/videoAgent.js';
 import { buildRender } from '../src/shared/videoRender.js';
 import { defaultExport } from '../src/shared/video.js';
-import { VIDEO_TOOLS } from '../src/main/videoTools.js';
+import { VIDEO_TOOLS } from '../src/main/video/videoTools.js';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const tools = findFfmpeg(appRoot);

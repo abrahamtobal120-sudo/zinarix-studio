@@ -13,8 +13,8 @@ import {
   sceneScripts,
   scriptRenames,
 } from '../src/shared/tscnEdit.js';
-import { runGameTool } from '../src/main/gameTools.js';
-import type { GodotService } from '../src/main/godot.js';
+import { runGameTool } from '../src/main/games/gameTools.js';
+import type { GodotService } from '../src/main/games/godot.js';
 
 const SCENE = `[gd_scene load_steps=3 format=3 uid="uid://abc"]
 

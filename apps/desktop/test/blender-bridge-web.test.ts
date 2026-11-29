@@ -7,8 +7,8 @@ import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BlenderBridge, normalizeOrigin, type BridgeInfo } from '../src/main/blenderBridge.js';
-import { BridgeStore, cleanOrigins } from '../src/main/blenderBridgeStore.js';
+import { BlenderBridge, normalizeOrigin, type BridgeInfo } from '../src/main/studio3d/blenderBridge.js';
+import { BridgeStore, cleanOrigins } from '../src/main/studio3d/blenderBridgeStore.js';
 
 let allowed: string[] = ['https://app.example.com'];
 const bridge = new BlenderBridge(

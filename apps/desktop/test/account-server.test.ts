@@ -2,7 +2,7 @@
 import { createPublicKey, generateKeyPairSync, verify } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { parseLicense } from '../src/main/license.js';
+import { parseLicense } from '../src/main/license/license.js';
 
 /**
  * The website's account server (website/api/_lib): registration and sign-in against a

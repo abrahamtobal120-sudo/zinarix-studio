@@ -4,7 +4,7 @@ import {
   DEF_BYTES_MAX,
   parseTransitionFile,
   type TransitionDef,
-} from '../shared/videoTransitions.js';
+} from '../../shared/videoTransitions.js';
 
 /**
  * The transitions people shared in the Zinarix Studio repository (community/transitions),

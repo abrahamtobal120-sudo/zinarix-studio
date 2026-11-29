@@ -24,7 +24,7 @@ import {
   starterHtml,
   vercelName,
 } from '../shared/build.js';
-import type { Vercel } from './vercel.js';
+import type { Vercel } from './cloud/vercel.js';
 
 const RECENT_MAX = 20;
 

@@ -10,10 +10,10 @@ import {
   slugify,
   svgSize,
   uniqueName,
-} from '../shared/graphics.js';
-import type { ComputerShot } from './computerTools.js';
+} from '../../shared/graphics.js';
+import type { ComputerShot } from '../computer/computerTools.js';
 import type { Raster } from './svgRaster.js';
-import type { SystemPreview } from './system.js';
+import type { SystemPreview } from '../system.js';
 
 /**
  * Fase 3 (plan de funciones): designs, logos and graphics as editable SVG files. The model

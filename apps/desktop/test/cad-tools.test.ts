@@ -6,10 +6,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { CadService } from '../src/main/cad.js';
-import { runScadWasm } from '../src/main/cadWorker.js';
-import { cadPreview, projectFile, runCadTool } from '../src/main/cadTools.js';
-import type { BlenderModelJob, BlenderModelService } from '../src/main/blenderModel.js';
+import { CadService } from '../src/main/cad/cad.js';
+import { runScadWasm } from '../src/main/cad/cadWorker.js';
+import { cadPreview, projectFile, runCadTool } from '../src/main/cad/cadTools.js';
+import type { BlenderModelJob, BlenderModelService } from '../src/main/studio3d/blenderModel.js';
 import { analyzeMesh, parseStl, writeStl } from '../src/shared/mesh3d.js';
 
 const root = mkdtempSync(join(tmpdir(), 'zs-cadtools-'));

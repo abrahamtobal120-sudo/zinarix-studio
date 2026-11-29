@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
-import { childEnv } from './env.js';
+import { childEnv } from '../terminal/env.js';
 import {
   inputArgs,
   parseAdbDevices,
@@ -20,7 +20,7 @@ import {
   type MobileInput,
   type MobileProject,
   type MobileTools,
-} from '../shared/mobile.js';
+} from '../../shared/mobile.js';
 
 /**
  * Fase 5B (plan de funciones): phones and emulators through the Android SDK tools (adb,

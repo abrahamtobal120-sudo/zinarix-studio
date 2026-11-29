@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { OmniCore } from '@omni/core';
 import { MEDIA_MODELS, estimateMediaCost, findMediaModel, getMediaProvider } from '@omni/providers';
 import type { MediaModel } from '@omni/providers';
-import { genFileName, genRequestIssue } from '../shared/mediaGen.js';
+import { genFileName, genRequestIssue } from '../../shared/mediaGen.js';
 import {
   LOCAL_VOICE_MODEL,
   LOCAL_VOICE_PROVIDER,
@@ -40,7 +40,7 @@ import type {
   GenModelView,
   GenRequest,
   GenResult,
-} from '../shared/mediaGen.js';
+} from '../../shared/mediaGen.js';
 
 /**
  * Fase 10: generates images, video and speech with the providers the user connected and saves

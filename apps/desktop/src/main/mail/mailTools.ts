@@ -1,7 +1,7 @@
 import type { ToolDefinition } from '@omni/shared';
-import type { MailDraft, MailTarget } from '../shared/api.js';
+import type { MailDraft, MailTarget } from '../../shared/api.js';
 import type { Mail, MailBox } from './mail.js';
-import type { SystemPreview } from './system.js';
+import type { SystemPreview } from '../system.js';
 
 /** Characters of a message body the model gets at most. */
 const MAX_BODY = 40_000;

@@ -1,5 +1,5 @@
 import type { ToolDefinition } from '@omni/shared';
-import type { SystemPreview } from './system.js';
+import type { SystemPreview } from '../system.js';
 
 /**
  * Computer use: the agent sees the user's screen (screenshots) and drives the real mouse and

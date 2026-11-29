@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { findFfmpeg } from '../src/main/video.js';
+import { findFfmpeg } from '../src/main/video/video.js';
 import {
   COMP_PRESETS,
   EQ_BANDS,

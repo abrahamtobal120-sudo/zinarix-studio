@@ -41,14 +41,14 @@ import {
 import type { ActiveRule, Rule, RuleFeed } from '../shared/rules.js';
 import { createKitFile, loadKit } from './hooks.js';
 import { hooksFingerprint, type KitKind } from '../shared/agentKit.js';
-import { setCredentialEnvNames } from './env.js';
+import { setCredentialEnvNames } from './terminal/env.js';
 import { openLocal, sealLocal } from './token-store.js';
 import { setAppDataDirs } from './system.js';
 import { botBlock, type BotDef } from '../shared/automations.js';
 import { SAVER_NOTE, saverContext, saverHistory } from '../shared/tokenSaver.js';
-import type { BrowserController } from './browser.js';
+import type { BrowserController } from './browser/browser.js';
 import type { Workspace } from './workspace.js';
-import { COMPUTER_MODE_NOTE, type ComputerRunHooks } from './computerTools.js';
+import { COMPUTER_MODE_NOTE, type ComputerRunHooks } from './computer/computerTools.js';
 import { isAdapterImplemented } from '@omni/providers';
 import type {
   ChatEventView,

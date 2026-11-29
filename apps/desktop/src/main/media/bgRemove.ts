@@ -15,9 +15,9 @@ import {
   modelInput,
   type BgModelId,
   type BgModelState,
-} from '../shared/bgRemove.js';
-import type { Rgba } from '../shared/imageEdit.js';
-import { taskEnv } from '../shared/sandbox.js';
+} from '../../shared/bgRemove.js';
+import type { Rgba } from '../../shared/imageEdit.js';
+import { taskEnv } from '../../shared/sandbox.js';
 import type { BgRequest, BgResponse } from './bgWorker.js';
 
 export type BgRunner = (req: BgRequest, signal?: AbortSignal) => Promise<BgResponse>;

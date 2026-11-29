@@ -10,13 +10,13 @@ import {
   type Scene3D,
   type Shape,
   type TemplateId,
-} from '../shared/scene3d.js';
+} from '../../shared/scene3d.js';
 import type { Scene3DService } from './scene3d.js';
 import type { Gen3DService } from './gen3d.js';
-import { EASES_3D } from '../shared/scene3d.js';
-import { GEN3D_MODELS, findGen3dModel, gen3dIssue, type Gen3DRequest } from '../shared/gen3d.js';
-import type { SystemPreview } from './system.js';
-import { SCENE3D_OPS, describeOps } from '../shared/scene3dAgent.js';
+import { EASES_3D } from '../../shared/scene3d.js';
+import { GEN3D_MODELS, findGen3dModel, gen3dIssue, type Gen3DRequest } from '../../shared/gen3d.js';
+import type { SystemPreview } from '../system.js';
+import { SCENE3D_OPS, describeOps } from '../../shared/scene3dAgent.js';
 
 /**
  * Fase 14: agent tools for 3D. render_3d builds a scene (a template or full scene JSON) and

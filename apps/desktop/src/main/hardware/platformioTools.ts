@@ -1,6 +1,6 @@
 import type { ToolDefinition } from '@omni/shared';
 import type { PlatformioService } from './platformio.js';
-import type { SystemPreview } from './system.js';
+import type { SystemPreview } from '../system.js';
 import {
   lineEnding,
   problemPath,
@@ -14,8 +14,8 @@ import {
   type PioJob,
   type PioProject,
   type PioResult,
-} from '../shared/platformio.js';
-import { PlotData, seriesStats } from '../shared/serialPlot.js';
+} from '../../shared/platformio.js';
+import { PlotData, seriesStats } from '../../shared/serialPlot.js';
 
 /**
  * Fase 5A (plan de funciones): PlatformIO for the agent. Looking (projects, boards, ports,

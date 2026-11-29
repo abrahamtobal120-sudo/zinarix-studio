@@ -21,9 +21,9 @@ import {
   validProjectDir,
   validScene,
 } from '../src/shared/games.js';
-import { GodotService, LSP_TCP_BRIDGE } from '../src/main/godot.js';
-import { gamePreview, runGameTool } from '../src/main/gameTools.js';
-import { WebGameServers } from '../src/main/webGame.js';
+import { GodotService, LSP_TCP_BRIDGE } from '../src/main/games/godot.js';
+import { gamePreview, runGameTool } from '../src/main/games/gameTools.js';
+import { WebGameServers } from '../src/main/games/webGame.js';
 import { DebugManager, setGodotLocator } from '../src/main/debug/manager.js';
 import type { DebugEvent } from '../src/shared/devtools.js';
 

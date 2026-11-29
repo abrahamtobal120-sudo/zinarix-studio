@@ -1,7 +1,7 @@
 import type { ToolDefinition } from '@omni/shared';
-import type { ComputerShot } from './computerTools.js';
+import type { ComputerShot } from '../computer/computerTools.js';
 import type { MobileService } from './mobile.js';
-import type { SystemPreview } from './system.js';
+import type { SystemPreview } from '../system.js';
 import { isAbsolute, relative, resolve } from 'node:path';
 import {
   filterLog,
@@ -17,7 +17,7 @@ import {
   validSerial,
   type LogLevel,
   type MobileInput,
-} from '../shared/mobile.js';
+} from '../../shared/mobile.js';
 
 /**
  * Fase 5B (plan de funciones): phones and emulators for the agent. Looking (tools, devices,

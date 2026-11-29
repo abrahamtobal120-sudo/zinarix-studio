@@ -8,7 +8,7 @@
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { connect, type AddressInfo, type Socket } from 'node:net';
 import { rmSync } from 'node:fs';
-import { hostAllowed } from '../shared/sandbox.js';
+import { hostAllowed } from '../../shared/sandbox.js';
 
 export interface AllowProxyOptions {
   /** Hosts that may be reached (exact, or `*.domain`). */

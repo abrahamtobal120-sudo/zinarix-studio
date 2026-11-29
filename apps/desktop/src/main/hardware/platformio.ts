@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
-import { childEnv } from './env.js';
+import { childEnv } from '../terminal/env.js';
 import {
   keepTail,
   libName,
@@ -29,7 +29,7 @@ import {
   type PioProject,
   type PioResult,
   type PioStatus,
-} from '../shared/platformio.js';
+} from '../../shared/platformio.js';
 
 /**
  * Fase 5A (plan de funciones): Arduino and other boards through PlatformIO Core (`pio`), the

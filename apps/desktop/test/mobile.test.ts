@@ -13,8 +13,8 @@ import {
   validAvd,
   validSerial,
 } from '../src/shared/mobile.js';
-import { MobileService } from '../src/main/mobile.js';
-import { mobilePreview, runMobileTool } from '../src/main/mobileTools.js';
+import { MobileService } from '../src/main/mobile/mobile.js';
+import { mobilePreview, runMobileTool } from '../src/main/mobile/mobileTools.js';
 
 /** Fase 5B (plan de funciones): phones, emulators and phone app projects. */
 

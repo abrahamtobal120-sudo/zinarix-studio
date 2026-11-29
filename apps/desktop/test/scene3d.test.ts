@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { alphaOf, findFfmpeg, parseProbe, VideoService } from '../src/main/video.js';
+import { alphaOf, findFfmpeg, parseProbe, VideoService } from '../src/main/video/video.js';
 import {
   blenderCandidates,
   parseBlenderVersion,
   Scene3DService,
   versionOk,
-} from '../src/main/scene3d.js';
+} from '../src/main/studio3d/scene3d.js';
 import {
   cameraAt,
   describeScene,
@@ -33,7 +33,7 @@ import {
 } from '../src/shared/scene3d.js';
 import { BPY_PROGRAM, blenderProgress, toBpy } from '../src/shared/scene3dBpy.js';
 import { decide } from '../src/shared/approvalPolicy.js';
-import { sceneOf, scene3dPreview } from '../src/main/scene3dTools.js';
+import { sceneOf, scene3dPreview } from '../src/main/studio3d/scene3dTools.js';
 import {
   addTrack,
   defaultExport,

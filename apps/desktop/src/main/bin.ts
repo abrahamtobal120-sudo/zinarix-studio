@@ -1,4 +1,4 @@
-import { findExecutable } from './lspProtocol.js';
+import { findExecutable } from './lsp/lspProtocol.js';
 
 /**
  * Absolute path of a tool started by bare name (git, rg, gh).
