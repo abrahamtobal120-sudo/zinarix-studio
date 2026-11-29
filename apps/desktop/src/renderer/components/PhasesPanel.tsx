@@ -38,6 +38,7 @@ const ES = {
   pickFilter: 'Buscar .md…',
   pickNone:
     'No hay archivos .md en el proyecto. Crea uno (por ejemplo CAMBIOS.md) con lo que quieres.',
+  pickNoMatch: 'Ningún archivo coincide con lo que escribiste.',
   pickNew: 'Crear CAMBIOS.md',
   noFolder: 'El Modo Fases necesita una carpeta abierta.',
   analyzing: 'Analizando el documento y armando las fases…',
@@ -76,6 +77,7 @@ const EN: typeof ES = {
   pickFilter: 'Search .md…',
   pickNone:
     'There are no .md files in the project. Create one (e.g. CHANGES.md) with what you want.',
+  pickNoMatch: 'No file matches what you typed.',
   pickNew: 'Create CHANGES.md',
   noFolder: 'Phases mode needs an open folder.',
   analyzing: 'Reading the document and building the phases…',
@@ -533,7 +535,9 @@ export function PhasesPicker({
             <Icon name="file" size={13} /> {f}
           </button>
         ))}
-        {!docs.length && <div className="phases-picker-none">{str.pickNone}</div>}
+        {!docs.length && (
+          <div className="phases-picker-none">{q.trim() ? str.pickNoMatch : str.pickNone}</div>
+        )}
       </div>
       <div className="phases-picker-foot">
         <button onClick={() => void createNew()}>

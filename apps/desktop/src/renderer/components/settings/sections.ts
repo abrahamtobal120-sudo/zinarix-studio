@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { commands, defaultKeys } from '../../commands';
-import { t } from '../../i18n';
+import { lang, t } from '../../i18n';
 import { tl as tlsp } from '../../i18nLsp';
 import { tl } from '../../layout/i18nLayout';
 import { lazyNamed } from '../../lazy';
@@ -23,6 +23,7 @@ export type SectionId =
   | 'docs'
   | 'mcp'
   | 'cloud'
+  | 'integrations'
   | 'browser'
   | 'phone'
   | 'account'
@@ -131,6 +132,19 @@ export const SECTIONS: readonly SettingsSection[] = [
     icon: 'cloud',
     Component: lazyNamed(() => import('../CloudSettings'), 'CloudSection'),
     search: () => [[t('cloudTitle'), undefined, 'sync sincronizar backup respaldo cuenta account']],
+  },
+  {
+    id: 'integrations',
+    label: () => (lang === 'en' ? 'Integrations' : 'Integraciones'),
+    icon: 'plug',
+    Component: lazyNamed(() => import('./IntegrationsSection'), 'IntegrationsSection'),
+    search: () => [
+      [
+        lang === 'en' ? 'Integrations' : 'Integraciones',
+        undefined,
+        'sentry github issues linear jira cloudflare netlify stripe figma firebase expo eas testflight google play kubernetes kubectl kicad itch steam youtube thingiverse api key token clave',
+      ],
+    ],
   },
   {
     id: 'browser',

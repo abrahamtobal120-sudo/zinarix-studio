@@ -477,6 +477,18 @@ const api: OmniApi = {
     appInfo: call('phone:appInfo') as OmniApi['phone']['appInfo'],
     saveApp: call('phone:saveApp') as OmniApi['phone']['saveApp'],
   },
+  integrations: {
+    status: call('integrations:status') as OmniApi['integrations']['status'],
+    set: call('integrations:set') as OmniApi['integrations']['set'],
+    clear: call('integrations:clear') as OmniApi['integrations']['clear'],
+    youtubeLogin: call('integrations:youtubeLogin') as OmniApi['integrations']['youtubeLogin'],
+    setEnabled: call('integrations:setEnabled') as OmniApi['integrations']['setEnabled'],
+    setOption: call('integrations:setOption') as OmniApi['integrations']['setOption'],
+    test: call('integrations:test') as OmniApi['integrations']['test'],
+    sheetsLogin: call('integrations:sheetsLogin') as OmniApi['integrations']['sheetsLogin'],
+    oauthStart: call('integrations:oauthStart') as OmniApi['integrations']['oauthStart'],
+    oauthFinish: call('integrations:oauthFinish') as OmniApi['integrations']['oauthFinish'],
+  },
   bots: {
     status: call('bots:status') as OmniApi['bots']['status'],
     connect: call('bots:connect') as OmniApi['bots']['connect'],

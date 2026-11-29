@@ -378,11 +378,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   /** Files the next message would carry: the rules that apply depend on them (globs, folders). */
   const ruleSources = useMemo(() => {
     const out = new Set<string>();
-    if (includeFile && active && !ownFolder) out.add(`file:${active}`);
+    if (includeFile && active && !ownFolder && !noFolder) out.add(`file:${active}`);
     for (const a of attachments) if (a.source.startsWith('file:')) out.add(a.source);
     for (const p of mentionedFiles(input, files)) out.add(`file:${p}`);
     return [...out].slice(0, 200);
-  }, [includeFile, active, ownFolder, attachments, input, files]);
+  }, [includeFile, active, ownFolder, noFolder, attachments, input, files]);
   /** "@name" mentions only matter for rules: keep the request key small. */
   const ruleMentions = useMemo(
     () => [...input.matchAll(/(?:^|\s)(@[\w./-]+)/g)].map((m) => m[1]).join(' '),
@@ -664,7 +664,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     sentIdx.current = -1;
     const pending = getState().chatAttachments;
     const mentions = await mentionContext(prompt, files);
-    const fileCtx = includeFile ? currentFileContext() : [];
+    // A normal chat (no folder) never carries the open file.
+    const fileCtx = includeFile && !noFolder ? currentFileContext() : [];
     const context = [
       ...extra,
       ...pending,
@@ -1864,7 +1865,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               <span className="pill-label">{t('saverPill')}</span>
             </button>
           )}
-          {includeFile && active && !active.startsWith('::') && (
+          {includeFile && !noFolder && active && !active.startsWith('::') && (
             <label className="check pill on" title={t('includeFile')}>
               <input
                 type="checkbox"

@@ -61,9 +61,9 @@ const TEXT = {
       'Edita archivos del proyecto sin preguntar; los comandos siguen pidiendo permiso.',
     modeFull: 'Acceso total',
     modeFullHint:
-      'Archivos y comandos sin aprobación. Lo que sale de la computadora sigue preguntando.',
+      'Hace todo solo, sin aprobación. Solo correo, git push, Vercel, Supabase y administrador preguntan.',
     fullConfirm:
-      '¿Activar acceso total? La IA editará archivos y ejecutará comandos sin pedirte permiso.',
+      '¿Activar acceso total? La IA hará todo sola (archivos, comandos, navegador, herramientas) sin pedirte permiso.',
     models: 'Modelos de IA',
     model: 'Modelo',
     modelDefault: 'Predeterminado de la app',
@@ -198,8 +198,10 @@ const TEXT = {
     modeAuto: 'Auto-approve',
     modeAutoHint: 'Edits project files without asking; commands still ask.',
     modeFull: 'Full access',
-    modeFullHint: 'Files and commands without approval. What leaves the computer still asks.',
-    fullConfirm: 'Turn on full access? The AI will edit files and run commands without asking.',
+    modeFullHint:
+      'Does everything on its own. Only mail, git push, Vercel, Supabase and admin ask.',
+    fullConfirm:
+      'Turn on full access? The AI will do everything on its own (files, commands, browser, tools) without asking.',
     models: 'AI models',
     model: 'Model',
     modelDefault: 'App default',

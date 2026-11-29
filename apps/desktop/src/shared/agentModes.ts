@@ -5,8 +5,8 @@
 
 /** ask = plain chat (no tools); plan = read-only agent that ends with a plan; agent = the
  * usual agent (every change approved); auto = file edits in the project need no approval;
- * full = full access (Fase 5B): file edits and commands need no approval. What leaves the
- * machine (mail, git push, Vercel, Supabase writes, the browser) still asks in every mode. */
+ * full = full access (Fase 5B): every action runs on its own; only mail, git push, Vercel,
+ * Supabase writes and administrator commands still ask (see approvalPolicy.fullAccessAuto). */
 export type ChatMode = 'ask' | 'plan' | 'agent' | 'auto' | 'full';
 
 /** The modes in which the agent runs (ask is a plain chat). */
@@ -95,6 +95,14 @@ PLAN MODE is on: only read-only tools work and every tool that changes something
 /** Appended to the system prompt in agent and auto modes: when to keep a task list. */
 export const TODO_PROMPT = `
 For work of 3 or more steps, keep a task list with todo_write (the user sees it live): write it at the start, mark one task in_progress when you start it and completed as soon as it is done, and add tasks you discover. Skip it for quick one-step requests.`;
+
+/** Appended to the system prompt in full access mode: work on its own and find a way. */
+export const FULL_PROMPT = `
+FULL ACCESS is on: the user wants you to do the whole job by yourself. Your actions run without asking (only sending mail, git push, Vercel changes, Supabase writes and administrator commands still ask).
+- Do not stop to ask for permission or confirmation, and do not hand steps back to the user that you can do yourself: edit, run commands, install what is missing, use the browser and the other tools.
+- When something fails or no tool does what is needed, find another way: read the error and fix the cause, try a different command or approach, write and run a small script, install a package or CLI, look up the docs on the web. Try several options before giving up.
+- Ask the user (ask_user) only for what you truly cannot get yourself: passwords, payments, personal choices. Then go on.
+- Verify your work (build, tests, run it) and finish with a short report of what you did.`;
 
 const APPROVAL_HEAD = {
   en: 'I approve this plan. Carry it out now, step by step, keeping the task list up to date:',

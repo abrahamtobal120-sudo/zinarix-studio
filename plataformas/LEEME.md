@@ -2,6 +2,8 @@
 
 Una carpeta por plataforma. Cada una tiene su `LEEME.md` con **cómo firmar y publicar, paso a paso**.
 
+**Pasos para instalar, conectar y compilar en cada dispositivo (iPad, tablet, iPhone, Samsung, Windows, Mac): [`PASOS.md`](PASOS.md).**
+
 | Carpeta                                      | Qué es                                                    | Dónde está el código                           | Se compila sola en GitHub                      |
 | -------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
 | [`windows/`](windows/LEEME.md)               | **Zinarix Studio para Windows** (.exe)                    | `apps/desktop`                                 | Sí: `release.yml` y `plataformas.yml`          |

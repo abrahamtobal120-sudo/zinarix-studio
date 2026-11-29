@@ -160,6 +160,8 @@ import {
 import { SlicerService } from './cad/slicer.js';
 import { PrinterClient, PrinterStore, normalizePrinterUrl, printerFileName } from './cad/printers.js';
 import { TokenStore } from './token-store.js';
+import { IntegrationService } from './integrations/service.js';
+import { INTEGRATION_IDS, type IntegrationId } from '../shared/integrations.js';
 import {
   PRINTER_KINDS,
   SLICEABLE,
@@ -2157,6 +2159,47 @@ function registerIpc(): void {
     z.tuple([z.string().trim().min(10).max(300), z.string().trim().max(300)]),
     (_w, clientId, clientSecret) => mail.google.setClient({ clientId, clientSecret }),
   );
+  // Integraciones (Sentry, Linear, Jira, Cloudflare, Netlify, Stripe…): keys in the keychain.
+  const integrations = new IntegrationService(app.getPath('userData'), mail.google);
+  ai.agent.integrations = {
+    keys: integrations.keys,
+    google: { accessToken: (scope) => integrations.accessToken(scope) },
+    // Optional services (AWS, Slack…): the agent sees their tools only while on and connected.
+    active: (id) => integrations.active(id),
+    notify: (kind, text) => integrations.notifyAgent(kind, text),
+  };
+  const integrationId = z.enum(INTEGRATION_IDS as [IntegrationId, ...IntegrationId[]]);
+  handle('integrations:status', z.tuple([]), () => integrations.status());
+  handle(
+    'integrations:set',
+    z.tuple([integrationId, z.record(z.string().max(80), z.string().max(4000))]),
+    (_w, id, values) => integrations.set(id, values),
+  );
+  handle('integrations:clear', z.tuple([integrationId]), (_w, id) => integrations.clear(id));
+  handle('integrations:youtubeLogin', z.tuple([]), () =>
+    integrations.youtubeLogin((url) => void shell.openExternal(url)),
+  );
+  // The switch of each service and its options live in the user's settings, not the keychain.
+  handle('integrations:setEnabled', z.tuple([integrationId, z.boolean()]), (_w, id, on) =>
+    integrations.setEnabled(id, on),
+  );
+  handle(
+    'integrations:setOption',
+    z.tuple([integrationId, z.string().max(40), z.boolean()]),
+    (_w, id, key, on) => integrations.setOption(id, key, on),
+  );
+  handle('integrations:test', z.tuple([integrationId]), (_w, id) => integrations.test(id));
+  handle('integrations:sheetsLogin', z.tuple([]), async () => {
+    await integrations.optional.sheetsLogin((url) => void shell.openExternal(url));
+    return integrations.status();
+  });
+  handle('integrations:oauthStart', z.tuple([integrationId]), (_w, id) => {
+    void shell.openExternal(integrations.optional.oauthStart(id));
+  });
+  handle('integrations:oauthFinish', z.tuple([integrationId, z.string().max(4000)]), async (_w, id, back) => {
+    await integrations.optional.oauthFinish(id, back);
+    return integrations.status();
+  });
   // Google Cloud: the same OAuth client as Gmail, asking for the cloud-platform scope.
   const gcloud = new GCloud(app.getPath('userData'), mail.google);
   ai.agent.gcloud = gcloud;

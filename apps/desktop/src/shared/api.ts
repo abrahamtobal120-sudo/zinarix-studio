@@ -26,6 +26,7 @@ import type { ChatMessage, ModelInfo } from '@omni/shared';
 import type { IssueRequest, IssuerStatus, LicenseStatus } from './plans.js';
 import type { AccountCredentials, AccountStatus } from './account.js';
 import type { ChromeState } from './windowChrome.js';
+import type { IntegrationId, IntegrationStatus } from './integrations.js';
 import type { AboutText } from './buildInfo.js';
 import type { TestDiscovery, TestEvent, TestRunRequest, TestRunSummary } from './testing.js';
 import type {
@@ -2714,6 +2715,27 @@ export interface OmniApi {
     /** Saves a copy of the Android app where the user picks (false: cancelled). */
     saveApp(): Promise<boolean>;
   };
+  /** Settings → Integraciones: service keys (kept in the keychain) and CLI logins. */
+  integrations: {
+    status(): Promise<IntegrationStatus[]>;
+    /** Saves the fields of a service; an empty secret field keeps the saved one. */
+    set(id: IntegrationId, values: Record<string, string>): Promise<IntegrationStatus[]>;
+    clear(id: IntegrationId): Promise<IntegrationStatus[]>;
+    /** Google sign-in that only allows uploading videos to YouTube. */
+    youtubeLogin(): Promise<IntegrationStatus[]>;
+    /** Turns a service on or off (saved in the user's settings; the key stays). */
+    setEnabled(id: IntegrationId, on: boolean): Promise<IntegrationStatus[]>;
+    /** An on / off option of a service (e.g. Slack: notify when the agent finishes). */
+    setOption(id: IntegrationId, key: string, on: boolean): Promise<IntegrationStatus[]>;
+    /** "Probar conexión": one read-only call; the message never has a secret. */
+    test(id: IntegrationId): Promise<{ ok: boolean; message: string }>;
+    /** Google sign-in for Sheets (spreadsheets scope only). */
+    sheetsLogin(): Promise<IntegrationStatus[]>;
+    /** OAuth with PKCE (Mercado Libre): opens the sign-in page in the browser. */
+    oauthStart(id: IntegrationId): Promise<void>;
+    /** OAuth, second step: the address the service sent the user back to. */
+    oauthFinish(id: IntegrationId, back: string): Promise<IntegrationStatus[]>;
+  };
   bots: {
     status(): Promise<BotsStatus>;
     /** Saves the bot token and connects it (only while the phone remote runs). */
@@ -3319,6 +3341,16 @@ export const CHANNELS = [
   'phone:push',
   'phone:appInfo',
   'phone:saveApp',
+  'integrations:status',
+  'integrations:set',
+  'integrations:clear',
+  'integrations:youtubeLogin',
+  'integrations:setEnabled',
+  'integrations:setOption',
+  'integrations:test',
+  'integrations:sheetsLogin',
+  'integrations:oauthStart',
+  'integrations:oauthFinish',
   'bots:status',
   'bots:connect',
   'bots:disconnect',

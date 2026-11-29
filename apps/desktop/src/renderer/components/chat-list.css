@@ -40,6 +40,11 @@
   .chat-list .chat-list-top-new .icon {
     color: var(--brand);
   }
+  /* "Chat normal" right below it */
+  .chat-list .chat-list-top-new.chat-list-top-question {
+    margin-top: 0;
+    background: transparent;
+  }
 
   .chat-list .chat-list-head {
     padding: 10px 14px 4px;
@@ -227,5 +232,52 @@
   .chat-list .chat-list-new:hover {
     background: transparent;
     color: var(--fg-strong);
+  }
+}
+
+@layer features {
+  /* Chats without a folder: loose rows under "Chats", like ChatGPT (no folder row). */
+  .chat-list .chat-list-loose {
+    margin-top: 6px;
+  }
+  .chat-list .chat-list-loose-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 8px;
+  }
+  .chat-list .chat-list-loose-head button {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--fg-dim);
+    cursor: pointer;
+    opacity: 0;
+  }
+  .chat-list .chat-list-loose-head:hover button,
+  .chat-list .chat-list-loose-head button:focus-visible {
+    opacity: 1;
+  }
+  .chat-list .chat-list-loose-head button:hover {
+    background: var(--hover);
+    color: var(--fg-strong);
+  }
+  .chat-list .chat-list-loose .chat-list-item,
+  .chat-list .chat-list-loose .chat-list-more {
+    margin-left: 6px;
+  }
+  .chat-list .chat-list-loose .chat-list-item {
+    padding-left: 10px;
+  }
+  .chat-list .chat-list-loose .chat-list-sub {
+    padding-left: 16px;
+  }
+  .chat-list .chat-list-loose .chat-list-empty {
+    padding-left: 16px;
   }
 }
