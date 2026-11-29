@@ -16,6 +16,7 @@ import { errText } from '../errText';
 import { t, type Key } from '../i18n';
 import { api, focusedChat, refreshModels, setState, toast, updatePrefs, useStore } from '../store';
 import { Icon } from './Icon';
+import { ApprovalRow } from './chat/ApprovalRow';
 import { ModalShell } from './ModalShell';
 import './tasks-panel.css';
 
@@ -432,18 +433,11 @@ export function TasksPanel({
               <span className="tasks-approval-detail" title={p.detail}>
                 {p.detail}
               </span>
-              <button
-                className="primary"
-                onClick={() => void act(() => api().tasks.decide(x.id, p.id, 'approve'))}
-              >
-                {t('approve')}
-              </button>
-              <button onClick={() => void act(() => api().tasks.decide(x.id, p.id, 'always'))}>
-                {t('taskAlways')}
-              </button>
-              <button onClick={() => void act(() => api().tasks.decide(x.id, p.id, 'deny'))}>
-                {t('reject')}
-              </button>
+              <ApprovalRow
+                label={`${x.title}: ${p.name}`}
+                always={{ label: t('taskAlways') }}
+                onDecide={(d) => void act(() => api().tasks.decide(x.id, p.id, d))}
+              />
             </div>
           ))}
         </section>

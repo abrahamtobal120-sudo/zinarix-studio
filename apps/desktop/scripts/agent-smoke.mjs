@@ -122,11 +122,11 @@ await win
 await win.keyboard.press('Enter');
 await win.waitForSelector('.tool-card.approval', { timeout: 15000 });
 await win.screenshot({ path: join(out, 'agent-approval.png') });
-await win.locator('.tool-actions button.primary').click();
+await win.locator('.tool-actions .approval-approve').click();
 await win.waitForSelector('.tool-card.approval .tool-diff', { timeout: 15000 });
 await win.waitForTimeout(800);
 await win.screenshot({ path: join(out, 'agent-diff.png') });
-await win.locator('.tool-actions button.primary').click();
+await win.locator('.tool-actions .approval-approve').click();
 await win.waitForSelector('text=Listo ✅', { timeout: 20000 });
 const { readFileSync } = await import('node:fs');
 console.log('after edit:', readFileSync(join(proj, 'hola.txt'), 'utf8'));

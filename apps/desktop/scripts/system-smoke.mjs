@@ -160,7 +160,7 @@ for (let i = 0; i < 20; i++) {
   const idx = await card
     .first()
     .evaluate((el) => [...document.querySelectorAll('.tool-card')].indexOf(el));
-  await card.first().locator('button.primary').click();
+  await card.first().locator('.approval-approve').click();
   // Wait until that approval is resolved before looking for the next one.
   await win.waitForFunction(
     (i) => !document.querySelectorAll('.tool-card')[i]?.classList.contains('approval'),

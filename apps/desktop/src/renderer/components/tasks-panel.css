@@ -207,8 +207,7 @@
     gap: 6px;
     margin-top: 6px;
   }
-  .task-actions button,
-  .tasks-approval button {
+  .task-actions button {
     font-size: var(--text-sm);
   }
   .task-actions .danger {

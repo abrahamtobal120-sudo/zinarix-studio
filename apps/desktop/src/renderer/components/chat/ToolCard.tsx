@@ -1,14 +1,18 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { ToolDecision } from '../../../shared/api';
-import { t } from '../../i18n';
+import { t, type Key } from '../../i18n';
 import { languageFor, monaco } from '../../monaco';
 import { monacoTheme } from '../../themes';
 import { useStore } from '../../store';
+import { Badge, Button, Kbd } from '../../ui';
+import type { BadgeTone } from '../../ui';
 import { Icon, type IconName } from '../Icon';
 import { ProviderLogo } from '../ProviderLogo';
 import { Markdown } from '../Markdown';
 import { QuestionCard } from '../AgentPlan';
 import type { ToolStep } from './types';
+import { ApprovalRow } from './ApprovalRow';
 
 export const TOOL_ICON: Record<string, IconName> = {
   list_dir: 'folder',
@@ -72,6 +76,14 @@ export const STATUS_ICON: Record<ToolStep['status'], IconName> = {
   approval: 'pause',
   ok: 'check',
   error: 'x',
+};
+
+/** Tone and text of each state: the icon and the word tell them apart without colour. */
+const STATUS_BADGE: Record<ToolStep['status'], { tone: BadgeTone; key: Key }> = {
+  running: { tone: 'info', key: 'toolStateRunning' },
+  approval: { tone: 'warn', key: 'toolStateApproval' },
+  ok: { tone: 'ok', key: 'toolStateOk' },
+  error: { tone: 'danger', key: 'toolStateError' },
 };
 
 /** Account a mail / Supabase / Vercel tool works on, when the AI picked one ("" for the one open in the panel). */
@@ -211,16 +223,38 @@ export const ToolCard = memo(function ToolCard({
     if (step.status === 'approval') setOpen(true);
   }, [step.status]);
   const icon = TOOL_ICON[step.name] ?? 'wrench';
+  const asking = step.status === 'approval' && step.name !== 'ask_user';
+  // Enter only on the card itself (a focused button keeps its own Enter); Esc anywhere in it but
+  // a text field. Both stop here so the chat does not also act on them.
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const el = e.target as HTMLElement;
+    if (e.key === 'Enter' && el === e.currentTarget) {
+      e.preventDefault();
+      e.stopPropagation();
+      onDecide('approve');
+    } else if (e.key === 'Escape' && !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) {
+      e.preventDefault();
+      e.stopPropagation();
+      onDecide('deny');
+    }
+  };
   const p = step.preview;
   return (
-    <div className={`tool-card ${step.status} ${p?.risk ? `risk-${p.risk}` : ''}`}>
-      <button
-        type="button"
-        className="tool-head plain-btn"
+    <div
+      className={`tool-card ${step.status} ${p?.risk ? `risk-${p.risk}` : ''}`}
+      // While it waits, the card itself takes the focus: Enter approves, Esc denies.
+      tabIndex={asking ? 0 : undefined}
+      role={asking ? 'group' : undefined}
+      aria-label={asking ? t('approvalCardLabel', { name: step.name }) : undefined}
+      onKeyDown={asking ? onKey : undefined}
+    >
+      <Button
+        variant="ghost"
+        className="tool-head"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <span className="tool-icon">
+        <span className="tool-icon" aria-hidden="true">
           <Icon name={icon} size={14} />
         </span>
         {step.agent && (
@@ -233,25 +267,29 @@ export const ToolCard = memo(function ToolCard({
         <span className="tool-arg" title={toolTitle(step)}>
           {toolTitle(step)}
         </span>
-        <span className="tool-status">
-          {step.summary ? `${step.summary} ` : ''}
-          <Icon
-            name={STATUS_ICON[step.status]}
-            size={13}
-            className={step.status === 'running' ? 'spin-slow' : undefined}
-          />
-        </span>
-        <span className={`tool-chevron ${open ? 'open' : ''}`}>
+        {step.summary && <span className="tool-summary">{step.summary}</span>}
+        <Badge
+          tone={STATUS_BADGE[step.status].tone}
+          className="tool-status"
+          icon={
+            <Icon
+              name={STATUS_ICON[step.status]}
+              size={12}
+              className={step.status === 'running' ? 'spin-slow' : undefined}
+            />
+          }
+        >
+          {t(STATUS_BADGE[step.status].key)}
+        </Badge>
+        <span className={`tool-chevron ${open ? 'open' : ''}`} aria-hidden="true">
           <Icon name="chevron" size={12} />
         </span>
-      </button>
+      </Button>
       {open && (
         <div className="tool-body">
           {p?.warning && step.status === 'approval' && (
             <div className={`tool-warning ${p.risk ?? 'medium'}`}>
-              <span className="tool-risk">
-                {p.risk === 'high' ? t('riskHigh') : t('riskMedium')}
-              </span>
+              <Icon name={p.risk === 'high' ? 'shield' : 'warning'} size={14} />
               <span>{p.warning}</span>
             </div>
           )}
@@ -302,30 +340,32 @@ export const ToolCard = memo(function ToolCard({
       {step.status === 'approval' && step.name === 'ask_user' && p?.question && (
         <QuestionCard q={p.question} onAnswer={answerQuestion} />
       )}
-      {step.status === 'approval' && step.name !== 'ask_user' && (
-        <div className="tool-actions" role="alert" aria-label={t('approve')}>
-          <button className="primary" onClick={() => onDecide('approve')}>
-            <Icon name="check" size={14} /> {t('approve')}
-          </button>
-          {!p?.noAlways && (
-            // "Always" for run_command only covers this exact command (approvalKey in main/agent.ts).
-            <button
-              title={
-                step.name === 'run_command'
-                  ? t('approveAlwaysCmdTitle')
-                  : step.name === 'delegate_to_ai'
-                    ? t('approveAlwaysDelegateTitle')
-                    : t('approveAlwaysTitle')
-              }
-              onClick={() => onDecide('always')}
-            >
-              {step.name === 'run_command' ? t('approveAlwaysCmd') : t('approveAlways')}
-            </button>
-          )}
-          <button className="danger" onClick={() => onDecide('deny')}>
-            <Icon name="x" size={14} /> {t('reject')}
-          </button>
-        </div>
+      {asking && (
+        <ApprovalRow
+          alert
+          label={t('approvalCardLabel', { name: step.name })}
+          onDecide={onDecide}
+          risk={p?.risk}
+          always={
+            p?.noAlways
+              ? undefined
+              : // "Always" for run_command only covers this exact command (approvalKey in main/agent.ts).
+                {
+                  label: step.name === 'run_command' ? t('approveAlwaysCmd') : t('approveAlways'),
+                  tooltip:
+                    step.name === 'run_command'
+                      ? t('approveAlwaysCmdTitle')
+                      : step.name === 'delegate_to_ai'
+                        ? t('approveAlwaysDelegateTitle')
+                        : t('approveAlwaysTitle'),
+                }
+          }
+          hint={
+            <>
+              <Kbd keys="Enter" /> {t('approvalEnter')} · <Kbd keys="Esc" /> {t('approvalEsc')}
+            </>
+          }
+        />
       )}
     </div>
   );

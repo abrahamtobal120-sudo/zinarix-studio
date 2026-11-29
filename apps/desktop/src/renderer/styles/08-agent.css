@@ -74,9 +74,13 @@
     border: 1px solid var(--border);
     border-left: 3px solid var(--focus);
     border-radius: var(--radius-xs);
-    margin: 6px 0;
+    margin: var(--space-1-5) 0;
     background: var(--bg);
     overflow: hidden;
+  }
+  .tool-card.approval:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -2px;
   }
   .tool-card.approval {
     border-left-color: var(--warn);
@@ -88,14 +92,27 @@
   .tool-card.error {
     border-left-color: var(--danger);
   }
-  .tool-head {
+  /* The head is a ghost ui/Button stretched to the card: its label holds the row. */
+  .tool-head.ui-btn {
     display: flex;
-    gap: 6px;
-    align-items: center;
-    padding: 4px 8px;
-    cursor: pointer;
-    font-size: var(--text-sm);
+    width: 100%;
+    height: auto;
+    min-height: var(--target-min);
+    padding: var(--space-1) var(--space-2);
+    justify-content: flex-start;
+    border-radius: 0;
+    text-align: left;
     white-space: nowrap;
+  }
+  .tool-head.ui-btn:active:not(:disabled) {
+    transform: none;
+  }
+  .tool-head > .ui-btn-label {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: var(--space-1-5);
+    align-items: center;
   }
   .tool-name {
     font-family: var(--font-mono);
@@ -103,16 +120,18 @@
   }
   .tool-arg {
     flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     font-family: var(--font-mono);
   }
-  .tool-status {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  .tool-summary {
+    flex-shrink: 0;
     color: var(--fg-dim);
     font-size: var(--text-xs);
+  }
+  .tool-status {
+    flex-shrink: 0;
   }
   .tool-chevron {
     display: inline-grid;
@@ -125,15 +144,6 @@
   }
   .tool-chevron.open {
     transform: rotate(90deg);
-  }
-  .tool-card.ok .tool-status .icon {
-    color: var(--ok);
-  }
-  .tool-card.error .tool-status .icon {
-    color: var(--danger);
-  }
-  .tool-card.approval .tool-status .icon {
-    color: var(--warn);
   }
   .tool-icon {
     display: inline-grid;
@@ -152,7 +162,6 @@
       transform: rotate(360deg);
     }
   }
-  .tool-actions button,
   .tool-web,
   .agent-changes,
   .agent-changes button {
@@ -216,12 +225,28 @@
   .tool-diff {
     height: 240px;
   }
-  .tool-actions {
+  /* ApprovalRow: risk, Approve / Always / Deny and the keys that answer. */
+  .approval-row {
     display: flex;
-    gap: 6px;
-    padding: 6px 8px;
+    gap: var(--space-1-5);
+    align-items: center;
     flex-wrap: wrap;
+  }
+  .tool-card .approval-row {
+    padding: var(--space-1-5) var(--space-2);
     border-top: 1px solid var(--border);
+  }
+  .approval-row .approval-deny {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .approval-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin-left: auto;
+    color: var(--fg-dim);
+    font-size: var(--text-xs);
   }
   .agent-changes {
     display: flex;

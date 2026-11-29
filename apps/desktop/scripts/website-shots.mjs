@@ -241,7 +241,7 @@ await step('agent', async () => {
     await win.waitForSelector('.tool-card.approval', { timeout: 20000 });
     await win.waitForTimeout(600);
     if (i === 0) await shot('approval', 100);
-    await win.locator('.tool-actions button.primary').click();
+    await win.locator('.tool-actions .approval-approve').click();
   }
   await win.waitForSelector('text=las 3 pruebas pasan', { timeout: 20000 });
   await win.locator('.tree-row', { hasText: 'validate.js' }).first().click();

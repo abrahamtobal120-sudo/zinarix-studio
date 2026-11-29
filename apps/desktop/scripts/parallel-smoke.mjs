@@ -205,10 +205,10 @@ await pickModel('jefe');
 await say('Pídele a otra IA que revise la página');
 await win.waitForSelector(`${visible} .tool-card.approval .tool-delegate`, { timeout: 15000 });
 await win.screenshot({ path: join(out, 'delegate-approval.png') });
-await win.locator(`${visible} .tool-card.approval .tool-actions button.primary`).click();
+await win.locator(`${visible} .tool-card.approval .tool-actions .approval-approve`).click();
 await win.waitForSelector(`${visible} .tool-card.approval .tool-helper`, { timeout: 15000 });
 await win.screenshot({ path: join(out, 'helper-browser-approval.png') });
-await win.locator(`${visible} .tool-card.approval .tool-actions button.primary`).click();
+await win.locator(`${visible} .tool-card.approval .tool-actions .approval-approve`).click();
 await win.waitForSelector(`${visible} >> text=El ayudante dijo: título correcto ✅`, {
   timeout: 30000,
 });
