@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 23     |
+| 4    | Rediseño panel por panel                               | 41      | 24     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **87** |
+|      | **Total**                                              | **167** | **88** |
 
 ---
 
@@ -520,6 +520,13 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Pruebas:** `test/ui/agentPlan.test.tsx` (11 casos); `planMode`, `phases`, `toolCard` y `chatStates` pasan. typecheck, eslint y prettier bien; vitest 2900 bien y 6 en rojo, los mismos de B.2.
   - **Tamaño:** unas 480 líneas cambiadas, por encima de las 300 de la regla de tamaño; buena parte es mover los textos de Fases y reescribir dos CSS. Se entregó entera porque quedó verificada.
   - **Visto de paso, no tocado:** tras `/agente` en un chat en modo Plan sale el aviso "Modo agente activado" pero la píldora sigue en "Plan".
+- **2026-11-29 · F4.3.1 (D.1, `76bb339`):** termina lo que dejó `e46695f` en el marco del editor y los visores.
+  - **`04-editor.css`:** los espaciados pasan a `--space-*` (ninguno en px). Fuera `.crumb-path` y `.viewer-seg*`, que ya no se usaban, y `.image-tools button*` y el relleno, borde y fondo de `.crumb-action` y `.viewer-input`: desde la capa `features` pisaban el aspecto de `ui/Button` e `Input` (afecta también a la barra del editor de imágenes, que comparte `.image-tools`).
+  - **Migas:** la lista `<ol>` de `e46695f` no tenía CSS (salía con viñetas, en vertical). Ahora es una línea, el separador › va en `::before` con texto alternativo vacío (no entra en el nombre accesible) y la barra mide `--control-h-sm` (24 px; antes 22) para que quepa el botón de símbolos. `.image-loading` (barra de carga de la imagen) tampoco tenía CSS.
+  - **Error de lectura de una página:** `.viewer-error` es una fila de `PanelState` entre la barra y el contenido, en vez del bloque centrado de 32 px.
+  - **PDF:** no hay visor de PDF; un `.pdf` se abre como binario en el visor hex (cabecera `%PDF` visible). Así se verificó.
+  - **VA:** app compilada, 24 de 24 sin errores de página: imagen (Imagen / Hex con flechas, zoom − y + con nombre, "Ajustar" con `aria-pressed`), PDF, binario y archivo grande con fallo de lectura forzado y "Reintentar", y las migas de un `.ts` (lista en una línea, separadores, botón de símbolos que abre la lista). El `inspect()` de `ui-audit` en los cinco visores en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados. `viewer-shot.mjs` pasa entero tras cambiar su espera del editor completo a `.editor-split` (el selector `.editor-host[style*="block"]` había quedado viejo).
+  - **Pruebas:** typecheck y prettier bien; vitest en `apps/desktop` 2497 bien y 6 en rojo, los mismos de B.2.
 
 ---
 
@@ -1667,7 +1674,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.3.1 — Marco del editor y visores
 
-- [ ] Hecha — parcial en `e46695f` (ver E)
+- [x] Hecha (e46695f, 76bb339) — verificado en la app (D.1)
 - **Agente:** COMP
 - **Depende de:** F3.2.3
 - **Archivos:** `components/Editor.tsx` (212–320), `components/FileViewers.tsx`, `components/SymbolCrumbs.tsx`, `styles/04-editor.css`
@@ -1678,8 +1685,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   4. El visor hexadecimal muestra el error de lectura de una página en vez de tragárselo (`FileViewers.tsx:291`).
   5. Las migas (ruta y símbolos) usan un `<nav aria-label>` con lista.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] Un archivo binario que no se puede leer muestra el error.
+  - [x] Criterios comunes de RM. (`grep` en 0 en `Editor.tsx`, `FileViewers.tsx` y `SymbolCrumbs.tsx`; el contenedor de Monaco es la excepción. `04-editor.css` sin espaciados en px. Estados forzados en la app: carga de la imagen con `ProgressBar`, y fallo al leer una página en el visor hex y en el de archivos grandes, con "Reintentar". Audit en 4 temas: 0 sin nombre y 0 de contraste.)
+  - [x] Un archivo binario que no se puede leer muestra el error. (VA: con `workspace:readBytes` fallando desde el proceso principal, `data.bin` al 50 % muestra `PanelState` de error con `role="alert"`, las filas quedan en "..", y "Reintentar" vuelve a leer.)
 - **Prueba:** VB y VA; `node apps/desktop/scripts/viewer-shot.mjs`.
 - **Paralelo con:** F4.3.2, F4.3.3, resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
