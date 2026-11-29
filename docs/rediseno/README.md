@@ -2,20 +2,20 @@
 
 Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Zinarix Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
 
-**Estado general:** Fases 1 y 2 terminadas; 3, 4, 5 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
+**Estado general:** Fases 1 y 2 terminadas; 3, 4, 5, 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
 | Fase | Nombre                                                 | Tareas  | Hechas |
 | ---- | ------------------------------------------------------ | ------- | ------ |
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
-| 3    | Layout y navegación                                    | 11      | 9      |
-| 4    | Rediseño panel por panel                               | 41      | 5      |
-| 5    | Animaciones y microinteracciones                       | 20      | 7      |
-| 6    | Accesibilidad extra                                    | 22      | 0      |
+| 3    | Layout y navegación                                    | 11      | 10     |
+| 4    | Rediseño panel por panel                               | 41      | 17     |
+| 5    | Animaciones y microinteracciones                       | 20      | 8      |
+| 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **65** |
+|      | **Total**                                              | **167** | **80** |
 
 ---
 
@@ -437,6 +437,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 - **F1.3.1:** `Settings.tsx` aún pinta el nombre fijo del tema; usar `labelKey` en F4.11.x. Los temas de extensiones no definen `--info`.
 - **2026-11-25 · Modo de ejecución:** el usuario pidió ejecutar todo el plan en automático, sin intervenir. La orquestadora reparte con sus propios subagentes (no con `delegate_to_ai`, que cuesta crédito y pide aprobación) y no espera visto bueno al cerrar las Fases 3 y 4. Fusionar en `main`, etiquetar y publicar (F9.1.2–F9.1.4) sigue necesitando aprobación.
 - **2026-11-26 · Fases 1 y 2 cerradas.** Pendiente de F6.3.5: `.ui-btn-danger` en oscuro da 2.51:1 (texto `--on-color` sobre `--danger`); es lo único que impide "contrast 0" en la galería. `ListRow` con acciones dentro de un `listbox` puede dar `nested-interactive` en axe (F8.1.2): en ese caso usar `role="list"`. `Modal` ignora `size` con `bare` (la paleta sigue a 640 px). F2.1.1 ofrece "Recargar la ventana" tras 3 _reintentos_ fallidos (constante `MAX_RETRIES`). El nuevo `fallback` de `lazy.tsx` también se ve en Video Studio, 3D, WhatsApp y Playground (pasar `null` si molesta). La clave `panelCrash` de `i18n.ts` quedó sin uso (F8.5.1).
+- **2026-11-29 · Puesta al día:** 15 tareas con commit seguían sin marcar (F3.2.3, F4.1.1, F4.1.2, F4.2.2, F4.6.2, F4.7.1, F4.10.1, F4.11.1–F4.11.3, F4.13.1–F4.13.3, F5.2.5 y F6.3.3); quedan marcadas con "falta verificar en la app". F3.1.1 suma `d843bda` (nombre del footer) y F5.2.3 suma `193aadb` (salida animada de `Modal`). F4.13.6 sigue abierta: solo está hecha la parte d (móvil, `128e223`). El commit `e46695f` ("f") no lleva tarea: se revisa en la subfase siguiente.
 
 ---
 
@@ -1178,7 +1179,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.1.1 — Regiones con nombre y salto entre ellas
 
-- [x] Hecha (04134bd) — falta aria-label del footer
+- [x] Hecha (04134bd+d843bda) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F2.1.1, F1.4.6
 - **Archivos:** `App.tsx` (render, líneas 573–750), `layout/regions.ts` (NUEVO), `commands.ts`, `i18n.ts`, `test/layout.test.ts`
@@ -1326,7 +1327,7 @@ Fase 1 (subfase 1.4) y `F2.1.1`. Requiere el visto bueno del usuario al cerrar (
 
 #### F3.2.3 — Pestañas del editor
 
-- [ ] Hecha
+- [x] Hecha (3580853) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.3, F1.4.5, F2.1.2
 - **Archivos:** `components/Editor.tsx` (149–227), `components/EditorSplit.tsx` (163), `styles/04-editor.css`, `store.ts` (orden de `tabs`), `test/tabSession.test.ts`
@@ -1396,7 +1397,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.1.1 — Un solo CSS para la caja de mensaje
 
-- [ ] Hecha
+- [x] Hecha (f5dfc71) — falta verificar en la app
 - **Agente:** ARQ
 - **Depende de:** F2.3.2
 - **Archivos:** `components/chat/composer.css` (NUEVO), `components/chat-composer.css`, `styles/06-chat.css`, `styles/08-agent.css`, `styles/14-chat-extras.css`, `styles/17-polish.css`, `styles/21-side-panel.css`, `components/chat/Composer.tsx` (import del CSS)
@@ -1413,7 +1414,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.1.2 — Un solo CSS para los turnos y el Markdown
 
-- [ ] Hecha
+- [x] Hecha (f54d56d) — falta verificar en la app
 - **Agente:** DIS
 - **Depende de:** F4.1.1
 - **Archivos:** `components/chat/turns.css` (NUEVO), `styles/06-chat.css`, `styles/14-chat-extras.css`, `styles/15-onboarding.css` (463 en adelante), `styles/16-cloud.css` (329–424), `styles/19-whatsapp.css` (569–603), `components/chat/TurnView.tsx` (import)
@@ -1523,7 +1524,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.2.2 — Revisión de cambios, rebobinado y revisión de código
 
-- [ ] Hecha
+- [x] Hecha (a7db2dd+5b14598) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.8
 - **Archivos:** `components/DiffReview.tsx`, `components/CodeReview.tsx`, `components/diff-review.css`, `components/code-review.css`
@@ -1725,7 +1726,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.6.2 — Diálogos de Git
 
-- [ ] Hecha
+- [x] Hecha (101c4c6) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.8
 - **Archivos:** `components/GitModals.tsx`
@@ -1745,7 +1746,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.7.1 — Centro de seguridad
 
-- [ ] Hecha
+- [x] Hecha (4d734c3+b7e2955) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F2.2.5, F1.4.9
 - **Archivos:** `components/SecurityCenter.tsx`, `components/SecuritySection.tsx`, `components/Scanner.tsx`, `styles/11-security.css`, `styles/22-security-tab.css`, `ui/tokens.css`
@@ -1846,7 +1847,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.10.1 — Panel de uso
 
-- [ ] Hecha
+- [x] Hecha (b98b271) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F2.2.3, F1.4.3
 - **Archivos:** `components/Usage.tsx`, `styles/16-cloud.css` o donde vivan las reglas `.usage-*`
@@ -1867,7 +1868,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.11.1 — Partir `Settings.tsx`: celular y atajos
 
-- [ ] Hecha
+- [x] Hecha (4b91b16) — falta verificar en la app
 - **Agente:** ARQ (nivel Medio: es mover código)
 - **Depende de:** F2.1.2
 - **Archivos:** `components/Settings.tsx` (celular 106–610, atajos 1095–1163 y `45–55`), `components/settings/PhoneSection.tsx` (NUEVO), `components/settings/KeysSection.tsx` (NUEVO)
@@ -1884,7 +1885,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.11.2 — Partir `Settings.tsx`: apariencia, editor, IA y navegación
 
-- [ ] Hecha
+- [x] Hecha (2ae0659) — falta verificar en la app
 - **Agente:** ARQ (nivel Medio)
 - **Depende de:** F4.11.1
 - **Archivos:** `components/Settings.tsx`, `components/settings/AppearanceSection.tsx` (NUEVO), `components/settings/EditorSection.tsx` (NUEVO), `components/settings/AiSection.tsx` (NUEVO), `components/settings/sections.ts` (NUEVO), `settingsSearch.ts`
@@ -1902,7 +1903,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.11.3 — Controles de Ajustes
 
-- [ ] Hecha
+- [x] Hecha (d6c3dbd+25ea961+c223f73) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F4.11.2, F1.4.2
 - **Archivos:** `components/Settings.tsx`, `components/settings/*.tsx`, `components/McpSettings.tsx`, `components/KnowledgeSettings.tsx`, `components/CloudSettings.tsx`, `components/SuggestionSettings.tsx`, `components/helper/HelperSettings.tsx`, `components/AccountSection.tsx`, `components/OwnerKeys.tsx`, `styles/13-settings.css`, `styles/18-mail.css` (269–311)
@@ -2030,7 +2031,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.1 — Editor de imagen
 
-- [ ] Hecha
+- [x] Hecha (4c7cf1a) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.8
 - **Archivos:** `components/image/ImageEditor.tsx`, `components/image/image-editor.css`
@@ -2048,7 +2049,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.2 — Editor vectorial y pintura
 
-- [ ] Hecha
+- [x] Hecha (7d8a5c5+645c291) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.5, F1.4.7
 - **Archivos:** `components/vector/VectorEditor.tsx`, `components/vector/vector.css`, `components/paint/PaintView.tsx`, `components/paint/paint.css`, `components/graphics/graphicsStrings.ts`
@@ -2069,7 +2070,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.3 — Estudio 3D
 
-- [ ] Hecha
+- [x] Hecha (d247bb4+4679132+b6645bf) — falta verificar en la app
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.5, F2.3.3
 - **Archivos:** `components/three/Studio3D.tsx`, `components/three/Gen3DDialog.tsx`, `components/three/Panel3D.tsx`, `components/three/QuickTools3D.tsx`, `components/three/studio3d.css`, `components/three/quick3d.css`, `components/three/strings3d.ts`
@@ -2334,7 +2335,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.2.3 — Modales, menús y tooltips
 
-- [x] Hecha (a8bde18+47793ac) — falta la salida animada de Modal
+- [x] Hecha (a8bde18+47793ac+193aadb) — falta verificar en la app
 - **Agente:** ANIM
 - **Depende de:** F5.1.1, F1.4.4, F1.4.5, F1.4.7
 - **Archivos:** `ui/modal.css`, `ui/menu.css`, `ui/tooltip.css`
@@ -2371,7 +2372,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.2.5 — Estudios a pantalla completa
 
-- [ ] Hecha
+- [x] Hecha (0d65840) — falta verificar en la app
 - **Agente:** ANIM
 - **Depende de:** F5.1.1
 - **Archivos:** `components/video/video.css` (10–30), `components/three/studio3d.css` (7–30, 533, 627), `components/video/VideoHost.tsx`, `components/three/Host3D.tsx`
@@ -2821,7 +2822,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.3.3 — Modo daltónico
 
-- [ ] Hecha
+- [x] Hecha (74330e3) — falta verificar en la app
 - **Agente:** DIS
 - **Depende de:** F1.5.2, F1.2.2
 - **Archivos:** `styles/25-color-vision.css` (NUEVO), `styles/index.ts`, `ui/tokens.css`, `test/themes.test.ts`, `components/GitPanel.tsx`, `gitGutter.ts`
