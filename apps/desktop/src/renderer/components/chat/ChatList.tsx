@@ -21,13 +21,20 @@ import {
 import { Icon } from '../Icon';
 import { ProviderLogo } from '../ProviderLogo';
 import { when } from '../ChatHistory';
-import { DeleteSavedChat, LimitedList, RecentChats } from '../ChatListParts';
+import { DeleteSavedChat, LimitedList, RecentChats, SavedLoadError } from '../ChatListParts';
 import { requestCloseChat } from './handles';
 
 export const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
-/** What a chat is doing, as a small icon (tabs and the side list). */
-export function ChatStatus({ c }: { c: ChatTab }) {
+/**
+ * What a chat is doing, as a small icon (tabs, the side list and a folded project, which passes
+ * what its chats are doing together and no model).
+ */
+export function ChatStatus({
+  c,
+}: {
+  c: Pick<ChatTab, 'waiting' | 'busy' | 'unread'> & { model?: ChatTab['model'] };
+}) {
   return (
     <span className="chat-tab-status">
       {c.waiting ? (
@@ -204,13 +211,19 @@ function LooseChats({
   const split = useStore((s) => s.chatSplit);
   const windowRoot = useStore((s) => s.workspace?.root);
   const [saved, setSaved] = useState<ConversationView[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const running = items.filter((x) => x.c.busy).length;
   useEffect(() => {
     void api()
       .ai.conversations('', false)
-      .then((list) => setSaved(list.filter((v) => !v.project).slice(0, 30)))
-      .catch(() => setSaved([]));
-  }, [running, items.length, moved]);
+      .then((list) => {
+        setSaved(list.filter((v) => !v.project).slice(0, 30));
+        setFailed(false);
+      })
+      // A failure is shown with "Retry", never as an empty list.
+      .catch(() => setFailed(true));
+  }, [running, items.length, moved, retry]);
   const past = (saved ?? []).filter((v) => !chats.some((c) => c.conversationId === v.id));
   return (
     <div className="chat-list-loose">
@@ -251,7 +264,8 @@ function LooseChats({
           />
         )}
       </RecentChats>
-      {!items.length && saved !== null && !past.length && (
+      {failed && <SavedLoadError onRetry={() => setRetry((n) => n + 1)} />}
+      {!failed && !items.length && saved !== null && !past.length && (
         <div className="chat-list-empty">{t('chatProjectEmpty')}</div>
       )}
     </div>
@@ -282,6 +296,8 @@ export function ChatProject({
   const split = useStore((s) => s.chatSplit);
   const windowRoot = useStore((s) => s.workspace?.root);
   const [saved, setSaved] = useState<ConversationView[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [dropHere, setDropHere] = useState(false);
   const own = folder !== windowRoot ? folder : undefined;
   // Reloaded when a chat of the project ends (its conversation was just saved).
@@ -290,9 +306,12 @@ export function ChatProject({
     if (!open) return;
     void api()
       .ai.projectConversations(folder)
-      .then(setSaved)
-      .catch(() => setSaved([]));
-  }, [open, folder, running, items.length, moved]);
+      .then((list) => {
+        setSaved(list);
+        setFailed(false);
+      })
+      .catch(() => setFailed(true));
+  }, [open, folder, running, items.length, moved, retry]);
 
   const busy = items.some((x) => x.c.busy);
   const waiting = items.some((x) => x.c.waiting);
@@ -333,17 +352,7 @@ export function ChatProject({
           <Icon name={open ? 'chevronDown' : 'chevron'} size={11} />
           <Icon name="folder" size={13} />
           <span>{folderName(folder)}</span>
-          {!open && (waiting || busy || unread) && (
-            <span className="chat-tab-status">
-              {waiting ? (
-                <Icon name="pause" size={11} />
-              ) : busy ? (
-                <span className="chat-tab-spin" />
-              ) : (
-                <span className="chat-tab-dot" />
-              )}
-            </span>
-          )}
+          {!open && (waiting || busy || unread) && <ChatStatus c={{ waiting, busy, unread }} />}
           {items.length > 0 && <em className="chat-list-count">{items.length}</em>}
         </button>
         <button
@@ -396,7 +405,8 @@ export function ChatProject({
               />
             )}
           </RecentChats>
-          {!items.length && saved !== null && !past.length && (
+          {failed && <SavedLoadError onRetry={() => setRetry((n) => n + 1)} />}
+          {!failed && !items.length && saved !== null && !past.length && (
             <div className="chat-list-empty">{t('chatProjectEmpty')}</div>
           )}
         </>

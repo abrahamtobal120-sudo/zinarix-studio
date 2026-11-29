@@ -10,16 +10,31 @@
     width: 100%;
     max-width: 560px;
   }
-  .chat-hints p {
-    max-width: 380px;
-    margin: 0 auto 10px;
-    line-height: 1.5;
+  /* F4.1.5: the hints are a PanelState "empty" resting on the message box, read left to right. */
+  .chat-hints.ui-empty:not(.chat-bot-intro) {
+    align-items: stretch;
+    gap: var(--space-1);
+    padding: 0;
+    text-align: left;
+  }
+  .chat-hints:not(.chat-bot-intro) .ui-empty-title,
+  .chat-hints:not(.chat-bot-intro) .ui-empty-text {
+    max-width: none;
+    padding-inline: var(--space-2);
   }
   .chat-hints .chat-mode-hint {
-    max-width: none;
-    margin: 0 0 10px;
-    padding-inline: 8px;
     font-size: var(--text-sm);
+  }
+  .chat-bot-icon {
+    font-size: var(--text-xl);
+  }
+  .chat-bot-desc,
+  .chat-bot-greeting {
+    display: block;
+  }
+  .chat-bot-greeting {
+    margin-top: var(--space-2);
+    color: var(--fg);
   }
   /* The ideas: plain rows, no cards. */
   .chat-suggestions {

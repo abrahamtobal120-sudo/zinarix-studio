@@ -60,6 +60,8 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
     case 'cost':
       return (turn) => ({ ...turn, meta: meta(e) });
     case 'error':
+      // Stopped by the user: not a failure, the answer keeps what it wrote and gets a mark.
+      if (e.code === 'aborted') return (turn) => ({ ...turn, stopped: true });
       return (turn) => ({ ...turn, error: e.message });
     default:
       return null;

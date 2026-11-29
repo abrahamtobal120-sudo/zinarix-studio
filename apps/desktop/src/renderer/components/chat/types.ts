@@ -34,6 +34,8 @@ export interface Turn {
   model?: string;
   meta?: string;
   error?: string;
+  /** Stopped by the user before it ended: a "Stopped" mark at its end instead of an error. */
+  stopped?: boolean;
   notices?: string[];
   reasoning?: string;
   context?: string[];

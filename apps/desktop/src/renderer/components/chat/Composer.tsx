@@ -18,7 +18,16 @@ import {
   type Suggest,
 } from './helpers';
 import type { ReactNode } from 'react';
-import { Badge, Button, IconButton, Menu, Select, type BadgeTone, type MenuItem } from '../../ui';
+import {
+  Badge,
+  Button,
+  IconButton,
+  Menu,
+  PanelState,
+  Select,
+  type BadgeTone,
+  type MenuItem,
+} from '../../ui';
 import './composer.css';
 
 /**
@@ -39,47 +48,74 @@ export function ChatEmpty({
   bot: { icon: string; name: string; description?: string; greeting?: string } | undefined;
   agentMode: boolean;
 }) {
+  // The four variants are PanelState "empty"; the games and the keys hang below / inside them.
   return (
     <div className="chat-empty">
       {noProviders ? (
         <>
-          <img className="chat-logo" src="./logo.svg" alt="" />
-          <p>{t('noProviders')}</p>
-          <Button variant="primary" onClick={() => setState({ modal: { kind: 'providers' } })}>
-            {t('connectProvider')}
-          </Button>
+          <PanelState
+            kind="empty"
+            icon={<img className="chat-logo" src="./logo.svg" alt="" />}
+            title={t('noProviders')}
+            action={
+              <Button variant="primary" onClick={() => setState({ modal: { kind: 'providers' } })}>
+                {t('connectProvider')}
+              </Button>
+            }
+          />
           <OfflineGames offline={!online} />
         </>
       ) : !online ? (
-        <OfflineGames offline />
+        <>
+          <PanelState
+            kind="empty"
+            icon={<Icon name="wifi" size={22} />}
+            title={t('gamesOffline')}
+          />
+          <OfflineGames offline={false} />
+        </>
       ) : bot ? (
-        <div className="chat-hints chat-bot-intro">
-          <p className="chat-bot-name">
-            <span aria-hidden="true">{bot.icon}</span> <strong>{bot.name}</strong>
-          </p>
-          {bot.description && <p className="dim">{bot.description}</p>}
-          {bot.greeting && <p className="chat-bot-greeting">{bot.greeting}</p>}
-        </div>
+        <PanelState
+          kind="empty"
+          className="chat-hints chat-bot-intro"
+          icon={<span className="chat-bot-icon">{bot.icon}</span>}
+          title={bot.name}
+          hint={
+            bot.description || bot.greeting ? (
+              <>
+                {bot.description && <span className="chat-bot-desc">{bot.description}</span>}
+                {bot.greeting && <span className="chat-bot-greeting">{bot.greeting}</span>}
+              </>
+            ) : undefined
+          }
+        />
       ) : (
-        <div className="dim chat-hints">
-          <p className="chat-mode-hint" title={agentMode ? t('agentHint') : undefined}>
-            {agentMode ? t('agentHintShort') : t('chatHint')}
-          </p>
-          <div className="chat-keys" title={t('chatTips')}>
-            <span>
-              <kbd>/</kbd> {t('chatKeyCommands')}
+        <PanelState
+          kind="empty"
+          className="chat-hints"
+          title={t('chatEmptyTitle')}
+          hint={
+            <span className="chat-mode-hint">
+              {agentMode ? t('agentHintShort') : t('chatHint')}
             </span>
-            <span>
-              <kbd>@</kbd> {t('chatKeyMention')}
-            </span>
-            <span>
-              <kbd>{shortcutOf('ai.askSelection')}</kbd> {t('includeFile')}
-            </span>
-            <span>
-              <kbd>{shortcutOf('ai.edit')}</kbd> {t('aiEdit')}
-            </span>
-          </div>
-        </div>
+          }
+          action={
+            <div className="chat-keys" role="list" aria-label={t('chatTips')}>
+              <span role="listitem">
+                <kbd>/</kbd> {t('chatKeyCommands')}
+              </span>
+              <span role="listitem">
+                <kbd>@</kbd> {t('chatKeyMention')}
+              </span>
+              <span role="listitem">
+                <kbd>{shortcutOf('ai.askSelection')}</kbd> {t('includeFile')}
+              </span>
+              <span role="listitem">
+                <kbd>{shortcutOf('ai.edit')}</kbd> {t('aiEdit')}
+              </span>
+            </div>
+          }
+        />
       )}
     </div>
   );

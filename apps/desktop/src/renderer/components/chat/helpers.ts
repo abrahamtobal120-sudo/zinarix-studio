@@ -163,6 +163,7 @@ export interface SavedDisplay {
   notices?: string[];
   meta?: { usd: number | null; inputTokens: number; outputTokens: number; latencyMs: number };
   error?: string;
+  stopped?: boolean;
   context?: string[];
   request?: string;
   /** Fase 3: the agent mode the answer ran in. */

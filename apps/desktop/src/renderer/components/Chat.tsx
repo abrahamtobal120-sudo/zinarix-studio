@@ -43,6 +43,7 @@ import {
   setState,
   shallow,
   toast,
+  toastError,
   toggleChatList,
   toggleChatSplit,
   updateChat,
@@ -109,7 +110,7 @@ import {
   SuggestList,
   suggestOptionId,
 } from './chat/Composer';
-import { Button, IconButton, Tooltip } from '../ui';
+import { Button, IconButton, PanelState, Tooltip } from '../ui';
 import { currentFileContext, mentionContext, suggestFor } from './chat/context';
 import { applyUpdates, batcher, chatHistory, eventUpdate } from './chat/stream';
 import { runSlashCommand } from './chat/slash';
@@ -306,6 +307,12 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     remember(c);
   };
   const [changed, setChanged] = useState<string[]>([]);
+  /**
+   * A saved conversation being opened: `failed` holds the error when it could not be read (shown
+   * with "Retry" instead of the turns). Only the latest opening counts (`openSeq`).
+   */
+  const [opening, setOpening] = useState<{ cid: string; failed?: string } | null>(null);
+  const openSeq = useRef(0);
   const showHistory = useStore((s) => s.chatHistoryFor === id);
   const setShowHistory = (v: boolean | ((cur: boolean) => boolean)) => {
     const next = typeof v === 'function' ? v(getState().chatHistoryFor === id) : v;
@@ -460,13 +467,32 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
 
   /** Shows a saved conversation; resolves with its turns (null when it could not be read). */
   const loadConversation = async (cid: string): Promise<Turn[] | null> => {
+    const seq = ++openSeq.current;
+    // The skeleton only when the read is not instant (no flash on a quick open).
+    const slow = setTimeout(() => {
+      if (openSeq.current === seq) setOpening({ cid });
+    }, 120);
     let data: Awaited<ReturnType<OmniApi['ai']['conversation']>>;
     try {
       data = await api().ai.conversation(cid);
     } catch (err) {
-      toast(errText(err));
+      clearTimeout(slow);
+      if (openSeq.current !== seq) return null;
+      if (turnsNow.current.length) {
+        // Another conversation is on screen: it stays, and the failure is a notice.
+        setOpening(null);
+        toastError(t('chatConvLoadFailed'));
+      } else {
+        setOpening({ cid, failed: errText(err) });
+        // The error is drawn in the chat, so the history (which hides it) closes.
+        setShowHistory(false);
+      }
       return null;
     }
+    clearTimeout(slow);
+    // Another conversation (or a new chat) was asked for meanwhile: that one wins.
+    if (openSeq.current !== seq) return null;
+    setOpening(null);
     if (!data) {
       remember(undefined);
       return null;
@@ -490,6 +516,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
           model: d.model ?? m.model ?? undefined,
           meta: d.meta ? metaLine(d.meta) : undefined,
           error: d.error,
+          ...(d.stopped ? { stopped: true } : {}),
           notices: d.notices,
           reasoning: d.reasoning,
           ...(d.mode ? { mode: d.mode } : {}),
@@ -808,6 +835,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
 
   /** Empties this chat (a new conversation in the same tab). */
   const resetChat = () => {
+    openSeq.current++;
+    setOpening(null);
     cancelCurrent();
     setTurns([]);
     setConversationId(undefined);
@@ -874,11 +903,12 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         return;
       }
     }
-    if (byUser) {
+    const last = turnsNow.current.at(-1);
+    // Stopped (by the user, or from the computer-control bar): the queue waits.
+    if (byUser || (last?.role === 'assistant' && last.stopped)) {
       cancelRetry();
       return;
     }
-    const last = turnsNow.current.at(-1);
     if (!last?.error) {
       retryTries.current = 0;
       sendQueued();
@@ -1568,7 +1598,23 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             {t('chatShowEarlier', { n: hidden })}
           </Button>
         )}
-        {turns.length === 0 && (
+        {turns.length > 0 ? null : opening?.failed ? (
+          <PanelState
+            kind="error"
+            className="chat-open-state"
+            message={t('chatConvLoadFailed')}
+            detail={opening.failed}
+            onRetry={() => void loadConversation(opening.cid)}
+          />
+        ) : opening ? (
+          <PanelState
+            kind="loading"
+            className="chat-open-state"
+            rows={4}
+            label={t('chatConvLoading')}
+          />
+        ) : null}
+        {turns.length === 0 && !opening && (
           <ChatEmpty
             noProviders={noProviders}
             online={online}

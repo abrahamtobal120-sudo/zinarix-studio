@@ -364,11 +364,6 @@
     gap: 8px;
     padding: 4px 12px 8px;
   }
-  .ch-back {
-    background: transparent;
-    padding: 2px 8px;
-    font-size: var(--text-lg);
-  }
   .ch-title {
     font-weight: 600;
     color: var(--fg-strong);
@@ -380,24 +375,20 @@
     padding: 0 12px 8px;
     border-bottom: 1px solid var(--border);
   }
-  .ch-tools input {
+  .ch-tools .ui-input {
     width: 100%;
   }
+  /* The folder name can be long: each half of the switch takes the same room and cuts it. */
   .ch-scope {
     display: flex;
-    gap: 4px;
   }
-  .ch-scope button {
+  .ch-scope > * {
     flex: 1;
-    font-size: var(--text-sm);
-    padding: 4px 8px;
+    min-width: 0;
+  }
+  .ch-scope .ui-segment-label {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ch-scope button.on {
-    background: var(--accent);
-    color: var(--accent-fg);
   }
   .ch-list {
     flex: 1;
@@ -448,20 +439,9 @@
     gap: 2px;
   }
   .ch-item:hover .ch-actions,
+  .ch-item:focus-within .ch-actions,
   .ch-item.active .ch-actions {
     display: flex;
-  }
-  .ch-actions button {
-    background: transparent;
-    padding: 2px 5px;
-    font-size: var(--text-sm);
-  }
-  .ch-actions button:hover {
-    background: var(--bg-4);
-  }
-  .ch-empty {
-    padding: 30px 14px;
-    text-align: center;
   }
   .ch-dot {
     width: 22px;

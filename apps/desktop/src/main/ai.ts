@@ -1561,6 +1561,8 @@ export interface TurnDisplay {
   notices?: string[];
   meta?: { usd: number | null; inputTokens: number; outputTokens: number; latencyMs: number };
   error?: string;
+  /** Stopped by the user before it ended (shown as a "Stopped" mark, not as an error). */
+  stopped?: boolean;
   /** Request that produced it (the same one is on its question): pairs answers sent alongside. */
   request?: string;
   /** Fase 3: the agent mode it ran in (a plan-mode answer is a plan to approve). */
@@ -1639,7 +1641,8 @@ export class TurnRecorder {
         };
         break;
       case 'error':
-        d.error = ev.message;
+        if (ev.code === 'aborted') d.stopped = true;
+        else d.error = ev.message;
         break;
     }
   }
@@ -1657,7 +1660,7 @@ export class TurnRecorder {
   }
 
   save(core: OmniCore, conversationId: string): void {
-    if (!this.text && !this.d.parts.length && !this.d.error) return;
+    if (!this.text && !this.d.parts.length && !this.d.error && !this.d.stopped) return;
     core.history.append(
       conversationId,
       { role: 'assistant', content: this.text.trim() },

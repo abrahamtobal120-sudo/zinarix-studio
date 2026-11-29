@@ -2698,6 +2698,7 @@ const es = {
   histRenameFailed: 'No se pudo renombrar: {err}',
   histDeleteFailed: 'No se pudo borrar: {err}',
   histExportFailed: 'No se pudo exportar: {err}',
+  histNoMatches: 'Ningún chat coincide con la búsqueda.',
   chatEmptyTitle: 'Chat nuevo',
   // Rediseño F4.3.1
   edCrumbs: 'Ruta del archivo',
@@ -5391,6 +5392,7 @@ const en: Record<Key, string> = {
   histRenameFailed: 'Could not rename: {err}',
   histDeleteFailed: 'Could not delete: {err}',
   histExportFailed: 'Could not export: {err}',
+  histNoMatches: 'No chat matches the search.',
   chatEmptyTitle: 'New chat',
   // Rediseño F4.3.1
   edCrumbs: 'File path',

@@ -280,4 +280,9 @@
   .chat-list .chat-list-loose .chat-list-empty {
     padding-left: 16px;
   }
+  /* F4.1.5: saved chats that could not be read, compact for the narrow list. */
+  .chat-list .chat-list-error.ui-panel-error {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
+  }
 }

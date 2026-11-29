@@ -7,6 +7,7 @@ import { Icon } from '../Icon';
 import { ProviderLogo } from '../ProviderLogo';
 import { Markdown } from '../Markdown';
 import { PlanBar } from '../AgentPlan';
+import { Badge } from '../../ui';
 import { ToolCard } from './ToolCard';
 import { EDIT_TOOLS, contextLabel, stepsOf, type Turn, type TurnActions } from './types';
 import './turns.css';
@@ -195,7 +196,7 @@ function TurnBody({
               />
             ),
           )}
-          {live && !turn.content && !turn.parts?.length && !turn.error && (
+          {live && !turn.content && !turn.parts?.length && !turn.error && !turn.stopped && (
             <div className="typing">
               <span />
               <span />
@@ -220,6 +221,11 @@ function TurnBody({
               )}
             </div>
           )}
+          {turn.stopped && !live && (
+            <div className="turn-stopped">
+              <Badge icon={<Icon name="stop" size={11} />}>{t('chatStoppedMark')}</Badge>
+            </div>
+          )}
           {!live && planState && (planState !== 'open' || idle) && (
             <PlanBar
               state={planState === 'open' ? undefined : planState}
@@ -230,7 +236,7 @@ function TurnBody({
             />
           )}
           {turn.meta && <div className="turn-meta">{turn.meta}</div>}
-          {!live && (turn.content || turn.error) && (
+          {!live && (turn.content || turn.error || turn.stopped) && (
             <div className="turn-actions">
               {turn.content && (
                 <button title={t('copy')} onClick={() => actions.copy(turn)}>
