@@ -293,11 +293,18 @@
     border-top-left-radius: var(--radius-xs);
     border-bottom-left-radius: var(--radius-xs);
   }
-  .stop-btn {
+  /* Stop: a red outline, as before (white on the filled red of the dark theme reads 2.5:1). */
+  .chat-input .stop-btn.ui-btn-danger {
     flex-shrink: 0;
     margin-left: auto;
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--danger);
   }
-  .send-split + .stop-btn {
+  .chat-input .stop-btn.ui-btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+  }
+  .chat-input .send-split + .stop-btn.ui-btn-danger {
     margin-left: 0;
   }
 
