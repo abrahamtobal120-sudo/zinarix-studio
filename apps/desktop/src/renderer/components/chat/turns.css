@@ -9,7 +9,7 @@
     padding-left: 10px;
   }
   .turn-reasoning.live summary {
-    animation: reasoning-pulse 1.6s ease-in-out infinite;
+    animation: m-pulse 1.6s ease-in-out infinite;
   }
   .turn-reasoning-count {
     opacity: 0.7;

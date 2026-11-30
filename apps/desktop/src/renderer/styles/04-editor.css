@@ -162,7 +162,7 @@
     left: 3px;
     width: 1px;
     background: transparent;
-    transition: background 0.12s;
+    transition: background var(--motion-short) var(--ease-standard);
   }
   .editor-split-handle:hover::after,
   .editor-split-handle.dragging::after,

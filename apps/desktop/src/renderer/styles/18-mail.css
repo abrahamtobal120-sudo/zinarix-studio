@@ -248,7 +248,7 @@
   .phone-hero.wait .phone-status i {
     background: var(--warn);
     opacity: 1;
-    animation: phone-pulse 1.4s ease-in-out infinite;
+    animation: m-pulse calc(var(--motion-long) * 4) var(--ease-standard) infinite;
   }
   .phone-hero.ok .phone-status {
     color: var(--ok);
@@ -256,11 +256,6 @@
   .phone-hero.ok .phone-status i {
     background: var(--ok);
     opacity: 1;
-  }
-  @keyframes phone-pulse {
-    50% {
-      opacity: 0.3;
-    }
   }
   .phone-card {
     margin: 0 0 22px;

@@ -25,8 +25,8 @@
     background: transparent;
     color: var(--fg);
     transition:
-      background 0.15s,
-      color 0.15s;
+      background var(--motion-short) var(--ease-standard),
+      color var(--motion-short) var(--ease-standard);
   }
   .bicon:hover:not(:disabled) {
     background: var(--hover);
@@ -47,8 +47,8 @@
     border: 1px solid var(--border);
     cursor: text;
     transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
+      border-color var(--motion-short) var(--ease-standard),
+      box-shadow var(--motion-short) var(--ease-standard);
   }
   .browser-omni:hover {
     border-color: var(--fg-dim);
@@ -117,25 +117,15 @@
     font-weight: 600;
     color: var(--on-color);
     background: var(--accent);
-    animation: browser-fade 0.25s ease-out;
+    --m-scale: 0.9;
+    animation: m-scale-in var(--motion-medium) var(--ease-enter);
   }
   .browser-ai-pill .dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--on-color);
-    animation: browser-pulse 1s ease-in-out infinite;
-  }
-  @keyframes browser-pulse {
-    50% {
-      opacity: 0.3;
-    }
-  }
-  @keyframes browser-fade {
-    from {
-      opacity: 0;
-      transform: scale(0.9);
-    }
+    animation: m-pulse calc(var(--motion-long) * 3) var(--ease-standard) infinite;
   }
   /* F4.5.1: the loading line is ui/ProgressBar (indeterminate). The box keeps its 2px while
    * idle, so the page does not move when a load starts. */
@@ -164,7 +154,7 @@
     padding: var(--space-0-5);
     border-radius: var(--radius-lg);
     background: var(--border);
-    transition: box-shadow 0.3s;
+    transition: box-shadow var(--motion-long) var(--ease-standard);
   }
   .browser-frame.ai {
     background: var(--accent);
@@ -242,9 +232,9 @@
     border: 1px solid var(--border);
     color: var(--fg);
     transition:
-      transform 0.15s,
-      border-color 0.15s,
-      background 0.15s;
+      transform var(--motion-short) var(--ease-standard),
+      border-color var(--motion-short) var(--ease-standard),
+      background var(--motion-short) var(--ease-standard);
   }
   /* The ui/Button label holds the tile's three parts: they go in the tile's own grid. */
   .browser-tile > .ui-btn-label {
@@ -454,8 +444,8 @@
     background: var(--bg);
     border: 1px solid var(--border);
     transition:
-      border-color 0.15s,
-      transform 0.15s;
+      border-color var(--motion-short) var(--ease-standard),
+      transform var(--motion-short) var(--ease-standard);
   }
   .sec-card:hover {
     border-color: var(--ok);

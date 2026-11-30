@@ -70,7 +70,7 @@
     color: var(--fg-dim);
   }
   .settings-hit {
-    animation: settings-hit 1.8s ease-out;
+    animation: settings-hit calc(var(--motion-long) * 5) var(--ease-standard);
     border-radius: var(--radius-xs);
   }
   @keyframes settings-hit {

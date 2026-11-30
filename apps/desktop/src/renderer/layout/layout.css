@@ -34,13 +34,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--elevation-3);
-    animation: space-menu-in var(--duration-fast) var(--ease-enter);
-  }
-  @keyframes space-menu-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
+    animation: m-rise-in var(--motion-short) var(--ease-enter);
   }
   .space-opt {
     display: flex;

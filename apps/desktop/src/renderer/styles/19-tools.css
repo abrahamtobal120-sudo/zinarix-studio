@@ -49,12 +49,7 @@
   }
   .watch-busy .watch-dot {
     background: var(--warn);
-    animation: watch-blink 1s ease-in-out infinite;
-  }
-  @keyframes watch-blink {
-    50% {
-      opacity: 0.3;
-    }
+    animation: m-pulse calc(var(--motion-long) * 3) var(--ease-standard) infinite;
   }
   .watch-empty {
     text-align: center;

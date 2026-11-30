@@ -15,10 +15,10 @@
     padding: 5px 11px;
     cursor: pointer;
     transition:
-      background 0.13s ease,
-      border-color 0.13s ease,
-      box-shadow 0.13s ease,
-      transform 0.06s ease;
+      background var(--motion-short) var(--ease-standard),
+      border-color var(--motion-short) var(--ease-standard),
+      box-shadow var(--motion-short) var(--ease-standard),
+      transform var(--motion-micro) var(--ease-standard);
   }
   button:where(:not([data-ui])):hover {
     /* --hover is darker than --bg-4 in the dark theme, so mixing toward --fg always lightens
@@ -78,8 +78,8 @@
     outline: none;
     user-select: text;
     transition:
-      border-color 0.13s ease,
-      box-shadow 0.13s ease;
+      border-color var(--motion-short) var(--ease-standard),
+      box-shadow var(--motion-short) var(--ease-standard);
   }
   input:where(:not([data-ui])):focus,
   textarea:where(:not([data-ui])):focus {

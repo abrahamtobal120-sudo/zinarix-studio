@@ -13,12 +13,7 @@
     /* Same distance from the top of the window as before the veil moved down. */
     padding-top: max(0px, calc(8vh - var(--safe-top)));
     background: var(--scrim);
-    animation: fade-in 0.12s ease-out;
-  }
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
+    animation: m-fade-in var(--motion-short) var(--ease-enter);
   }
   .quick-pick {
     width: min(640px, 90vw);

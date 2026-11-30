@@ -137,7 +137,7 @@
     display: inline-grid;
     place-items: center;
     color: var(--fg-dim);
-    transition: transform 0.15s ease;
+    transition: transform var(--motion-short) var(--ease-standard);
   }
   .tool-head:hover .tool-chevron {
     color: var(--fg);
@@ -155,12 +155,7 @@
     color: var(--brand);
   }
   .spin-slow {
-    animation: spin 1.6s linear infinite;
-  }
-  @keyframes spin {
-    to {
-      transform: rotate(360deg);
-    }
+    animation: m-spin calc(var(--motion-long) * 4.5) linear infinite;
   }
   .tool-web,
   .agent-changes,
@@ -187,7 +182,7 @@
     background: var(--bg-3);
     border: 1px solid var(--border);
     box-shadow: var(--elevation-2);
-    animation: fade-in 0.15s ease-out;
+    animation: m-fade-in var(--motion-short) var(--ease-enter);
   }
   .chat-to-bottom:hover {
     background: var(--sel-soft);

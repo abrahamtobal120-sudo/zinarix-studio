@@ -58,7 +58,7 @@
     border-radius: 0;
     background: transparent;
     color: var(--fg-dim);
-    transition: color 0.13s ease;
+    transition: color var(--motion-short) var(--ease-standard);
   }
   .activity::after {
     content: '';
@@ -67,7 +67,7 @@
     z-index: -1;
     border-radius: var(--radius-lg);
     background: transparent;
-    transition: background 0.13s ease;
+    transition: background var(--motion-short) var(--ease-standard);
   }
   .activity:hover,
   .activity:active {
@@ -108,8 +108,8 @@
     transform: scaleY(0);
     opacity: 0;
     transition:
-      transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
-      opacity 0.12s ease;
+      transform var(--motion-medium) var(--ease-enter),
+      opacity var(--motion-short) var(--ease-standard);
   }
   .activity.active.is-view::before {
     transform: scaleY(1);
@@ -119,8 +119,8 @@
   .activity .icon {
     opacity: 0.82;
     transition:
-      opacity 0.13s ease,
-      transform 0.1s ease;
+      opacity var(--motion-short) var(--ease-standard),
+      transform var(--motion-micro) var(--ease-standard);
   }
   .activity:hover .icon,
   .activity:focus-visible .icon,

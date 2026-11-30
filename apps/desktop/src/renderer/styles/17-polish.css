@@ -47,14 +47,6 @@
     background: var(--hover);
   }
 
-  /* Entrance of the update and notice banners (styles/15-onboarding.css). */
-  @keyframes toast-in {
-    from {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-  }
-
   /* Primary buttons share the accent color. */
   button.primary {
     background: var(--accent);
