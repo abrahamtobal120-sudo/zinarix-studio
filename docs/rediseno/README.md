@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 33     |
+| 4    | Rediseño panel por panel                               | 41      | 34     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **97** |
+|      | **Total**                                              | **167** | **98** |
 
 ---
 
@@ -620,6 +620,16 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Fuera del alcance:** las 9 transiciones de `community/transitions/*.json` tienen nombre y descripción solo en español (contenido de la comunidad, en la lista de "Qué NO tocar"); los resúmenes que `shared/videoAgent.ts` escribe para el chat siguen en español.
   - **VA:** app compilada con un video de prueba; 158 de 158 en los cuatro temas y en inglés, sin errores de página: menú Archivo con nombre y 5 elementos, Esc que lo cierra sin cerrar el estudio y foco de vuelta, Enter + flechas + Enter abre "Proyecto nuevo" y el foco vuelve al botón del menú; → en las pestañas elige la siguiente y el panel la sigue sin mover el cabezal, Fin y Inicio; panel oculto que vuelve con un clic en la pestaña; clip enfocado al hacer clic, Shift+F10 abre "Acciones del clip", Esc cierra solo el menú y el foco vuelve al clip, "Eliminar" desde el teclado y Ctrl+Z; clic derecho fuera de los clips sin menú; curvas, Grabar y Generar con → y su panel. Audit en menú Archivo, pestañas, menú del clip, curvas, Grabar, Generar y estudio: 0 sin nombre, 0 de contraste y 0 recortados. En inglés, recorriendo las 10 pestañas, el menú del clip, el menú Archivo, Atajos, Proyecto nuevo, Exportar y Grabar, no queda texto en español (salvo las transiciones de la comunidad).
   - **Pruebas:** `smoke:video` pasa entero (25 de 25). La nueva `test/ui/videoMenus.test.tsx` (6 casos) pasa. typecheck, eslint y prettier bien en lo tocado; vitest 2973 bien y 6 en rojo, de los 7 conocidos (las de `main-hardening` y las dos de `optional-integrations.css`).
+
+- **2026-11-29 · F4.9.3 (E.4, `2369f86`):** Línea de tiempo, separadores y capas de Video Studio.
+  - **Separadores (paso 2):** los tres son `layout/Sash` con nombre ("Cambiar el ancho del panel izquierdo", "… del inspector", "Cambiar el alto de la línea de tiempo"), tabulables y con flechas (16 px). `Sash` acepta `className`; `.vs-sash.sash-x/.sash-y` conserva la línea de 1 px y la franja invisible sobre la línea de tiempo. Al empezar a mover, el tamaño guardado se iguala al que se ve (`onStart`), como en el resto de la app. `useStudioKeys` añade `[role="separator"]` a `inWidget`: las flechas sobre un separador ya no mueven el cabezal.
+  - **Línea de tiempo vacía (paso 1):** "Arrastra un video aquí o impórtalo" con `Button` Importar (`pickAndImport`), sobre las pistas con `pointer-events: none` salvo el botón, así que soltar un archivo sigue cayendo en la pista.
+  - **Capas (paso 3):** los 13 `z-index` sueltos de `video.css` pasan a `--z-vs-clip` (1), `--z-vs-clip-raised` (2), `--z-vs-handle` (3), `--z-vs-track-head` (4), `--z-vs-ruler` (6), `--z-vs-ruler-corner` (7) y `--z-vs-playhead` (8), junto a los `--z-vs-*` de `ui/tokens.css`, con los mismos valores. `fase4.css` ya no tenía números sueltos (usa `calc(var(--z-vs-dialog) + 1)`).
+  - **Forma de onda (paso 4):** se pinta con `--vs-wave` / `--vs-wave-muted` (mismo color de antes) leídos del lienzo, y se repinta con `THEME_EVENT`.
+  - **Biblioteca (paso 5):** los filtros Todo/Video/Audio/Imagen son `Button` con `pressed` en un grupo "Filtrar por tipo"; cuadrícula y lista llevan `aria-pressed`. `.vs-chips button` pasa a `button:where(:not([data-ui]))` (con `:not()` a secas subía la especificidad y tapaba `.vs-chip.active` del Inspector: lo detectó el audit de contraste).
+  - **Zoom (paso 6):** el deslizador se llama "Zoom de la línea de tiempo" (antes "Acercar", igual que el botón de al lado).
+  - **VA:** app compilada con un video de prueba; 89 de 89 en los cuatro temas, sin errores de página: 3 separadores `Sash` con nombre y tabulables; → dos veces ensancha el panel 32 px sin mover el cabezal y ← lo devuelve; ← en el del inspector lo ensancha 16 px; ↑/↓ en el de la línea de tiempo; arrastre real con el ratón de 40 px que queda guardado; deslizador de zoom con su nombre; filtros con un solo `aria-pressed`; la onda tiene el color de `--vs-wave`; `z-index` calculados iguales a los de antes (cabezal 8, regla 6, esquina 7, cabecera 4, nombre del clip 1); al borrar todos los clips sale el aviso con "Importar" y deja pasar el soltar, y Ctrl+Z lo quita. Audit con el foco en un separador, en los filtros, en la línea de tiempo vacía y en el estudio: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `smoke:video` pasa entero (25 de 25). La nueva `test/ui/videoTimeline.test.tsx` (5 casos) pasa. typecheck, eslint y prettier bien en lo tocado; `grep -nE "z-index:\s*[0-9]" components/video/video.css` vacío; vitest 2978 bien y 6 en rojo, los mismos de E.3.
 
 ---
 
@@ -2007,7 +2017,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.9.3 — Línea de tiempo, separadores y capas de Video Studio
 
-- [ ] Hecha
+- [x] Hecha (2369f86) — verificado en la app (E.4)
 - **Agente:** COMP
 - **Depende de:** F4.9.2
 - **Archivos:** `components/video/VideoStudio.tsx` (267, 280, 292), `components/video/Timeline.tsx` (962, 1000), `components/video/MediaLibrary.tsx` (132), `components/video/video.css`, `components/video/fase4.css`, `ui/tokens.css`
@@ -2019,8 +2029,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   5. Los filtros de la biblioteca usan `pressed`.
   6. El deslizador de zoom recibe su nombre correcto ("Zoom de la línea de tiempo").
 - **Aceptación:**
-  - [ ] Los separadores se mueven con flechas.
-  - [ ] `grep -nE "z-index:\s*[0-9]" components/video/video.css` no devuelve nada.
+  - [x] Los separadores se mueven con flechas.
+  - [x] `grep -nE "z-index:\s*[0-9]" components/video/video.css` no devuelve nada.
 - **Prueba:** VB y VA; `smoke:video`.
 - **Paralelo con:** resto de subfases. **No** con otra que toque `ui/tokens.css`.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
