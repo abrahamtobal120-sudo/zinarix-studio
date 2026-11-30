@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 8       |
+| 5    | Animaciones y microinteracciones                       | 20      | 9       |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **105** |
+|      | **Total**                                              | **167** | **106** |
 
 ---
 
@@ -751,6 +751,14 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - `pnpm lint` da 5 errores en `_scratch_esrgan.test.ts` (sin commit) e `integrations-*.test.ts` (de `a628911`), de otra sesión.
     - vitest entero: 3 en rojo. Dos son las conocidas de `optional-integrations.css`. La tercera es `agent.test.ts` ("declares every tool with a JSON schema"), que pasa sobre HEAD y falla por los cambios sin commit de otra sesión en `main/agent.ts`.
   - **Capturas de antes y después:** se mostraron al usuario (Git, Ajustes, Uso, Seguridad, escáner, Supabase, Vercel, Google Cloud, revisión, estudio 3D, imagen y terminal). Las genera `%TEMP%\zs-f8\compose.py`.
+- **2026-11-30 · F5.1.3 (`28998a0`):** los 10 bloques `prefers-reduced-motion` que quedaban en el renderer (no 17: varios se fueron con la Fase 4) pasan a `html[data-motion='reduce']`; en `ui/feedback.css`, `ui/list.css` y `ui/panel.css` solo se borró la copia con `@media`, porque ya tenían la regla con el atributo.
+  - **Regla global de `20-a11y.css`:** además de `m-spin`, `ui-spinner` y `ui-progress-fill`, deja fuera los elementos cuyo modo reducido es un fundido corto (`m-enter`, `m-rise`, `m-pop`, `m-shake`, `m-exit`, `ui-menu`, `ui-modal`, `ui-modal-backdrop`, `quick-pick`, `vs-root`, `s3-root` y el `::after` de `ui-checkbox`). Con su `!important` los aplanaba a 0,01 ms y nunca se veía el fundido que piden `ui/motion.css` y compañía.
+  - **Arranque:** `main.tsx` pone `data-motion` desde el sistema antes de que lleguen las preferencias, para que el primer cuadro no se anime entero en un sistema que pide menos movimiento.
+  - **Video:** `CustomTransitions.tsx` miraba `matchMedia` directamente; ahora usa `reducedMotion()` de `motion.ts`.
+  - **VA (15 de 15, dos veces):** con `page.emulateMedia` y `setPrefs` + recarga. Probé los cuatro casos: `off` con el sistema reduciendo se anima; `on` con el sistema sin reducir hace fundido y lo demás no se mueve; `system` sigue al sistema en los dos sentidos. El giro y la barra indeterminada siguen en los cuatro, y el menú "+" real abre con `m-fade-in` al reducir, sin errores de página.
+  - **Ojo:** `window.omni.app.setPrefs` desde la consola avisa a las otras ventanas, pero no a la que llama. En la misma ventana hace falta recargar, o cambiarlo desde Ajustes (`updatePrefs`).
+  - **Fuera de alcance:** la barra de "Controlar la compu" (`main/computer/computerMode.ts`) es otra ventana con su propio HTML. Con la preferencia en `system` sigue usando su `@media`, y con `off` y el sistema reduciendo todavía reduce.
+  - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. vitest entero: 3225 pasan y 2 en rojo, las conocidas de `optional-integrations.css`. Actualicé `feedback.test.tsx` y `panel.test.tsx`, que pedían el bloque `@media`.
 
 ---
 
@@ -2555,7 +2563,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.1.3 — "Reducir animaciones" conectado
 
-- [ ] Hecha
+- [x] Hecha (28998a0) — verificado
 - **Agente:** ANIM
 - **Depende de:** F5.1.1, F1.5.2
 - **Archivos:** `styles/20-a11y.css` (107–115) y los 17 bloques `@media (prefers-reduced-motion: reduce)` repartidos por `components/**/*.css` y `styles/21-side-panel.css`
@@ -2564,8 +2572,8 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   2. Cambia cada bloque `@media (prefers-reduced-motion: reduce) { … }` por `html[data-motion='reduce'] … { … }` con las mismas reglas dentro.
   3. La regla global deja de aplanar `m-spin` y las `ProgressBar` (se excluyen con `:not()`).
 - **Aceptación:**
-  - [ ] `grep -rn "prefers-reduced-motion" --include=*.css apps/desktop/src/renderer` devuelve 0.
-  - [ ] Con "Reducir animaciones" activo en Windows y la preferencia en `'off'`, las animaciones **sí** se ven; con la preferencia en `'on'` y el sistema sin reducir, **no**.
+  - [x] `grep -rn "prefers-reduced-motion" --include=*.css apps/desktop/src/renderer` devuelve 0.
+  - [x] Con "Reducir animaciones" activo en Windows y la preferencia en `'off'`, las animaciones **sí** se ven; con la preferencia en `'on'` y el sistema sin reducir, **no**.
 - **Prueba:** VB; a mano cambiando `prefs.reduceMotion` desde la consola (`window.omni.app.setPrefs({ reduceMotion: 'on' })`).
 - **Paralelo con:** F5.1.4, F5.1.5 si no comparten archivo.
 - **Riesgo y reversa:** medio (si falla, se pierde el respeto a la preferencia del sistema). Reversa: `git revert`.
