@@ -14,6 +14,7 @@ import {
 } from '../../shared/layout';
 import { closeStudio, getV, openStudio } from '../components/video/videoStore';
 import { getState, setState, toast, type State } from '../store';
+import { withViewTransition } from '../motion';
 import { spaceName, tl } from './i18nLayout';
 
 /**
@@ -159,17 +160,22 @@ export function togglePanelPosition(): void {
   if (!getState().panelOpen) setState({ panelOpen: true });
 }
 
+/** Rediseño F5.2.1: entering and leaving Zen is one cross-fade of the window. */
 export function toggleZen(): void {
   const zen = !layout.zen;
-  setLayout({ ...layout, zen });
-  if (zen) {
-    setState({ maximized: null });
-    toast(tl('lyZenOn'));
-  }
+  void withViewTransition(() => {
+    setLayout({ ...layout, zen });
+    if (zen) setState({ maximized: null });
+  });
+  if (zen) toast(tl('lyZenOn'));
 }
 
-export function exitZen(): void {
-  if (layout.zen) setLayout({ ...layout, zen: false });
+/** `animated`: as a cross-fade (Esc twice). Opening an area in Zen leaves it at once. */
+export function exitZen(animated = false): void {
+  if (!layout.zen) return;
+  const leave = () => setLayout({ ...layout, zen: false });
+  if (animated) void withViewTransition(leave);
+  else leave();
 }
 
 export function setDensity(density: Density): void {

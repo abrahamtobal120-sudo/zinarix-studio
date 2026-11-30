@@ -39,6 +39,7 @@ import { TitleBar } from './layout/TitleBar';
 import { Sash } from './layout/Sash';
 import { DropOverlay } from './layout/DropOverlay';
 import { SideView } from './layout/SideView';
+import { useAreaMotion } from './layout/useAreaMotion';
 import { useShellSizes } from './layout/useShellSizes';
 import { focusRegionById, trackRegionFocus, type RegionId } from './layout/regions';
 import './layout/titlebar.css';
@@ -116,7 +117,7 @@ function LayoutSync() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.repeat) return;
       const now = Date.now();
-      if (now - last < 600) exitZen();
+      if (now - last < 600) exitZen(true);
       last = now;
     };
     window.addEventListener('keydown', onKey);
@@ -152,9 +153,23 @@ export function App() {
   const panelOn = panelOpen && !zen;
   const chatWide = chatOpen && noTabs && !panelOn && !max && !design;
   const chatOn = chatOpen && (!zen || chatWide);
-  const chatShown = chatOn && !chatWide;
+  // Rediseño F5.2.1: each area keeps its place while its content fades out, then the gap goes.
+  // Zen, maximizing and the design panel switch the areas at once (inside a View Transition).
+  const quietKey = `${zen}|${max}|${design}`;
+  const sideArea = useAreaMotion(
+    Boolean(sideOn) && !design && (!max || max === 'side'),
+    sidebar || '',
+    quietKey,
+  );
+  const panelArea = useAreaMotion(panelOn && max !== 'editor', '', quietKey);
+  const chatArea = useAreaMotion(chatOn && !max, '', quietKey);
+  // The side bar that is fading out still shows the view it had.
+  const lastSide = useRef(sidebar);
+  if (sidebar && sidebar !== 'design') lastSide.current = sidebar;
+  const sideView = sidebar && sidebar !== 'design' ? sidebar : lastSide.current;
+  const chatShown = (chatOn || chatArea.mounted) && !chatWide;
   const sz = useShellSizes({
-    side: Boolean(sideOn) && !design,
+    side: sideArea.mounted,
     chat: chatShown,
     chatSplit,
     chatList: Boolean(chatList),
@@ -285,16 +300,19 @@ export function App() {
             </ErrorBoundary>
           </div>
         )}
-        {sideOn && !design && (!max || max === 'side') && (
+        {sideArea.mounted && sideView && (
           <>
             <aside
               className={max === 'side' ? 'sidebar sidebar-max' : 'sidebar'}
               aria-label={t('rgSidebar')}
               data-region="side"
+              data-state={sideArea.state}
+              data-anim={sideArea.anim}
+              inert={sideArea.state === 'closed' || undefined}
               style={max === 'side' ? undefined : { width: sz.sideShown }}
             >
-              <ErrorBoundary scope={`sidebar:${sidebar}`} resetKey={sidebar}>
-                <SideView view={sidebar} />
+              <ErrorBoundary scope={`sidebar:${sideView}`} resetKey={sideView}>
+                <SideView view={sideView} />
               </ErrorBoundary>
             </aside>
             {!max && (
@@ -327,7 +345,7 @@ export function App() {
                 'panel-host' +
                 (panelRight ? ' panel-host-right' : '') +
                 (max === 'panel' ? ' panel-host-max' : '') +
-                (panelOn && max !== 'editor' ? '' : ' panel-host-off')
+                (panelArea.mounted ? '' : ' panel-host-off')
               }
             >
               {!max &&
@@ -357,6 +375,9 @@ export function App() {
                       : { height: sz.panelShownH }
                 }
                 className={max === 'panel' ? 'panel-wrap panel-wrap-max' : 'panel-wrap'}
+                data-state={panelArea.state}
+                data-anim={panelArea.anim}
+                inert={panelArea.state === 'closed' || undefined}
               >
                 <ErrorBoundary scope="panel">
                   <TerminalPanel />
@@ -366,13 +387,16 @@ export function App() {
           )}
         </main>
         {/* Kept mounted while hidden so the conversation survives toggling the panel. */}
-        {chatOn && !chatWide && !max && (
+        {chatArea.mounted && !chatWide && !max && (
           <Sash dir="x" label={t('resizeChat')} onStart={sz.startChat} onDrag={sz.dragChat} />
         )}
         <aside
           className={
-            (chatWide ? 'chat-wrap chat-wide' : 'chat-wrap') + (chatOn && !max ? '' : ' chat-off')
+            (chatWide ? 'chat-wrap chat-wide' : 'chat-wrap') + (chatArea.mounted ? '' : ' chat-off')
           }
+          data-state={chatArea.state}
+          data-anim={chatArea.anim}
+          inert={chatArea.state === 'closed' || undefined}
           aria-label={t('rgChat')}
           data-region="chat"
           style={chatWide ? undefined : { width: sz.chatShownW }}

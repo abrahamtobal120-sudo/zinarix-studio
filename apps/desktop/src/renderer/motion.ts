@@ -3,6 +3,7 @@
 // with the same durations and curves as the stylesheets and stops travelling with reduced motion.
 // Only `transform` and `opacity` are meant to be animated through them.
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 
 export type MotionDuration = 'micro' | 'short' | 'medium' | 'long';
 export type MotionEase = 'standard' | 'enter' | 'exit' | 'spring';
@@ -167,7 +168,8 @@ type ViewTransitionDoc = Document & {
 
 /**
  * Runs `update` inside a View Transition when the browser has them and motion is not reduced;
- * otherwise runs it right away. The promise resolves once the change is on screen.
+ * otherwise runs it right away. The promise resolves once the change is on screen. Inside the
+ * transition React renders the change at once (flushSync), so the new picture is the new state.
  */
 export function withViewTransition(update: () => void): Promise<void> {
   const doc = typeof document === 'undefined' ? undefined : (document as ViewTransitionDoc);
@@ -176,10 +178,12 @@ export function withViewTransition(update: () => void): Promise<void> {
     return Promise.resolve();
   }
   try {
-    return doc.startViewTransition(update).finished.then(
-      () => {},
-      () => {},
-    );
+    return doc
+      .startViewTransition(() => flushSync(update))
+      .finished.then(
+        () => {},
+        () => {},
+      );
   } catch {
     update();
     return Promise.resolve();

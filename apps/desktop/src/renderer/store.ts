@@ -38,6 +38,7 @@ import {
 import { diskAction, mayWarn, textFingerprint } from './diskSync';
 import { applyThemeColors, isDark, setExtThemeOverride } from './themes';
 import { applyA11yPrefs, contrastTheme, readSystem, watchSystem } from './a11yPrefs';
+import { withViewTransition } from './motion';
 
 declare global {
   interface Window {
@@ -1654,5 +1655,8 @@ state = {
 
 /** Makes one area fill the window, or puts the layout back if it already does. */
 export function toggleMaximized(area: 'side' | 'panel' | 'editor'): void {
-  setState((s) => ({ maximized: s.maximized === area ? null : area }));
+  // Rediseño F5.2.1: one cross-fade of the window instead of areas jumping.
+  void withViewTransition(() =>
+    setState((s) => ({ maximized: s.maximized === area ? null : area })),
+  );
 }
