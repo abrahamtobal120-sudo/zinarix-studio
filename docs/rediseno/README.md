@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 6       |
+| 6    | Accesibilidad extra                                    | 22      | 7       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **122** |
+|      | **Total**                                              | **167** | **123** |
 
 ---
 
@@ -1004,6 +1004,20 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - `test/helper.test.ts` pasa.
     - vitest entero: pasan 3503 y fallan 6, ninguna por este cambio: 3 de `optional-integrations.css` (dos en `uiTokens`, una de capas), la búsqueda real de PlatformIO en internet y 2 de `settingsJson.test.ts` por `criticAgent` en `prefsSchema.ts`, cambio sin commit de otra sesión. La de `gallery.test.tsx` (pedía usar `Popover`) ya está arreglada.
   - **Queda para una persona:** abrir las tres con un lector de pantalla y oír el anuncio al mover la burbuja.
+
+- **2026-11-30 · F6.2.1 (`a2e81b4`):** anunciador central.
+  - **`announce.ts` (nuevo):** `announce(texto, { urgent?, level? })` escribe en una de dos regiones ocultas a la vista (`role="status"` + `aria-live="polite"` y `role="alert"` + `aria-live="assertive"`, las dos `aria-atomic`). `<AnnounceRegions mode={prefs.announce} />` las monta vacías una sola vez en `App.tsx` (una región que aparece junto con su texto a menudo no se lee). En ventanas o pruebas sin `App`, la región se crea al primer anuncio.
+  - **Niveles:** `'off'` solo dice lo `urgent`; `'brief'` (por defecto) omite lo de nivel `'full'`; `'full'` lo dice todo. Al pasar a `'off'` se descarta lo que esperaba.
+  - **Repetir:** la región se vacía y el texto se escribe en el cuadro siguiente (`requestAnimationFrame`), así el mismo texto dos veces se lee dos veces.
+  - **Límite:** un anuncio no urgente cada 500 ms (`ANNOUNCE_GAP_MS`); si llegan varios más juntos, el último espera lo que falta del plazo y los de en medio no se dicen. Lo urgente nunca espera.
+  - **`announceFeedback` (de F5.4.3) pasa por `announce`:** ya no crea su propia región `.ui-feedback-live`. "Copiar" y la burbuja de ayuda anuncian por la región central; `copyFeedback.test.tsx` y `popover.test.tsx` buscan ahora `[data-announce="polite"]`.
+  - **VA (17 de 17, dos vueltas, app compilada a 1440×900):** hay exactamente dos regiones, montadas por `App`, de 1×1 px, vacías y con sus roles; no queda `.ui-feedback-live`. ← en la burbuja se anuncia en la región polite; con 6 flechas seguidas lo último dicho es la posición final y en la ráfaga no se dicen las de en medio; Inicio dos veces vacía la región y la vuelve a escribir. Con `prefs.announce = 'off'` (y recarga) las regiones siguen, la flecha mueve la burbuja y no se anuncia nada; de vuelta en `'brief'` anuncia otra vez. Sin errores de página.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado.
+    - `test/announce.test.ts` nueva (18 pruebas): las dos regiones y sus atributos, que se escribe en las montadas, el modo que llega de `App`, la región creada al vuelo, `announceFeedback`, los tres niveles (tabla y en la región), apagar con un mensaje esperando, texto vacío, repetir (polite y urgente) y el límite (gana el último, espera solo lo que falta, lo urgente no espera).
+    - vitest entero: pasan 3541 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
+  - **Archivo compartido:** `App.tsx` tiene cambios sin commit de otra sesión (`keybindings`, `agents:focus`). En el commit solo entraron las tres líneas de F6.2.1; lo suyo sigue en la copia de trabajo.
+  - **Queda:** todavía nadie usa `urgent` ni `level: 'full'` (eso llega con F6.2.2 y F6.2.3). El interruptor de `prefs.announce` en Ajustes es de F6.5.1. Falta que una persona oiga los anuncios con un lector de pantalla.
 
 ---
 
@@ -3246,7 +3260,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.2.1 — Anunciador central
 
-- [ ] Hecha
+- [x] Hecha (a2e81b4) — verificado
 - **Agente:** A11Y
 - **Depende de:** F1.5.2, F1.4.6
 - **Archivos:** `announce.ts` (NUEVO), `App.tsx` (montar las regiones), `test/announce.test.ts` (NUEVO)
@@ -3256,7 +3270,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   3. Para repetir el mismo texto, lo borra y lo vuelve a escribir en el cuadro siguiente.
   4. Limita a un anuncio no urgente cada 500 ms (el último gana).
 - **Aceptación:**
-  - [ ] `test/announce.test.ts` cubre los tres niveles, la repetición y el límite.
+  - [x] `test/announce.test.ts` cubre los tres niveles, la repetición y el límite.
 - **Prueba:** VB.
 - **Paralelo con:** subfases 6.1 y 6.3.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
