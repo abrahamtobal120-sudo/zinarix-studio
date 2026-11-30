@@ -134,7 +134,15 @@ function Spark({ points }: { points: number[] }) {
   const last = points[points.length - 1]!;
   const col = last >= 85 ? 'var(--ok)' : last >= 60 ? 'var(--warn)' : 'var(--danger)';
   return (
-    <svg className="sv-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+    // The line is information (the score over time), so it is a picture with the values as its name.
+    <svg
+      className="sv-spark"
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={`${t('secScore')}: ${points.join(', ')}`}
+    >
       <path d={d} fill="none" stroke={col} strokeWidth="2" strokeLinejoin="round" />
     </svg>
   );

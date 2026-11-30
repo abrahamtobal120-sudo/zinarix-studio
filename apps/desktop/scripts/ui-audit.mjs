@@ -35,6 +35,31 @@ const files = {
     '[node name="Player" type="CharacterBody2D" parent="."]\nposition = Vector2(120, 80)\n\n' +
     '[node name="Sky" type="ColorRect" parent="."]\ncolor = Color(0.2, 0.4, 0.9, 1)\n',
   'main.gd': 'extends Node2D\n\nfunc _ready() -> void:\n\tprint($Player.position)\n',
+  // The vector editor (.svg) and the notebook (.ipynb).
+  'logo.svg':
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120">' +
+    '<rect id="fondo" x="0" y="0" width="200" height="120" fill="#1e3a8a"/>' +
+    '<circle id="sol" cx="60" cy="60" r="30" fill="#f59e0b"/>' +
+    '<text id="nombre" x="100" y="70" fill="#ffffff" font-size="24">Demo</text></svg>\n',
+  'demo.ipynb': JSON.stringify(
+    {
+      cells: [
+        { cell_type: 'markdown', metadata: {}, source: ['# Cuaderno\n', 'Texto de prueba.'] },
+        {
+          cell_type: 'code',
+          metadata: {},
+          execution_count: 1,
+          source: ['print(1 + 2)'],
+          outputs: [{ output_type: 'stream', name: 'stdout', text: ['3\n'] }],
+        },
+      ],
+      metadata: { kernelspec: { name: 'python3', display_name: 'Python 3', language: 'python' } },
+      nbformat: 4,
+      nbformat_minor: 5,
+    },
+    null,
+    1,
+  ),
   'caja.scad':
     'ancho = 40; // [10:1:120]\nalto = 20; // [5:1:60]\nhueca = true;\n\n' +
     'difference() {\n  cube([ancho, ancho, alto]);\n  if (hueca) translate([2, 2, 2]) cube([ancho - 4, ancho - 4, alto]);\n}\n',
@@ -245,6 +270,51 @@ const inspect = () =>
     const all = [...document.querySelectorAll('body *')].filter(
       (el) => !el.closest('.monaco-editor, .xterm, canvas, svg, iframe, webview') && vis(el),
     );
+    // Everything a person can act on, or that a screen reader lists as a control, needs a name.
+    const NAMED =
+      'button, [role="button"], a[href], input:not([type=hidden]), select, textarea, ' +
+      '[role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], ' +
+      '[role="checkbox"], [role="radio"], [role="switch"], [role="slider"], [role="spinbutton"], ' +
+      '[role="combobox"], [role="textbox"], [role="searchbox"], [role="option"], ' +
+      '[role="treeitem"], [role="link"], [role="img"], [role="dialog"], [role="alertdialog"]';
+    const HIDDEN_ROLE = '[role="presentation"], [role="none"]';
+    // Text a screen reader would read: no aria-hidden parts.
+    const readText = (el) => {
+      let t = '';
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3) t += n.textContent;
+        else if (n.nodeType === 1) {
+          if (n.getAttribute('aria-hidden') === 'true') continue;
+          if (n.tagName === 'IMG') t += n.getAttribute('alt') ?? '';
+          else if (n.getAttribute('aria-label')) t += n.getAttribute('aria-label');
+          else t += readText(n);
+        }
+      }
+      return t;
+    };
+    const byIds = (ids) =>
+      ids
+        .split(/\s+/)
+        .map((id) => document.getElementById(id))
+        .filter(Boolean)
+        .map((e) => e.getAttribute('aria-label') || e.textContent)
+        .join(' ')
+        .trim();
+    const nameOf = (el) =>
+      (el.getAttribute('aria-label') || '').trim() ||
+      (el.getAttribute('aria-labelledby') && byIds(el.getAttribute('aria-labelledby'))) ||
+      (el.tagName === 'INPUT' &&
+        ['button', 'submit', 'reset'].includes(el.type) &&
+        (el.value || el.type).trim()) ||
+      (el.labels &&
+        [...el.labels]
+          .map((l) => l.textContent)
+          .join(' ')
+          .trim()) ||
+      (!el.matches('input, select, textarea, [role="dialog"], [role="alertdialog"]') &&
+        readText(el).trim()) ||
+      (el.getAttribute('alt') || '').trim() ||
+      (el.getAttribute('placeholder') || '').trim();
     const W = innerWidth;
     const H = innerHeight;
     const found = {
@@ -253,6 +323,7 @@ const inspect = () =>
       unnamed: [],
       titleOnly: [],
       images: [],
+      svg: [],
       outside: [],
       contrast: [],
       small: [],
@@ -304,27 +375,24 @@ const inspect = () =>
         if (parseFloat(s.fontSize) < 10.5)
           found.small.push({ at: path(el), text: text.slice(0, 40), size: s.fontSize });
       }
-      if (
-        el.matches(
-          'button, [role="button"], a[href], input:not([type=hidden]), select, textarea, [role="tab"], [role="menuitem"]',
-        )
-      ) {
-        const name =
-          el.getAttribute('aria-label') ||
-          (el.getAttribute('aria-labelledby') &&
-            document.getElementById(el.getAttribute('aria-labelledby'))?.textContent) ||
-          el.textContent.trim() ||
-          (el.id && document.querySelector(`label[for="${el.id}"]`)?.textContent) ||
-          el.closest('label')?.textContent.trim() ||
-          el.getAttribute('placeholder');
-        if (!name)
+      if (el.matches(NAMED) && !el.closest('[aria-hidden="true"], [inert]')) {
+        if (!nameOf(el))
           (el.getAttribute('title') ? found.titleOnly : found.unnamed).push({
             at: path(el),
             title: el.getAttribute('title'),
           });
       }
-      if (el.tagName === 'IMG' && el.complete && el.naturalWidth === 0)
-        found.images.push({ at: path(el), src: el.getAttribute('src')?.slice(0, 80) });
+      if (el.tagName === 'IMG') {
+        if (el.complete && el.naturalWidth === 0)
+          found.images.push({ at: path(el), src: el.getAttribute('src')?.slice(0, 80) });
+        // alt="" marks a decorative picture; no alt at all is a picture with no name.
+        if (
+          !el.hasAttribute('alt') &&
+          !el.closest('[aria-hidden="true"]') &&
+          !el.matches(HIDDEN_ROLE)
+        )
+          found.unnamed.push({ at: path(el) + ' (img sin alt)', title: el.getAttribute('title') });
+      }
       if (
         ['fixed', 'absolute'].includes(s.position) &&
         s.zIndex !== 'auto' &&
@@ -337,6 +405,19 @@ const inspect = () =>
             rect: [r.left, r.top, r.right, r.bottom].map(Math.round),
           });
       }
+    }
+    // An <svg> either says what it shows (role="img" and a name) or hides itself as decoration.
+    for (const svg of document.querySelectorAll('svg')) {
+      if (svg.parentElement?.closest('svg')) continue;
+      if (svg.closest('.monaco-editor, .xterm, [aria-hidden="true"]')) continue;
+      if (!vis(svg)) continue;
+      if (svg.getAttribute('aria-hidden') === 'true' || svg.matches(HIDDEN_ROLE)) continue;
+      // Inside a named control the svg is part of it (a screen reader reads the control's name).
+      const ctl = svg.parentElement?.closest(NAMED);
+      if (ctl && nameOf(ctl)) continue;
+      const titled = svg.querySelector(':scope > title')?.textContent.trim();
+      if (!(svg.getAttribute('role') === 'img' && (nameOf(svg) || titled)))
+        found.svg.push({ at: path(svg), title: svg.getAttribute('role') || '' });
     }
     const dedupe = (arr) => {
       const seen = new Map();
@@ -368,7 +449,7 @@ const visit = async (name, act, wait = 900) => {
   results.push({ screen: name, ...r });
   const n = (k) => r[k].length;
   console.log(
-    `${name.padEnd(28)} clip ${n('clipped')} txt ${n('badText')} unnamed ${n('unnamed')} title ${n('titleOnly')} img ${n('images')} out ${n('outside')} contrast ${n('contrast')} small ${n('small')}`,
+    `${name.padEnd(28)} clip ${n('clipped')} txt ${n('badText')} unnamed ${n('unnamed')} title ${n('titleOnly')} svg ${n('svg')} img ${n('images')} out ${n('outside')} contrast ${n('contrast')} small ${n('small')}`,
   );
 };
 const esc = async () => {
@@ -464,6 +545,37 @@ for (const theme of themes) {
       () => row(name).click({ timeout: 5000 }),
       wait,
     );
+  // The picture editor and the paint view, both opened from the image viewer of foto.png.
+  const imageTool = (re) =>
+    win.locator('.image-tools button', { hasText: re }).first().click({ timeout: 5000 });
+  await visit(p('image-editor'), () => imageTool(/^(Editar|Edit)/), 2000);
+  // Esc does not leave the picture editor: its own button does.
+  await win
+    .getByRole('button', { name: /^(Cerrar editor|Close editor)$/ })
+    .click({ timeout: 5000 })
+    .catch(() => {});
+  await win.waitForTimeout(600);
+  await visit(
+    p('paint'),
+    async () => {
+      if (!(await win.locator('.image-tools').count())) await row('foto.png').click();
+      await win.waitForTimeout(800);
+      await imageTool(/Pintar|Paint/);
+    },
+    2000,
+  );
+  await esc();
+  // The vector editor (logo.svg) and the notebook (demo.ipynb).
+  await visit(p('file-logo-svg'), () => row('logo.svg').click({ timeout: 5000 }), 2500);
+  await visit(p('file-demo-ipynb'), () => row('demo.ipynb').click({ timeout: 5000 }), 2500);
+  // Every section of Settings.
+  await cmd('app.settings');
+  await win.waitForTimeout(1200);
+  const sections = win.locator('.settings-nav .settings-nav-item:not(.settings-json)');
+  const nSections = await sections.count();
+  for (let i = 0; i < nSections; i++)
+    await visit(p(`settings-${i}`), () => sections.nth(i).click({ timeout: 5000 }), 1200);
+  await esc();
   await visit(p('security'), () => cmd('security.center'), 1200);
   await esc();
   await visit(p('scanner'), () => cmd('security.scanner'), 1200);

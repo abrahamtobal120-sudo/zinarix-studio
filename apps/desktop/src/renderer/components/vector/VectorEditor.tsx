@@ -629,7 +629,12 @@ function Overlay({ s }: { s: VectorSession }) {
       );
     });
   }
-  return <svg className="vd-overlay">{out}</svg>;
+  // Only draws the page edge and the selection handles: the stage already has the name.
+  return (
+    <svg className="vd-overlay" aria-hidden="true">
+      {out}
+    </svg>
+  );
 }
 
 // ------------------------------------------------------------------ text box

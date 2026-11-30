@@ -1918,7 +1918,12 @@ function PaintOverlay({
       );
     }
   }
-  return <svg className="pv-overlay">{out}</svg>;
+  // Only guides and handles over the canvas, which already has the name.
+  return (
+    <svg className="pv-overlay" aria-hidden="true">
+      {out}
+    </svg>
+  );
 }
 
 function Thumb({ canvas, tick }: { canvas: HTMLCanvasElement; tick: number }) {
