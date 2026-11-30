@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 32     |
+| 4    | Rediseño panel por panel                               | 41      | 33     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **96** |
+|      | **Total**                                              | **167** | **97** |
 
 ---
 
@@ -609,6 +609,17 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Pendiente para F4.9.2:** las pestañas de Grabar (Pantallas/Ventanas), los selectores de formato y los `select` nativos de Exportar siguen como estaban; esta tarea solo cambia el marco de los diálogos.
   - **VA:** app compilada con un video de prueba; 236 de 236 en los cuatro temas sin errores de página: en cada diálogo, nombre, foco dentro, 25 Tab y 6 Shift+Tab sin salir, audit, Esc que lo cierra sin cerrar el estudio y foco de vuelta a quien lo abrió. Con el foco en la ×, el primer Esc cierra su tooltip y el segundo el diálogo (WCAG 1.4.13). Grabar con la lista forzada a fallar muestra "Reintentar" y no "no se encontró nada", y "Reintentar" lista las fuentes. La cola se abre al exportar y devuelve el foco a su botón; se prueba solo en oscuro porque las exportaciones se borran al recargar para cambiar de tema. Esc sin diálogo sigue cerrando el estudio. Audit: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** `smoke:video` pasa entero (`video-e2e.mjs` al día: buscaba `.vs-dialog` y `.vs-queue`). La nueva `test/ui/videoDialogs.test.tsx` (6 casos) pasa. typecheck, eslint y prettier bien en lo tocado; lista base de `uiTokens` regenerada (salió la transición de `.vs-progress`); vitest 2966 bien y 7 en rojo, los mismos de D.3.
+
+- **2026-11-29 · F4.9.2 (E.3, `fbca422`):** Menús, pestañas y textos de Video Studio.
+  - **Menús (paso 1):** el menú Archivo es `Menu` (con separadores; cada elemento devuelve antes el foco a su botón, así un diálogo abierto desde ahí vuelve a él). El menú del clip es `ContextMenu` alrededor de las pistas: el clip elegido es un `role="button"` con nombre (archivo · duración), `aria-pressed` y `tabIndex` 0, y un clic lo enfoca, así que Shift+F10 o la tecla de menú abren su menú; un clic derecho fuera de los clips no abre nada. Fuera `ClipMenu`, `.vs-menu*` y su `holdEscape`.
+  - **Teclas del estudio:** `useStudioKeys` (que escucha en captura) deja todas las teclas a un menú de `ui/` abierto (antes las flechas habrían movido el cabezal y Esc habría cerrado el estudio); flechas, Inicio y Fin dentro de `tablist`, `radiogroup`, `menu`, `listbox`, `tree` o deslizadores ya no mueven el cabezal; el primer Esc lo toma un tooltip (WCAG 1.4.13), como en los diálogos de F4.9.1.
+  - **Pestañas (paso 2):** el panel izquierdo, `Scopes` y `CurvesBlock` usan `Tabs` con `panelId` (un solo panel que sigue a la pestaña: el lienzo de los scopes y el dibujo de la curva no se vuelven a montar). El panel izquierdo usa `overflow="menu"` en lugar del desplazamiento oculto, y un clic en la pestaña ya elegida sigue mostrando el panel si estaba oculto. También pasan a `Tabs` las de Grabar (Pantallas/Ventanas; "Actualizar" sale de la lista de pestañas) y Generar (imagen/video/voz), que F4.9.1 había dejado pendientes. `Scopes` no se monta hoy en ninguna parte de la app: se comprueba con la prueba de componente.
+  - **Textos (paso 3):** 21 claves nuevas en `video/strings.ts`: `Recortar`, `Mover`, `Pegar`, `Duplicar` (etiquetas de deshacer), `OK`, el nombre de las pestañas, del menú del clip, las teclas de la tabla de atajos (`Espacio`, `Shift+Supr`, `Ctrl+rueda`), las siete etiquetas "IA: …" de `videoAgent.ts` y los preajustes "21:9 · Cine", "Web ligero (720p)" y "Máxima calidad" de `shared/video.ts` (`presetLabel()`; el dato no cambia). La pista de subtítulos se sigue guardando como "Subtítulos" (el agente y sus pruebas la nombran así), pero mientras conserve ese nombre la línea de tiempo la muestra traducida ("Captions"). "Video Studio" sale de `openStudio`.
+  - **Barra superior (paso 4):** `IconButton` (deshacer con la última acción en el tooltip, rehacer, guardar, minimizar, atajos, paneles con `pressed`), `Button` (volver al chat, exportar, cola) e `Input` (nombre). "Volver al chat" y la cola ya no llevan tooltip: repetían su texto visible y se quedaban con el primer Esc al volver el foco a ellos (lo detectó `smoke:video`). Espaciados en tokens.
+  - **Queda en minúscula:** el contenido del diálogo "Proyecto nuevo" (formatos, listas e inputs de tamaño) y los `select` de Exportar, que no son barra superior; los `<button>` sueltos de otros paneles del estudio.
+  - **Fuera del alcance:** las 9 transiciones de `community/transitions/*.json` tienen nombre y descripción solo en español (contenido de la comunidad, en la lista de "Qué NO tocar"); los resúmenes que `shared/videoAgent.ts` escribe para el chat siguen en español.
+  - **VA:** app compilada con un video de prueba; 158 de 158 en los cuatro temas y en inglés, sin errores de página: menú Archivo con nombre y 5 elementos, Esc que lo cierra sin cerrar el estudio y foco de vuelta, Enter + flechas + Enter abre "Proyecto nuevo" y el foco vuelve al botón del menú; → en las pestañas elige la siguiente y el panel la sigue sin mover el cabezal, Fin y Inicio; panel oculto que vuelve con un clic en la pestaña; clip enfocado al hacer clic, Shift+F10 abre "Acciones del clip", Esc cierra solo el menú y el foco vuelve al clip, "Eliminar" desde el teclado y Ctrl+Z; clic derecho fuera de los clips sin menú; curvas, Grabar y Generar con → y su panel. Audit en menú Archivo, pestañas, menú del clip, curvas, Grabar, Generar y estudio: 0 sin nombre, 0 de contraste y 0 recortados. En inglés, recorriendo las 10 pestañas, el menú del clip, el menú Archivo, Atajos, Proyecto nuevo, Exportar y Grabar, no queda texto en español (salvo las transiciones de la comunidad).
+  - **Pruebas:** `smoke:video` pasa entero (25 de 25). La nueva `test/ui/videoMenus.test.tsx` (6 casos) pasa. typecheck, eslint y prettier bien en lo tocado; vitest 2973 bien y 6 en rojo, de los 7 conocidos (las de `main-hardening` y las dos de `optional-integrations.css`).
 
 ---
 
@@ -1978,7 +1989,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.9.2 — Menús, pestañas y textos de Video Studio
 
-- [ ] Hecha
+- [x] Hecha (fbca422)
 - **Agente:** COMP
 - **Depende de:** F4.9.1, F1.4.5
 - **Archivos:** `components/video/VideoStudio.tsx` (179–197, 346–462, 606–629, 850, 860), `components/video/Timeline.tsx` (388, 391, 1044–1101), `components/video/Scopes.tsx` (167), `components/video/CurvesBlock.tsx` (131), `components/video/strings.ts`
@@ -1988,8 +1999,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   3. Mueve a `video/strings.ts` (en español e inglés) los textos escritos a mano: `'Recortar'`, `'Mover'`, `'Pegar'`, `'Duplicar'`, `"Video Studio"`, `"OK"` y la tabla de atajos (problema M-20).
   4. Aplica RM a la barra superior.
 - **Aceptación:**
-  - [ ] En inglés no aparece ningún texto en español en Video Studio.
-  - [ ] El menú del clip se abre con Shift+F10 sobre un clip elegido.
+  - [x] En inglés no aparece ningún texto en español en Video Studio.
+  - [x] El menú del clip se abre con Shift+F10 sobre un clip elegido.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
