@@ -1,8 +1,16 @@
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { appendFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join, sep } from 'node:path';
+import { registerSecret } from '@omni/security';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_PREFS, type AppEvent, type Prefs, type ThemeId } from '../src/shared/api.js';
+import {
+  DEFAULT_PREFS,
+  DEV_BUNDLE_SECTIONS,
+  type AboutInfo,
+  type AppEvent,
+  type Prefs,
+  type ThemeId,
+} from '../src/shared/api.js';
 import {
   DEFAULT_THEME,
   DEV_MODE_OFF,
@@ -10,10 +18,13 @@ import {
   SLOW_IPC_MS,
   UI_RESET_KEYS,
   assertDevMode,
+  buildBundle,
+  bundleFileName,
+  scrubText,
   uiResetPatch,
   type DevToolsDeps,
 } from '../src/main/devTools.js';
-import { initLog, onLogLine } from '../src/main/log.js';
+import { initLog, logDir, onLogLine } from '../src/main/log.js';
 import {
   SIMULATED_PREFIX,
   SimulatedError,
@@ -77,7 +88,10 @@ const calls: [string, (d: DevTools<FakeWin>) => Promise<unknown>][] = [
   ['openDataFolder', (d) => d.openDataFolder(w)],
   ['reset', (d) => d.reset(w, 'cache')],
   ['simulate', (d) => d.simulate(w, 'main-error')],
-  ['exportBundle', (d) => d.exportBundle(w, { sections: ['about'], keybindings: false })],
+  [
+    'exportBundle',
+    (d) => d.exportBundle(w, { sections: ['about'], keybindings: false, preview: true }),
+  ],
 ];
 
 describe('developer mode in the main process', () => {
@@ -123,10 +137,9 @@ describe('developer mode in the main process', () => {
     // metrics is filled in (F7.4.4, devPerf.test.ts): without app metrics, no processes.
     expect((await dev.metrics(w)).processes).toEqual([]);
     expect(await dev.requests(w)).toEqual([]);
-    expect(await dev.exportBundle(w, { sections: [], keybindings: true })).toEqual({
-      path: null,
-      bytes: 0,
-    });
+    // F7.4.9: no sections previewed is the header alone; saved, it is refused.
+    const empty = await dev.exportBundle(w, { sections: [], keybindings: true, preview: true });
+    expect(JSON.parse(empty.text!)).toMatchObject({ format: 'zinarix-diagnostic', sections: [] });
   });
 });
 
@@ -510,5 +523,184 @@ describe('simulated errors (F7.4.8)', () => {
       await expect(dev.simulate(w, kind)).rejects.toThrow(DEV_MODE_OFF);
     expect(queued).toEqual([]);
     expect(slept).toEqual([]);
+  });
+});
+
+describe('diagnostic bundle (F7.4.9)', () => {
+  // A second fake secret with no known shape: only the registered value can hide it.
+  const PLAIN_SECRET = 'zs-plain-' + 'q7Wm2Lp9Xv4Rt8Ny';
+  const ROOT =
+    process.platform === 'win32' ? 'C:\\Users\\someone\\code\\my-app' : '/home/someone/code/my-app';
+  const HOME = homedir();
+  const on = { value: true };
+  beforeAll(() => {
+    tools(on); // the requests gate
+    registerSecret(PLAIN_SECRET);
+  });
+  beforeEach(() => {
+    on.value = true;
+    clearRequests();
+  });
+
+  /** DevTools with a fake key planted in the preferences. */
+  function bundler(opts: { save?: string | null; mode?: { value: boolean } } = {}) {
+    const saved: string[] = [];
+    const prefs = {
+      ...DEFAULT_PREFS,
+      devMode: true,
+      // A key pasted where no key belongs, one under a secret-like name and one in an env.
+      fontFamily: `Consolas ${FAKE_KEY}`,
+      providerToken: FAKE_KEY,
+      acpAgents: [{ id: 'x', command: 'agent', env: { HARMLESS_NAME: PLAIN_SECRET } }],
+      keybindings: { 'chat.send': 'ctrl+enter' },
+      flags: { perfOverlay: true },
+      // A path inside the project and the owner's address.
+      lastFile: `${ROOT}${sep}src${sep}secret-plan.ts`,
+      gitEmail: 'someone@example.com',
+    } as unknown as Prefs;
+    const dev = new DevTools<FakeWin>({
+      devMode: () => (opts.mode ?? on).value,
+      prefs: () => prefs,
+      about: () => ({ name: 'Zinarix Studio', version: '0.0.0-test' }) as unknown as AboutInfo,
+      send: () => undefined,
+      displays: () => [{ scale: 1.5 }, { scale: 1 }],
+      workspaceRoots: () => [ROOT],
+      saveBundle: async (_w, name) => {
+        saved.push(name);
+        return opts.save === undefined ? null : opts.save;
+      },
+    });
+    return { dev, saved };
+  }
+
+  /** Plants the fake keys in the log (raw, as an old line would be) and in a request. */
+  function plant() {
+    const dir = logDir()!;
+    const line = (level: string, msg: string) =>
+      JSON.stringify({ ts: new Date().toISOString(), level, msg }) + '\n';
+    appendFileSync(
+      join(dir, 'main.log'),
+      line('error', `[test] auth failed with ${FAKE_KEY} and ${PLAIN_SECRET}`) +
+        line('info', `[test] opened ${ROOT}${sep}src${sep}a.ts for someone@example.com`),
+    );
+    record({ provider: 'openai', model: `gpt-x ${PLAIN_SECRET}`, status: 200, durationMs: 9 });
+  }
+
+  const all = { sections: [...DEV_BUNDLE_SECTIONS], keybindings: true };
+
+  it('is valid JSON with the 9 sections, in order', async () => {
+    const { dev } = bundler();
+    const r = await dev.exportBundle(w, { ...all, preview: true, layout: { a: 1 }, perf: {} });
+    expect(r.path).toBeNull();
+    const json = JSON.parse(r.text!) as Record<string, unknown>;
+    expect(r.bytes).toBe(Buffer.byteLength(r.text!, 'utf8'));
+    expect(DEV_BUNDLE_SECTIONS).toHaveLength(9);
+    expect(json.sections).toEqual([...DEV_BUNDLE_SECTIONS]);
+    for (const s of DEV_BUNDLE_SECTIONS) expect(json).toHaveProperty(s);
+    expect(json.format).toBe('zinarix-diagnostic');
+    expect(json.system).toMatchObject({ screens: 2, scales: [1.5, 1] });
+    expect((json.system as { cores: number }).cores).toBeGreaterThan(0);
+    expect(json.flags).toEqual({ perfOverlay: true });
+    expect(Array.isArray(json.log)).toBe(true);
+  });
+
+  it('a fake key planted in preferences, log and requests is nowhere in it', async () => {
+    plant();
+    const { dev } = bundler();
+    const r = await dev.exportBundle(w, {
+      ...all,
+      preview: true,
+      layout: { note: FAKE_KEY },
+      perf: { [`k ${PLAIN_SECRET}`]: 1 },
+    });
+    const text = r.text!;
+    expect(text).not.toContain(FAKE_KEY);
+    expect(text).not.toContain(PLAIN_SECRET);
+    // The planted lines are there, hidden: the log section is not just empty.
+    expect(text).toContain('auth failed with [REDACTADO]');
+    const json = JSON.parse(text) as { errors: { msg: string }[]; requests: unknown[] };
+    expect(json.errors.some((e) => e.msg.includes('auth failed'))).toBe(true);
+    expect(json.requests).toHaveLength(1);
+    expect(text).toContain('"HARMLESS_NAME": "•••"');
+  });
+
+  it('keeps only the folder name of project paths, hides home and e-mail addresses', async () => {
+    plant();
+    const { dev } = bundler();
+    const text = (await dev.exportBundle(w, { ...all, preview: true })).text!;
+    expect(text).not.toContain('secret-plan');
+    expect(text).not.toContain('code' + (process.platform === 'win32' ? '\\\\' : '/') + 'my-app');
+    expect(text).toContain('<my-app>/…');
+    expect(text).not.toContain('someone@example.com');
+    expect(text).toContain('•••@•••');
+    expect(text.toLowerCase()).not.toContain(JSON.stringify(HOME).slice(1, -1).toLowerCase());
+  });
+
+  it('scrubText: a folder alone, a path inside, any separator and case', () => {
+    expect(scrubText(`at ${ROOT}`, [ROOT], '')).toBe('at <my-app>');
+    expect(scrubText(`${ROOT}/src/x.ts:3:1 boom`, [ROOT], '')).toBe('<my-app>/… boom');
+    expect(scrubText(`${ROOT.toUpperCase().replace(/\\/g, '/')}/a`, [ROOT], '')).toBe('<my-app>/…');
+    expect(scrubText('mail me: a.b+c@mail.example.org', [], '')).toBe('mail me: •••@•••');
+    expect(scrubText('@omni/security and react@18.2.0', [], '')).toBe(
+      '@omni/security and react@18.2.0',
+    );
+  });
+
+  it('leaves out keybindings when "incluir atajos" is off, and unchosen sections', async () => {
+    const { dev } = bundler();
+    const withKeys = JSON.parse(
+      (await dev.exportBundle(w, { sections: ['prefs'], keybindings: true, preview: true })).text!,
+    ) as Record<string, Record<string, unknown>>;
+    expect(withKeys.prefs!.keybindings).toEqual({ 'chat.send': 'ctrl+enter' });
+    const json = JSON.parse(
+      (await dev.exportBundle(w, { sections: ['prefs'], keybindings: false, preview: true })).text!,
+    ) as Record<string, Record<string, unknown>>;
+    expect(json.prefs).not.toHaveProperty('keybindings');
+    expect(json.prefs).not.toHaveProperty('flags');
+    expect(json.sections).toEqual(['prefs']);
+    for (const s of DEV_BUNDLE_SECTIONS.filter((x) => x !== 'prefs'))
+      expect(json).not.toHaveProperty(s);
+  });
+
+  it('saves one zinarix-diagnostico-<fecha>.json where the user chose', async () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'zs-bundle-')), 'out.json');
+    const { dev, saved } = bundler({ save: file });
+    const r = await dev.exportBundle(w, all);
+    expect(saved).toEqual([bundleFileName()]);
+    expect(saved[0]).toMatch(/^zinarix-diagnostico-\d{4}-\d{2}-\d{2}\.json$/);
+    expect(r.path).toBe(file);
+    const text = readFileSync(file, 'utf8');
+    expect(r.bytes).toBe(Buffer.byteLength(text, 'utf8'));
+    expect((JSON.parse(text) as { sections: string[] }).sections).toHaveLength(9);
+    expect(text).not.toContain(FAKE_KEY);
+  });
+
+  it('cancelling writes nothing; no sections or the mode off refuse', async () => {
+    const { dev } = bundler({ save: null });
+    expect(await dev.exportBundle(w, all)).toEqual({ path: null, bytes: 0 });
+    await expect(dev.exportBundle(w, { sections: [], keybindings: true })).rejects.toThrow();
+    const off = bundler({ save: 'never.json', mode: { value: false } });
+    await expect(off.dev.exportBundle(w, { ...all, preview: true })).rejects.toThrow(DEV_MODE_OFF);
+    expect(off.saved).toEqual([]);
+  });
+
+  it('buildBundle: a section that cannot be read says so and the rest still goes', () => {
+    const text = buildBundle({
+      sections: ['about', 'system'],
+      keybindings: false,
+      about: () => {
+        throw new Error('no about');
+      },
+      prefs: () => DEFAULT_PREFS,
+      requests: () => [],
+      errors: () => [],
+      log: () => [],
+      system: () => ({ screens: 1, scales: [1], totalMemory: 1, cores: 1 }),
+      roots: [],
+      home: '',
+    });
+    const json = JSON.parse(text) as Record<string, unknown>;
+    expect(json.about).toEqual({ error: 'no about' });
+    expect(json.system).toEqual({ screens: 1, scales: [1], totalMemory: 1, cores: 1 });
   });
 });

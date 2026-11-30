@@ -102,6 +102,28 @@ export function resetZoneCounts(): void {
   devMs = 0;
 }
 
+// ---------------------------------------------------------------- last snapshot (F7.4.9)
+
+let lastSnapshot: unknown = null;
+
+/** "Rendimiento" keeps here what "Copiar instantánea" would copy, each time it changes. */
+export function rememberPerf(snapshot: unknown): void {
+  lastSnapshot = snapshot;
+}
+
+/**
+ * The `perf` section of the diagnostic bundle: the last snapshot of "Rendimiento", or, when
+ * the view was not opened since the app started, the render counters alone.
+ */
+export function lastPerf(): unknown {
+  if (lastSnapshot) return lastSnapshot;
+  return {
+    at: new Date().toISOString(),
+    renders: Object.fromEntries(zoneCounts().map(({ zone, count }) => [zone, count])),
+    note: 'Rendimiento was not opened: only the render counters',
+  };
+}
+
 // ---------------------------------------------------------------- frames per second
 
 /** The FPS figures are over the last 10 s of frames. */

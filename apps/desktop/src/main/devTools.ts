@@ -2,6 +2,7 @@ import type {
   AboutInfo,
   AppEvent,
   DevBundleOptions,
+  DevBundleSection,
   DevBundleResult,
   DevMetricsView,
   DevProcessMetricView,
@@ -11,9 +12,14 @@ import type {
   Prefs,
   ThemeId,
 } from '../shared/api.js';
-import { DEFAULT_PREFS } from '../shared/api.js';
+import { DEFAULT_PREFS, DEV_BUNDLE_SECTIONS } from '../shared/api.js';
 import { mkdirSync } from 'node:fs';
-import { logDir, logError, logTailLines, onLogLine } from './log.js';
+import { writeFile } from 'node:fs/promises';
+import { cpus, homedir, totalmem } from 'node:os';
+import { basename } from 'node:path';
+import { redact } from '@omni/security';
+import { logDir, logError, logErrorLines, logTailLines, onLogLine } from './log.js';
+import { MASK, sanitize } from '../shared/devSanitize.js';
 import { SimulatedError } from '../shared/devSimulate.js';
 import { clear as clearRequests, list as listRequests, setRequestsGate } from './devRequests.js';
 
@@ -72,6 +78,15 @@ export interface DevToolsDeps<W> {
   later?(fn: () => void): void;
   /** Waits `ms` (F7.4.8, "IPC lento"); tests lend a fake clock. */
   sleep?(ms: number): Promise<void>;
+  /** Screens and their scale (F7.4.9, `system` section of the bundle). */
+  displays?(): { scale: number }[];
+  /** The folders open in every window (F7.4.9): paths inside them leave the bundle. */
+  workspaceRoots?(): string[];
+  /**
+   * The save dialog of the bundle (F7.4.9), on that window, starting at `name`; resolves with
+   * the chosen path, or null when the user cancelled.
+   */
+  saveBundle?(w: W, name: string): Promise<string | null>;
 }
 
 /** How long "IPC lento" takes to answer (F7.4.8). */
@@ -147,6 +162,199 @@ export function summarizeMetrics(list: readonly AppProcessMetric[]): DevProcessM
       };
     })
     .sort((a, b) => rank(a.type) - rank(b.type) || a.pid - b.pid);
+}
+
+// ---------------- diagnostic bundle (F7.4.9) ----------------
+
+/** How many error lines and log lines the bundle keeps. */
+export const BUNDLE_ERRORS = 50;
+export const BUNDLE_LOG_LINES = 2000;
+
+/** The `system` section: only counts and sizes, nothing that names the user or the PC. */
+export interface DevSystemInfo {
+  screens: number;
+  /** Scale of each screen (1, 1.25, 1.5…). */
+  scales: number[];
+  /** Bytes. */
+  totalMemory: number;
+  cores: number;
+}
+
+/** The `system` section: screens, their scale, total memory and cores. */
+export function systemInfo(displays: readonly { scale: number }[]): DevSystemInfo {
+  return {
+    screens: displays.length,
+    scales: displays.map((d) => d.scale),
+    totalMemory: totalmem(),
+    cores: cpus().length,
+  };
+}
+
+/** `zinarix-diagnostico-<fecha>.json`, the date of the day (YYYY-MM-DD). */
+export function bundleFileName(now = new Date()): string {
+  return `zinarix-diagnostico-${now.toISOString().slice(0, 10)}.json`;
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const trimSep = (s: string) => s.replace(/[\\/]+$/, '');
+
+/** A path as a pattern that takes `\` and `/` alike (any number of them). */
+function pathPattern(path: string): string {
+  return trimSep(path)
+    .split(/[\\/]+/)
+    .map(escapeRe)
+    .join('[\\\\/]+');
+}
+
+/** What may follow a folder inside a text: a separator and the rest, up to a space or quote. */
+const PATH_TAIL = '([\\\\/][^\\s"\'`<>()[\\]{}|,;]*)?';
+
+/** An e-mail address (step 4 of F7.4.9: no mail in the bundle). */
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+export const EMAIL_MASK = '•••@•••';
+
+/**
+ * Hides in a text what the bundle never carries (step 4 of F7.4.9) besides keys:
+ * - a path inside an open folder keeps only the folder's name: `C:\code\app\src\x.ts:3`
+ *   becomes `<app>/…` (and the folder alone `<app>`);
+ * - the user's home folder becomes `~` (it carries the user name);
+ * - an e-mail address becomes `•••@•••`;
+ * - and what `redact` finds (keys, tokens, passwords in URLs…).
+ * Paths are matched without regard to case or to `\` versus `/`.
+ */
+export function scrubText(text: string, roots: readonly string[], home: string): string {
+  let out = redact(text);
+  // Longest first: a folder inside another open one keeps its own name.
+  const sorted = [...new Set(roots.map(trimSep).filter((r) => r.length > 3))].sort(
+    (a, b) => b.length - a.length,
+  );
+  for (const root of sorted) {
+    const name = basename(root.replace(/\\/g, '/')) || 'folder';
+    const re = new RegExp(pathPattern(root) + PATH_TAIL, 'gi');
+    out = out.replace(re, (_m, tail?: string) =>
+      tail && tail.length > 1 ? `<${name}>/…` : `<${name}>`,
+    );
+  }
+  const h = trimSep(home);
+  if (h.length > 3) out = out.replace(new RegExp(pathPattern(h), 'gi'), '~');
+  return out.replace(EMAIL, EMAIL_MASK);
+}
+
+/** Every string of a JSON value (keys too) through `scrubText`. */
+function scrubDeep(v: unknown, roots: readonly string[], home: string): unknown {
+  if (typeof v === 'string') return scrubText(v, roots, home);
+  if (Array.isArray(v)) return v.map((x) => scrubDeep(x, roots, home));
+  if (v && typeof v === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) {
+      out[scrubText(k, roots, home)] = scrubDeep(x, roots, home);
+    }
+    return out;
+  }
+  return v;
+}
+
+/**
+ * The value of every `env` object of the preferences (ACP agents, MCP servers…) is hidden,
+ * whatever its name: an environment variable is where a key usually lives.
+ */
+function maskEnv(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(maskEnv);
+  if (v && typeof v === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(v)) {
+      out[k] =
+        /^env$/i.test(k) && x && typeof x === 'object' && !Array.isArray(x)
+          ? Object.fromEntries(Object.keys(x).map((name) => [name, MASK]))
+          : maskEnv(x);
+    }
+    return out;
+  }
+  return v;
+}
+
+/** A log line as an object (it is JSON); a line that is not stays as text. */
+function parseLine(line: string): unknown {
+  try {
+    return JSON.parse(line) as unknown;
+  } catch {
+    return line;
+  }
+}
+
+/** What the bundle is made of (DevTools gathers it; tests lend their own). */
+export interface BundleParts {
+  sections: readonly DevBundleSection[];
+  /** Include `prefs.keybindings`. */
+  keybindings: boolean;
+  about: () => unknown;
+  prefs: () => Prefs;
+  /** Sent by the renderer (layoutStore). */
+  layout?: unknown;
+  /** Sent by the renderer (the last snapshot of "Rendimiento"). */
+  perf?: unknown;
+  requests: () => unknown;
+  errors: () => string[];
+  log: () => string[];
+  system: () => DevSystemInfo;
+  /** Open folders: paths inside them keep only the folder's name. */
+  roots: readonly string[];
+  /** The user's home folder: becomes `~`. */
+  home: string;
+  now?: Date;
+}
+
+/**
+ * The diagnostic bundle as JSON text (F7.4.9): a header plus the chosen sections, in the order
+ * of DEV_BUNDLE_SECTIONS. Every value goes through `sanitize` (secret-named keys hidden, long
+ * values cut), then `scrubText` (paths, home, mail and `redact`), and the whole text through
+ * `redact` once more right before it is returned (step 2). Conversations, file contents, mail
+ * and cookies are never read here; `prefs` drops `keybindings` unless asked, and `flags`
+ * (they have their own section).
+ */
+export function buildBundle(p: BundleParts): string {
+  const chosen = new Set(p.sections);
+  const sections = DEV_BUNDLE_SECTIONS.filter((s) => chosen.has(s));
+  const body: Record<string, unknown> = {
+    format: 'zinarix-diagnostic',
+    version: 1,
+    createdAt: (p.now ?? new Date()).toISOString(),
+    sections,
+  };
+  const read: Record<DevBundleSection, () => unknown> = {
+    about: p.about,
+    prefs: () => {
+      const { keybindings, flags: _flags, ...rest } = p.prefs();
+      const out = sanitize(maskEnv(rest)) as Record<string, unknown>;
+      // Its name has "key" in it, so sanitize would hide it whole: its entries go one by one.
+      if (p.keybindings) out.keybindings = sanitize(keybindings ?? {});
+      return out;
+    },
+    flags: () => p.prefs().flags ?? {},
+    layout: () => p.layout ?? null,
+    perf: () => p.perf ?? null,
+    requests: p.requests,
+    errors: () => p.errors().map(parseLine),
+    log: () => p.log().map(parseLine),
+    system: p.system,
+  };
+  for (const s of sections) {
+    let value: unknown;
+    try {
+      value = read[s]();
+    } catch (e) {
+      // A section that cannot be read says so; the others still go.
+      value = { error: e instanceof Error ? e.message : String(e) };
+    }
+    // The log keeps its own count (2000), not the 100 items sanitize cuts a list to.
+    body[s] =
+      (s === 'log' || s === 'errors') && Array.isArray(value)
+        ? value.map((x) => sanitize(x))
+        : s === 'prefs'
+          ? value // already sanitized, keybindings apart
+          : sanitize(value);
+  }
+  return redact(JSON.stringify(scrubDeep(body, p.roots, p.home), null, 2));
 }
 
 export class DevTools<W> {
@@ -300,10 +508,42 @@ export class DevTools<W> {
     }
   }
 
-  /** The diagnostic bundle, previewed or saved where the user chooses (F7.4.9). */
-  async exportBundle(_w: W, _opts: DevBundleOptions): Promise<DevBundleResult> {
+  /**
+   * The diagnostic bundle (F7.4.9). With `preview` it is only built: its text and size come
+   * back and nothing is written. Otherwise the save dialog opens on
+   * `zinarix-diagnostico-<fecha>.json` and the bundle is built again (with the log as it is
+   * then) and written there, one JSON file. Cancelling gives `{ path: null, bytes: 0 }`.
+   */
+  async exportBundle(w: W, opts: DevBundleOptions): Promise<DevBundleResult> {
     this.guard();
-    return { path: null, bytes: 0 };
+    const build = () =>
+      buildBundle({
+        sections: opts.sections,
+        keybindings: opts.keybindings,
+        about: () => this.deps.about(),
+        prefs: () => this.deps.prefs(),
+        layout: opts.layout,
+        perf: opts.perf,
+        requests: () => listRequests(),
+        errors: () => logErrorLines(BUNDLE_ERRORS),
+        log: () => logTailLines(BUNDLE_LOG_LINES),
+        system: () => systemInfo(this.deps.displays?.() ?? []),
+        roots: this.deps.workspaceRoots?.() ?? [],
+        home: homedir(),
+      });
+    if (opts.preview) {
+      const text = build();
+      return { path: null, bytes: Buffer.byteLength(text, 'utf8'), text };
+    }
+    if (!opts.sections.length) throw new Error('no sections chosen');
+    if (!this.deps.saveBundle) throw new Error('cannot save files');
+    const path = await this.deps.saveBundle(w, bundleFileName());
+    if (!path) return { path: null, bytes: 0 };
+    // The mode could have gone off while the dialog was open.
+    this.guard();
+    const text = build();
+    await writeFile(path, text, 'utf8');
+    return { path, bytes: Buffer.byteLength(text, 'utf8') };
   }
 
   /**

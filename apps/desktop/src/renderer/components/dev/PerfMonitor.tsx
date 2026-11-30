@@ -11,6 +11,7 @@ import {
   mb,
   pushLongTasks,
   pushPoint,
+  rememberPerf,
   resetZoneCounts,
   seriesRange,
   zoneCounts,
@@ -203,6 +204,9 @@ export function PerfMonitor() {
     }),
     [fps, points, metrics, longTasks, now],
   );
+
+  // F7.4.9: the diagnostic bundle carries the last snapshot of this view.
+  useEffect(() => rememberPerf(snapshot()), [snapshot]);
 
   const copy = async () => {
     try {

@@ -151,7 +151,25 @@ export function logTailLines(n: number): string[] {
   return out.slice(-max);
 }
 
-/** The text of a diagnostic report: what the app runs on, plus the end of the logs. */
+/**
+ * The last `n` error lines of the logs (level "error"), oldest first, redacted (F7.4.9: the
+ * `errors` section of the diagnostic bundle). They are looked for in the whole read window,
+ * not only in the last 2000 lines, so an old error is not lost behind many ordinary ones.
+ */
+export function logErrorLines(n: number): string[] {
+  const max = Math.max(0, Math.min(Math.floor(n), 500));
+  if (!max) return [];
+  const out = logTail()
+    .split('\n')
+    .filter((l) => l.startsWith('{"ts":') && l.endsWith('}') && l.includes('"level":"error"'));
+  return out.slice(-max);
+}
+
+/**
+ * The text of a diagnostic report: what the app runs on, plus the end of the logs. It is the
+ * plain "Exportar diagnóstico" (.txt) everyone has; developer mode adds the JSON bundle
+ * (devTools.ts, `exportBundle`) on top, without changing this one.
+ */
 export function diagnosticReport(info: Record<string, string>): string {
   const head = Object.entries(info)
     .map(([k, v]) => `${k}: ${v}`)

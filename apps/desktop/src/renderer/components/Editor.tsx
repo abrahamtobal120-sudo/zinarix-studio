@@ -15,6 +15,7 @@ import { DebugToolbar } from './DebugPanel';
 import { monacoTheme } from '../themes';
 import {
   BROWSER_TAB,
+  DEV_BUNDLE_TAB,
   DEV_TAB,
   GALLERY_TAB,
   PLAYGROUND_TAB,
@@ -62,6 +63,7 @@ const GcodeView = lazyNamed(() => import('./cad/GcodeView'), 'GcodeView');
 const SkpView = lazyNamed(() => import('./sketchup/SketchupPanel'), 'SkpView');
 const Gallery = lazyNamed(() => import('../ui/Gallery'), 'Gallery');
 const DevPanel = lazyNamed(() => import('./dev/DevPanel'), 'DevPanel');
+const BundleView = lazyNamed(() => import('./dev/BundleView'), 'BundleView');
 
 /** The area that every editor tab controls (F3.2.3): the tab list stays outside it. */
 const EDITOR_PANEL = 'editor-tabpanel';
@@ -240,12 +242,19 @@ export function EditorArea() {
   useEffect(() => {
     if (!devMode && hasDevTab) void closeTab(DEV_TAB);
   }, [devMode, hasDevTab]);
+  // F7.4.9: the read-only content of the diagnostic bundle, also only with the mode on.
+  const isDevBundle = active === DEV_BUNDLE_TAB;
+  const hasDevBundleTab = tabs.some((x) => x.path === DEV_BUNDLE_TAB);
+  useEffect(() => {
+    if (!devMode && hasDevBundleTab) void closeTab(DEV_BUNDLE_TAB);
+  }, [devMode, hasDevBundleTab]);
   const hasBrowserTab = tabs.some((x) => x.path === BROWSER_TAB);
   const isWhatsApp = active === WHATSAPP_TAB;
   const hasWhatsAppTab = tabs.some((x) => x.path === WHATSAPP_TAB);
   const isPlayground = active === PLAYGROUND_TAB;
   const hasPlaygroundTab = tabs.some((x) => x.path === PLAYGROUND_TAB);
-  const special = isBrowser || isSecurity || isWhatsApp || isPlayground || isGallery || isDev;
+  const special =
+    isBrowser || isSecurity || isWhatsApp || isPlayground || isGallery || isDev || isDevBundle;
   const showEditor = Boolean(activeTab && !activeTab.notice && !activeTab.viewer && !special);
   // Fase 7: a .scad shows its 3D view beside the code (hidden per file until shown again).
   const [cadHidden, setCadHidden] = useState<ReadonlySet<string>>(new Set());
@@ -472,6 +481,11 @@ export function EditorArea() {
         {isDev && devMode && (
           <ErrorBoundary scope="editor:dev">
             <DevPanel />
+          </ErrorBoundary>
+        )}
+        {isDevBundle && devMode && (
+          <ErrorBoundary scope="editor:dev-bundle">
+            <BundleView />
           </ErrorBoundary>
         )}
         {!activeTab && <Welcome />}

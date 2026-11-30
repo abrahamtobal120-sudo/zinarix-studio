@@ -1386,6 +1386,21 @@ const dev = new DevTools<Win>({
     saveState({ theme });
     for (const w of wins.values()) send(w, { type: 'settings:changed' });
   },
+  // F7.4.9: the diagnostic bundle.
+  displays: () => screen.getAllDisplays().map((d) => ({ scale: d.scaleFactor })),
+  workspaceRoots: () =>
+    [...wins.values()].flatMap((w) => {
+      // The added folders of a multi-root window too, when the workspace has them.
+      const ws = w.workspace as { root: string; folders?: () => { path: string }[] } | undefined;
+      return ws ? [ws.root, ...(ws.folders?.() ?? []).map((f) => f.path)] : [];
+    }),
+  saveBundle: async (w, name) => {
+    const r = await dialog.showSaveDialog(w.win, {
+      defaultPath: join(app.getPath('documents'), name),
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    });
+    return r.canceled || !r.filePath ? null : r.filePath;
+  },
 });
 /** First line of every `dev:*` handler: the mode is checked here, in main, on every call. */
 const devGuard = () => assertDevMode(prefs().devMode);

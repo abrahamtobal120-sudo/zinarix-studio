@@ -7,6 +7,7 @@ import { Button } from '../../ui';
 import type { DevResetKind } from '../../../shared/api';
 import { Icon, type IconName } from '../Icon';
 import { tdev, type KeyDev } from './devStrings';
+import { BundleDialog } from './BundleDialog';
 import { ErrorSimulator } from './ErrorSimulator';
 
 /** The three resets: their texts and what each one says it erases. */
@@ -71,12 +72,14 @@ function Group({ title, hint, children }: { title: string; hint?: string; childr
 /**
  * The "Herramientas" view of the developer panel (Rediseño F7.4.7): DevTools of this window,
  * three resets with a confirmation that names what is erased (cache, layout, interface
- * preferences), reload and restart, and the data and log folders. Every action goes through a
+ * preferences), reload and restart, the data and log folders and, since F7.4.9, the
+ * diagnostic bundle (BundleDialog). Every action goes through a
  * `dev:*` channel main refuses while developer mode is off (except reload and restart, which
  * are ordinary app actions).
  */
 export function ToolsPanel() {
   const [error, setError] = useState('');
+  const [bundle, setBundle] = useState(false);
   const busy = useRef(false);
 
   /** Runs one action; a failure shows (and is announced) under the intro. */
@@ -207,6 +210,19 @@ export function ToolsPanel() {
           </Button>
         </div>
       </Group>
+      <Group title={tdev('dbTitle')} hint={tdev('dbHint')}>
+        <div className="dev-tools-row">
+          <Button
+            size="sm"
+            variant="secondary"
+            start={<Icon name="download" size={14} />}
+            onClick={() => setBundle(true)}
+          >
+            {tdev('dbExport')}
+          </Button>
+        </div>
+      </Group>
+      {bundle && <BundleDialog onClose={() => setBundle(false)} />}
       <ErrorSimulator />
     </div>
   );

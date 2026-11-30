@@ -722,6 +722,21 @@ export function openDevTab(): void {
   activate(DEV_TAB);
 }
 
+/**
+ * Pseudo-path of the diagnostic bundle's content (Rediseño F7.4.9, "Ver contenido"): a
+ * read-only view of the JSON, only while prefs.devMode is on. Not kept with the session.
+ */
+export const DEV_BUNDLE_TAB = '::dev-bundle';
+
+export function openDevBundleTab(): void {
+  if (!state.prefs.devMode) return;
+  if (!state.tabs.some((x) => x.path === DEV_BUNDLE_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: DEV_BUNDLE_TAB, name: 'zinarix-diagnostico.json', dirty: false }],
+    }));
+  activate(DEV_BUNDLE_TAB);
+}
+
 /** Pseudo-path of the WhatsApp Web tab. */
 export const WHATSAPP_TAB = '::whatsapp';
 
