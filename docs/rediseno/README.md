@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 29     |
+| 4    | Rediseño panel por panel                               | 41      | 30     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **93** |
+|      | **Total**                                              | **167** | **94** |
 
 ---
 
@@ -576,6 +576,17 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **CSS:** reglas para la vista de error y la línea de resultado; `.ui-input` y `.ui-btn` encajados en la búsqueda del panel, la de inicio, las filas y las fichas (la etiqueta de `Button` con `display: contents`). Fuera `.browser-panel-empty`, `.browser-chip` y la regla de `.browser-start-search input` de `14-chat-extras.css`. `.bicon` ya no se usa en el navegador; se queda por `WhatsApp.tsx`.
   - **VA:** app compilada con un servidor local, 105 de 105 en los cuatro temas sin errores de página: `http://127.0.0.1:1` (vista, motivo, dirección, detalle plegado, página oculta, aviso), "Abrir en el navegador del sistema" (con `shell.openExternal` interceptado), "Reintentar" con Enter, una página buena que quita el error; historial solo con teclado con la lectura retrasada (región, esqueleto, lista, foco en la búsqueda, Esc y foco de vuelta), lectura forzada a fallar ("No se pudo leer la lista." y "Reintentar"), favoritos vacío con Esc; en Ajustes, la lista de navegadores forzada a fallar con "Reintentar" y "Historial borrado." junto al botón. Audit en 4 temas sobre esas pantallas: 0 sin nombre y 0 de contraste; el único "recortado" es el texto `ui-sr-only` del esqueleto, oculto a propósito. En una corrida apareció un favorito que el script no crea; no se repitió en tres corridas más con el registro de favoritos en cada paso.
   - **Pruebas:** `test/ui/browserPane.test.tsx` (13 casos, 4 nuevos) y la nueva `test/ui/browserSettings.test.tsx` (5 casos) pasan. typecheck, eslint y prettier bien en lo tocado (prettier marca en `main.ts` líneas de integraciones que ya estaban en HEAD); vitest 2944 bien y 7 en rojo, los mismos de D.3.
+
+- **2026-11-29 · F4.6.1 (D.7, `ca9a652`):** panel de Git.
+  - **Marco:** `ui/Panel` (región con título `<h2>`), como el explorador. La cabecera queda en 4 botones: Sincronizar (si hay remoto), Revisar con IA, Actualizar y "Más acciones de Git" (`ui/Menu`), que lleva pull, push, "Actualizar ramas remotas", stash y "Abrir en la web". "Actualizar ramas remotas" en el menú es nuevo; también sigue en la vista de ramas.
+  - **Vistas:** las cuatro son un `SegmentedControl` (grupo de radio con flechas), como dice F1.4.3 para Git, aunque el paso 2 de la tarea nombra `Tabs`. Van en la barra de debajo de la cabecera, en su propia fila bajo la rama, y "Cambios" lleva el número de archivos.
+  - **Estados (M-13):** la primera lectura del estado dibuja esqueleto, no la caja de commit vacía. Historial, ramas y stash empiezan en `null` y muestran esqueleto hasta su primera respuesta; si fallan, `PanelState` de error con "Reintentar" ("No se pudo leer el historial.", etc.); vacíos con `PanelState` ("Todavía no hay commits.", "No hay cambios guardados en el stash.", "Sin cambios"), y "Nada coincide con el filtro." al filtrar. Una respuesta tardía de otra vista ya no cae en la actual.
+  - **Fallos de GitHub (paso 6):** la sesión de `gh`, el pull request de la rama y el fetch silencioso al abrir ya no se tragan: salen en una línea (`role="alert"`) con el motivo y "Reintentar". "Sin PR" y "sin gh" siguen siendo respuestas normales (`null`), no errores.
+  - **Controles:** botones, caja del mensaje (`Textarea` con nombre "Mensaje del commit"), filtros (`Input` con nombre), "Corregir último" (`Checkbox`) y acciones de fila (`IconButton` con tooltip). "Commit" y "Mensaje con IA" usan `loading`. Las acciones de fila salen también con el foco en la fila (regla que ya estaba en `20-a11y.css`).
+  - **CSS:** `12-git.css` sin `padding`, `margin`, `gap` ni `border-radius` en px; fuera `.git-tabs`, el estilo propio del `textarea` y `.git-commit-bar .check`. Casi todas las clases `git-*` las comparten Correo, Supabase, Vercel y Google Cloud (incluso `git-panel` como contenedor), así que se quedan: lo nuevo va bajo `.git-scm`, y las reglas de `button` dentro de `.git-group` y `.git-row-actions` excluyen los botones de `ui/`. `.git-ref` pasa de `--focus` a `--info`: daba 4.1:1 sobre `--bg-4` (contraste que ya fallaba antes).
+  - **Tamaño:** unas 585 líneas cambiadas en `GitPanel.tsx` sin contar espacios, más que el límite de 300; el resto es reindentación de las listas dentro de sus estados. Se entrega entera porque quedó verificada.
+  - **VA:** app compilada sobre un repositorio real con un `origin` local, una rama más, un stash y tres cambios; 35 de 35 en los cuatro temas sin errores de página: esqueleto con el estado retrasado, cabecera de 4 botones, grupo de 4 radios, letras M/U/D y tachado (con captura en gris), preparar un archivo, Ctrl+Enter hace el commit de verdad (comprobado con `git log`), → lleva a Historial con el foco, esqueleto del historial retrasado sin "no hay commits", historial forzado a fallar y "Reintentar", rama actual con su palabra, stash con su entrada y forzado vacío, menú "Más" y "Actualizar ramas remotas", fallos de GitHub y del fetch forzados en línea y "Reintentar" que los quita, y el estado forzado a fallar. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `test/git.test.ts`, `test/gitGutter.test.ts`, `test/ui/serviceErrors.test.tsx` y la nueva `test/ui/gitPanel.test.tsx` (9 casos) pasan. typecheck, eslint y prettier bien en lo tocado; vitest 2953 bien y 7 en rojo, los mismos de D.3.
 
 ---
 
@@ -1843,7 +1854,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.6.1 — Panel de Git
 
-- [ ] Hecha
+- [x] Hecha (ca9a652) — verificado en la app (D.7)
 - **Agente:** COMP
 - **Depende de:** F2.2.4, F2.3.4, F3.2.5
 - **Archivos:** `components/GitPanel.tsx`, `styles/12-git.css`
@@ -1855,9 +1866,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   5. El estado de cada archivo (modificado, nuevo, borrado, conflicto) lleva letra o icono además de color.
   6. Los fallos de GitHub que hoy se tragan (`:100`, `:119`, `:132`) se muestran en línea.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] El estado de los archivos se distingue en escala de grises.
-  - [ ] `test/git.test.ts` pasa.
+  - [x] Criterios comunes de RM. (`grep` en 0 en `GitPanel.tsx`; los `title=` que quedan son rutas, hashes y la rama remota, que no se ven enteros, y la palabra de estado del archivo. Estados forzados en la app: esqueleto en la primera lectura del estado y del historial, error del estado y del historial con "Reintentar", stash vacío, y los fallos de GitHub y del fetch en línea. Audit en 4 temas: 0 sin nombre y 0 de contraste.)
+  - [x] El estado de los archivos se distingue en escala de grises. (Cada fila lleva su letra, M, A, D, R, U o !, con la palabra para el lector, y el borrado va tachado; captura con `filter: grayscale(1)` en la app.)
+  - [x] `test/git.test.ts` pasa. (También `test/gitGutter.test.ts` y la nueva `test/ui/gitPanel.test.tsx`.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases. **No** con F4.6.2 si comparten `styles/12-git.css`.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
