@@ -309,6 +309,35 @@
     width: 200px;
     text-align: center;
   }
+  /* F6.1.4: single-key switch, area filter and Export / Import / Reset all above the table. */
+  .keys-single {
+    margin-bottom: var(--space-2);
+  }
+  .keys-single > p {
+    margin: var(--space-1) 0 0;
+  }
+  .keys-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .keys-tools .keys-zone {
+    margin-right: auto;
+  }
+  .keys-status {
+    margin: 0;
+  }
+  .keys-table td.keys-where {
+    padding-right: var(--space-2);
+    white-space: nowrap;
+  }
+  /* A single-key shortcut while those are off: it does nothing (the note under the table says so). */
+  kbd.muted {
+    text-decoration: line-through;
+    color: var(--fg-dim);
+  }
   /* Memories, Docs and Cloud: a row to add with its controls side by side, and the list. */
   .knowledge-add {
     display: flex;

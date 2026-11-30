@@ -9,6 +9,7 @@ import {
   sizeFor,
 } from '../../../shared/video';
 import { api, toast } from '../../store';
+import { localCommandFor, setLocalHandlers, singleKeyAllowed } from '../../localShortcuts';
 import { Button, IconButton, Input, Menu, Modal, modalOpen, Tabs, type MenuItem } from '../../ui';
 import { Icon, type IconName } from '../Icon';
 import { Sash } from '../../layout/Sash';
@@ -711,9 +712,23 @@ function onSlider(e: KeyboardEvent): boolean {
   return !!(e.target as HTMLElement | null)?.closest?.('[role="slider"]');
 }
 
+/**
+ * F6.1.4: what the studio's commands in Settings → Shortcuts do (their keys can be changed there;
+ * localShortcuts.ts says which key press is which).
+ */
+const STUDIO_ACTIONS: Record<string, () => void> = {
+  'video.playPause': togglePlay,
+  'video.split': splitAtPlayhead,
+  'video.delete': () => deleteSelection(false),
+  'video.undo': undo,
+  'video.export': () =>
+    projectDuration(getV().project) ? setV({ dialog: 'export' }) : toast(tv('exportEmpty')),
+};
+
 function useStudioKeys(active: boolean): void {
   useEffect(() => {
     if (!active) return;
+    const offActions = setLocalHandlers(STUDIO_ACTIONS);
     const onKey = (e: KeyboardEvent) => {
       const s = getV();
       if (!s.open || s.minimized) return;
@@ -739,22 +754,25 @@ function useStudioKeys(active: boolean): void {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod && !e.altKey && WIDGET_KEYS.has(e.key) && inWidget(e)) return;
       if (!mod && !e.altKey && SLIDER_KEYS.has(e.key) && onSlider(e)) return;
+      // F6.1.4 (WCAG 2.1.4): a plain letter or symbol only acts with single-key shortcuts on
+      // (Settings) and the focus inside the studio.
+      if (!singleKeyAllowed(e, document.querySelector('.vs-root'))) return;
       const k = e.key.toLowerCase();
       const run = (fn: () => void) => {
         e.preventDefault();
         e.stopPropagation();
         fn();
       };
+      // Play, split, delete, undo and export: the keys Settings → Shortcuts gives them.
+      const local = localCommandFor(e, 'videoStudio');
+      if (local && STUDIO_ACTIONS[local]) {
+        if (s.dialog && !mod) return;
+        return run(STUDIO_ACTIONS[local]);
+      }
       // Ctrl+S also comes through the app menu (videoCommands.ts): saving twice at once is ignored.
       if (mod && !e.altKey) {
         if (k === 's') return run(() => void saveProject(e.shiftKey));
-        if (k === 'z' && !e.shiftKey) return run(undo);
         if ((k === 'z' && e.shiftKey) || k === 'y') return run(redo);
-        if (k === 'b') return run(splitAtPlayhead);
-        if (k === 'e')
-          return run(() =>
-            projectDuration(s.project) ? setV({ dialog: 'export' }) : toast(tv('exportEmpty')),
-          );
         if (k === 'a') return run(() => setV({ selection: s.project.clips.map((c) => c.id) }));
         if (k === 'c') return run(() => copySelection());
         if (k === 'v' && !e.shiftKey) return run(() => paste(s.playhead));
@@ -770,8 +788,6 @@ function useStudioKeys(active: boolean): void {
       }
       if (s.dialog) return;
       switch (e.key) {
-        case ' ':
-          return run(togglePlay);
         case 'ArrowLeft':
           return run(() => stepFrame(e.shiftKey ? -10 : -1));
         case 'ArrowRight':
@@ -782,7 +798,9 @@ function useStudioKeys(active: boolean): void {
           return run(() => seek(projectDuration(s.project)));
         case 'Delete':
         case 'Backspace':
-          return run(() => deleteSelection(e.shiftKey));
+          // Shift+Delete deletes and closes the gap; plain Delete is "video.delete" above.
+          if (e.shiftKey) return run(() => deleteSelection(true));
+          return;
         case '+':
         case '=':
           return run(() => zoomBy(1.5));
@@ -804,8 +822,6 @@ function useStudioKeys(active: boolean): void {
           return run(() => shuttle(0));
         case 'l':
           return run(() => shuttle(1));
-        case 's':
-          return run(splitAtPlayhead);
         case 'i':
           return run(() => setInOut('in'));
         case 'o':
@@ -825,7 +841,10 @@ function useStudioKeys(active: boolean): void {
       }
     };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    return () => {
+      offActions();
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [active]);
 }
 

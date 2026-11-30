@@ -4,6 +4,7 @@ import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { Icon } from '../Icon';
 import { Button, Checkbox, Field, IconButton, Input, Menu, Select, Textarea } from '../../ui';
 import { api, getDoc, save, setTabViewer, toast } from '../../store';
+import { singleKeyAllowed } from '../../localShortcuts';
 import { askAgent } from '../Chat';
 import {
   isTypingTarget,
@@ -158,6 +159,8 @@ export function VectorEditor({ path }: { path: string }) {
     if (mod && (k === '=' || k === '+')) return (stop(), s.zoomAt(1.25));
     if (mod && k === '-') return (stop(), s.zoomAt(0.8));
     if (mod) return;
+    // F6.1.4 (WCAG 2.1.4): the tool letters and A only with single-key shortcuts on.
+    if (!singleKeyAllowed(e.nativeEvent, e.currentTarget)) return;
     if (e.code === 'Space') {
       stop();
       if (!s.spaceHand) {

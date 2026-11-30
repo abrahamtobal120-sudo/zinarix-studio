@@ -42,6 +42,7 @@ import {
 import type { Pro3DLook } from '../../../shared/api';
 import { lang } from '../../i18n';
 import { api, toast } from '../../store';
+import { singleKeyAllowed } from '../../localShortcuts';
 import { Icon, type IconName } from '../Icon';
 import { Button, Checkbox, IconButton, Input, Menu, Modal, ProgressBar, Select } from '../../ui';
 import type { MenuItem } from '../../ui';
@@ -187,6 +188,9 @@ export function Studio3D() {
         return set3({ selected: r.id });
       }
       if (ctrl || e.altKey) return;
+      // F6.1.4 (WCAG 2.1.4): W, E, R, F and K only with single-key shortcuts on and the focus
+      // inside the 3D editor.
+      if (!singleKeyAllowed(e, document.querySelector('.s3-root'))) return;
       const modes: Record<string, Gizmo> = { w: 'translate', e: 'rotate', r: 'scale' };
       const k = e.key.toLowerCase();
       if (modes[k]) return (handled(), set3({ gizmo: modes[k] }));

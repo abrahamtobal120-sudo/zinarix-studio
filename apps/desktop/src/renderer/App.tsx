@@ -4,6 +4,7 @@ import { ChatPanel, runPhoneAction, setPhoneTarget } from './components/Chat';
 import { ActivityBar, StatusBar } from './components/Chrome';
 import { EditorArea } from './components/Editor';
 import { comboFromEvent } from './keys';
+import { isLocalCommand } from './localShortcuts';
 import { Modals } from './components/Modals';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -194,7 +195,8 @@ export function App() {
       if ((e.target as Element | null)?.closest?.('.key-recorder')) return;
       const combo = comboFromEvent(e);
       if (!combo) return;
-      const id = Object.keys(custom).find((k) => custom[k] === combo);
+      // F6.1.4: a shortcut of one area (chat, Video Studio) is run by that area.
+      const id = Object.keys(custom).find((k) => custom[k] === combo && !isLocalCommand(k));
       if (!id) return;
       e.preventDefault();
       e.stopPropagation();

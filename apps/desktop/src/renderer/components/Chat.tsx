@@ -51,6 +51,7 @@ import {
   useStore,
 } from '../store';
 import { runCommand } from '../commands';
+import { localCommandFor } from '../localShortcuts';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { useOnline } from './OfflineGames';
@@ -1235,12 +1236,14 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   };
 
   const onInputKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab' && e.shiftKey && !suggest && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    // F6.1.4: change mode, stop and send in parallel use the keys of Settings → Shortcuts.
+    const local = localCommandFor(e.nativeEvent, 'chat');
+    if (local === 'chat.cycleMode' && !suggest) {
       e.preventDefault();
       setChatMode(nextMode(chatMode), true);
       return;
     }
-    if (e.key === 'Escape' && busy && !suggest) {
+    if (local === 'chat.stop' && busy && !suggest) {
       e.preventDefault();
       stop();
       return;
@@ -1288,7 +1291,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       }
       return;
     }
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+    if (local === 'chat.sendParallel') {
       e.preventDefault();
       sendParallel();
       return;

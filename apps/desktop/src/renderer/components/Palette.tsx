@@ -192,7 +192,8 @@ function baseRows(scope: PaletteScope, src: Sources): Row[] {
       }));
     case 'commands': {
       const all: Row[] = commands()
-        .filter((c) => c.id !== 'palette' && c.id !== 'quickOpen')
+        // A shortcut of one area (F6.1.4) acts where the focus is: not from the palette.
+        .filter((c) => c.id !== 'palette' && c.id !== 'quickOpen' && !c.when)
         .map((c) => ({
           id: c.id,
           label: c.label,

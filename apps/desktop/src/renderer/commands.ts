@@ -26,6 +26,7 @@ import { ta } from './components/automations/automationsStrings';
 import { layoutCommands } from './layout/layoutCommands';
 import { focusRegion } from './layout/regions';
 import { comboFromEvent } from './keys';
+import { localShortcuts, runLocal, type KeyZone } from './localShortcuts';
 import {
   api,
   askText,
@@ -63,6 +64,11 @@ export interface Command {
   keys?: string;
   /** A second built-in shortcut (not a menu accelerator: listened for in this file). */
   altKeys?: string;
+  /**
+   * F6.1.4: the area where the shortcut acts (the chat box, Video Studio); that area listens for
+   * it (localShortcuts.ts). Without `when` the shortcut works in the whole window.
+   */
+  when?: KeyZone;
   run: () => unknown;
 }
 
@@ -665,6 +671,8 @@ function baseCommands(): Command[] {
       },
     },
     ...videoCommands(mod),
+    // F6.1.4: shortcuts of one area, listed here so Settings can change them.
+    ...localShortcuts().map((s) => ({ ...s, run: () => runLocal(s.id) })),
     ...devCommands(),
   ];
 }
@@ -712,7 +720,7 @@ function onAltKey(e: KeyboardEvent): void {
   if ((e.target as Element | null)?.closest?.('.key-recorder')) return;
   const custom = getState().prefs.keybindings;
   if (Object.values(custom).includes(combo)) return;
-  const c = baseCommands().find((x) => x.altKeys === combo);
+  const c = baseCommands().find((x) => !x.when && x.altKeys === combo);
   if (!c) return;
   e.preventDefault();
   e.stopPropagation();

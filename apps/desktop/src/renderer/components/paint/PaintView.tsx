@@ -5,6 +5,7 @@ import { Icon } from '../Icon';
 import { Button, Checkbox, Field, IconButton, Input, PanelState, Select } from '../../ui';
 import { confirmDialog } from '../../confirm';
 import { api, onDiskChange, registerViewerSaver, setTabDirty, toast } from '../../store';
+import { singleKeyAllowed } from '../../localShortcuts';
 import { isTypingTarget, toolbarKey, uniqueName } from '../../../shared/graphics';
 import {
   BLEND_MODES,
@@ -1346,6 +1347,8 @@ export function PaintView({
     if (mod && (k === '=' || k === '+')) return (stop(), zoomAt(1.25));
     if (mod && k === '-') return (stop(), zoomAt(0.8));
     if (mod) return;
+    // F6.1.4 (WCAG 2.1.4): the tool letters, X and [ ] only with single-key shortcuts on.
+    if (!singleKeyAllowed(e.nativeEvent, e.currentTarget)) return;
     if (e.code === 'Space') {
       stop();
       st.space = true;

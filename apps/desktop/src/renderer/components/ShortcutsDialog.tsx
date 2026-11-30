@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { commands } from '../commands';
+import { localKeysById } from '../localShortcuts';
 import { t, type Key } from '../i18n';
 import { setState, useStore } from '../store';
 import { Button, Input, Kbd, Modal } from '../ui';
@@ -38,16 +39,19 @@ export function categoryOf(id: string): Key {
   return CATEGORY.find(([re]) => re.test(id))?.[1] ?? 'scCatOther';
 }
 
-/** Keys that only work inside a panel (written by hand: those panels handle them themselves). */
-const PANELS: { title: Key; rows: [string, Key][] }[] = [
+/**
+ * Keys that only work inside a panel (written by hand: those panels handle them themselves). A
+ * third item is the local command (F6.1.4) whose keys the user may have changed.
+ */
+const PANELS: { title: Key; rows: [string, Key, string?][] }[] = [
   {
     title: 'scComposer',
     rows: [
       ['Enter', 'scSend'],
       ['Shift+Enter', 'scNewline'],
-      ['Ctrl+Enter', 'scSendParallel'],
-      ['Shift+Tab', 'scMode'],
-      ['Esc', 'scStop'],
+      ['Ctrl+Enter', 'scSendParallel', 'chat.sendParallel'],
+      ['Shift+Tab', 'scMode', 'chat.cycleMode'],
+      ['Esc', 'scStop', 'chat.stop'],
       ['↑ / ↓', 'scHistory'],
     ],
   },
@@ -65,15 +69,15 @@ const PANELS: { title: Key; rows: [string, Key][] }[] = [
   {
     title: 'scVideo',
     rows: [
-      ['Space', 'scPlay'],
+      ['Space', 'scPlay', 'video.playPause'],
       ['← / →', 'scFrame'],
       ['Home / End', 'scEnds'],
       ['J K L', 'scShuttle'],
-      ['S', 'scSplit'],
+      ['S', 'scSplit', 'video.split'],
       ['I / O', 'scInOut'],
       ['M', 'scMarker'],
       ['+ / -', 'scZoom'],
-      ['Delete', 'scDelete'],
+      ['Delete', 'scDelete', 'video.delete'],
       ['?', 'scVideoAll'],
     ],
   },
@@ -102,6 +106,8 @@ export function shortcutGroups(
   const taken = new Set(Object.values(own).filter(Boolean));
   const byCat = new Map<Key, ShortcutRow[]>();
   for (const c of commands()) {
+    // Shortcuts of one area are in "In each panel".
+    if (c.when) continue;
     const keys = [c.keys, c.altKeys && !taken.has(c.altKeys) ? c.altKeys : undefined].filter(
       (k): k is string => !!k,
     );
@@ -119,7 +125,12 @@ export function shortcutGroups(
     id: p.title,
     title: t(p.title),
     rows: p.rows
-      .map(([keys, label], i) => ({ id: `${p.title}:${i}`, label: t(label), keys: [keys] }))
+      .map(([keys, label, id], i) => ({
+        id: `${p.title}:${i}`,
+        label: t(label),
+        keys: id ? localKeysById(id, own) : [keys],
+      }))
+      .filter((r) => r.keys.length)
       .filter((r) => matches(r, query)),
   })).filter((g) => g.rows.length);
   return { global, panels };
