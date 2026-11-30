@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 13      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 14      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **146** |
+|      | **Total**                                              | **167** | **147** |
 
 ---
 
@@ -1470,7 +1470,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
     - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
-  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`).
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`) y "Flags" con F7.4.6 (`e7cf9f2`).
 
 - **2026-11-30 · F7.4.2 (`0fa63a3`):** el inspector de estado, la vista "Estado" del panel de desarrollador.
   - **`components/dev/sanitize.ts`:** `sanitize(valor)` hace una copia profunda que (a) cambia por `"•••"` el valor de toda clave cuyo nombre contenga `key`, `token`, `secret`, `password`, `auth`, `cookie`, `credential` o `license` (regla 4); (b) corta los textos de más de 500 caracteres y (c) las listas de más de 100, dejando `… (+N)`; (d) resume desde el 6.º nivel como `[Object(n)]` / `[Array(n)]`; (e) cambia funciones, `Map`, `Set`, instancias de clase, nodos del DOM y referencias circulares por su tipo. Además pasa cada texto **y cada nombre de clave** por `redact` (regla 2), así que una llave pegada en un campo normal sale como `[REDACTADO]`. `hideChatText()` deja los turnos y la cola de cada chat como conteo y los textos a medio enviar como su largo.
@@ -1589,6 +1589,36 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Borrar:** "Limpiar" vacía la cola, y apagar el modo desarrollador la borra.
     - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 %, sin errores de página.
   - **Cambio tras la primera vuelta:** `streamed` era "más de un trozo", y una respuesta de una sola palabra salía como no transmitida. Ahora es "al menos un trozo del stream".
+
+- **2026-11-30 · F7.4.6 (`e7cf9f2`):** los flags experimentales, la vista "Flags" del panel de desarrollador.
+  - **`shared/flags.ts` (nuevo):** registro tipado `FLAGS` con `title` y `description` (en español e inglés), `default` y `needsReload`, y los tres flags del rediseño: `viewTransitions` (por defecto encendido), `chatBlockFade` (encendido) y `perfOverlay` (apagado). `FlagId` es la unión de sus claves, así que un id que no está no compila.
+    - **`isFlagOn(id, prefs)`:** `prefs.flags[id] ?? default`, pero con `devMode` falso siempre el valor por defecto. Un valor guardado que no es booleano se ignora.
+    - **`withFlag` y `changedFlags`:** en `prefs.flags` solo se guarda lo que difiere del valor por defecto, y los ids que ya no están en el registro se quitan. Cabe en el esquema de `prefsSchema.ts` (hasta 50, nombres de hasta 40).
+  - **Renderer, en dos archivos:**
+    - **`flags.ts` (nuevo):** `useFlag(id)`, `setFlag`, `resetFlags` y `flagText`, sobre el store.
+    - **`flagSource.ts` (nuevo):** `flagOn(id)` para `motion.ts` y `Markdown.tsx`, sin importar el store. Importarlo desde `motion.ts` arrastraba el store entero a 12 pruebas de `ui/` y las rompía. `flags.ts` le entrega las preferencias al cargarse (`App.tsx` lo carga al arrancar); sin eso, todos los flags valen su valor por defecto, como con el modo apagado.
+  - **`components/dev/FlagsPanel.tsx` (nuevo):** un `Switch` por flag, con el título como nombre y la descripción y el valor por defecto como descripción accesible, el id, y las marcas "Cambiado" y "Necesita recargar". Arriba, la cuenta ("2 de 3 cambiados", en `role="status"`) y "Restablecer todos" (desactivado sin cambios). Cada cambio se anuncia; un fallo al guardar es una alerta, anunciada como urgente. Si cambia un flag que necesita recargar, sale "Recargar ventana" (ninguno de los tres lo necesita hoy).
+  - **Consumidores:**
+    - **`viewTransitions`:** `withViewTransition` (`motion.ts`) cambia de golpe si está apagado.
+    - **`chatBlockFade`:** `useBlockEntrance` (`Markdown.tsx`) no pone `md-in` si está apagado.
+    - **`perfOverlay`:** `components/dev/PerfOverlay.tsx` (nuevo, montado en `App.tsx`) dibuja en la esquina inferior izquierda los fps y el cuadro más largo, con el `FrameWindow` de `perf.ts`. Solo existe, y solo corre su bucle `requestAnimationFrame`, con el flag y el modo encendidos. No toma el ratón y está oculto al lector (cambia dos veces por segundo; las mismas cifras se leen en "Rendimiento"). Su CSS va en `perfOverlay.css`, porque `dev.css` solo se carga con el panel.
+  - **Ediciones en archivos ajenos:** en `App.tsx` y `Markdown.tsx`, que tienen cambios sin commit de otra sesión, entraron solo mis líneas (el índice se armó sobre HEAD).
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **El commit solo sobre HEAD (worktree):** pasan el typecheck y las pruebas de flags, panel, `motion`, `markdownStream`, `perfMonitor` y `requestsViewer`. Las 2 que fallan son las de siempre de `uiTokens`. En esa vuelta salió que la prueba usaba `prefsPatch`, que es de la otra sesión sin commit; ahora valida con `uiPrefsShape.flags`, que está en HEAD.
+    - **`test/flags.test.ts`** (17 pruebas, nuevo): el registro y sus límites; el id que no compila; `isFlagOn` con el modo apagado (un flag encendido da su valor por defecto), encendido y con valores raros; `withFlag` y `changedFlags`; `flagOn`; Zen con y sin View Transition según el flag y el modo; y los bloques de una respuesta con y sin `md-in`.
+    - **`test/ui/flagsPanel.test.tsx`** (8 pruebas, nuevo): la lista, los switches con ratón y con Espacio, lo guardado, las marcas, la cuenta, los anuncios, "Restablecer todos", el error, apagar el modo, y el contador con y sin flag (sin flag no hay `requestAnimationFrame`).
+    - **vitest entero:** pasan 4367 y fallan 5. Son las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet) y 2 de `ipc-contract`, otra vez por la otra sesión editando `main.ts` y `preload.ts` durante la vuelta. Corrida sola después, `ipc-contract` pasa.
+  - **VA (app compilada, `%TEMP%\zs-f746\va.mjs`, 25 de 25):**
+    - **Modo apagado:** con `perfOverlay` encendido y `viewTransitions` apagado guardados, no hay contador y Zen (ida y vuelta) llama 2 veces a `startViewTransition`. No hay panel.
+    - **Modo encendido:** los mismos flags se aplican: el contador sale (54–55 fps, fijo, sin ratón y oculto al lector) y Zen llama 0 veces.
+    - **Vista:** los 3 flags, los switches como se aplican, "2 de 3 cambiados", y cada fila con id, valor por defecto, "Cambiado" y la descripción enlazada al switch.
+    - **Teclado y ratón:** Espacio apaga `perfOverlay` (el contador se va, el foco sigue en el switch, se anuncia "Contador de fps flotante: Apagado", y en `prefs.flags` queda solo `{ viewTransitions: false }`). Encender `viewTransitions` con el ratón devuelve las View Transitions a Zen sin recargar.
+    - **`chatBlockFade` con Ollama (`qwen2.5:1.5b`):** una respuesta real de tres párrafos escrita en la caja del chat sale con sus 3–4 bloques con `md-in`. Con el flag apagado, la siguiente sale con 3 bloques y 0 `md-in`.
+    - **"Restablecer todos":** deja `prefs.flags` en `{}`, los switches por defecto, "Todos en su valor por defecto" y el botón desactivado, y lo anuncia.
+    - **Apagar y reiniciar:** "Desactivar modo desarrollador" quita el contador, pero `prefs.flags` sigue en `{ perfOverlay: true }`. Con el modo encendido otra vez y la app reiniciada, el contador vuelve.
+    - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 %, sin errores de página. La primera vuelta marcó la insignia "Cambiado" por su letra de 10 px; se le dio `--text-sm` (`.dev-flag-mark`), como a la insignia de la cabecera.
+    - **Para tener en cuenta:** el contador tapa un trozo de la barra de estado abajo a la izquierda; no toma el ratón, así que no estorba al clic, pero se ve encima.
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
 
@@ -4430,7 +4460,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.6 — Flags experimentales
 
-- [ ] Hecha
+- [x] Hecha (e7cf9f2) — verificada en la app compilada con Ollama (25 de 25; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.4.1
 - **Archivos:** `shared/flags.ts` (NUEVO), `flags.ts` (NUEVO, en el renderer), `components/dev/FlagsPanel.tsx` (NUEVO), `test/flags.test.ts` (NUEVO)
@@ -4441,8 +4471,8 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   4. Vista: lista con `Switch` por flag, descripción, marca "necesita recargar" y "Restablecer todos".
   5. Usa `isFlagOn('viewTransitions')` en `withViewTransition` (`motion.ts`) y `chatBlockFade` en el streaming, como primeros consumidores.
 - **Aceptación:**
-  - [ ] `test/flags.test.ts`: un flag activado devuelve su valor por defecto cuando `devMode` es falso.
-  - [ ] Un id de flag que no está en el registro no compila.
+  - [x] `test/flags.test.ts`: un flag activado devuelve su valor por defecto cuando `devMode` es falso.
+  - [x] Un id de flag que no está en el registro no compila (`@ts-expect-error` en `test/flags.test.ts`: el typecheck falla el día que compile).
 - **Prueba:** VB y VA.
 - **Paralelo con:** F7.4.2–F7.4.5, F7.4.7–F7.4.9.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
