@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent as RPointerEvent } from 'react';
 import {
@@ -165,6 +166,8 @@ export function ImageEditor({
   /** The original file was overwritten: the viewer reads it again. */
   onReplaced: () => void;
 }) {
+  const bgKeys = useRovingGroup('radio');
+  const backdropKeys = useRovingGroup('radio');
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Bumped by "Retry": the load effect runs again with a fresh worker.
@@ -968,7 +971,7 @@ export function ImageEditor({
               <p className="ie-hint">{ti('bgUnavailable')}</p>
             ) : (
               <>
-                <div className="ie-row ie-wrap" role="radiogroup" aria-label={ti('bg')}>
+                <div className="ie-row ie-wrap" role="radiogroup" {...bgKeys} aria-label={ti('bg')}>
                   {(['fast', 'precise'] as const).map((m) => (
                     <Button
                       key={m}
@@ -1056,6 +1059,7 @@ export function ImageEditor({
                   <div
                     className="ie-row ie-wrap ie-backdrops"
                     role="radiogroup"
+                    {...backdropKeys}
                     aria-label={ti('bgBehind')}
                   >
                     <span className="viewer-dim">{ti('bgBehind')}</span>

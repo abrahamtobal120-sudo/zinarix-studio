@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { TestItem, TestProject, TestResult, TestStatus } from '../../shared/testing';
-import { pressable } from '../a11y';
+import { pressable, useRovingGroup } from '../a11y';
 import { t } from '../i18n';
 import { api, openFile, useStore } from '../store';
 import {
@@ -130,6 +130,13 @@ export function TestExplorer() {
   // Runners and folders whose open/closed state the user flipped from the default.
   const [flipped, setFlipped] = useState<Set<string>>(new Set());
   const [shown, setShown] = useState<string | null>(null);
+  // The runners, folders, files and tests are one tree: ↑/↓ walk it, → and ← open and close.
+  // A test row also opens its file when clicked, so the arrows only show or hide its variants.
+  const treeKeys = useRovingGroup('tree', (row, open) => {
+    const id = row.dataset.testId;
+    if (id) setShown(open ? id : null);
+    else row.click();
+  });
   const [showOutput, setShowOutput] = useState(false);
 
   useEffect(() => {
@@ -297,6 +304,10 @@ export function TestExplorer() {
             setShown(isOpen ? null : item.id);
             void openFile(item.file, { line: item.line, column: 1 });
           })}
+          role="treeitem"
+          aria-level={depth + 1}
+          aria-selected={isOpen}
+          data-test-id={variants.length ? item.id : undefined}
         >
           <StatusMark st={markOf(item)} />
           <span className={`te-name ${item.kind === 'suite' ? 'suite' : ''}`}>{item.name}</span>
@@ -337,6 +348,9 @@ export function TestExplorer() {
                     setShown(vOpen ? item.id : vid);
                     void openFile(item.file, { line: r.failLine ?? item.line, column: 1 });
                   })}
+                  role="treeitem"
+                  aria-level={depth + 2}
+                  aria-selected={vOpen}
                 >
                   <StatusMark st={pending ?? r.status} />
                   <span className="te-name">{label}</span>
@@ -397,6 +411,8 @@ export function TestExplorer() {
           title={file}
           aria-expanded={expanded}
           {...pressable(() => toggle(file))}
+          role="treeitem"
+          aria-level={depth + 1}
         >
           <Icon name="chevron" size={12} className={`te-chev ${expanded ? 'open' : ''}`} />
           <StatusMark st={fileMark(file, items)} />
@@ -435,6 +451,8 @@ export function TestExplorer() {
           title={folder.path}
           aria-expanded={expanded}
           {...pressable(() => flip(key))}
+          role="treeitem"
+          aria-level={depth + 1}
         >
           <Icon name="chevron" size={12} className={`te-chev ${expanded ? 'open' : ''}`} />
           <span className="te-ficon">{folderIcon(last, expanded)}</span>
@@ -569,33 +587,43 @@ export function TestExplorer() {
         {discovery && projects.length > 0 && !anyVisible && (
           <PanelState kind="empty" icon={<Icon name="filter" size={20} />} title={t('teNoMatch')} />
         )}
-        {projects.map((p) => {
-          const key = `${p.framework}:${p.cwd}`;
-          const big = p.files.length > BIG_GROUP;
-          const expanded = isOpen(key, !big);
-          const c = tally(p.files);
-          if (filtering && !c.files) return null;
-          return (
-            <div key={key} className="te-project">
-              <div
-                className="te-row te-project-head"
-                title={p.cwd || workspace.name}
-                aria-expanded={expanded}
-                {...pressable(() => flip(key))}
-              >
-                <Icon name="chevron" size={12} className={`te-chev ${expanded ? 'open' : ''}`} />
-                <span className="te-fw">{p.framework}</span>
-                <span className="te-path dim small">
-                  <bdi>{p.cwd || '.'}</bdi>
-                </span>
-                {counts(c, t('teCounts', { files: c.files, tests: c.tests }))}
-                {actions(p)}
-              </div>
-              {p.problem && <p className="te-problem small">{p.problem}</p>}
-              {expanded && renderLevel(p, testFileTree(p.files, p.cwd), 1, !big)}
-            </div>
-          );
-        })}
+        {projects.length > 0 && (
+          <div role="tree" aria-label={t('teTitle')} {...treeKeys}>
+            {projects.map((p) => {
+              const key = `${p.framework}:${p.cwd}`;
+              const big = p.files.length > BIG_GROUP;
+              const expanded = isOpen(key, !big);
+              const c = tally(p.files);
+              if (filtering && !c.files) return null;
+              return (
+                <div key={key} className="te-project">
+                  <div
+                    className="te-row te-project-head"
+                    title={p.cwd || workspace.name}
+                    aria-expanded={expanded}
+                    {...pressable(() => flip(key))}
+                    role="treeitem"
+                    aria-level={1}
+                  >
+                    <Icon
+                      name="chevron"
+                      size={12}
+                      className={`te-chev ${expanded ? 'open' : ''}`}
+                    />
+                    <span className="te-fw">{p.framework}</span>
+                    <span className="te-path dim small">
+                      <bdi>{p.cwd || '.'}</bdi>
+                    </span>
+                    {counts(c, t('teCounts', { files: c.files, tests: c.tests }))}
+                    {actions(p)}
+                  </div>
+                  {p.problem && <p className="te-problem small">{p.problem}</p>}
+                  {expanded && renderLevel(p, testFileTree(p.files, p.cwd), 1, !big)}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {output && (
           <div className="te-output">
             <Button

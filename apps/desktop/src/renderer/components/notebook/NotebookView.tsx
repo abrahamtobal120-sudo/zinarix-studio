@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
 import { monaco } from '../../monaco';
@@ -237,12 +238,13 @@ const STATE_KEY: Record<NbDoc['kernel'], KeyNb> = {
 };
 
 function Toolbar({ doc }: { doc: NbDoc }) {
+  const toolbarKeys = useRovingGroup('toolbar');
   const { path } = doc;
   const live = doc.kernel !== 'off' && doc.kernel !== 'dead';
   const running = doc.cells.some((c) => c.run !== 'idle');
   const after = doc.selected;
   return (
-    <div className="nb-toolbar" role="toolbar" aria-label={tn('toolbar')}>
+    <div className="nb-toolbar" role="toolbar" {...toolbarKeys} aria-label={tn('toolbar')}>
       <IconButton
         size="sm"
         label={tn('saveName')}
@@ -602,6 +604,7 @@ function Cell({
   onRun: () => void;
   onRunKey: (then: 'stay' | 'next' | 'insert') => void;
 }) {
+  const actionKeys = useRovingGroup('toolbar');
   const type = c.cell.cell_type;
   const outputs = c.run === 'idle' ? c.cell.outputs : c.out.outputs;
   const count =
@@ -636,7 +639,7 @@ function Cell({
         ) : null}
       </div>
       <div className="nb-main">
-        <div className="nb-actions" role="toolbar" aria-label={tn('cellActions')}>
+        <div className="nb-actions" role="toolbar" {...actionKeys} aria-label={tn('cellActions')}>
           {!first && (
             <IconButton
               size="sm"

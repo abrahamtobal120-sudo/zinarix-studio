@@ -2,6 +2,7 @@
  * Fase 4A: the "Record screen" dialog (pick a screen or window, sound, microphone, camera) and
  * the floating bar shown while recording (time, mic level, pause, stop, discard).
  */
+import { useRovingGroup } from '../../a11y';
 import { useEffect, useId, useState } from 'react';
 import type { CaptureSourceView } from '../../../shared/api';
 import { confirmDialog } from '../../confirm';
@@ -54,6 +55,7 @@ export function clock(ms: number): string {
 }
 
 export function RecordDialog({ onClose }: { onClose: () => void }) {
+  const sourceKeys = useRovingGroup('radio');
   const [sources, setSources] = useState<CaptureSourceView[] | null>(null);
   const [tab, setTab] = useState<'screen' | 'window'>('screen');
   const sourcesId = useId();
@@ -153,7 +155,12 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
           ) : !shown.length ? (
             <PanelState kind="empty" title={t4('recNoSources')} hint={t4('recNoSourcesHint')} />
           ) : (
-            <div className="vs-rec-sources" role="radiogroup" aria-label={t4('recTitle')}>
+            <div
+              className="vs-rec-sources"
+              role="radiogroup"
+              {...sourceKeys}
+              aria-label={t4('recTitle')}
+            >
               {shown.map((s) => (
                 <button
                   key={s.id}

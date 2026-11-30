@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import {
   memo,
   useCallback,
@@ -583,6 +584,7 @@ export function Timeline() {
 }
 
 function Toolbar() {
+  const toolbarKeys = useRovingGroup('toolbar');
   const snapOn = useV((s) => s.snap);
   const zoom = useV((s) => s.zoom);
   const hasSel = useV((s) => s.selection.length > 0);
@@ -609,7 +611,7 @@ function Toolbar() {
     </button>
   );
   return (
-    <div className="vs-tools" role="toolbar" aria-label={tv('timeline')}>
+    <div className="vs-tools" role="toolbar" {...toolbarKeys} aria-label={tv('timeline')}>
       {btn('scissors', tv('split'), splitAtPlayhead)}
       {btn('trash', tv('delete'), () => deleteSelection(false), { disabled: !hasSel })}
       {btn('columns', tv('rippleDelete'), () => deleteSelection(true), { disabled: !hasSel })}

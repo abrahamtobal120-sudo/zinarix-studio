@@ -255,6 +255,10 @@
     padding: 4px;
     border-bottom: 1px solid var(--border);
   }
+  .task-detail-tablist {
+    display: flex;
+    gap: 4px;
+  }
   .task-detail-tabs [aria-selected='true'] {
     font-weight: 600;
   }

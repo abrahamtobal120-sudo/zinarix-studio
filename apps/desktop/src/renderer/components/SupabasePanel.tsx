@@ -20,7 +20,7 @@ import type {
   SupabaseUserView,
 } from '../../shared/api';
 import { confirmDialog } from '../confirm';
-import { pressable } from '../a11y';
+import { pressable, useRovingGroup } from '../a11y';
 import { t } from '../i18n';
 import { api, askText, setState, toast, useStore } from '../store';
 import { openLink } from '../links';
@@ -228,6 +228,7 @@ export function SupabasePanel() {
 }
 
 function SupabaseBody({ reset }: { reset: () => void }) {
+  const subtabKeys = useRovingGroup('toolbar');
   const workspace = useStore((s) => s.workspace);
   const root = workspace?.root;
   const [st, setSt] = useState<SupabaseStatus | null>(null);
@@ -1119,7 +1120,12 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                           {errFor(['preview', 'columns', 'rls'], key)}
                           {preview?.key === key && (
                             <>
-                              <div className="sb-subtabs" role="toolbar" aria-label={key}>
+                              <div
+                                className="sb-subtabs"
+                                role="toolbar"
+                                {...subtabKeys}
+                                aria-label={key}
+                              >
                                 <Button
                                   variant="ghost"
                                   size="sm"

@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { confirmDialog } from '../../confirm';
 import { api, openFile, toast, useStore } from '../../store';
@@ -55,6 +56,7 @@ export function ScreenView({
   scrcpy: boolean;
   onBack: () => void;
 }) {
+  const navKeys = useRovingGroup('toolbar');
   const root = useStore((s) => s.workspace?.root ?? null);
   const [url, setUrl] = useState<string | null>(null);
   const [live, setLive] = useState(true);
@@ -275,7 +277,7 @@ export function ScreenView({
           )}
         </div>
       </div>
-      <div className="mb-nav" role="toolbar" aria-label={tm('navBar')}>
+      <div className="mb-nav" role="toolbar" {...navKeys} aria-label={tm('navBar')}>
         {NAV.map((n) => (
           <IconButton
             key={n.key}

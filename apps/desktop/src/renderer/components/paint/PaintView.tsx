@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as RKeyboardEvent, ReactNode } from 'react';
 import { Icon } from '../Icon';
@@ -156,6 +157,9 @@ export function PaintView({
   source?: { url: string };
   onClose?: () => void;
 }) {
+  const toolKeys = useRovingGroup('radio');
+  const brushKeys = useRovingGroup('radio');
+  const symKeys = useRovingGroup('radio');
   const [, setTick] = useState(0);
   const bump = useCallback(() => setTick((t) => t + 1), []);
   const stage = useRef<HTMLDivElement>(null);
@@ -1405,7 +1409,7 @@ export function PaintView({
   return (
     <div className="pv" onKeyDown={onKey}>
       <div className="pv-bar">
-        <div className="pv-tools" role="radiogroup" aria-label={tg('tools')}>
+        <div className="pv-tools" role="radiogroup" {...toolKeys} aria-label={tg('tools')}>
           {(
             [
               ['brush', <Icon key="i" name="brush" size={15} />, 'brush'],
@@ -1546,7 +1550,12 @@ export function PaintView({
             <section>
               <h4>{tg(tool)}</h4>
               {tool === 'brush' && (
-                <div className="pv-brushes" role="radiogroup" aria-label={tg('brushKind')}>
+                <div
+                  className="pv-brushes"
+                  role="radiogroup"
+                  {...brushKeys}
+                  aria-label={tg('brushKind')}
+                >
                   {BRUSH_KINDS.map((b) => (
                     <Button
                       key={b}
@@ -1599,7 +1608,12 @@ export function PaintView({
                 onChange={(e) => setPFlow(e.target.checked)}
               />
               <div className="pv-label">{tg('symmetry')}</div>
-              <div className="pv-row pv-wrap" role="radiogroup" aria-label={tg('symmetry')}>
+              <div
+                className="pv-row pv-wrap"
+                role="radiogroup"
+                {...symKeys}
+                aria-label={tg('symmetry')}
+              >
                 {(['none', 'x', 'y', 'xy'] as Symmetry[]).map((m) => (
                   <Button
                     key={m}

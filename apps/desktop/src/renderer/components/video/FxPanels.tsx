@@ -2,6 +2,7 @@
  * Left-panel tabs of phase 2: Text (title styles), Effects (looks), Transitions and Audio
  * (the track mixer). Every action is an undoable edit of the pure model (shared/video.ts).
  */
+import { useRovingGroup } from '../../a11y';
 import type { Clip, Track, VideoProject } from '../../../shared/video';
 import {
   addTextClip,
@@ -93,6 +94,7 @@ export function TextPanel() {
 }
 
 export function StickersPanel() {
+  const colorKeys = useRovingGroup('radio');
   const [color, setColor] = useState(STICKER_COLORS[0]!);
   const add = (item: string, group: StickerGroup) => {
     const s = getV();
@@ -107,7 +109,12 @@ export function StickersPanel() {
     <div className="vs-fx-panel">
       <div className="vs-panel-title">{tv('tabStickers')}</div>
       <p className="vs-dim vs-note">{tv('stickerHint')}</p>
-      <div className="vs-sticker-colors" role="radiogroup" aria-label={tv('stickerColor')}>
+      <div
+        className="vs-sticker-colors"
+        role="radiogroup"
+        {...colorKeys}
+        aria-label={tv('stickerColor')}
+      >
         {STICKER_COLORS.map((c) => (
           <button
             key={c}
@@ -196,6 +203,7 @@ function previewTargets(targets: Clip[]): string[] {
 }
 
 export function TransitionsPanel() {
+  const modeKeys = useRovingGroup('radio');
   const project = useV((s) => s.project);
   const selection = useV((s) => s.selection);
   const targets = selectedVisual(project, selection);
@@ -250,7 +258,12 @@ export function TransitionsPanel() {
         {targets.length ? tv('trHint') : tv('needVisual')} {tv('trHoverHint')}
       </p>
       <div className="vs-fx-tools">
-        <div className="vs-fx-modes" role="radiogroup" aria-label={tv('tabTransitions')}>
+        <div
+          className="vs-fx-modes"
+          role="radiogroup"
+          {...modeKeys}
+          aria-label={tv('tabTransitions')}
+        >
           {(['transition', 'in', 'out'] as const).map((m) => (
             <button
               key={m}

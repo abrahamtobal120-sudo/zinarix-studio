@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { ReactNode } from 'react';
-import { pressable } from '../a11y';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { pressable, treeKeyDown, useRovingGroup } from '../a11y';
+import type { TreeRow } from '../a11y';
 import { clearConsole, evaluateInConsole, useDebug } from '../debug';
 import { td } from '../i18nDebug';
 import { monaco } from '../monaco';
 import { openFile } from '../store';
 import { Button, IconButton, Input, PanelState, Tooltip } from '../ui';
-import { mountedRows, rowRange, useListWindow, useRowHeight } from '../virtualList';
+import { mountedRows, rowRange, scrollToRow, useListWindow, useRowHeight } from '../virtualList';
 import { Icon } from './Icon';
 
 // ---------------- markers of every open model (LSP, TypeScript, JSON, CSS…) ----------------
@@ -183,16 +184,72 @@ export function ProblemsView() {
   const rowH = useRowHeight(win.el, '[data-row]', PROBLEM_ROW);
   // The row that has the keyboard focus stays mounted however far the list is scrolled.
   const [focused, setFocused] = useState(-1);
+  // The row in the Tab order (roving tabindex): the last one focused, kept when the focus leaves.
+  const [active, setActive] = useState(0);
+  const stop = Math.max(0, Math.min(active, rows.length - 1));
   const mounted = mountedRows(rowRange(win.top, win.height, rowH, rows.length), rows.length, [
     focused,
+    stop,
   ]);
+  const severityKeys = useRovingGroup('toolbar');
+
+  // The tree keys work on indexes: the row they go to may not be mounted yet.
+  const treeRows = useMemo<TreeRow[]>(
+    () => rows.map((r) => ('problem' in r ? { level: 2 } : { level: 1, expanded: r.open })),
+    [rows],
+  );
+  const pendingFocus = useRef(-1);
+  const rowEl = (i: number) => win.el?.querySelector<HTMLElement>(`[data-row="${i}"]`);
+  const focusRow = (i: number) => {
+    const el = win.el;
+    if (el) {
+      const top = scrollToRow(i, el.scrollTop, el.clientHeight, rowH);
+      if (top !== null) el.scrollTop = top;
+    }
+    setFocused(i);
+    setActive(i);
+    const row = rowEl(i);
+    if (row) row.focus({ preventScroll: true });
+    // Off screen: it gets mounted (pinned as `focused`) and is focused after the next render.
+    else pendingFocus.current = i;
+  };
+  useEffect(() => {
+    if (pendingFocus.current < 0) return;
+    const row = rowEl(pendingFocus.current);
+    if (row) {
+      pendingFocus.current = -1;
+      row.focus({ preventScroll: true });
+    }
+  });
+  const setOpen = (path: string, open: boolean) =>
+    setClosed((c) => {
+      const n = new Set(c);
+      if (open) n.delete(path);
+      else n.add(path);
+      return n;
+    });
 
   const renderRow = (index: number) => {
     const r = rows[index]!;
+    const press = pressable(
+      'problem' in r
+        ? () => void openFile(r.problem.path, { line: r.problem.line, column: r.problem.column })
+        : () => setOpen(r.path, !r.open),
+    );
     const common = {
+      ...press,
       'data-row': index,
-      onFocus: () => setFocused(index),
+      tabIndex: index === stop ? 0 : -1,
+      onFocus: () => {
+        setFocused(index);
+        setActive(index);
+      },
       onBlur: () => setFocused((f) => (f === index ? -1 : f)),
+      // ↑/↓/Home/End/←/→ walk the tree; Enter and Space stay with the row.
+      onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+        const nav = { focus: focusRow, expand: (open: boolean) => setOpen(r.path, open) };
+        if (!treeKeyDown(e, treeRows, index, nav)) press.onKeyDown(e);
+      },
     };
     if ('problem' in r) {
       const p = r.problem;
@@ -201,7 +258,6 @@ export function ProblemsView() {
           key={`${p.path}\n${p.line}:${p.column}:${r.i}`}
           className="prob-row"
           title={p.message}
-          {...pressable(() => void openFile(p.path, { line: p.line, column: p.column }))}
           {...common}
           role="treeitem"
           aria-level={2}
@@ -225,14 +281,6 @@ export function ProblemsView() {
       <div
         key={path}
         className="prob-file"
-        {...pressable(() =>
-          setClosed((c) => {
-            const n = new Set(c);
-            if (open) n.add(path);
-            else n.delete(path);
-            return n;
-          }),
-        )}
         {...common}
         role="treeitem"
         aria-level={1}
@@ -272,7 +320,7 @@ export function ProblemsView() {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
-        <div className="prob-sevs" role="group" aria-label={td('probSeverity')}>
+        <div className="prob-sevs" role="toolbar" {...severityKeys} aria-label={td('probSeverity')}>
           {SEVERITIES.map((s) => (
             <Tooltip key={s.kind} content={s.label()}>
               <Button

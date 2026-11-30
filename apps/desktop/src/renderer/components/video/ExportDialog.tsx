@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import { useState } from 'react';
 import type { VideoJobView } from '../../../shared/api';
 import type { ExportOptions } from '../../../shared/video';
@@ -20,6 +21,7 @@ import { textPngs } from './textDraw';
 import { getV, setV, useV } from './videoStore';
 
 export function ExportDialog() {
+  const presetKeys = useRovingGroup('radio');
   const project = useV((s) => s.project);
   const total = projectDuration(project);
   const hasRange = project.inPoint != null || project.outPoint != null;
@@ -89,7 +91,7 @@ export function ExportDialog() {
       }
     >
       <div className="vs-modal-body">
-        <div className="vs-presets" role="radiogroup" aria-label={tv('preset')}>
+        <div className="vs-presets" role="radiogroup" {...presetKeys} aria-label={tv('preset')}>
           {EXPORT_PRESETS.map((pr) => (
             <button
               key={pr.id}

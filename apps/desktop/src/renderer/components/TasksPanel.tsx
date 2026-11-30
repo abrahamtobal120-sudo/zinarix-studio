@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { tabKeyDown } from '../a11y';
 import type { TaskView, TasksStatusView, TasksUsageView } from '../../shared/api';
 import {
   clampParallel,
@@ -583,6 +584,17 @@ const diffClass = (l: string) =>
 /** Opening a task: its terminal (commands and output) and its diff against the base commit. */
 function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
   const [tab, setTab] = useState<'terminal' | 'diff'>('terminal');
+  const tabsId = useId();
+  // The two views are tabs: one Tab stop, ←/→ (Home/End) between them, Enter or Space opens one.
+  const tabProps = (v: 'terminal' | 'diff') => ({
+    role: 'tab' as const,
+    id: `${tabsId}-${v}`,
+    'aria-selected': tab === v,
+    'aria-controls': `${tabsId}-panel`,
+    tabIndex: tab === v ? 0 : -1,
+    onClick: () => setTab(v),
+    onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => tabKeyDown(e, () => setTab(v)),
+  });
   const [output, setOutput] = useState('');
   const [diff, setDiff] = useState<string | null>(null);
   const [n, setN] = useState(0);
@@ -619,14 +631,14 @@ function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
   const files = diff ? splitDiff(diff) : [];
   return (
     <div className="task-detail">
-      <div className="task-detail-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'terminal'} onClick={() => setTab('terminal')}>
-          {t('taskTerminal')}
-        </button>
-        <button role="tab" aria-selected={tab === 'diff'} onClick={() => setTab('diff')}>
-          {t('taskDiff')}
-          {files.length > 0 && ` (${files.length})`}
-        </button>
+      <div className="task-detail-tabs">
+        <div className="task-detail-tablist" role="tablist">
+          <button {...tabProps('terminal')}>{t('taskTerminal')}</button>
+          <button {...tabProps('diff')}>
+            {t('taskDiff')}
+            {files.length > 0 && ` (${files.length})`}
+          </button>
+        </div>
         <span className="spacer" />
         <button
           aria-label={t('taskRefresh')}
@@ -637,11 +649,23 @@ function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
         </button>
       </div>
       {tab === 'terminal' ? (
-        <pre ref={pre} className="task-terminal" aria-label={t('taskTerminal')}>
+        <pre
+          ref={pre}
+          className="task-terminal"
+          role="tabpanel"
+          id={`${tabsId}-panel`}
+          aria-labelledby={`${tabsId}-terminal`}
+          tabIndex={0}
+        >
           {output.trim() ? output : t('taskNoOutput')}
         </pre>
       ) : (
-        <div className="task-diff" aria-label={t('taskDiff')}>
+        <div
+          className="task-diff"
+          role="tabpanel"
+          id={`${tabsId}-panel`}
+          aria-labelledby={`${tabsId}-diff`}
+        >
           {diff === null ? (
             <p className="tasks-hint">…</p>
           ) : !files.length ? (

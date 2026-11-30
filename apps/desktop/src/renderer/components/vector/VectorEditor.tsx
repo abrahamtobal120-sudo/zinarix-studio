@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { Icon } from '../Icon';
@@ -69,6 +70,7 @@ const KEY_TOOL: Record<string, Tool> = {
 };
 
 export function VectorEditor({ path }: { path: string }) {
+  const toolKeys = useRovingGroup('radio');
   const [, setTick] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
@@ -222,7 +224,7 @@ export function VectorEditor({ path }: { path: string }) {
   return (
     <div className="vd" onKeyDown={onKey}>
       <div className="vd-bar">
-        <div className="vd-group" role="radiogroup" aria-label={tg('tools')}>
+        <div className="vd-group" role="radiogroup" {...toolKeys} aria-label={tg('tools')}>
           {TOOLS.map((x) => (
             <IconButton
               key={x.id}
@@ -1119,6 +1121,7 @@ function Inspector({ s }: { s: VectorSession }) {
 }
 
 function TextPanel({ s, texts }: { s: VectorSession; texts: SVGTextElement[] }) {
+  const alignKeys = useRovingGroup('radio');
   const t0 = texts[0]!;
   const cs = getComputedStyle(t0);
   const family = t0.getAttribute('font-family') ?? cs.fontFamily;
@@ -1182,7 +1185,7 @@ function TextPanel({ s, texts }: { s: VectorSession; texts: SVGTextElement[] }) 
           onClick={() => set('font-style', italic ? null : 'italic')}
         />
       </div>
-      <div className="vd-row" role="radiogroup" aria-label={tg('textAlign')}>
+      <div className="vd-row" role="radiogroup" {...alignKeys} aria-label={tg('textAlign')}>
         {(
           [
             ['start', '⯇', 'alignLeft'],
@@ -1496,6 +1499,7 @@ function ExportBox({
   session: VectorSession;
   onDone: () => void;
 }) {
+  const scaleKeys = useRovingGroup('radio');
   const [k, setK] = useState(1);
   const [transparent, setTransparent] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -1521,7 +1525,7 @@ function ExportBox({
   };
   return (
     <div className="vd-menu vd-pop right">
-      <div className="vd-row" role="radiogroup" aria-label={tg('scale')}>
+      <div className="vd-row" role="radiogroup" {...scaleKeys} aria-label={tg('scale')}>
         <span className="vd-dim-label">{tg('scale')}</span>
         {[0.5, 1, 2, 3, 4].map((x) => (
           <Button

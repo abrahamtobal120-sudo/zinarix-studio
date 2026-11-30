@@ -1,7 +1,7 @@
 import './debug.css';
 import { useEffect, useMemo, useState } from 'react';
 import type { DebugConfig, DebugFrame, DebugVariable } from '../../shared/devtools';
-import { pressable } from '../a11y';
+import { pressable, useRovingGroup } from '../a11y';
 import { shortcutMap } from '../commands';
 import {
   addWatch,
@@ -38,6 +38,7 @@ import { Icon, type IconName } from './Icon';
  * buttons with their name and shortcut in the Debug panel.
  */
 export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
+  const toolbarKeys = useRovingGroup('toolbar');
   const state = useDebug((v) => v.state);
   // The shortcuts come from the command table, so the user's own ones show here too.
   const custom = useStore((s) => s.prefs.keybindings);
@@ -79,6 +80,7 @@ export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
     <div
       className={`dbg-toolbar ${labelled ? 'labelled' : ''}`}
       role="toolbar"
+      {...toolbarKeys}
       aria-label={td('dbgTitle')}
     >
       {stopped
@@ -276,14 +278,25 @@ function useKids(ref: number | undefined) {
   return { kids, busy, error, load };
 }
 
-/** The failure to read a variable, drawn as a row of the tree in place of its children. */
+/**
+ * The failure to read a variable, drawn as a row of the tree in place of its children (a tree
+ * item that holds the alert), or on its own when the scopes themselves failed (depth 0).
+ */
 function VarError({ message, depth }: { message: string; depth: number }) {
+  const row = depth > 0;
   return (
-    <div className="dbg-var dbg-var-error" style={{ paddingLeft: 6 + depth * 12 }} role="alert">
+    <div
+      className="dbg-var dbg-var-error"
+      style={{ paddingLeft: 6 + depth * 12 }}
+      role={row ? 'treeitem' : 'alert'}
+      aria-level={row ? depth + 1 : undefined}
+    >
       <span className="dbg-twisty">
         <Icon name="warning" size={11} />
       </span>
-      <span className="dbg-var-value err">{td('dbgVarFailed', { err: message })}</span>
+      <span className="dbg-var-value err" role={row ? 'alert' : undefined}>
+        {td('dbgVarFailed', { err: message })}
+      </span>
     </div>
   );
 }
@@ -311,6 +324,10 @@ function VarRow({ v, depth }: { v: DebugVariable; depth: number }) {
         aria-expanded={v.ref ? open : undefined}
         aria-busy={busy || undefined}
         {...(v.ref ? pressable(toggle) : {})}
+        // A row of the variables tree: ↑/↓ walk it, → and ← open and close (they click the row).
+        role="treeitem"
+        aria-level={depth + 1}
+        tabIndex={-1}
       >
         <span className="dbg-twisty">{v.ref ? <Twisty open={open} busy={busy} /> : null}</span>
         <span className="dbg-var-name">{v.name}</span>
@@ -324,6 +341,7 @@ function VarRow({ v, depth }: { v: DebugVariable; depth: number }) {
 }
 
 function Variables() {
+  const treeKeys = useRovingGroup('tree');
   const frameId = useDebug((v) => v.frameId);
   const state = useDebug((v) => v.state);
   /** null while the scopes load. */
@@ -351,7 +369,7 @@ function Variables() {
   if (!list) return <Spinner size="sm" className="dbg-empty" label={td('dbgVarLoading')} />;
   // Each scope is a variable whose children are its locals; the first one starts open.
   return (
-    <div className="dbg-tree">
+    <div className="dbg-tree" role="tree" aria-label={td('dbgVariables')} {...treeKeys}>
       {list.map((s, i) => (
         <ScopeRow key={`${s.name}:${frameId}`} v={s} initial={i === 0} />
       ))}
@@ -374,6 +392,8 @@ function ScopeRow({ v, initial }: { v: DebugVariable; initial: boolean }) {
         aria-expanded={open}
         aria-busy={busy || undefined}
         {...pressable(() => setOpen(!open))}
+        role="treeitem"
+        aria-level={1}
       >
         <span className="dbg-twisty">
           <Twisty open={open} busy={busy} />

@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../a11y';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   DesignApplyResult,
@@ -41,6 +42,8 @@ const PAGE_KEY = 'zs.design.page';
  * is written to the project's files at once and can be undone.
  */
 export function DesignPanel() {
+  // ↑/↓ walk the layers (one Tab stop); → and ← open and close a row in LayerRow itself.
+  const layerKeys = useRovingGroup('tree');
   const root = useStore((s) => s.workspace?.root ?? null);
   const fsVersion = useStore((s) => s.fsVersion);
   const [view, setView] = useState<DesignSessionView | null>(null);
@@ -815,7 +818,7 @@ export function DesignPanel() {
               <div className="dz-muted dz-pad">{t('dzEmptyPage')}</div>
             )
           ) : (
-            <div className="dz-layers" role="tree" aria-label={t('dzLayers')}>
+            <div className="dz-layers" role="tree" aria-label={t('dzLayers')} {...layerKeys}>
               {tree.map((l) => (
                 <LayerRow
                   key={l.src}
@@ -1137,6 +1140,7 @@ function LayerRow(props: {
       <div
         ref={ref}
         role="treeitem"
+        aria-level={depth + 1}
         aria-selected={isSel}
         aria-expanded={hasKids ? open : undefined}
         tabIndex={0}
@@ -1149,8 +1153,15 @@ function LayerRow(props: {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             props.onSelect(layer.src);
-          } else if (e.key === 'ArrowRight') setOpen(true);
-          else if (e.key === 'ArrowLeft') setOpen(false);
+          } else if (
+            hasKids &&
+            ((e.key === 'ArrowRight' && !open) || (e.key === 'ArrowLeft' && open))
+          ) {
+            // → opens a closed layer and ← closes an open one. Otherwise the tree moves the
+            // focus (to the first child, or up to the parent): it skips keys handled here.
+            e.preventDefault();
+            setOpen(!open);
+          }
         }}
         onMouseEnter={() => props.onHover(layer.src)}
         onMouseLeave={() => props.onHover(null)}

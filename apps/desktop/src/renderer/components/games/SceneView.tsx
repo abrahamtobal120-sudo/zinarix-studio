@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   api,
@@ -202,6 +203,11 @@ export function SceneView({ path }: { path: string }) {
       else n.add(p);
       return n;
     });
+  // ↑/↓ walk the nodes, → and ← open and close one (a click selects it, so they do not click).
+  const treeKeys = useRovingGroup('tree', (row, open) => {
+    const p = row.dataset.path;
+    if (p && collapsed.has(p) === open) toggle(p);
+  });
 
   const showInText = (line: number) => {
     setTabViewer(path, undefined);
@@ -442,7 +448,7 @@ export function SceneView({ path }: { path: string }) {
         <PanelState kind="empty" title={tgm('noScene')} />
       ) : (
         <div className="gm-scene-main">
-          <div className="gm-tree" role="tree" aria-label={tgm('sceneTitle')}>
+          <div className="gm-tree">
             <Input
               className="gm-filter"
               value={filter}
@@ -450,65 +456,70 @@ export function SceneView({ path }: { path: string }) {
               placeholder={tgm('filter')}
               onChange={(e) => setFilter(e.target.value)}
             />
-            {visible.map(({ node: n, depth, children }) => (
-              <div
-                key={n.path}
-                role="treeitem"
-                aria-selected={n.path === node?.path}
-                aria-expanded={children ? !collapsed.has(n.path) : undefined}
-                tabIndex={0}
-                className={`gm-tnode ${n.path === node?.path ? 'on' : ''}`}
-                style={{ '--gm-depth': filter ? 0 : depth } as React.CSSProperties}
-                onClick={() => setSelected(n.path)}
-                onDoubleClick={() => showInText(n.line)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') showInText(n.line);
-                  if (e.key === ' ' && children) {
-                    e.preventDefault();
-                    toggle(n.path);
-                  }
-                }}
-              >
-                {children > 0 ? (
-                  // Out of the Tab order: the tree item takes the focus and Space folds it.
-                  <IconButton
-                    size="sm"
-                    className="gm-twisty"
-                    tabIndex={-1}
-                    tooltip={false}
-                    aria-label={collapsed.has(n.path) ? tgm('expand') : tgm('collapse')}
-                    icon={
-                      <Icon name={collapsed.has(n.path) ? 'chevron' : 'chevronDown'} size={12} />
-                    }
-                    onClick={(e) => {
-                      e.stopPropagation();
+            {/* The filter box sits above the tree: a tree holds only its rows. */}
+            <div role="tree" aria-label={tgm('sceneTitle')} {...treeKeys}>
+              {visible.map(({ node: n, depth, children }) => (
+                <div
+                  key={n.path}
+                  role="treeitem"
+                  aria-level={filter ? 1 : depth + 1}
+                  aria-selected={n.path === node?.path}
+                  aria-expanded={children ? !collapsed.has(n.path) : undefined}
+                  data-path={n.path}
+                  tabIndex={0}
+                  className={`gm-tnode ${n.path === node?.path ? 'on' : ''}`}
+                  style={{ '--gm-depth': filter ? 0 : depth } as React.CSSProperties}
+                  onClick={() => setSelected(n.path)}
+                  onDoubleClick={() => showInText(n.line)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') showInText(n.line);
+                    if (e.key === ' ' && children) {
+                      e.preventDefault();
                       toggle(n.path);
-                    }}
-                  />
-                ) : (
-                  <span className="gm-twisty" aria-hidden />
-                )}
-                <span className={`gm-dot ${kindOf(n)}`} aria-hidden />
-                <span className="gm-tname">{n.name}</span>
-                <span className="gm-dim">
-                  {n.instance ? `⧉ ${n.instance.split('/').pop()}` : n.type}
-                </span>
-                {n.script && (
-                  <span className="gm-badge" title={n.script}>
-                    <Icon name="code" size={11} />
-                    <span className="ui-sr-only">{tgm('script')}</span>
+                    }
+                  }}
+                >
+                  {children > 0 ? (
+                    // Out of the Tab order: the tree item takes the focus and Space folds it.
+                    <IconButton
+                      size="sm"
+                      className="gm-twisty"
+                      tabIndex={-1}
+                      tooltip={false}
+                      aria-label={collapsed.has(n.path) ? tgm('expand') : tgm('collapse')}
+                      icon={
+                        <Icon name={collapsed.has(n.path) ? 'chevron' : 'chevronDown'} size={12} />
+                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggle(n.path);
+                      }}
+                    />
+                  ) : (
+                    <span className="gm-twisty" aria-hidden />
+                  )}
+                  <span className={`gm-dot ${kindOf(n)}`} aria-hidden />
+                  <span className="gm-tname">{n.name}</span>
+                  <span className="gm-dim">
+                    {n.instance ? `⧉ ${n.instance.split('/').pop()}` : n.type}
                   </span>
-                )}
-                {n.groups.length > 0 && (
-                  <span className="gm-badge" title={n.groups.join(', ')}>
-                    <span aria-hidden>#</span>
-                    <span className="ui-sr-only">
-                      {tgm('groups')}: {n.groups.join(', ')}
+                  {n.script && (
+                    <span className="gm-badge" title={n.script}>
+                      <Icon name="code" size={11} />
+                      <span className="ui-sr-only">{tgm('script')}</span>
                     </span>
-                  </span>
-                )}
-              </div>
-            ))}
+                  )}
+                  {n.groups.length > 0 && (
+                    <span className="gm-badge" title={n.groups.join(', ')}>
+                      <span aria-hidden>#</span>
+                      <span className="ui-sr-only">
+                        {tgm('groups')}: {n.groups.join(', ')}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
           {node && (
             <div className="gm-props" aria-label={tgm('props')}>

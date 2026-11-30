@@ -2,6 +2,7 @@
  * Fase 14: the 3D editor, a full-window layer over the app. Outline on the left, viewport in
  * the middle, inspector on the right, playhead and keys below, render dialog on top.
  */
+import { useRovingGroup } from '../../a11y';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import {
   CAMERA_PROPS,
@@ -67,6 +68,7 @@ import './studio3d.css';
 const fmtTime = (t: number) => `${t.toFixed(2)} s`;
 
 export function Studio3D() {
+  const toolKeys = useRovingGroup('toolbar');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const vp = useRef<Viewport | null>(null);
@@ -225,7 +227,7 @@ export function Studio3D() {
               aria-describedby="s3-canvas-keys"
             />
           )}
-          <div className="s3-tools" role="toolbar">
+          <div className="s3-tools" role="toolbar" {...toolKeys}>
             {(['translate', 'rotate', 'scale'] as Gizmo[]).map((g) => (
               <ToolBtn
                 key={g}

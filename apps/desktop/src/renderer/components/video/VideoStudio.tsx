@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../../a11y';
 import { useEffect, useId, useRef, useState } from 'react';
 import {
   FORMAT_PRESETS,
@@ -442,6 +443,7 @@ function TopBar() {
 
 /** "New project": format, resolution and frame rate. */
 function NewProjectDialog() {
+  const formatKeys = useRovingGroup('radio');
   const [aspect, setAspect] = useState(FORMAT_PRESETS[0]!.id);
   const [short, setShort] = useState(1080);
   const [fps, setFps] = useState(30);
@@ -475,7 +477,7 @@ function NewProjectDialog() {
       }
     >
       <div className="vs-modal-body">
-        <div className="vs-formats" role="radiogroup" aria-label={tv('format')}>
+        <div className="vs-formats" role="radiogroup" {...formatKeys} aria-label={tv('format')}>
           {[
             ...FORMAT_PRESETS,
             { id: 'custom', label: tv('custom'), width: custom.width, height: custom.height },
@@ -690,11 +692,11 @@ function tooltipOpen(): boolean {
 }
 
 const WIDGET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
-/** Arrows, Home and End move inside tabs, option groups, sliders and separators instead of the playhead. */
+/** Arrows, Home and End move inside tabs, option groups, toolbars, sliders and separators instead of the playhead. */
 function inWidget(e: KeyboardEvent): boolean {
   const el = e.target as HTMLElement | null;
   return !!el?.closest?.(
-    '[role="tablist"], [role="radiogroup"], [role="menu"], [role="listbox"], [role="tree"], [role="slider"], [role="separator"], input[type="range"]',
+    '[role="tablist"], [role="radiogroup"], [role="toolbar"], [role="menu"], [role="listbox"], [role="tree"], [role="slider"], [role="separator"], input[type="range"]',
   );
 }
 

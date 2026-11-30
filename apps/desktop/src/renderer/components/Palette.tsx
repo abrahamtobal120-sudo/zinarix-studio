@@ -1,3 +1,4 @@
+import { useRovingGroup } from '../a11y';
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ConversationView, ThemeId } from '../../shared/api';
@@ -416,6 +417,8 @@ const PAGE_TITLE: Record<PalettePage, Parameters<typeof tpal>[0]> = {
 };
 
 export function Palette({ initial = '' }: { initial?: string }) {
+  // The scope buttons: one Tab stop, ←/→ between them (they stay out of the input's arrows).
+  const scopeKeys = useRovingGroup('toolbar');
   const [query, setQuery] = useState(initial);
   const [index, setIndex] = useState(0);
   const [page, setPage] = useState<PalettePage | null>(null);
@@ -701,7 +704,8 @@ export function Palette({ initial = '' }: { initial?: string }) {
       {!page && (
         <div
           className="pick-footer palette-scopes"
-          role="group"
+          role="toolbar"
+          {...scopeKeys}
           aria-label={tpal('palScopesLabel')}
         >
           {scopes.map((s) => (
