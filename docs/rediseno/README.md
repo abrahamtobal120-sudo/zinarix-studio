@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 8       |
+| 6    | Accesibilidad extra                                    | 22      | 9       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **124** |
+|      | **Total**                                              | **167** | **125** |
 
 ---
 
@@ -1035,6 +1035,23 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - vitest entero: pasan 3556 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
   - **Archivos compartidos:** `Chat.tsx` y `chat/types.ts` tienen cambios sin commit de otra sesión (menciones a agentes, `apply_patch`). En el commit solo entraron las líneas de F6.2.2; lo suyo sigue en la copia de trabajo.
   - **Queda para una persona:** con Narrador (Win+Ctrl+Enter) o NVDA, enviar un mensaje y oír "respondiendo" y "Respuesta lista" sin lectura palabra por palabra, y saltar entre mensajes con Alt+↑ y con las teclas de regiones del lector.
+- **2026-11-30 · F6.2.3 (`3048761`):** los avisos del agente se oyen.
+  - **`components/chat/agentA11y.ts` (nuevo):** textos propios (`taa`; `i18n.ts` tiene cambios de otra sesión), nombres legibles de las herramientas ("leer archivo", "ejecutar comando"; las demás por su nombre sin guiones bajos) y cada anuncio una sola vez (una tarjeta que se vuelve a dibujar no repite).
+  - **Aprobación (A-06):** `ApprovalRow` deja de ser `role="alert"` (ya no existe la prop `alert`). La tarjeta que espera se nombra con lo que pide: "El agente pide permiso para ejecutar comando: npm install. Riesgo medio." (sin riesgo, "bajo"), y su aviso de riesgo va en `aria-describedby`. Al aparecer, ese texto más "Alt+A para ir a la aprobación." se dice urgente; el foco no se mueve.
+  - **Alt+A:** `agent.focusApproval` en `localShortcuts.ts` (se cambia en Ajustes → Atajos y lo corre la paleta). El `onKeyDown` está en la raíz de cada chat (`#chat-pane-<id>`), así funciona desde la caja, un mensaje, un botón o el panel de tareas. Lleva a lo primero que espera: la tarjeta de aprobación (Enter aprueba, Esc rechaza), la primera opción de una pregunta, el primer botón del plan o una aprobación de tarea. Sin nada pendiente dice "No hay nada pendiente de aprobar en este chat". No abre el menú "Ayuda" de la barra.
+  - **Herramientas:** al terminar, "Terminó: leer archivo" o "Falló: ejecutar comando" con nivel `'full'`. `ToolCard` recibe `live` de `TurnView`: una herramienta rápida que se pinta ya terminada en una respuesta en vivo también se anuncia; desde el historial, no.
+  - **Plan, pregunta y tareas (`'brief'`):** `PlanBar` tiene `announceKey` (el id del mensaje, solo si se escribió en vivo) y dice "El agente propone un plan…". `ask_user` dice "El agente pregunta: …". `useTasks` pasa cada estado a `watchTasks`: el primero solo se guarda; luego una aprobación nueva de una tarea es urgente ("La tarea «…» pide permiso para …"), una pregunta y una tarea terminada, fallida o interrumpida se dicen, y una cancelada no. Varios chats con el mismo estado lo dicen una vez.
+  - **Barra de la compu:** sigue con `focusable: false`, a propósito. `ComputerModeDeps.speak` recibe el paso ("Paso 1: …"), la pausa (con su motivo), la vuelta y "Espera tu respuesta en el chat."; `main.ts` lo manda como evento `announce` (nuevo en `AppEvent`) y la ventana lo dice (`listenMainAnnouncements`, una vez por ventana). La guía de ayuda (`knowledge/guia-zinarix.md`) explica por qué la barra no recibe el foco, Ctrl+Alt+Esc y Alt+A.
+  - **Límite de 500 ms:** si el fin de una herramienta y "Respuesta lista" llegan casi juntos, se dice solo el último (regla de F6.2.1). Igual con "Respuesta lista" y el plan: se dice el plan.
+  - **VA (23 de 23, dos vueltas, app compilada a 1440×900, proveedor falso que pide `run_command`, `read_file` y `ask_user`, y escribe un plan):** Alt+A sin nada lo dice y no escribe "a"; la aprobación da un solo anuncio urgente con la acción, el riesgo y Alt+A, el foco sigue en la caja, la tarjeta se llama por lo que pide y su fila es `group` sin `alert`; Alt+A desde la caja y desde un mensaje van a la tarjeta, Enter aprueba y corre; con `'brief'` no se dice "Terminó" y sí "Respuesta lista"; la pregunta se dice sin urgencia y Alt+A va a su primera opción; con `'full'` se oye "Terminó: leer archivo"; en modo Plan se dice "El agente propone un plan…" y Alt+A va al plan; un evento `announce` mandado desde el proceso principal se escribe en la región. Sin errores de página. Captura revisada: anillo de foco sobre la tarjeta. Script en `%TEMP%\zs-f623a.mjs`.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado.
+    - `test/ui/agentA11y.test.tsx` nueva (23 pruebas): textos de aprobación y riesgo, anuncio urgente una vez sin mover el foco, nombre de la tarjeta y fila sin `alert`, fin de herramienta solo con `'full'` (y la rápida en vivo), pregunta, plan, tareas (primer estado callado, aprobación urgente una sola vez, pregunta, terminada, fallida y cancelada), Alt+A (tabla, tarjeta, plan, nada pendiente, raíz del chat), `speak` de la barra y el evento desde main, y la guía.
+    - `toolCard.test.tsx`: la fila es `group` y la tarjeta se nombra por lo que pide. `singleKeys.test.tsx`: 12 atajos de zona.
+    - El commit, probado solo sobre HEAD en un worktree: typecheck, eslint, prettier (salvo `main.ts`, que en HEAD ya no estaba formateado) y 132 pruebas relacionadas.
+    - vitest entero: pasan 3595 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
+  - **Archivos compartidos:** `ToolCard.tsx`, `TasksPanel.tsx`, `Chat.tsx`, `shared/api.ts` y `main.ts` tienen cambios sin commit de otra sesión. En el commit solo entraron las líneas de F6.2.3. El campo `risk` de las aprobaciones de tareas es de esa sesión: el anuncio lo usa si viene, pero el commit no depende de él.
+  - **Queda para una persona:** con Narrador o NVDA, oír qué se pide aprobar y su riesgo, y oír los pasos de la barra con Zinarix minimizado (un lector puede no leer regiones de una ventana sin foco).
 
 ---
 
@@ -3314,7 +3331,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.2.3 — Los avisos del agente se oyen
 
-- [ ] Hecha
+- [x] Hecha (3048761) — verificado en la app; falta la prueba con Narrador (la hace una persona)
 - **Agente:** A11Y (nivel Potente)
 - **Depende de:** F6.2.1, F4.2.1, F4.2.4
 - **Archivos:** `components/chat/ToolCard.tsx` (300–323), `components/chat/ApprovalRow.tsx`, `components/AgentPlan.tsx`, `components/TasksPanel.tsx`, `main/computerMode.ts`
@@ -3324,8 +3341,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   3. Plan propuesto, pregunta del agente y fin de la tarea: `announce` de nivel `'brief'`.
   4. Barra de control de la compu: al cambiar el paso, el proceso principal avisa a la ventana del chat para que haga `announce`; la barra en sí sigue sin poder enfocarse (es intencional, para no robar el teclado al programa controlado), y eso se documenta en la ayuda.
 - **Aceptación:**
-  - [ ] Con lector de pantalla se oye qué se pide aprobar y su riesgo.
-  - [ ] Alt+A lleva a la aprobación pendiente desde cualquier parte del chat.
+  - [ ] Con lector de pantalla se oye qué se pide aprobar y su riesgo. (En la app se comprobó lo que llega a la región urgente: "El agente pide permiso para ejecutar comando: echo hola. Riesgo bajo. Alt+A para ir a la aprobación." Falta oírlo una persona.)
+  - [x] Alt+A lleva a la aprobación pendiente desde cualquier parte del chat.
 - **Prueba:** VB; a mano con Narrador.
 - **Paralelo con:** F6.2.2, F6.2.4–F6.2.6.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
