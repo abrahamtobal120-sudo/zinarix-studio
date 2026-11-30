@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 7       |
+| 6    | Accesibilidad extra                                    | 22      | 8       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **123** |
+|      | **Total**                                              | **167** | **124** |
 
 ---
 
@@ -1018,6 +1018,23 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - vitest entero: pasan 3541 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
   - **Archivo compartido:** `App.tsx` tiene cambios sin commit de otra sesión (`keybindings`, `agents:focus`). En el commit solo entraron las tres líneas de F6.2.1; lo suyo sigue en la copia de trabajo.
   - **Queda:** todavía nadie usa `urgent` ni `level: 'full'` (eso llega con F6.2.2 y F6.2.3). El interruptor de `prefs.announce` en Ajustes es de F6.5.1. Falta que una persona oiga los anuncios con un lector de pantalla.
+
+- **2026-11-30 · F6.2.2 (`63a7303`):** el streaming del chat se oye.
+  - **Registro:** `.chat-scroll` queda `role="log"` con nombre y sin `aria-live` ni `aria-busy` (problema A-05: leía cada token).
+  - **`components/chat/chatA11y.ts` (nuevo):** textos propios (`tca`, `i18n.ts` tiene cambios de otra sesión), `announceAnswerStart` / `announceAnswerEnd`, `speakable` (Markdown a texto: sin marcas, los bloques de código se nombran, corte en 500 caracteres por palabra con "…sigue"), `turnLabel` y el movimiento entre mensajes.
+  - **Anuncios:** en el evento `start`, "<modelo> está respondiendo" (sin el proveedor; solo si el chat es el que está en uso). Al terminar, "Respuesta lista" (o "Respuesta lista en <chat>" si terminó en otro). Con `prefs.announce = 'full'` va en el mismo anuncio el texto (`Respuesta lista. …`), porque dos seguidos los corta el límite de 500 ms. Al fallar, `Error: <mensaje>` urgente (también con `'off'`). Si el usuario la detuvo, no se dice nada. El `.turn-error` deja de ser `role="alert"` (se decía dos veces, y otra vez al abrir una conversación con errores).
+  - **Mensajes:** cada uno es un `<article>` con `aria-label` "Tú, 14:32" o "<modelo>, 14:33" y `tabIndex={-1}`. `Turn` guarda `at` (al enviar, y `m.ts` al cargar del historial); sin hora, solo quién.
+  - **Atajos:** `chat.prevTurn` (Alt+↑), `chat.nextTurn` (Alt+↓) y `chat.focusInput` (Alt+Fin) en `localShortcuts.ts`, así entran en `commands.ts` (línea `...localShortcuts()`) y en Ajustes → Atajos, se pueden cambiar y la paleta los corre. Funcionan desde la caja (antes de que ↑/↓ recuperen lo enviado) y desde cualquier mensaje o botón dentro de él; pasado el último, Alt+↓ vuelve a la caja. La caja lleva `data-chat-input`.
+  - **"Pensando…":** ya estaba (F5.3.3): los puntos son `aria-hidden` y al lado va el texto `chatThinking`. Comprobado en la VA.
+  - **VA (28 de 28, dos vueltas, app compilada a 1440×900, proveedor falso que manda la respuesta en 15 trozos durante 1,5 s):** el registro sin región viva; "Pensando…" mientras espera; en las regiones solo se escribe "demo está respondiendo" y "Respuesta lista" (2 anuncios, nada del texto con `'brief'`); dos artículos "Tú, 05:45 a.m." y "demo, 05:45 a.m."; Alt+↑ ×2, Alt+↓ ×2 y Alt+Fin llevan el foco por respuesta → pregunta → respuesta → caja, sin recuperar lo enviado, y ↑ solo sigue recuperándolo; un HTTP 400 da un solo anuncio urgente `Error: …` sin "Respuesta lista" ni otra alerta en pantalla; con `'full'` (y recarga) el final dice "Respuesta lista. palabra0 palabra1 …" cortado con "…sigue" y siguen siendo 2 anuncios. Sin errores de página. Captura revisada: anillo de foco sobre el mensaje. Script en `%TEMP%\zs-f622a.mjs`.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado.
+    - `test/ui/chatA11y.test.tsx` nueva (15 pruebas): el registro sin `aria-live`/`aria-busy`, el error sin `role="alert"`, los anuncios de inicio, fin, fin en otro chat, `'full'`, error urgente con `'off'` y detenida, `speakable`, los nombres de los artículos, los atajos en la tabla y Alt+↑/↓/Fin desde la caja, desde un mensaje y desde un botón dentro de él.
+    - `singleKeys.test.tsx`: la tabla de Atajos tiene 3 filas más (11 atajos de zona).
+    - El commit, probado solo sobre HEAD en un worktree: typecheck, eslint, prettier y 102 pruebas relacionadas.
+    - vitest entero: pasan 3556 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
+  - **Archivos compartidos:** `Chat.tsx` y `chat/types.ts` tienen cambios sin commit de otra sesión (menciones a agentes, `apply_patch`). En el commit solo entraron las líneas de F6.2.2; lo suyo sigue en la copia de trabajo.
+  - **Queda para una persona:** con Narrador (Win+Ctrl+Enter) o NVDA, enviar un mensaje y oír "respondiendo" y "Respuesta lista" sin lectura palabra por palabra, y saltar entre mensajes con Alt+↑ y con las teclas de regiones del lector.
 
 ---
 
@@ -3277,7 +3294,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.2.2 — El streaming del chat se oye
 
-- [ ] Hecha
+- [x] Hecha (63a7303) — verificado en la app; falta la prueba con Narrador (la hace una persona)
 - **Agente:** A11Y (nivel Potente)
 - **Depende de:** F6.2.1, F5.3.3
 - **Archivos:** `components/Chat.tsx` (registro, 1450–1460), `components/chat/TurnView.tsx` (200–224), `i18n.ts`
@@ -3289,8 +3306,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   5. Atajos nuevos, registrados en `commands.ts`: Alt+↑ y Alt+↓ mueven el foco al turno anterior o siguiente; Alt+Fin va a la caja de mensaje.
   6. Los puntos de "pensando" llevan el texto "Pensando…" para lector.
 - **Aceptación:**
-  - [ ] Con NVDA o Narrador: al enviar se oye "respondiendo" y al terminar "Respuesta lista", sin lectura palabra por palabra.
-  - [ ] Alt+↑ recorre los turnos.
+  - [ ] Con NVDA o Narrador: al enviar se oye "respondiendo" y al terminar "Respuesta lista", sin lectura palabra por palabra. (En la app se comprobó lo que llega a las regiones: 2 anuncios por respuesta. Falta oírlo una persona.)
+  - [x] Alt+↑ recorre los turnos.
 - **Prueba:** VB; a mano con Narrador (Win+Ctrl+Enter).
 - **Paralelo con:** F6.2.3–F6.2.6. **No** con otra que toque `Chat.tsx`.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
