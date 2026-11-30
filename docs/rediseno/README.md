@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 6       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **138** |
+|      | **Total**                                              | **167** | **139** |
 
 ---
 
@@ -1392,6 +1392,30 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
       - Las opciones del selector de modelos y las filas de Git se leen como una sola frase larga.
       - "Cambios2" se lee sin espacio.
       - El editor se llama "Editor content", en inglés.
+
+- **2026-11-30 · F7.2.1 (`ac62863`):** sección "Acerca de" en Ajustes.
+  - **La sección** (`settings/AboutSection.tsx`, `about.css` y `aboutStrings.ts`, nuevos) es la última de `sections.ts`:
+    - **Cabecera:** logo, nombre, "Plan: …" (`planLabel`) y la versión como botón grande. Hoy copia el número; F7.3.2 contará sus pulsaciones.
+    - **Tabla "Detalle de esta versión"** (`<caption>` y `<th scope="row">`): Versión, Canal, Edición, Commit, Fecha de build, Electron, Chromium, Node, V8, Sistema operativo y Arquitectura.
+      - El commit muestra 7 caracteres, con el hash entero en el tooltip y "(con cambios locales)" si `dirty`; la fecha va en la hora local, con la ISO en el tooltip.
+      - Cada valor es un botón: un clic (o Enter) lo copia (el commit copia el hash entero y la fecha la ISO), muestra la marca y anuncia "<dato> copiado".
+    - **"Copiar detalle"** (`CopyButton`) copia `formatAbout(info)`, las 4 líneas del formato.
+    - **Acciones:** Buscar actualizaciones, Novedades, Licencias, Exportar diagnóstico y Sitio web.
+    - **Estados:** esqueleto con "Leyendo los datos de esta versión…" mientras llega `app.about()`, y error con "Reintentar".
+  - **Buscar actualizaciones:** canal nuevo `app:checkUpdates` (`findUpdate()` en `main.ts`, el mismo que usa el menú Ayuda). La sección dice "Tienes la versión más reciente (x)", muestra la versión nueva con "Descargar" o "Reiniciar" (del mismo `update` del store que el aviso de arriba), o un `role="alert"` si falla.
+  - **Búsqueda:** "acerca", "versión", "commit", "fecha", "sistema", "copiar", "actualizaciones" y "diagnóstico" llevan a la sección. `revealSetting` ahora también encuentra las filas de `.about-table` y los elementos con `data-setting` (la cabecera, "Copiar detalle" y los botones), así que el foco cae en el control buscado.
+  - **Otros cambios:** los textos están en `aboutStrings.ts` (es/en) y no en `i18n.ts`, como Accesibilidad y Atajos. `settingsSections.test.tsx` ahora espera "Acerca de" como última sección.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila. El commit, solo sobre HEAD (worktree), pasa typecheck y sus pruebas.
+    - **`test/ui/aboutSection.test.tsx`** (12 pruebas, nuevo): última sección; los 11 datos con sus tooltips; "Copiar detalle" con las 4 líneas exactas; un valor copia su fila y marca "ok"; commit con cambios locales y desconocido; error con "Reintentar"; esqueleto; actualizaciones (al día, versión nueva con "Descargar", fallo como alerta); las acciones; y la búsqueda ("acerca", "versión", "commit", "actualizaciones", "diagnóstico", y escribir "acerca" + Enter muestra la sección).
+    - **vitest entero:** pasan 4605 y fallan solo las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet).
+  - **VA (app compilada, `%TEMP%\zs-f721\va.mjs`, 33 de 33):**
+    - **Medición:** con el `inspect()` de `ui-audit.mjs`, pantalla por pantalla, da 0 en todo en los 10 temas al 100 % y al 200 % (1280×800; 7:1 en los de alto contraste). Después solo cambiaron el espacio del icono de "Copiar detalle" y el `<caption>` oculto; la vuelta final con oscuro y alto contraste claro, al 100 % y al 200 %, volvió a dar 0.
+    - **Datos:** los 11 coinciden con la app (versión 0.6.6, canal Desarrollo, Electron, Chromium, Node, V8 y arquitectura de `process.versions`, Windows 11 Pro 10.0.26300) y el commit con `git rev-parse HEAD` (7 caracteres, hash de tooltip y "con cambios locales"), con la fecha local y la ISO de tooltip.
+    - **Copiar:** "Copiar detalle" deja en el portapapeles de Windows las 4 líneas (`Zinarix Studio 0.6.6 (dev, latest)`, `Commit: ba86a58 (dirty) · Build: …`, `Electron 44.11.3 · Chromium … · Node … · V8 …`, `Windows 11 Pro 10.0.26300 · x64`; Windows guarda los saltos como CRLF) y dice "Copiado"; un clic en Node copia "24.22.2", el commit copia el hash entero y se anuncia "Commit copiado"; el botón grande copia la versión; Tab pasa de un valor al siguiente y Enter copia.
+    - **Acciones** (diálogo de guardar y navegador externo simulados en el proceso principal): "Sitio web" abre zinarix-studio.vercel.app; "Exportar diagnóstico" escribe el archivo con el commit; "Buscar actualizaciones" respondió de verdad "Tienes la versión más reciente (0.6.6)."; "Licencias" y "Novedades" abren sus diálogos.
+    - **Búsqueda:** "acerca", "versión", "commit" y "actualizaciones" llevan a la sección, resaltan la fila y dejan el foco en su control. Sin errores de página.
+  - **Quedan:** que una persona la recorra con NVDA o Narrador (M.7). Si se abren Novedades o Licencias desde la sección, Ajustes se cierra (hay un solo diálogo a la vez).
 
 ---
 
@@ -4028,7 +4052,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.2.1 — Sección "Acerca de" en Ajustes
 
-- [ ] Hecha
+- [x] Hecha (ac62863) — verificada en la app compilada (33 de 33; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.1.2, F4.11.2, F5.4.3
 - **Archivos:** `components/settings/AboutSection.tsx` (NUEVO), `components/settings/about.css` (NUEVO), `components/settings/sections.ts`, `settingsSearch.ts`, `i18n.ts`
@@ -4049,9 +4073,9 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
   6. Acciones: Buscar actualizaciones, Novedades, Licencias, Exportar diagnóstico, Sitio web.
   7. Estados: esqueleto mientras llega `app.about()`; error con "Reintentar".
 - **Aceptación:**
-  - [ ] La sección muestra los 11 datos con valores reales.
-  - [ ] "Copiar detalle" deja en el portapapeles las 4 líneas del formato.
-  - [ ] Buscar "versión" o "acerca" en Ajustes lleva a la sección.
+  - [x] La sección muestra los 11 datos con valores reales.
+  - [x] "Copiar detalle" deja en el portapapeles las 4 líneas del formato.
+  - [x] Buscar "versión" o "acerca" en Ajustes lleva a la sección.
 - **Prueba:** VB y VA.
 - **Paralelo con:** subfases 6.4 y 6.5 (salvo `settings/sections.ts`).
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
