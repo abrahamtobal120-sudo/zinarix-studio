@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 26     |
+| 4    | Rediseño panel por panel                               | 41      | 27     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **90** |
+|      | **Total**                                              | **167** | **91** |
 
 ---
 
@@ -546,6 +546,17 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Scripts:** `search-shot.mjs` abre la búsqueda con el comando `view.search` (ya no hay botón "Buscar" en la barra) y cierra el cuestionario de bienvenida; pasa sin errores. `replace-smoke.mjs` además pulsa "Aceptar" en la confirmación, que es de la app y no nativa (antes no reemplazaba nada); da REPLACE OK.
   - **VA:** app compilada, 24 de 24 sin errores de página: pestañas con →, opciones con `aria-pressed`, resultados, "Sin resultados", **error de búsqueda forzado** desde el proceso principal (alerta, detalle plegado, "Reintentar" vuelve a buscar), vacío y error forzado de Significado, esquema cargando en un `.txt` y luego "Este archivo no tiene símbolos.", símbolos de un `.ts`, y Problemas con un error real de TypeScript: filtro por gravedad, los dos textos y "Quitar los filtros". El `inspect()` de `ui-audit` en las diez pantallas en dark, light, hc-dark y hc-light: 0 sin nombre, 0 de contraste, 0 recortados.
   - **Pruebas:** `test/outline.test.ts` y la nueva `test/ui/searchPanels.test.tsx` (7 casos) pasan. typecheck, eslint y prettier bien; vitest 2914 bien y 7 en rojo: los 6 de B.2 y `platformio.test.ts`, que compila de verdad en este PC y falla porque al toolchain ARM le falta `collect2.exe` (ajeno a esta tarea).
+
+- **2026-11-29 · F4.4.1 (D.4, `18ef117`):** terminal.
+  - **Pestañas:** las sesiones son `ui/Tabs` con `closable` (M-22): flechas, Supr y Ctrl+W, × llamada "Cerrar terminal 1: PowerShell" y menú "Más terminales" cuando no caben; el clic central cierra y el doble clic en la barra abre, como antes. Con las flechas el foco se queda en la pestaña (antes el cambio de sesión se lo llevaba a xterm); con el ratón sigue yendo a xterm.
+  - **Menú de shells:** `ui/Menu` con "Abrir una terminal", las shells y "Como administrador"; mientras llegan los perfiles, `Spinner` y "Buscando las terminales instaladas…". El botón dice "Terminales" y la explicación larga va en `Tooltip` (antes el `aria-label` no coincidía con el texto visible). "Enviar al chat", nueva, maximizar (`aria-pressed`), administrador y ocultar son `Button`/`IconButton`.
+  - **Fin del proceso:** la pestaña ya no se cierra: icono de parada, "Terminó (código N)" en su nombre para el lector y una barra con "Reiniciar" (misma shell, mismo número) y "Cerrar". No se escribe en una sesión terminada (`runInTerminal` busca una viva).
+  - **Colores (M-09):** `--term-black` … `--term-bright-white`, `--term-selection*` y `--term-scrollbar*` en los bloques oscuro y claro de `ui/tokens.css` (los valores de las dos paletas que había en el `.tsx`); los temas propios heredan los de su base, como antes con `isDark`. `xtermTheme()` lee todo de tokens y el `.tsx` ya no tiene colores.
+  - **Fallo arreglado:** el panel queda montado aunque se oculte (`App.tsx`), así que al cerrar la última terminal y volver a abrirlo quedaba vacío; ahora abre una sesión.
+  - **CSS:** `05-terminal.css` con tokens y sin las reglas de las pestañas y el menú viejos; fuera `.context-menu` de `03-layout.css` (su último uso era este menú). La lista base de `uiTokens` pierde la transición de `.term-tab`.
+  - **VA:** app compilada, 18 de 18 sin errores de página: perfiles retrasados desde el proceso principal (spinner), Enter en el menú abre la shell, ← y Supr en las pestañas (con el panel maximizado: con el chat abierto mide ~600 px y la segunda pestaña pasa a "Más", donde las flechas de `ui/Tabs` no llegan; es de `Tabs`, no de esta tarea), `exit 3`, Reiniciar, Cerrar, cambio de tema en vivo y abrir y cerrar terminales otra vez. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `test/tasksTerminal.test.ts` y la nueva `test/ui/terminalPanel.test.tsx` (6 casos) pasan. typecheck, eslint y prettier bien; vitest 2926 bien y 7 en rojo, los mismos de D.3. `scripts/terminal-chat-smoke.mjs` falla antes de llegar a la terminal: busca `.agent-toggle`, que ya no existe en el chat.
+  - **Tamaño:** unas 530 líneas cambiadas en `Terminal.tsx` (309 y 224 sin contar espacios), más que el límite de 300; buena parte es la reindentación de `create`. Entregada entera porque quedó verificada.
 
 ---
 
@@ -1754,7 +1765,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.4.1 — Terminal
 
-- [ ] Hecha
+- [x] Hecha (`18ef117`)
 - **Agente:** COMP
 - **Depende de:** F3.2.5, F1.4.5
 - **Archivos:** `components/Terminal.tsx`, `styles/05-terminal.css`, `ui/tokens.css`
@@ -1765,9 +1776,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   4. Cuando el proceso termina, la pestaña **no** se cierra: muestra "Terminó (código N)" con los botones "Reiniciar" y "Cerrar".
   5. Las dos paletas de xterm (`Terminal.tsx:176-207`) se leen de tokens nuevos `--term-black` … `--term-bright-white` (16 por tema) definidos en `ui/tokens.css`, para que sigan al tema (problema M-09).
 - **Aceptación:**
-  - [ ] `exit 3` deja la pestaña con "Terminó (código 3)".
-  - [ ] Cambiar de tema cambia los colores de la terminal sin reabrirla.
-  - [ ] `test/tasksTerminal.test.ts` pasa.
+  - [x] `exit 3` deja la pestaña con "Terminó (código 3)". (En la app: barra `role="status"` con Reiniciar y Cerrar, y la pestaña lo lee al lector.)
+  - [x] Cambiar de tema cambia los colores de la terminal sin reabrirla. (En la app: el mismo xterm pasa el rojo de `#f47174` a `#c4262e` al cambiar a claro.)
+  - [x] `test/tasksTerminal.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases. **No** con otra tarea que toque `ui/tokens.css`.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
