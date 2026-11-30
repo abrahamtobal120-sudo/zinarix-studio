@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 2       |
+| 6    | Accesibilidad extra                                    | 22      | 3       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **118** |
+|      | **Total**                                              | **167** | **119** |
 
 ---
 
@@ -887,6 +887,47 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **VB:** typecheck en 0, eslint y prettier bien en lo tocado, y `test/ui/focusVisible.test.ts` nueva (11 pruebas). vitest entero: pasan 3396 y fallan 3, ninguna por este cambio (las 2 conocidas de `optional-integrations.css` y la búsqueda real de PlatformIO en internet).
   - **Queda para una persona:** recorrer con Tab con un lector de pantalla y en un tema de contraste de Windows real.
   - `games.css`, `image-editor.css`, `notebook.css`, `03-layout.css`, `04-editor.css` y `13-settings.css` tienen cambios sin commit de otra sesión; en el commit solo entraron los de F6.1.1.
+
+- **2026-11-30 · F6.1.2 (`0963a46`):** pestañas, grupos y árboles con flechas.
+  - **Ayudantes nuevos en `a11y.ts`:**
+    - `treeMove`/`treeKeyDown`: las teclas de árbol del patrón WAI-ARIA (↑/↓, Home/End, → abre o entra al primer hijo, ← cierra o sube al padre). Trabajan por índice, así que sirven en listas virtualizadas, donde la fila de destino puede no estar montada.
+    - `useRovingGroup('radio' | 'toolbar' | 'tree')`: da una sola parada de Tab y las flechas, sobre el DOM y con una ref de callback (sirve aunque el grupo aparezca más tarde).
+      - En radio, la flecha mueve y elige.
+      - En barra, los campos (texto, rango, select) quedan fuera del recorrido y conservan sus flechas y su parada de Tab.
+      - En árbol, el nivel sale de `aria-level` y → / ← hacen clic en la fila o llaman al `toggle` que se le pase.
+  - **Los seis archivos del plan:**
+    - `Problems.tsx`: el árbol virtualizado se recorre con `treeKeyDown` y tiene una sola parada de Tab (la fila destino se monta y se enfoca tras el render). Los filtros de gravedad pasan a barra (problema M-11).
+    - `Palette.tsx`: los ámbitos son una barra. Las flechas solo mueven, porque elegir devuelve el foco a la caja.
+    - `DebugPanel.tsx`: las variables pasan a `role="tree"` (el error de una variable es un `treeitem` que contiene la alerta) y la barra del depurador tiene flechas.
+    - `TestExplorer.tsx`: el árbol de pruebas pasa a `role="tree"`. En una prueba con variantes, → y ← solo las muestran u ocultan, sin abrir el archivo.
+    - `RecordDialog.tsx`: las fuentes son un grupo de radio con flechas.
+    - `GeneratePanel.tsx`: ya usaba `ui/Tabs`.
+  - **Barrido (problema A-04):** también tienen flechas ahora:
+    - 13 grupos de opciones: imagen ×2, pintura ×3, vector ×3, exportar, stickers, transiciones, formato del proyecto y escalado;
+    - 7 barras: notebook ×2, pantalla del móvil, Supabase, 3D, línea de tiempo y depurador;
+    - los árboles de la escena de juegos (la caja de filtro sale del `tree`) y de las capas del diseño (antes solo tenían ← y →);
+    - las pestañas de TasksPanel, con `tabKeyDown` y sus `tabpanel`.
+  - En Video Studio, `inWidget` incluye `[role="toolbar"]`: las flechas dentro de una barra no mueven el cabezal.
+  - **Fallo encontrado y arreglado:** un `div` sin atributo `tabindex` ya lee `tabIndex` -1 y no se puede enfocar. El reparto de paradas compara el atributo, y antes de enfocar se pone `tabindex` si falta (por si la fila acaba de aparecer).
+  - **VA (46 de 46, dos vueltas, app compilada a 1440×900):**
+    - Problemas: ↓, ← al padre, ← cierra, → abre, → entra, End, Home, una sola parada que sigue al foco, y → en los filtros de gravedad.
+    - Paleta: → y End en los ámbitos, y Enter vuelve a la caja.
+    - Variables (con `debug:scopes`/`debug:variables` imitados): "Local" → "obj" → abre y carga → "x" (nivel 3) → ← sube → ← cierra → ← sube a "Local". Barra del depurador: → pasa de "Continuar" a "Paso por encima".
+    - Pruebas (con `tests:discover` imitado): proyecto → archivo → abre → suite → prueba (nivel 4) → ← ← → Home.
+    - Grabar (con 3 fuentes imitadas): → elige la siguiente, ← vuelve y End va a la última, con una sola parada.
+    - Generar: → pasa de "Imagen" a "Video".
+    - Barra de la línea de tiempo: → pasa al botón siguiente, con una sola parada y sin mover el cabezal.
+    - Sin errores de página.
+  - **VB:**
+    - Typecheck en 0 en lo mío (el único error es `test/agentsBoardHub.test.ts`, por cambios sin commit de la otra sesión en `chat/types.ts`).
+    - eslint y prettier bien.
+    - `test/ui/rovingKeys.test.tsx` nueva (15 pruebas): `treeMove`, `treeKeyDown`, los tres modos de `useRovingGroup` y una guarda que falla si un `.tsx` tiene un `tablist`, `radiogroup`, `tree` o `toolbar` sin manejo de flechas.
+    - vitest entero: pasan 3414 y fallan 7, ninguna por este cambio:
+      - las 2 conocidas de `optional-integrations.css`;
+      - la búsqueda real de PlatformIO en internet;
+      - 4 de `statusBar.test.tsx`, por `components/agents/AgentsPendingStatus.tsx` (de la otra sesión, sin commit).
+  - **Sin commit:** `components/image/UpscalePanel.tsx` es un archivo nuevo de la otra sesión, todavía sin commit. Su grupo de escalado ya tiene flechas en la copia de trabajo y entrará con su commit. `ImageEditor.tsx`, `NotebookView.tsx` y `TasksPanel.tsx` tienen cambios sin commit de otra sesión; en el commit solo entraron los de F6.1.2.
+  - **Queda para una persona:** recorrer los grupos con un lector de pantalla.
 
 ---
 
@@ -3056,7 +3097,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.1.2 — Pestañas y grupos que faltan por recorrer con flechas
 
-- [ ] Hecha
+- [x] Hecha (0963a46) — verificado
 - **Agente:** A11Y
 - **Depende de:** F1.4.3, y las tareas de la Fase 4 del archivo correspondiente
 - **Archivos:** `components/video/RecordDialog.tsx` (125), `components/video/GeneratePanel.tsx` (163), `components/Problems.tsx` (147–152), `components/Palette.tsx` (422–436), `components/DebugPanel.tsx`, `components/TestExplorer.tsx`
@@ -3066,8 +3107,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   3. Variables del depurador y árbol de pruebas: pasan a `role="tree"` con las mismas teclas.
   4. Añade a `a11y.ts` el ayudante `treeKeyDown` para compartir ese patrón.
 - **Aceptación:**
-  - [ ] El barrido no deja ningún `tablist`, `radiogroup`, `tree` ni `toolbar` sin flechas.
-  - [ ] Prueba de `treeKeyDown` en `test/ui/`.
+  - [x] El barrido no deja ningún `tablist`, `radiogroup`, `tree` ni `toolbar` sin flechas.
+  - [x] Prueba de `treeKeyDown` en `test/ui/`.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F6.1.1, F6.1.3–F6.1.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
