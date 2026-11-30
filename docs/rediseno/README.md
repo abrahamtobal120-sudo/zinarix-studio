@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 14      |
+| 6    | Accesibilidad extra                                    | 22      | 15      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **130** |
+|      | **Total**                                              | **167** | **131** |
 
 ---
 
@@ -409,7 +409,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 | Violaciones axe graves o críticas                | sin medir            | 0                                          | `F8.1.2`                             |
 | Texto con contraste menor de 4.5:1 (10 temas)    | sin medir en 6 temas | 0                                          | `F1.3.3` y `ui-audit.mjs`            |
 | Botones sin nombre                               | sin medir            | 0                                          | `ui-audit.mjs`                       |
-| Objetivos menores de 24 px                       | sin medir            | 0                                          | `F6.3.4`                             |
+| Objetivos menores de 24 px                       | 0 en 76 pantallas    | 0                                          | `F6.3.4`                             |
 | Paneles con los tres estados                     | parcial              | todos                                      | lista de `F8.2.2`                    |
 | Fallos mostrados como vacío o carga infinita     | 10                   | 0                                          | `F2.2.3`–`F2.2.5`                    |
 | Cuadros a menos de 50 fps en animaciones propias | sin medir            | menos del 5 %                              | `F5.5.2`                             |
@@ -1168,6 +1168,36 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - El recorrido es en tema oscuro; los demás temas no cambian tamaños.
     - El mínimo de ventana de F6.3.1 (1600 × 1000 a 200 %) es más grande de lo que el layout necesita ahora; se podría bajar en otra tarea.
     - Falta que una persona use la app a 200 % con el ratón.
+- **2026-11-30 · F6.3.4 (`8186f89`):** objetivos de 24 px o más.
+  - **Paso 1 (`ui-audit.mjs`):**
+    - "small" ya no es la letra pequeña (eso pasa a llamarse "tiny"): ahora son los objetivos. Mide todo lo que se pulsa: `button`, `a[href]`, `input`, `select`, `textarea`, `summary`, los roles de control (`button`, `tab`, `menuitem`, `option`, `treeitem`, `checkbox`, `switch`, `slider`…) y `[tabindex="0"]`.
+    - El área real de clic se prueba con `elementFromPoint` en 9 puntos de un cuadro de 24 px sobre el centro, así cuenta un `::before` o un relleno que la agranda. Si es menor, pasa por la excepción de espacio del 2.5.8: un círculo de 24 px en su centro no toca otro objetivo ni el círculo de otro objetivo pequeño. El informe dice con qué vecino choca.
+    - No cuenta los enlaces dentro de una frase (excepción "en línea"), lo desactivado, lo oculto a los lectores, lo que queda detrás de un modal y lo que tapa otra capa (Video Studio encima de la ventana): solo lo que el puntero alcanza. Una casilla dentro de un `<label>` se mide por la etiqueta entera.
+    - `--large-targets` enciende la preferencia y exige 32 px sin la excepción de espacio (nivel AAA, 2.5.5). Sale con 1 si hay algún "small", con o sin opciones.
+    - Los separadores (`role="separator"`, 4 px) van aparte, en "sash", y no hacen fallar. Una zona de agarre de 24 px taparía la barra de scroll del panel y el margen de puntos de interrupción del editor, y ya se mueven con las flechas. Queda anotado abajo.
+    - Arreglos de la medición: los puntos a menos de 1 px del borde de una caja con scroll no cuentan (Chromium ajusta las cajas a píxeles enteros y 708,5 en un panel que acaba en 708,8 ya da en la barra de estado; eso salía como solape a 80 % y 200 %), y el PID de la app se toma al arrancar (`app.process()` ya no existe después de `close()` y la vuelta de espaciado fallaba al cerrar).
+  - **Orden de las capas CSS (`index.html`):** el orden de `@layer` sale de la primera vez que cada capa aparece en el documento. La compilación enlaza las hojas de los trozos compartidos (`ui-*.css`, la terminal) antes que `index.css`, así que el orden real era components, features, reset, tokens, base, utilities: los tokens ganaban a todo `features` y ninguna regla de `features` podía cambiar un token. Por eso la densidad compacta no hacía nada, y "objetivos grandes" tampoco lo habría hecho. Además `base` (el anillo de foco común) pisaba el foco propio de los componentes. Ahora un `<style>` con la misma línea de `ui/tokens.css` va en `index.html` antes de toda hoja. Comparé píxel a píxel las 76 pantallas con la vuelta de antes del arreglo: cambian como mucho el 1,8 %, sobre todo por los arreglos de Video Studio, y la caja de búsqueda de Ajustes con foco pasa del anillo doble a su borde de acento. Contraste, cortes y solapes siguen en 0.
+  - **Paso 2, arreglos (24 px):**
+    - **Tokens con suelo:** `--control-h`, `--control-h-sm` y `--row-h` (también en densidad compacta) y la fila del árbol nunca bajan de `--target-min`. A 80 % de letra el explorador, la paleta y Proveedores quedaban en 19–21 px. `targetRowHeight` (nuevo en `a11yPrefs.ts`) da el mismo alto en el código del explorador y del esquema.
+    - **Alto mínimo:** las filas y el `summary` de Ejecutar, las filas de Pruebas, los nodos de la escena de Godot, los chips, "V/A", el nombre de pista y los botones de pista de Video Studio, los colores de pegatina, "Reintentar" y "Cerrar" de los avisos, el `summary` del estudio 3D y los deslizadores de CAD y del estudio 3D (el navegador centra la pista).
+    - **Zona de clic sin cambiar el dibujo:** los botones de la barra de estado cubren también su borde de 1 px (quedaban en 23), y el botón de plegar de la escena de Godot sigue con 12 px de ancho, con una zona de 24 px y la primera fila apartada del separador.
+    - **Ajustes → Recuerdos, Docs, Nube y Navegador:** el `Select` con `width: 100 %` se llevaba toda la fila y el campo de texto quedaba en 18 px. Ya pasaba antes; lo encontró el recorrido.
+  - **Paso 3 (`styles/26-targets.css` nuevo):** con `data-targets="large"`, `--target-min` vale 32 px y todos los altos lo siguen por el suelo. Todo lo que se pulsa tiene `min-height: 32px`, y los botones y pestañas `min-width: 32px` (`min-height` gana a un `height` fijo, así siguen sin una regla cada uno la barra de título, las cabeceras de panel y Video Studio). Las casillas y los interruptores tienen una zona de clic de 32 px con `::before` sin cambiar su dibujo. La barra de estado mide 33 px.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado, también en las versiones indexadas de los archivos compartidos; la app compila.
+    - `test/ui/targets.test.ts` nueva (9 pruebas): la preferencia en `<html>`, los 32 px de `26-targets.css`, los suelos de los tokens, el orden de capas de `index.html` igual al de `tokens.css` y antes de toda hoja, `targetRowHeight`, los arreglos de CSS y lo que mide `ui-audit.mjs`. `fontScale.test.ts` acepta el suelo en la fila del árbol.
+    - vitest entero: pasan 4335 y fallan 4. Son las 3 de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet) y `ibm-watsonx`, que falló por red con su servidor local y sola pasa (17 de 17). `focusVisible`, que fallaba en F6.3.2, ya pasa.
+  - **VA:** `node apps/desktop/scripts/ui-audit.mjs <salida> dark` sobre la app compilada, 76 pantallas:
+    - sin opciones: small 0 (la primera vuelta dio 24), clipped 0, outside 0, overlap 0, contrast 0;
+    - `--large-targets`: `--target-min` 32 px y small 0 (la primera vuelta, con el orden de capas roto, no llegó a aplicar los 32 px y dio 3162), clipped 0, outside 0, overlap 0;
+    - los recorridos de F6.3.2 siguen en 0: `--font-scale 200 --size 1280x800`, `--font-scale 80 --size 1024x728` y `--text-spacing --size 1280x800` dan clipped 0, outside 0, overlap 0 y small 0;
+    - la consola solo tiene el aviso del compilador de sombreadores de three.js. Unas vueltas intermedias se repitieron porque otra sesión recompiló el renderer a mitad (`ChunkLoadError`) o tenía `Chat.tsx` a medias.
+  - **Archivos compartidos:** `index.html`, `03-layout.css`, `13-settings.css`, `Explorer.tsx`, `Outline.tsx`, `games.css` y `cad.css` tienen cambios sin commit de otra sesión. En el commit solo entraron mis líneas, puestas sobre HEAD; sus cambios siguen intactos.
+  - **Quedan:**
+    - Los separadores miden 4 px (con 10 px de agarre): "sash" los lista, 26 en las 76 pantallas. Cumplir el 2.5.8 con ellos pide otra forma de cambiar el ancho con el puntero (por ejemplo, órdenes de la paleta) o apartar el contenido de su borde. Es una tarea aparte.
+    - La densidad compacta ahora sí se aplica (antes la tapaban los tokens); con el suelo sus filas miden 24 px. No la recorrí con `ui-audit.mjs`.
+    - El recorrido es en tema oscuro; los demás temas no cambian tamaños.
+    - Falta que una persona use la app con objetivos grandes y con el ratón.
 
 ---
 
@@ -3569,7 +3599,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.3.4 — Objetivos de 24 px o más
 
-- [ ] Hecha
+- [x] Hecha (8186f89) — verificado con VB y VA ("small 0" en las 76 pantallas, también con objetivos grandes a 32 px; los recorridos de F6.3.2 siguen en 0; ver E)
 - **Agente:** A11Y
 - **Depende de:** toda la Fase 4, F1.5.2
 - **Archivos:** `apps/desktop/scripts/ui-audit.mjs`, `styles/26-targets.css` (NUEVO), `styles/index.ts`, y los `.css` que el recorrido señale
@@ -3578,8 +3608,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. Corrige cada caso: amplía la zona con relleno o con un `::after` que agrande el área de clic sin cambiar el dibujo (cerrar pestaña, flechas del árbol, acciones de fila, asas de recorte).
   3. Crea `styles/26-targets.css`: bajo `html[data-targets='large']`, `--target-min` vale 32 px y `--control-h` crece a 32 px (nivel AAA del criterio 2.5.5 en lo posible).
 - **Aceptación:**
-  - [ ] `ui-audit.mjs` da "small 0" en todas las pantallas (problema M-19).
-  - [ ] Con "objetivos grandes", ningún control interactivo mide menos de 32 px.
+  - [x] `ui-audit.mjs` da "small 0" en todas las pantallas (problema M-19).
+  - [x] Con "objetivos grandes", ningún control interactivo mide menos de 32 px.
 - **Prueba:** `node apps/desktop/scripts/ui-audit.mjs <salida> dark`; VB.
 - **Paralelo con:** F6.3.1–F6.3.3, F6.3.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
