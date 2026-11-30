@@ -258,6 +258,16 @@ const es = {
   sw_ffe0bd: 'Piel',
   sw_c0392b: 'Rojo oscuro',
   sw_16a085: 'Verde azulado',
+  // Rediseño F4.13.6f
+  widthPx: 'Ancho (px)',
+  heightPx: 'Alto (px)',
+  paletteOf: 'Colores: {name}',
+  thumbAlt: 'Vista previa en colores {pal}',
+  aiLabel: 'Qué quieres que dibuje la IA',
+  loadingDesigns: 'Buscando diseños…',
+  openFolder: 'Abrir carpeta…',
+  noneHint: 'Crea uno con una plantilla, con la IA o con un lienzo.',
+  createFailed: 'No se pudo crear el diseño: {err}',
 };
 
 const en: typeof es = {
@@ -514,6 +524,16 @@ const en: typeof es = {
   sw_ffe0bd: 'Skin',
   sw_c0392b: 'Dark red',
   sw_16a085: 'Teal',
+  // Rediseño F4.13.6f
+  widthPx: 'Width (px)',
+  heightPx: 'Height (px)',
+  paletteOf: 'Colours: {name}',
+  thumbAlt: 'Preview in {pal} colours',
+  aiLabel: 'What you want the AI to draw',
+  loadingDesigns: 'Looking for designs…',
+  openFolder: 'Open folder…',
+  noneHint: 'Make one with a template, with the AI or with a canvas.',
+  createFailed: 'Could not create the design: {err}',
 };
 
 export type KeyG = keyof typeof es;

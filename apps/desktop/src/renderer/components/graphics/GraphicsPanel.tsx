@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api, openFile, toast, useStore } from '../../store';
 import { askAgent } from '../Chat';
 import { errText } from '../../errText';
 import { t as ti } from '../../i18n';
-import { PanelState } from '../../ui';
+import { Button, Field, IconButton, Input, PanelState, SegmentedControl, Textarea } from '../../ui';
 import { PALETTES, TEMPLATES, buildTemplate, slugify, uniqueName } from '../../../shared/graphics';
 import { newPaintFile } from '../paint/PaintView';
 import { isEn, tg } from './graphicsStrings';
@@ -25,11 +25,8 @@ const PAINT_SIZES: [number, number][] = [
 ];
 
 async function freePath(base: string, ext: string): Promise<string> {
-  const files = new Set(
-    await api()
-      .workspace.listFiles()
-      .catch(() => [] as string[]),
-  );
+  // A failed listing throws: guessing a free name without it could overwrite a design.
+  const files = new Set(await api().workspace.listFiles());
   return `${DIR}/${uniqueName(base, ext, (n) => files.has(`${DIR}/${n}`))}`;
 }
 
@@ -51,8 +48,9 @@ export function GraphicsPanel() {
   const [h, setH] = useState(t.height);
   const [paintSize, setPaintSize] = useState(0);
   const [aiText, setAiText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [mine, setMine] = useState<string[]>([]);
+  const [busy, setBusy] = useState<null | 'tpl' | 'ai' | 'paint'>(null);
+  const [mine, setMine] = useState<string[] | null>(null);
+  const aiHintId = useId();
   const [mineError, setMineError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,11 +60,16 @@ export function GraphicsPanel() {
     setSub('');
   }, [t]);
 
+  // Only the newest listing counts: an older, slower one must not overwrite it.
+  const listSeq = useRef(0);
   const refresh = useCallback(() => {
+    const seq = ++listSeq.current;
     if (!workspace) return setMine([]);
+    setMineError(null);
     void api()
       .workspace.listFiles()
-      .then((fs) =>
+      .then((fs) => {
+        if (seq !== listSeq.current) return;
         setMine(
           fs
             .filter(
@@ -74,12 +77,13 @@ export function GraphicsPanel() {
                 /\.(svg|zdraw)$/i.test(f) && !/(^|\/)(node_modules|dist|build|\.git)\//.test(f),
             )
             .slice(0, 300),
-        ),
-      )
-      .then(() => setMineError(null))
+        );
+        setMineError(null);
+      })
       .catch((e) => {
+        if (seq !== listSeq.current) return;
         // A failed listing is an error, not "no files".
-        setMine([]);
+        setMine(null);
         setMineError(errText(e));
       });
   }, [workspace]);
@@ -98,7 +102,7 @@ export function GraphicsPanel() {
 
   const create = async () => {
     if (!workspace) return toast(tg('noFolder'));
-    setBusy(true);
+    setBusy('tpl');
     try {
       const svg = buildTemplate({
         template: tpl,
@@ -116,15 +120,15 @@ export function GraphicsPanel() {
       toast(tg('created', { name: p }));
       refresh();
     } catch (e) {
-      toast(String((e as Error).message ?? e));
+      toast(tg('createFailed', { err: errText(e) }));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   const createPaint = async () => {
     if (!workspace) return toast(tg('noFolder'));
-    setBusy(true);
+    setBusy('paint');
     try {
       const [pw, ph] = PAINT_SIZES[paintSize]!;
       const text = await newPaintFile(pw, ph, {
@@ -137,9 +141,9 @@ export function GraphicsPanel() {
       await openFile(p);
       refresh();
     } catch (e) {
-      toast(String((e as Error).message ?? e));
+      toast(tg('createFailed', { err: errText(e) }));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -147,7 +151,7 @@ export function GraphicsPanel() {
     const want = aiText.trim();
     if (!want) return toast(tg('aiNeedText'));
     if (!workspace) return toast(tg('noFolder'));
-    setBusy(true);
+    setBusy('ai');
     try {
       // A blank page of the chosen size, open in the editor; the agent draws into it.
       await ensureDir();
@@ -165,11 +169,14 @@ export function GraphicsPanel() {
       setAiText('');
       refresh();
     } catch (e) {
-      toast(String((e as Error).message ?? e));
+      toast(tg('createFailed', { err: errText(e) }));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
+
+  const palName = (p: (typeof PALETTES)[number]) => (en ? p.name.en : p.name.es);
+  const curPal = PALETTES.find((p) => p.id === pal) ?? PALETTES[0]!;
 
   return (
     <div className="gp">
@@ -178,91 +185,118 @@ export function GraphicsPanel() {
       </div>
       <div className="gp-body">
         <p className="gp-hint">{tg('desc')}</p>
-        {!workspace && <p className="gp-warn">{tg('noFolder')}</p>}
+        {!workspace && (
+          <PanelState
+            kind="empty"
+            icon={<Icon name="folder" size={22} />}
+            title={tg('noFolder')}
+            action={
+              <Button size="sm" onClick={() => void api().workspace.openDialog()}>
+                {tg('openFolder')}
+              </Button>
+            }
+          />
+        )}
 
         <h4>{tg('newDesign')}</h4>
-        <div className="gp-palettes">
+        <div className="gp-palettes" role="group" aria-label={tg('palette')}>
           {PALETTES.map((p) => (
-            <button
+            <IconButton
               key={p.id}
-              className={`gp-pal ${pal === p.id ? 'on' : ''}`}
-              title={en ? p.name.en : p.name.es}
-              aria-label={en ? p.name.en : p.name.es}
-              aria-pressed={pal === p.id}
+              className="gp-pal"
+              aria-label={tg('paletteOf', { name: palName(p) })}
+              pressed={pal === p.id}
               onClick={() => setPal(p.id)}
               style={{ background: `linear-gradient(135deg, ${p.bg1}, ${p.bg2})` }}
-            >
-              <span style={{ background: p.accent }} />
-            </button>
+              icon={<span className="gp-pal-dot" style={{ background: p.accent }} />}
+            />
           ))}
         </div>
-        <div className="gp-grid">
+        <div className="gp-grid" role="group" aria-label={tg('templates')}>
           {TEMPLATES.map((x) => (
-            <button
+            <Button
               key={x.id}
-              className={`gp-tpl ${tpl === x.id ? 'on' : ''}`}
+              variant="ghost"
+              className="gp-tpl"
+              pressed={tpl === x.id}
               onClick={() => setTpl(x.id)}
-              title={`${x.width} × ${x.height} px`}
             >
               <span className="gp-thumb">
-                <img src={thumbs[x.id]} alt="" draggable={false} />
+                <img
+                  src={thumbs[x.id]}
+                  alt={tg('thumbAlt', { pal: palName(curPal) })}
+                  draggable={false}
+                />
               </span>
               <span className="gp-tpl-name">{en ? x.name.en : x.name.es}</span>
-            </button>
+              <span className="gp-tpl-size">
+                {x.width} × {x.height}
+              </span>
+            </Button>
           ))}
         </div>
         {tpl !== 'blank' && (
           <>
-            <label className="gp-field">
-              <span>{tg('textTitle')}</span>
-              <input
+            <Field label={tg('textTitle')} className="gp-field">
+              <Input
                 value={title}
                 placeholder={(en ? t.text.en : t.text.es).title.replace(/\n/g, ' ')}
                 onChange={(e) => setTitle(e.target.value)}
               />
-            </label>
-            <label className="gp-field">
-              <span>{tg('textSub')}</span>
-              <input
+            </Field>
+            <Field label={tg('textSub')} className="gp-field">
+              <Input
                 value={sub}
                 placeholder={(en ? t.text.en : t.text.es).subtitle.replace(/\n/g, ' ')}
                 onChange={(e) => setSub(e.target.value)}
               />
-            </label>
+            </Field>
           </>
         )}
-        <div className="gp-row">
-          <span className="gp-dim">{tg('customSize')}</span>
-          <input
+        <div className="gp-row" role="group" aria-label={tg('customSize')}>
+          <span className="gp-dim" aria-hidden="true">
+            {tg('customSize')}
+          </span>
+          <Input
             className="gp-num"
             type="number"
             min={16}
             max={10000}
             value={w}
-            aria-label={en ? 'Width (px)' : 'Ancho (px)'}
+            aria-label={tg('widthPx')}
             onChange={(e) => setW(Number(e.target.value) || t.width)}
           />
-          ×
-          <input
+          <span aria-hidden="true">×</span>
+          <Input
             className="gp-num"
             type="number"
             min={16}
             max={10000}
             value={h}
-            aria-label={en ? 'Height (px)' : 'Alto (px)'}
+            aria-label={tg('heightPx')}
             onChange={(e) => setH(Number(e.target.value) || t.height)}
           />
         </div>
-        <button className="gp-go" disabled={busy || !workspace} onClick={() => void create()}>
+        <Button
+          variant="primary"
+          className="gp-go"
+          disabled={busy !== null || !workspace}
+          loading={busy === 'tpl'}
+          onClick={() => void create()}
+        >
           {tg('create')}
-        </button>
+        </Button>
 
         <h4>{tg('aiTitle')}</h4>
-        <p className="gp-hint">{tg('aiHint')}</p>
-        <textarea
+        <p className="gp-hint" id={aiHintId}>
+          {tg('aiHint')}
+        </p>
+        <Textarea
           className="gp-ai"
           rows={3}
           value={aiText}
+          aria-label={tg('aiLabel')}
+          aria-describedby={aiHintId}
           placeholder={tg('aiPlaceholder')}
           onChange={(e) => setAiText(e.target.value)}
           onKeyDown={(e) => {
@@ -272,47 +306,84 @@ export function GraphicsPanel() {
         <p className="gp-hint">
           {en ? t.name.en : t.name.es} · {w} × {h} px
         </p>
-        <button className="gp-go" disabled={busy || !workspace} onClick={() => void createAi()}>
-          <Icon name="message" size={14} /> {tg('aiGo')}
-        </button>
+        <Button
+          variant="primary"
+          className="gp-go"
+          disabled={busy !== null || !workspace}
+          loading={busy === 'ai'}
+          start={<Icon name="message" size={14} />}
+          onClick={() => void createAi()}
+        >
+          {tg('aiGo')}
+        </Button>
 
         <h4>{tg('newPaint')}</h4>
         <p className="gp-hint">{tg('paintHint')}</p>
-        <div className="gp-row gp-wrap">
-          {PAINT_SIZES.map(([pw, ph], i) => (
-            <button key={i} className={paintSize === i ? 'on' : ''} onClick={() => setPaintSize(i)}>
-              {pw} × {ph}
-            </button>
-          ))}
-        </div>
-        <button className="gp-go" disabled={busy || !workspace} onClick={() => void createPaint()}>
-          <Icon name="brush" size={14} /> {tg('paintCreate')}
-        </button>
+        <SegmentedControl
+          className="gp-sizes"
+          size="sm"
+          label={tg('canvasSize')}
+          value={String(paintSize)}
+          onValueChange={(v) => setPaintSize(Number(v))}
+          options={PAINT_SIZES.map(([pw, ph], i) => ({ value: String(i), label: `${pw} × ${ph}` }))}
+        />
+        <Button
+          variant="primary"
+          className="gp-go"
+          disabled={busy !== null || !workspace}
+          loading={busy === 'paint'}
+          start={<Icon name="brush" size={14} />}
+          onClick={() => void createPaint()}
+        >
+          {tg('paintCreate')}
+        </Button>
 
-        <h4 className="gp-h-row">
-          {tg('mine')}
-          <button className="gp-mini" title={tg('refresh')} onClick={refresh}>
-            ↻
-          </button>
-        </h4>
-        {mineError !== null ? (
-          <PanelState
-            kind="error"
-            message={ti('panelLoadFailed')}
-            detail={mineError}
-            onRetry={refresh}
-          />
-        ) : mine.length === 0 ? (
-          <p className="gp-hint">{tg('none')}</p>
-        ) : (
-          <div className="gp-list">
-            {mine.map((f) => (
-              <button key={f} className="gp-file" title={f} onClick={() => void openFile(f)}>
-                <span>{/\.zdraw$/i.test(f) ? <Icon name="brush" size={14} /> : '◆'}</span>
-                <span className="gp-file-name">{f}</span>
-              </button>
-            ))}
-          </div>
+        {workspace && (
+          <>
+            <h4 className="gp-h-row">
+              {tg('mine')}
+              <IconButton
+                size="sm"
+                aria-label={tg('refresh')}
+                icon={<Icon name="refresh" size={13} />}
+                onClick={refresh}
+              />
+            </h4>
+            {mineError !== null ? (
+              <PanelState
+                kind="error"
+                message={ti('panelLoadFailed')}
+                detail={mineError}
+                onRetry={refresh}
+              />
+            ) : mine === null ? (
+              <PanelState kind="loading" rows={2} label={tg('loadingDesigns')} />
+            ) : mine.length === 0 ? (
+              <PanelState
+                kind="empty"
+                icon={<Icon name="palette" size={22} />}
+                title={tg('none')}
+                hint={tg('noneHint')}
+              />
+            ) : (
+              <ul className="gp-list">
+                {mine.map((f) => (
+                  <li key={f}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gp-file"
+                      title={f}
+                      start={<Icon name={/\.zdraw$/i.test(f) ? 'brush' : 'image'} size={14} />}
+                      onClick={() => void openFile(f)}
+                    >
+                      <span className="gp-file-name">{f}</span>
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </div>
     </div>
