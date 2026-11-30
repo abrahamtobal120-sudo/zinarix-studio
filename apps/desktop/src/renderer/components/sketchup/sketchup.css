@@ -35,10 +35,14 @@
   }
   .skp-box {
     display: grid;
-    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+    /* The label gets its own row: beside it, a narrow panel cut "1000" to "100". */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     gap: var(--space-1);
     color: var(--fg-dim);
+  }
+  .skp-box > span {
+    grid-column: 1 / -1;
   }
   .skp-box-input {
     min-width: 0;
@@ -173,9 +177,9 @@
   .cad-engine.skp-missing .icon {
     color: var(--warn);
   }
-  .skp-empty {
+  .skp-busy {
+    display: flex;
     align-items: center;
-    text-align: center;
-    color: var(--fg-dim);
+    gap: var(--space-1);
   }
 }

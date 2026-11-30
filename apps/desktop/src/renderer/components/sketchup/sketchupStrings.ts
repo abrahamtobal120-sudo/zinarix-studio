@@ -67,6 +67,15 @@ const es = {
   boxW: 'Ancho (mm)',
   boxD: 'Fondo (mm)',
   boxH: 'Alto (mm)',
+  // Rediseño F4.13.6f (estados)
+  viewIso: 'Iso',
+  viewFront: 'Frente',
+  viewTop: 'Arriba',
+  viewsLabel: 'Vistas de la malla',
+  loadingMesh: 'Cargando la malla…',
+  loadingFiles: 'Buscando modelos…',
+  filesFail: 'No se pudieron leer los archivos de la carpeta',
+  noModelsHint: 'Guarda un modelo .skp en la carpeta o pídeselo a la IA.',
 };
 
 const en: typeof es = {
@@ -137,6 +146,15 @@ const en: typeof es = {
   boxW: 'Width (mm)',
   boxD: 'Depth (mm)',
   boxH: 'Height (mm)',
+  // Rediseño F4.13.6f (states)
+  viewIso: 'Iso',
+  viewFront: 'Front',
+  viewTop: 'Top',
+  viewsLabel: 'Mesh views',
+  loadingMesh: 'Loading the mesh…',
+  loadingFiles: 'Looking for models…',
+  filesFail: 'Could not read the files of the folder',
+  noModelsHint: 'Save a .skp model in the folder or ask the AI for one.',
 };
 
 export type KeySketchup = keyof typeof es;

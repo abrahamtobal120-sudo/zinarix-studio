@@ -4,7 +4,7 @@ import { openLink } from '../../links';
 import { api, openFile, toast, useStore } from '../../store';
 import { errText } from '../../errText';
 import { t } from '../../i18n';
-import { Button, IconButton, Input, PanelState, Textarea } from '../../ui';
+import { Button, IconButton, Input, PanelState, Spinner, Textarea } from '../../ui';
 import { askAgent } from '../Chat';
 import { Icon } from '../Icon';
 import { formatBytes } from '../FileViewers';
@@ -75,11 +75,18 @@ export function SkpThumb({ path, big = false }: { path: string; big?: boolean })
   );
 }
 
+const MESH_VIEWS = [
+  ['iso', 'viewIso'],
+  ['front', 'viewFront'],
+  ['top', 'viewTop'],
+] as const;
+
 /** Small 3D preview of a mesh SketchUp exported (.stl / .obj / .dae). */
 export function SkpMeshPreview({ path }: { path: string }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<MeshViewer | null>(null);
   const [state, setState] = useState<{ loading: boolean; error?: string }>({ loading: true });
+  const [reload, setReload] = useState(0);
   const fsVersion = useStore((s) => s.fsVersion);
   useEffect(() => {
     if (!host.current) return;
@@ -123,16 +130,27 @@ export function SkpMeshPreview({ path }: { path: string }) {
     return () => {
       alive = false;
     };
-  }, [path, fsVersion]);
+  }, [path, fsVersion, reload]);
   return (
     <div className="skp-mesh">
       <div className="skp-mesh-view" ref={host} />
-      {state.loading && <div className="cad-overlay">{tsu('working')}</div>}
-      {state.error && <div className="cad-error">{tsu('loadFail', { err: state.error })}</div>}
-      <div className="skp-mesh-btns">
-        {(['iso', 'front', 'top'] as const).map((v) => (
+      {state.loading && (
+        <div className="cad-overlay" role="status">
+          <Spinner size="sm" /> {tsu('loadingMesh')}
+        </div>
+      )}
+      {state.error && (
+        <div className="cad-error" role="alert">
+          <span>{tsu('loadFail', { err: state.error })}</span>
+          <Button size="sm" className="cad-retry" onClick={() => setReload((n) => n + 1)}>
+            {t('panelRetry')}
+          </Button>
+        </div>
+      )}
+      <div className="skp-mesh-btns" role="group" aria-label={tsu('viewsLabel')}>
+        {MESH_VIEWS.map(([v, key]) => (
           <Button key={v} variant="ghost" size="sm" onClick={() => viewer.current?.view(v)}>
-            {v}
+            {tsu(key)}
           </Button>
         ))}
         <IconButton
@@ -162,7 +180,8 @@ export function SketchupPanel() {
   const workspace = useStore((s) => s.workspace);
   const fsVersion = useStore((s) => s.fsVersion);
   const [st, setSt] = useState<SketchupStatusView | null>(null);
-  const [files, setFiles] = useState<{ skp: string[]; mesh: string[] }>({ skp: [], mesh: [] });
+  const [files, setFiles] = useState<{ skp: string[]; mesh: string[] } | null>(null);
+  const [filesError, setFilesError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [shot, setShot] = useState<Uint8Array | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -182,15 +201,25 @@ export function SketchupPanel() {
       setLoadError(errText(e));
     }
   }, []);
+  // Only the newest listing counts: an older, slower one must not overwrite it.
+  const filesSeq = useRef(0);
   const loadFiles = useCallback(async () => {
+    const seq = ++filesSeq.current;
     if (!workspace) return setFiles({ skp: [], mesh: [] });
-    const all = await api()
-      .workspace.listFiles()
-      .catch(() => [] as string[]);
-    setFiles({
-      skp: all.filter((f) => /\.skp$/i.test(f)).slice(0, 200),
-      mesh: all.filter((f) => SKETCHUP_PREVIEWABLE.test(f)).slice(0, 100),
-    });
+    try {
+      const all = await api().workspace.listFiles();
+      if (seq !== filesSeq.current) return;
+      setFiles({
+        skp: all.filter((f) => /\.skp$/i.test(f)).slice(0, 200),
+        mesh: all.filter((f) => SKETCHUP_PREVIEWABLE.test(f)).slice(0, 100),
+      });
+      setFilesError(null);
+    } catch (e) {
+      if (seq !== filesSeq.current) return;
+      // A failed listing is an error, not "this folder has no .skp files".
+      setFiles(null);
+      setFilesError(errText(e));
+    }
   }, [workspace]);
 
   useEffect(() => {
@@ -234,11 +263,13 @@ export function SketchupPanel() {
   };
 
   const pick = async () => {
-    const r = await api()
-      .sketchup.pick()
-      .catch(() => null);
-    if (r) setSt(r);
-    else toast(tsu('notSketchup'));
+    try {
+      const r = await api().sketchup.pick();
+      if (r) setSt(r);
+      else toast(tsu('notSketchup'));
+    } catch (e) {
+      toast(errText(e));
+    }
   };
 
   const openIn = async (f: string) => {
@@ -469,18 +500,40 @@ export function SketchupPanel() {
                 {tsu('screenshot')}
               </Button>
             </div>
-            {busy && <p className="cad-hint">{tsu('working')}</p>}
+            {busy && (
+              <p className="cad-hint skp-busy" role="status">
+                <Spinner size="sm" /> {tsu('working')}
+              </p>
+            )}
             {shotUrl && <img className="skp-shot" src={shotUrl} alt={tsu('screenshot')} />}
           </section>
         )}
 
         {!workspace ? (
-          <section className="cad-card skp-empty">
-            <Icon name="files" size={22} />
-            <p className="cad-hint">{tsu('noFolder')}</p>
-            <Button size="sm" onClick={() => void api().workspace.openDialog()}>
-              {tsu('openFolder')}
-            </Button>
+          <section className="cad-card">
+            <PanelState
+              kind="empty"
+              icon={<Icon name="folder" size={22} />}
+              title={tsu('noFolder')}
+              action={
+                <Button size="sm" onClick={() => void api().workspace.openDialog()}>
+                  {tsu('openFolder')}
+                </Button>
+              }
+            />
+          </section>
+        ) : filesError !== null ? (
+          <section className="cad-card">
+            <PanelState
+              kind="error"
+              message={tsu('filesFail')}
+              detail={filesError}
+              onRetry={() => void loadFiles()}
+            />
+          </section>
+        ) : !files ? (
+          <section className="cad-card">
+            <PanelState kind="loading" rows={2} label={tsu('loadingFiles')} />
           </section>
         ) : (
           <>
@@ -511,7 +564,12 @@ export function SketchupPanel() {
                   ))}
                 </ul>
               ) : (
-                <p className="cad-hint">{tsu('noModels')}</p>
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="home" size={22} />}
+                  title={tsu('noModels')}
+                  hint={tsu('noModelsHint')}
+                />
               )}
             </section>
             <section className="cad-card">
@@ -534,7 +592,11 @@ export function SketchupPanel() {
                   ))}
                 </ul>
               ) : (
-                <p className="cad-hint">{tsu('noExports')}</p>
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="cube" size={22} />}
+                  title={tsu('noExports')}
+                />
               )}
               {preview && <SkpMeshPreview key={preview} path={preview} />}
             </section>
@@ -553,8 +615,11 @@ export function SkpView({ path }: { path: string }) {
   const [info, setInfo] = useState<SkpInfoView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [st, setSt] = useState<SketchupStatusView | null>(null);
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let alive = true;
+    setError(null);
+    setInfo(null);
     skpInfo(path, fsVersion).then(
       (i) => alive && setInfo(i),
       (e: unknown) => alive && setError(errText(e)),
@@ -566,7 +631,7 @@ export function SkpView({ path }: { path: string }) {
     return () => {
       alive = false;
     };
-  }, [path, fsVersion]);
+  }, [path, fsVersion, reload]);
   const url = useBlobUrl(info?.thumbnail);
   const fileYear = info?.label.match(/20\d\d/)?.[0];
   const name = path.split(/[\\/]/).pop() ?? path;
@@ -599,9 +664,12 @@ export function SkpView({ path }: { path: string }) {
       </div>
       <div className="skp-view-body">
         {error ? (
-          <div className="cad-error" role="alert">
-            {tsu('loadFail', { err: error })}
-          </div>
+          <PanelState
+            kind="error"
+            message={t('panelLoadFailed')}
+            detail={error}
+            onRetry={() => setReload((n) => n + 1)}
+          />
         ) : !info ? (
           <PanelState kind="loading" label={tsu('loading')} />
         ) : (
