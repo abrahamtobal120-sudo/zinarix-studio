@@ -30,6 +30,7 @@ vi.mock('../../src/renderer/links', () => ({ openLink: () => {} }));
 import { CopyButton, FLASH_MS, SuccessCheck, useFlash } from '../../src/renderer/ui/Feedback';
 import { Markdown } from '../../src/renderer/components/Markdown';
 import { t } from '../../src/renderer/i18n';
+import { resetAnnouncer } from '../../src/renderer/announce';
 
 const writeText = vi.fn<(s: string) => Promise<void>>();
 
@@ -41,7 +42,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  document.querySelectorAll('.ui-feedback-live').forEach((n) => n.remove());
+  resetAnnouncer();
 });
 
 /** Clicks and lets the clipboard promise settle. */
@@ -51,7 +52,7 @@ const press = async (el: Element) => {
     await Promise.resolve();
   });
 };
-const live = () => document.querySelector('.ui-feedback-live');
+const live = () => document.querySelector('[data-announce="polite"]');
 
 describe('useFlash', () => {
   it('holds the state 1.2 s, and a new trigger restarts the wait', () => {

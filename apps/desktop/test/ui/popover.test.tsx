@@ -199,7 +199,7 @@ describe('help bubble', () => {
     render(<HelperBubble />);
     fireEvent.keyDown(bubble(), { key: 'ArrowLeft' });
     await act(() => new Promise<void>((r) => setTimeout(r, 60)));
-    expect(document.querySelector('.ui-feedback-live')?.textContent).toMatch(/px/);
+    expect(document.querySelector('[data-announce="polite"]')?.textContent).toMatch(/px/);
   });
 });
 

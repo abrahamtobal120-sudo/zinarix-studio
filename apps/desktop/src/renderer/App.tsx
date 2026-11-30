@@ -32,6 +32,7 @@ import {
 } from './store';
 import { t } from './i18n';
 import { ToastViewport } from './ui';
+import { AnnounceRegions } from './announce';
 import { captureNow, exitZen, presetsChanged, useLayout } from './layout/layoutStore';
 import { tl } from './layout/i18nLayout';
 import { useV } from './components/video/videoStore';
@@ -136,6 +137,7 @@ export function App() {
   const noTabs = useStore((s) => s.tabs.length === 0);
   // A dialog that failed is closed; opening another one shows it anew.
   const modalKind = useStore((s) => s.modal?.kind ?? null);
+  const announceMode = useStore((s) => s.prefs.announce);
   const [terminalMounted, setTerminalMounted] = useState(false);
   const maxWanted = useStore((s) => s.maximized);
   const zen = useLayout((l) => l.zen);
@@ -428,6 +430,7 @@ export function App() {
         <UpdateBanner />
       </div>
       <ToastViewport closeLabel={t('close')} label={t('toastRegion')} />
+      <AnnounceRegions mode={announceMode} />
       <DropOverlay />
       <GitBadgeWatcher />
       <LayoutSync />

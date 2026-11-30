@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Icon } from '../components/Icon';
+import { announce } from '../announce';
 import { t } from '../i18n';
 import './feedback.css';
 
@@ -35,28 +36,9 @@ export function useFlash(
   return [flash?.state ?? null, trigger, flash?.n ?? 0];
 }
 
-// Until the central announcer exists (F6.2.1), the feedback controls share one polite live
-// region of their own, created the first time it is needed.
-let liveRegion: HTMLElement | null = null;
-let liveTimer: ReturnType<typeof setTimeout> | undefined;
-
-/** Says `text` to screen readers without moving the focus. */
+/** Says `text` to screen readers without moving the focus (through the central announcer). */
 export function announceFeedback(text: string): void {
-  if (typeof document === 'undefined') return;
-  if (!liveRegion || !liveRegion.isConnected) {
-    liveRegion = document.createElement('div');
-    liveRegion.className = 'ui-sr-only ui-feedback-live';
-    liveRegion.setAttribute('role', 'status');
-    liveRegion.setAttribute('aria-live', 'polite');
-    document.body.appendChild(liveRegion);
-  }
-  const region = liveRegion;
-  // Emptied first, so the same words said twice in a row are read twice.
-  region.textContent = '';
-  clearTimeout(liveTimer);
-  liveTimer = setTimeout(() => {
-    region.textContent = text;
-  }, 30);
+  announce(text);
 }
 
 /**
