@@ -4,18 +4,18 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 
 **Estado general:** Fases 1, 2 y 3 terminadas (la 3 falta verificarla en la app); 4, 5, 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
-| Fase | Nombre                                                 | Tareas  | Hechas |
-| ---- | ------------------------------------------------------ | ------- | ------ |
-| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
-| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
-| 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 35     |
-| 5    | Animaciones y microinteracciones                       | 20      | 8      |
-| 6    | Accesibilidad extra                                    | 22      | 1      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
-| 8    | QA y documentación                                     | 11      | 0      |
-| 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **99** |
+| Fase | Nombre                                                 | Tareas  | Hechas  |
+| ---- | ------------------------------------------------------ | ------- | ------- |
+| 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24      |
+| 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
+| 3    | Layout y navegación                                    | 11      | 11      |
+| 4    | Rediseño panel por panel                               | 41      | 36      |
+| 5    | Animaciones y microinteracciones                       | 20      | 8       |
+| 6    | Accesibilidad extra                                    | 22      | 1       |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
+| 8    | QA y documentación                                     | 11      | 0       |
+| 9    | Release                                                | 5       | 0       |
+|      | **Total**                                              | **167** | **100** |
 
 ---
 
@@ -642,6 +642,16 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **`picker-shot.mjs`:** esperaba filas de modelos al abrir, pero el selector abre en la cuadrícula de proveedores; ahora abre el proveedor antes. Pasa.
   - **VA:** app compilada con un proveedor local de prueba; 155 de 155 en los cuatro temas sin errores de página: selector con nombre, sin `.modal-x` y con "Cerrar"; foco inicial en el `combobox`; roles con flechas; escribir + Enter elige el modelo (cambia `defaultModel`); en un proveedor, ↓ sobre una fila y Enter eligen; 30 Tab sin salir; Esc vuelve a la cuadrícula y el segundo cierra; esqueleto con la lectura retrasada y error forzado con "Reintentar" que carga. Proveedores: esqueleto, fallo forzado con `role="alert"` y "Reintentar", cabecera y × de `Modal`, flechas en la lista, "Guardar y probar" en `role="status"` y un fallo simulado en `role="alert"` (el `status` se vacía). Confirmación de borrar: `alertdialog` con "Confirmar" y la pregunta en ids distintos, foco en Cancelar, Tab dentro y Esc que la cancela sin cerrar Proveedores. Formulario de añadir con `radiogroup` y `switch`. Caja de texto, Ctrl+K y Licencias con su título, foco en el campo y Esc. `node apps/desktop/scripts/picker-shot.mjs` pasa. Audit en 12 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** la nueva `test/ui/providerDialogs.test.tsx` (7 casos) pasa; `test/ui/modal.test.tsx` cambia el caso del Esc fuera de la confirmación y suma uno del `alertdialog`. typecheck, eslint y prettier bien en lo tocado; lista base de `uiTokens` regenerada (salió la transición duplicada de `.mp-card`); vitest 2986 bien y 6 en rojo, los mismos de E.3 (en la corrida completa fallaron además 5 pruebas de tiempos de `packages/providers`, que pasan solas: carga del equipo).
+
+- **2026-11-29 · F4.14.2 (E.6, `45f8d07`):** Cuestionario, bienvenida, novedades y plan.
+  - **Pasos (pasos 2 y 3):** el cuestionario y la bienvenida comparten `components/onbSteps.tsx`. Arriba se lee "Paso N de 7" (o "de 4") y debajo hay un `ProgressBar` con ese mismo nombre, en lugar de los puntos. Al cambiar de paso, el foco va al título del paso nuevo (`tabIndex=-1`), y el título apunta al texto del paso con `aria-describedby`. Al abrir no se mueve: `Modal` pone el foco en el primer control. El anillo del título solo se ve con teclado.
+  - **Opciones (paso 2):** las tarjetas de `Choice` son un `radiogroup` con el título del paso como nombre. Tienen una sola parada de Tab (la elegida), y ←/→/↑/↓/Inicio/Fin mueven el foco y eligen. Las casillas de "¿Qué quieres hacer?" son un `group` de `Button` con `role="checkbox"`.
+  - **RM en `Questionnaire.tsx` y `Plan.tsx`:** todo botón es `Button` o `IconButton`, incluidas las tarjetas de la bienvenida, las novedades, los avisos de actualización y del dueño (× con nombre "Cerrar" y sin `title`) y el panel del plan. La clave de licencia es `Field` + `Input` (`.plan-key`, monoespaciada) con el error en `.ui-field-error` y `aria-invalid`. "En tu computadora" usa `loading`, y un fallo de la búsqueda (no un "no encontré nada") lleva "Reintentar". Si no se puede leer la versión, Novedades ya no deja una promesa rechazada.
+  - **CSS (paso 4):** fuera el velo duplicado de `.onboarding-backdrop` (`.modal-backdrop` ya pinta `--scrim`), `button.big`, los puntos `.onb-dots`, `.quiz-step`, `.plan-activate label` y las reglas `.onb-nav button`/`.onb-final button`, que pisaban a `ui/`. Las tarjetas `Button` llevan `height: auto`, `white-space: normal`, el label en `display: contents` y `grid-auto-rows: max-content`. Los `padding`, `margin` y `gap` en px de `questionnaire.css` y `15-onboarding.css` pasan a `--space-*`. La lista base de `uiTokens.test.ts` pierde las dos transiciones sueltas que se quitaron.
+  - **`start-shot.mjs`:** esperaba `.drop-zone`, que no existe desde F3.2.4, y ya no pasaba. Ahora, con un perfil nuevo, completa el cuestionario solo con teclado, abre la bienvenida de un equipo sin IA (envolviendo `ai:models` y `ai:settings`) y recorre sus 4 pasos y las novedades: 35 de 35, sin errores de página.
+  - **`plans-smoke.mjs`:** cambié sus selectores a la marca nueva (`.ui-btn-primary`, `.ui-btn-ghost`, `.plan-key`, `.ui-field-error`), pero sigue en rojo. Ya lo estaba desde que llegó el cuestionario (`16e93cd`, 21-11): espera la guía y lo primero que sale es el cuestionario, que no dice "gratis". Queda pendiente.
+  - **VA:** app compilada, 105 de 105 en los cuatro temas sin errores de página: 7 pasos del cuestionario y 4 de la bienvenida con "Paso N de M" en texto y en la barra, títulos enfocables que dicen el paso, búsqueda local cargando, sin modelos, con fallo y "Reintentar" que vuelve a buscar, novedades, plan con una clave inválida, y los dos avisos que se cierran con "Cerrar". Audit en cada pantalla: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** la nueva `test/ui/onboardingSteps.test.tsx` (7 casos) pasa: barra, foco al título, flechas, el cuestionario de principio a fin solo con teclado, ningún botón suelto y el × del aviso. `profile.test.ts` y `first-model.test.ts` pasan. Typecheck (`tsc -b`), eslint y prettier pasan en lo tocado. En vitest entero pasan 3017 y fallan 5. Una es la lista base, que ya regeneré. Dos son las conocidas de `optional-integrations.css` (las 4 conocidas de `main-hardening` pasan esta vez). Las otras dos no son de esta tarea: `multi-ai.test.ts` importa `main/agent.ts`, que otra sesión tiene cambiado sin commit, y `replicate.test.ts` es de tiempos.
 
 ---
 
@@ -2368,7 +2378,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.14.2 — Cuestionario, bienvenida, novedades y plan
 
-- [ ] Hecha
+- [x] Hecha (45f8d07) — verificado en la app (E.6)
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.9
 - **Archivos:** `components/Questionnaire.tsx`, `components/questionnaire.css`, `components/Plan.tsx`, `styles/15-onboarding.css`
@@ -2378,9 +2388,9 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   3. Bienvenida: mismo tratamiento de pasos.
   4. Borra el velo duplicado de `styles/15-onboarding.css:230`.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] Todo el cuestionario se completa solo con teclado.
-  - [ ] `test/profile.test.ts` y `test/first-model.test.ts` pasan.
+  - [x] Criterios comunes de RM. (`grep` en 0 en `Questionnaire.tsx` y `Plan.tsx`. Estados forzados en la app: "En tu computadora" buscando (spinner, `aria-busy`, "Buscando…"), sin modelos ("No se encontró…") y con fallo con su motivo y "Reintentar"; clave de licencia inválida como error del campo. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.)
+  - [x] Todo el cuestionario se completa solo con teclado. (`start-shot.mjs`: Tab, Espacio, flechas y Enter, de "Empezar" a "Listo, armar mi app".)
+  - [x] `test/profile.test.ts` y `test/first-model.test.ts` pasan.
 - **Prueba:** VB y VA; `node apps/desktop/scripts/start-shot.mjs`.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
