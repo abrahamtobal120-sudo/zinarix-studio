@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 31     |
+| 4    | Rediseño panel por panel                               | 41      | 32     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **95** |
+|      | **Total**                                              | **167** | **96** |
 
 ---
 
@@ -599,6 +599,16 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Tamaño:** unas 410 líneas cambiadas en `DesignPanel.tsx` sin contar espacios, más que el límite de 300; el resto es reindentación de la cinta. Se entrega entera porque quedó verificada.
   - **VA:** app compilada sobre un proyecto HTML de dos páginas; 37 de 37 en los cuatro temas sin errores de página: esqueleto con la sesión retrasada, fallo forzado con "Reintentar", "sin páginas" forzado, árbol de capas, → y ← en la cinta con el foco, pliegue con un clic, flecha y ojo de las capas, clic en "Tamaño" que no toca el archivo, "Tamaño: más" que escribe `font-size` en `index.html`, "Guardado ✓" en el `status`, alineación como grupo de radio y "Deshacer" que deja el archivo igual. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** `test/design.test.ts` y la nueva `test/ui/designPanel.test.tsx` (7 casos) pasan. typecheck, eslint y prettier bien en lo tocado; vitest 2960 bien y 7 en rojo, los mismos de D.3.
+
+- **2026-11-29 · F4.9.1 (E.2, `93b06eb`):** Diálogos de Video Studio.
+  - **Modal (paso 2):** `Modal` acepta `layer="studio"`: el velo lleva `ui-modal-backdrop-studio` (`--z-vs-dialog`, entre el estudio y sus confirmaciones) y se monta dentro de `.vs-root` en lugar de `#ui-portal`, así que se oculta con el estudio. Nueva función `modalOpen()`.
+  - **Los 7 diálogos (paso 1):** proyecto nuevo, atajos, texto (`vPrompt`), exportar, cola de render, grabar y generar son `Modal` con título, × "Cerrar" y pie con `Button`. Fuera `.vs-dialog*`, `.vs-prompt`, el desplegable `.vs-queue`, `.vs-progress` (la cola usa `ProgressBar`) y la cabecera propia de Generar. La cola era un desplegable: ahora es un diálogo que se abre con su botón de la barra o solo al empezar una exportación desde el diálogo Exportar (una exportación de la IA no lo abre, para no quitarle el teclado al usuario); al cerrarse devuelve el foco a su botón. Generar no se cierra con un clic en el velo mientras genera (Esc y × sí).
+  - **Esc (paso 3):** `useStudioKeys` ya no cierra diálogos: con un modal abierto le deja todas las teclas, salvo Ctrl+S, que sigue guardando el proyecto (`smoke:video` guarda con la cola abierta). `RecordDialog` ya no tiene su propio Esc. Minimizar o cerrar el estudio cierra sus diálogos y responde `null` al `vPrompt` pendiente: un modal oculto se quedaba con Tab.
+  - **RecordDialog (paso 4):** un fallo al listar pantallas es `PanelState` de error con el detalle plegado y "Reintentar"; "No se encontró nada para grabar." es un vacío aparte con su pista. La × se llama "Cerrar" (antes "✕").
+  - **Foco:** el menú Archivo devuelve el foco a su botón antes de abrir "Proyecto nuevo", así que al cerrarlo vuelve ahí. La tabla de atajos usaba `.vs-keys`, la misma clase que los fotogramas clave del Inspector (`display: inline-flex` pisaba la tabla): ahora es `.vs-shortcuts`.
+  - **Pendiente para F4.9.2:** las pestañas de Grabar (Pantallas/Ventanas), los selectores de formato y los `select` nativos de Exportar siguen como estaban; esta tarea solo cambia el marco de los diálogos.
+  - **VA:** app compilada con un video de prueba; 236 de 236 en los cuatro temas sin errores de página: en cada diálogo, nombre, foco dentro, 25 Tab y 6 Shift+Tab sin salir, audit, Esc que lo cierra sin cerrar el estudio y foco de vuelta a quien lo abrió. Con el foco en la ×, el primer Esc cierra su tooltip y el segundo el diálogo (WCAG 1.4.13). Grabar con la lista forzada a fallar muestra "Reintentar" y no "no se encontró nada", y "Reintentar" lista las fuentes. La cola se abre al exportar y devuelve el foco a su botón; se prueba solo en oscuro porque las exportaciones se borran al recargar para cambiar de tema. Esc sin diálogo sigue cerrando el estudio. Audit: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `smoke:video` pasa entero (`video-e2e.mjs` al día: buscaba `.vs-dialog` y `.vs-queue`). La nueva `test/ui/videoDialogs.test.tsx` (6 casos) pasa. typecheck, eslint y prettier bien en lo tocado; lista base de `uiTokens` regenerada (salió la transición de `.vs-progress`); vitest 2966 bien y 7 en rojo, los mismos de D.3.
 
 ---
 
@@ -1950,7 +1960,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.9.1 — Diálogos de Video Studio
 
-- [ ] Hecha
+- [x] Hecha (93b06eb)
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F2.2.1
 - **Archivos:** `components/video/VideoStudio.tsx` (467–730), `components/video/ExportDialog.tsx`, `components/video/RecordDialog.tsx`, `components/video/GeneratePanel.tsx`, `components/video/video.css` (`.vs-dialog*`), `ui/modal.css`
@@ -1960,8 +1970,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   3. La cascada de Esc de `useStudioKeys` (`VideoStudio.tsx:738-745`) deja de cerrar diálogos: lo hace `Modal`.
   4. `RecordDialog`: errores y "no hay fuentes" en mensajes separados; el botón de cerrar con nombre real (`:121`).
 - **Aceptación:**
-  - [ ] Los 7 diálogos atrapan el foco, cierran con Esc y lo devuelven.
-  - [ ] `pnpm --filter @omni/desktop smoke:video` pasa.
+  - [x] Los 7 diálogos atrapan el foco, cierran con Esc y lo devuelven.
+  - [x] `pnpm --filter @omni/desktop smoke:video` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases. **No** con F4.9.2 (`VideoStudio.tsx`).
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
