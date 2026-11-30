@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 8       |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 9       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **141** |
+|      | **Total**                                              | **167** | **142** |
 
 ---
 
@@ -1452,7 +1452,25 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Reinicio:** tras cerrar y abrir la app el modo sigue activo, con la insignia y la fila, sin animación. "Desactivar" lo apaga, quita la insignia y la fila, y se anuncia.
     - **Movimiento reducido** (`reduceMotion: 'on'`): al desbloquear con el ratón, la versión no tiene animación, el destello tiene `display: none` y la insignia solo `m-fade-in`; el modo se activa igual.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, "Acerca de" con el modo activo y la píldora visible da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px (la de `ui/Badge`); se le dio `--text-sm` en `about.css`. Sin errores de página.
-  - **Quedan:** "Abrir panel" y el botón del aviso esperan al comando `dev.open` (F7.4.1).
+  - **Quedan:** nada; "Abrir panel" y el botón del aviso aparecen desde F7.4.1 (`5f2d4e0`).
+
+- **2026-11-30 · F7.4.1 (`5f2d4e0`):** el marco del panel de desarrollador y cómo apagarlo.
+  - **Pestaña `::dev`:** `DEV_TAB` y `openDevTab()` en `store.ts` (no abre nada con el modo apagado; se conserva al cambiar de carpeta, como Seguridad). `Editor.tsx` la carga con `lazyNamed` y solo la dibuja con `prefs.devMode`; si la pestaña queda abierta con el modo apagado, se cierra sola.
+  - **Panel** (`components/dev/DevPanel.tsx`, `dev.css`, `devStrings.ts` es/en): región "Panel de desarrollador" con la insignia "Modo desarrollador", "Todo se queda en esta PC. Las llaves nunca se muestran." y el botón "Desactivar modo desarrollador". Debajo, `ui/Tabs` con Estado, Registro, Rendimiento, Peticiones de IA, Flags y Herramientas, cada una en su `ErrorBoundary` y, por ahora, con un estado vacío que dice qué mostrará (las llenan F7.4.2 a F7.4.9). Recuerda la última vista mientras la app sigue abierta. Las que no caben van a "Más secciones" (a 1280×800 con el explorador y el chat caben 3).
+  - **Comandos** (`commands.ts`, solo con `prefs.devMode`): `dev.open` "Abrir panel de desarrollador" con Ctrl+Alt+Shift+D (escuchado en el renderer, como `altKeys`, porque el menú de la app lo mostraría con el modo apagado) y `dev.disable`. `dev.gallery` sigue igual (desde el código o con el modo).
+  - **"Más" → Herramientas:** la entrada "Panel de desarrollador" (`useBarItems.ts`, `AppsPanel.tsx`) solo existe con el modo activo.
+  - **Apagar** (`components/dev/devMode.ts`, `disableDevMode()`): pregunta (alertdialog), detiene `dev.logFollow`, vacía `dev.requestsClear` mientras el proceso principal aún responde, guarda `devMode: false` (los `flags` se conservan), cierra `::dev` y la galería y anuncia "Modo desarrollador desactivado". La fila "Desactivar" de "Acerca de" usa la misma función, sin la pregunta. "Abrir panel" de "Acerca de" cierra Ajustes para que se vea la pestaña.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila. El commit, solo sobre HEAD (worktree), pasa typecheck y 70 de 72 pruebas de lo tocado (las 2 de `uiTokens` de siempre).
+    - **`test/ui/devPanel.test.tsx`** (7 pruebas, nuevo): sin el modo no hay comandos, `openDevTab()` no abre nada y "Más" no tiene la entrada; con el modo, los comandos (con el atajo) y la entrada; el atajo abre la pestaña con cabecera y seis vistas que se recorren con flechas; "Desactivar" pregunta y lo quita todo en orden (`logFollow(false)`, `requestsClear`, `setPrefs`); cancelar no cambia nada; la pestaña se cierra sola con el modo apagado y el panel nunca se dibuja así; y `dev.disable` desde la paleta. `aboutUnlock.test.tsx` usa ahora el `dev.open` real (el caso "sin panel" ya no existe). Con las de "Acerca de", 42 de 42.
+    - **vitest entero:** pasan 4654 y fallan 8: las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet) y 5 del trabajo de MCP Apps de otra sesión, sin commit (2 de `uiTokens` por `components/mcpApps/mcpApps.css` y 3 de `mcpAsk`/`mcpResources` por la capacidad nueva de `main/mcp.ts`). La vuelta anterior, antes de esos cambios ajenos, dio solo las 3 de siempre (4659 pasan).
+  - **VA (app compilada, `%TEMP%\zs-f741\va.mjs`, 37 de 37):**
+    - **Modo apagado:** Ctrl+Alt+Shift+D no hace nada, la paleta (`>desarrollador`) no tiene los comandos, "Más" no tiene la entrada y `window.omni.dev.logTail(1)` rechaza con "dev mode is off".
+    - **Desbloqueo real** (7 toques en la versión): la fila de "Acerca de" y el aviso ya ofrecen "Abrir panel"; "Abrir panel" cierra Ajustes y abre `::dev`.
+    - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
+    - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
+    - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9).
 
 ---
 
@@ -4154,7 +4172,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.3.2 — Desbloqueo en "Acerca de", con su animación
 
-- [x] Hecha (7e4ef38) — verificada en la app compilada (26 de 26; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E). "Abrir panel" espera a `dev.open` (F7.4.1)
+- [x] Hecha (7e4ef38) — verificada en la app compilada (26 de 26; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E). "Abrir panel" llegó con F7.4.1 (5f2d4e0)
 - **Agente:** DEV, con ANIM para el paso 3
 - **Depende de:** F7.3.1, F7.2.1, F1.5.2, F5.1.2, F6.2.1
 - **Archivos:** `components/settings/AboutSection.tsx`, `components/settings/about.css`, `i18n.ts`, `test/ui/aboutUnlock.test.tsx` (NUEVO)
@@ -4199,7 +4217,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.1 — Marco del panel y forma de apagarlo
 
-- [ ] Hecha
+- [x] Hecha (5f2d4e0) — verificada en la app compilada (37 de 37; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.3.2, F7.3.3, F1.4.3
 - **Archivos:** `components/dev/DevPanel.tsx` (NUEVO), `components/dev/dev.css` (NUEVO), `components/dev/devStrings.ts` (NUEVO), `store.ts` (constante `DEV_TAB = '::dev'` y `openDevTab`, como `SECURITY_TAB` en la 656), `components/Editor.tsx`, `commands.ts`, `layout/useBarItems.ts`
@@ -4211,8 +4229,8 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   5. Desactivar: confirmación, `updatePrefs({ devMode: false })`, cierra la pestaña `::dev` y la galería, detiene el seguimiento del registro y borra de la memoria las peticiones guardadas. Las preferencias `flags` se conservan pero dejan de aplicarse (ver `F7.4.6`).
   6. Si `prefs.devMode` es falso y alguien abre `::dev` (por una sesión restaurada), la pestaña se cierra sola.
 - **Aceptación:**
-  - [ ] Con el modo apagado no existe ningún comando, botón ni pestaña del panel.
-  - [ ] Desactivar desde el panel lo quita todo sin reiniciar.
+  - [x] Con el modo apagado no existe ningún comando, botón ni pestaña del panel.
+  - [x] Desactivar desde el panel lo quita todo sin reiniciar.
 - **Prueba:** VB y VA.
 - **Paralelo con:** nada de 7.4 hasta que termine (las demás rellenan sus pestañas).
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
