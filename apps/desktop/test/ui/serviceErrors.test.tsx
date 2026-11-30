@@ -122,7 +122,11 @@ describe('F2.2.4 service errors', () => {
     setOmni({ docker: { status: vi.fn().mockResolvedValue({ state: 'missing' }) } });
     render(<DockerPanel />);
     expect(await screen.findByText(/no está instalado|not installed/i)).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
+    // F4.12.6: without Docker the panel is an error (it cannot work), never an empty state, and it
+    // says how to get Docker; it is still told apart from a failed query.
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /descargar docker|get docker/i })).toBeTruthy();
+    expect(screen.queryByText(/no se pudo consultar|could not query/i)).toBeNull();
   });
 
   it('Git: status failure shows the error and Retry calls it again', async () => {

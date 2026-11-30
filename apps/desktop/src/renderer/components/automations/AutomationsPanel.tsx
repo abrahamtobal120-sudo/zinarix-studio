@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import type { DocSourceView } from '../../../shared/api';
 import {
   describeSchedule,
@@ -16,6 +16,18 @@ import { lang } from '../../i18n';
 import { openLink } from '../../links';
 import { api, newChat, setState, toast, useStore } from '../../store';
 import { Icon } from '../Icon';
+import {
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  PanelState,
+  Select,
+  Switch,
+  Tabs,
+  Textarea,
+} from '../../ui';
 import { ta } from './automationsStrings';
 import './automations.css';
 
@@ -29,6 +41,10 @@ const DATE_FMT = new Intl.DateTimeFormat(lang, {
 const when = (ts: number) => DATE_FMT.format(ts);
 const DAY_LETTERS =
   lang === 'en' ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+// Whole names for screen readers ("L" alone says nothing): 2023-01-01 was a Sunday.
+const DAY_NAMES = Array.from({ length: 7 }, (_, i) =>
+  new Intl.DateTimeFormat(lang, { weekday: 'long' }).format(new Date(2023, 0, 1 + i)),
+);
 const DELIVERY_NAMES: Record<Delivery, string> = {
   telegram: 'Telegram',
   discord: 'Discord',
@@ -93,42 +109,46 @@ export function AutomationsPanel() {
       <div className="sidebar-title">
         <span>{ta('title')}</span>
       </div>
-      <div className="auto-tabs" role="tablist">
-        {(['tasks', 'bots', 'widget'] as const).map((k) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={tab === k}
-            className={`auto-tab${tab === k ? ' on' : ''}`}
-            onClick={() => setTab(k)}
-          >
-            <Icon name={k === 'tasks' ? 'clock' : k === 'bots' ? 'bot' : 'globe'} size={14} />{' '}
-            {k === 'tasks' ? ta('tabTasks') : k === 'bots' ? ta('tabBots') : ta('tabWidget')}
-          </button>
-        ))}
-      </div>
-      <div className="run-body auto-body">
+      <Tabs
+        className="auto-tabs"
+        label={ta('title')}
+        value={tab}
+        onValueChange={(v) => setTab(v as Tab)}
+        panelId="auto-body"
+        items={(['tasks', 'bots', 'widget'] as const).map((k) => ({
+          value: k,
+          id: `auto-tab-${k}`,
+          icon: <Icon name={k === 'tasks' ? 'clock' : k === 'bots' ? 'bot' : 'globe'} size={14} />,
+          label: k === 'tasks' ? ta('tabTasks') : k === 'bots' ? ta('tabBots') : ta('tabWidget'),
+        }))}
+      />
+      <div
+        className="run-body auto-body"
+        id="auto-body"
+        role="tabpanel"
+        aria-labelledby={`auto-tab-${tab}`}
+      >
         {problem?.kind === 'restart' ? (
           <div className="auto-notice" role="alert">
             <strong>{ta('restartTitle')}</strong>
             <p className="small">{ta('restartBody')}</p>
             <div className="auto-actions">
-              <button className="primary" onClick={() => void restart()}>
+              <Button variant="primary" onClick={() => void restart()}>
                 {ta('restartNow')}
-              </button>
-              <button onClick={() => void load()}>{ta('retry')}</button>
+              </Button>
+              <Button onClick={() => void load()}>{ta('retry')}</Button>
             </div>
           </div>
         ) : !status ? (
           problem ? (
-            <div className="auto-notice" role="alert">
-              <p className="small">{ta('loadFailed', { error: problem.text })}</p>
-              <div className="auto-actions">
-                <button onClick={() => void load()}>{ta('retry')}</button>
-              </div>
-            </div>
+            <PanelState
+              kind="error"
+              message={ta('loadFailedTitle')}
+              detail={problem.text}
+              onRetry={() => void load()}
+            />
           ) : (
-            <div className="dim small">{ta('loading')}</div>
+            <PanelState kind="loading" label={ta('loading')} />
           )
         ) : tab === 'tasks' ? (
           <TasksTab
@@ -140,7 +160,7 @@ export function AutomationsPanel() {
         ) : tab === 'bots' ? (
           <BotsTab bots={status.bots} />
         ) : (
-          <WidgetTab bots={status.bots} />
+          <WidgetTab bots={status.bots} onGoBots={() => setTab('bots')} />
         )}
       </div>
     </div>
@@ -205,16 +225,22 @@ function TasksTab({
   return (
     <>
       <p className="dim small">{ta('tasksIntro')}</p>
-      <button className="primary auto-wide" onClick={() => setEditing({ input: blankTask() })}>
-        <Icon name="plus" size={14} /> {ta('newTask')}
-      </button>
+      <Button
+        variant="primary"
+        className="auto-wide"
+        start={<Icon name="plus" size={14} />}
+        onClick={() => setEditing({ input: blankTask() })}
+      >
+        {ta('newTask')}
+      </Button>
       {tasks.length === 0 && (
         <div className="auto-templates">
           <p className="dim small">{ta('noTasks')}</p>
           {templates.map((tp) => (
-            <button
+            <Button
               key={tp.name}
-              className="auto-chip"
+              size="sm"
+
               onClick={() =>
                 setEditing({
                   input: {
@@ -228,7 +254,7 @@ function TasksTab({
               }
             >
               {tp.name}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -279,17 +305,15 @@ function TaskRow({
   return (
     <div className={`auto-card${task.enabled ? '' : ' off'}`}>
       <div className="auto-card-head">
-        <label className="auto-switch" title={ta('enabled')}>
-          <input
-            type="checkbox"
-            checked={task.enabled}
-            onChange={(e) =>
-              void act(() => api().automations.setEnabled(task.id, e.target.checked)).then(
-                (s) => s && setState({ automations: s }),
-              )
-            }
-          />
-        </label>
+        <Switch
+          aria-label={ta('enabledFor', { name: task.name })}
+          checked={task.enabled}
+          onCheckedChange={(on) =>
+            void act(() => api().automations.setEnabled(task.id, on)).then(
+              (s) => s && setState({ automations: s }),
+            )
+          }
+        />
         <strong className="auto-card-title">
           {bot ? `${bot.icon} ` : ''}
           {task.name}
@@ -307,12 +331,19 @@ function TaskRow({
       </div>
       <div className="auto-actions">
         {running ? (
-          <button className="link small" onClick={() => set(api().automations.cancel(task.id))}>
-            <Icon name="stop" size={12} /> {ta('stop')}
-          </button>
+          <Button
+            variant="ghost"
+            size="sm"
+            start={<Icon name="stop" size={12} />}
+            onClick={() => set(api().automations.cancel(task.id))}
+          >
+            {ta('stop')}
+          </Button>
         ) : (
-          <button
-            className="link small"
+          <Button
+            variant="ghost"
+            size="sm"
+            start={<Icon name="play" size={12} />}
             onClick={() =>
               void act(() => api().automations.runNow(task.id)).then((s) => {
                 if (s) {
@@ -322,14 +353,16 @@ function TaskRow({
               })
             }
           >
-            <Icon name="play" size={12} /> {ta('runNow')}
-          </button>
+            {ta('runNow')}
+          </Button>
         )}
-        <button className="link small" onClick={onEdit}>
-          <Icon name="edit" size={12} /> {ta('edit')}
-        </button>
-        <button
-          className="link small"
+        <Button variant="ghost" size="sm" start={<Icon name="edit" size={12} />} onClick={onEdit}>
+          {ta('edit')}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          start={<Icon name="trash" size={12} />}
           onClick={async () => {
             if (!(await confirmDialog(ta('removeTaskAsk', { name: task.name }), { danger: true })))
               return;
@@ -337,8 +370,8 @@ function TaskRow({
             if (s) setState({ automations: s });
           }}
         >
-          <Icon name="trash" size={12} /> {ta('remove')}
-        </button>
+          {ta('remove')}
+        </Button>
       </div>
     </div>
   );
@@ -401,53 +434,60 @@ function TaskForm({
     }
   };
   const everyHours = s.kind === 'every' && s.minutes % 60 === 0;
+  const ids = useId();
   return (
     <div className="auto-form">
-      <label className="auto-field">
-        <span>{ta('name')}</span>
-        <input
+      <Field label={ta('name')}>
+        <Input
           value={f.name}
           maxLength={80}
           onChange={(e) => patch({ name: e.target.value })}
           autoFocus
         />
-      </label>
-      <label className="auto-field">
-        <span>{ta('prompt')}</span>
-        <textarea
+      </Field>
+      <Field label={ta('prompt')}>
+        <Textarea
           rows={4}
           value={f.prompt}
           placeholder={ta('promptPh')}
           onChange={(e) => patch({ prompt: e.target.value })}
         />
-      </label>
+      </Field>
       <div className="auto-field">
-        <span>{ta('when')}</span>
-        <select value={s.kind} onChange={(e) => setKind(e.target.value as Schedule['kind'])}>
-          <option value="daily">{ta('daily')}</option>
-          <option value="every">{ta('every')}</option>
-          <option value="once">{ta('once')}</option>
-        </select>
+        <Field label={ta('when')}>
+          <Select
+            value={s.kind}
+            onChange={(e) => setKind(e.target.value as Schedule['kind'])}
+            options={[
+              { value: 'daily', label: ta('daily') },
+              { value: 'every', label: ta('every') },
+              { value: 'once', label: ta('once') },
+            ]}
+          />
+        </Field>
         {s.kind === 'daily' && (
           <>
-            <div className="auto-inline">
-              <span className="small">{ta('at')}</span>
-              <input
+            <Field label={ta('at')} className="auto-inline-field">
+              <Input
                 type="time"
+                className="auto-time"
                 value={s.time}
                 onChange={(e) => patch({ schedule: { ...s, time: e.target.value } })}
               />
+            </Field>
+            <div className="small dim" id={`${ids}-days`}>
+              {ta('days')}
             </div>
-            <div className="small dim">{ta('days')}</div>
-            <div className="auto-days">
+            <div className="auto-days" role="group" aria-labelledby={`${ids}-days`}>
               {DAY_LETTERS.map((d, i) => {
                 const on = s.days.includes(i);
                 return (
-                  <button
+                  <Button
                     key={i}
-                    type="button"
-                    aria-pressed={on}
-                    className={`auto-day${on ? ' on' : ''}`}
+                    size="sm"
+                    pressed={on}
+                    aria-label={DAY_NAMES[i]}
+                    className="auto-day"
                     onClick={() =>
                       patch({
                         schedule: {
@@ -458,7 +498,7 @@ function TaskForm({
                     }
                   >
                     {d}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -466,17 +506,20 @@ function TaskForm({
         )}
         {s.kind === 'every' && (
           <div className="auto-inline">
-            <span className="small">{ta('everyN')}</span>
-            <input
-              type="number"
-              min={everyHours ? 1 : 5}
-              value={everyHours ? s.minutes / 60 : s.minutes}
-              onChange={(e) => {
-                const n = Math.max(1, Number(e.target.value) || 1);
-                patch({ schedule: { kind: 'every', minutes: everyHours ? n * 60 : n } });
-              }}
-            />
-            <select
+            <Field label={ta('everyN')} className="auto-inline-field">
+              <Input
+                type="number"
+                className="auto-num"
+                min={everyHours ? 1 : 5}
+                value={everyHours ? s.minutes / 60 : s.minutes}
+                onChange={(e) => {
+                  const n = Math.max(1, Number(e.target.value) || 1);
+                  patch({ schedule: { kind: 'every', minutes: everyHours ? n * 60 : n } });
+                }}
+              />
+            </Field>
+            <Select
+              aria-label={ta('everyUnit')}
               value={everyHours ? 'h' : 'm'}
               onChange={(e) =>
                 patch({
@@ -489,82 +532,64 @@ function TaskForm({
                   },
                 })
               }
-            >
-              <option value="m">{ta('minutes')}</option>
-              <option value="h">{ta('hours')}</option>
-            </select>
+              options={[
+                { value: 'm', label: ta('minutes') },
+                { value: 'h', label: ta('hours') },
+              ]}
+            />
           </div>
         )}
         {s.kind === 'once' && (
-          <input
-            type="datetime-local"
-            value={toLocalInput(s.at)}
-            onChange={(e) => {
-              const at = new Date(e.target.value).getTime();
-              if (Number.isFinite(at)) patch({ schedule: { kind: 'once', at } });
-            }}
-          />
+          <Field label={ta('onceAt')}>
+            <Input
+              type="datetime-local"
+              value={toLocalInput(s.at)}
+              onChange={(e) => {
+                const at = new Date(e.target.value).getTime();
+                if (Number.isFinite(at)) patch({ schedule: { kind: 'once', at } });
+              }}
+            />
+          </Field>
         )}
       </div>
-      <label className="auto-field">
-        <span>{ta('bot')}</span>
-        <select value={f.bot ?? ''} onChange={(e) => patch({ bot: e.target.value || undefined })}>
+      <Field label={ta('bot')}>
+        <Select value={f.bot ?? ''} onChange={(e) => patch({ bot: e.target.value || undefined })}>
           <option value="">{ta('botNone')}</option>
           {bots.map((b) => (
             <option key={b.id} value={b.id}>
               {b.icon} {b.name}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="auto-field">
-        <span>{ta('model')}</span>
-        <select
-          value={f.model ?? ''}
-          onChange={(e) => patch({ model: e.target.value || undefined })}
-        >
-          <option value="">{ta('modelDefault')}</option>
-          {[...new Set([...(f.model ? [f.model] : []), ...models])].map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="auto-field">
-        <span>{ta('tools')}</span>
-        <label className="auto-radio">
-          <input
-            type="radio"
-            checked={f.tools === 'none'}
-            onChange={() => patch({ tools: 'none' })}
-          />{' '}
-          {ta('toolsNone')}
-        </label>
-        <label className="auto-radio">
-          <input
-            type="radio"
-            checked={f.tools === 'read'}
-            onChange={() => patch({ tools: 'read' })}
-          />{' '}
-          {ta('toolsRead')}
-        </label>
-        {f.tools === 'read' && <div className="small dim">{ta('toolsReadHint')}</div>}
-      </div>
+        </Select>
+      </Field>
+      <ModelField value={f.model} models={models} onChange={(model) => patch({ model })} />
+      <Field label={ta('tools')} hint={f.tools === 'read' ? ta('toolsReadHint') : undefined}>
+        <Select
+          value={f.tools}
+          onChange={(e) => patch({ tools: e.target.value as AutoTaskInput['tools'] })}
+          options={[
+            { value: 'none', label: ta('toolsNone') },
+            { value: 'read', label: ta('toolsRead') },
+          ]}
+        />
+      </Field>
       {f.tools === 'read' && (
-        <div className="auto-field">
-          <span>{ta('folder')}</span>
+        <div className="auto-field" role="group" aria-labelledby={`${ids}-folder`}>
+          <span className="auto-label" id={`${ids}-folder`}>
+            {ta('folder')}
+          </span>
           <div className="auto-inline">
             <span className="small auto-path" title={f.folder}>
               {f.folder ? f.folder.split(/[\\/]/).pop() : ta('folderNone')}
             </span>
             {root && f.folder !== root && (
-              <button className="link small" onClick={() => patch({ folder: root })}>
+              <Button variant="ghost" size="sm" onClick={() => patch({ folder: root })}>
                 {ta('folderCurrent')}
-              </button>
+              </Button>
             )}
-            <button
-              className="link small"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() =>
                 void api()
                   .workspace.pickChatFolder()
@@ -572,54 +597,53 @@ function TaskForm({
               }
             >
               {ta('folderPick')}
-            </button>
+            </Button>
             {f.folder && (
-              <button
-                className="link small"
-                aria-label={ta('folderNone')}
+              <IconButton
+                size="sm"
+                label={ta('folderNone')}
+                icon={<Icon name="x" size={11} />}
                 onClick={() => patch({ folder: undefined })}
-              >
-                <Icon name="x" size={11} />
-              </button>
+              />
             )}
           </div>
         </div>
       )}
-      <div className="auto-field">
-        <span>{ta('deliver')}</span>
+      <div className="auto-field" role="group" aria-labelledby={`${ids}-deliver`}>
+        <span className="auto-label" id={`${ids}-deliver`}>
+          {ta('deliver')}
+        </span>
         {(['telegram', 'discord', 'whatsapp'] as const).map((k) => (
-          <label key={k} className="auto-radio">
-            <input
-              type="checkbox"
-              checked={f.deliver.includes(k)}
-              onChange={(e) =>
-                patch({
-                  deliver: e.target.checked ? [...f.deliver, k] : f.deliver.filter((x) => x !== k),
-                })
-              }
-            />{' '}
-            {DELIVERY_NAMES[k]} {!can[k] && <span className="dim small">{ta('deliverOff')}</span>}
-          </label>
+          <Checkbox
+            key={k}
+            checked={f.deliver.includes(k)}
+            onCheckedChange={(on) =>
+              patch({ deliver: on ? [...f.deliver, k] : f.deliver.filter((x) => x !== k) })
+            }
+            label={
+              <>
+                {DELIVERY_NAMES[k]}{' '}
+                {!can[k] && <span className="dim small">{ta('deliverOff')}</span>}
+              </>
+            }
+          />
         ))}
         <div className="small dim">{ta('deliverHint')}</div>
       </div>
-      <label className="auto-radio">
-        <input
-          type="checkbox"
-          checked={f.enabled}
-          onChange={(e) => patch({ enabled: e.target.checked })}
-        />{' '}
-        {ta('enabled')}
-      </label>
+      <Checkbox
+        label={ta('enabled')}
+        checked={f.enabled}
+        onCheckedChange={(on) => patch({ enabled: on })}
+      />
       <div className="auto-actions">
-        <button
-          className="primary"
+        <Button
+          variant="primary"
           disabled={!f.name.trim() || !f.prompt.trim()}
           onClick={() => void save()}
         >
           {id ? ta('save') : ta('create')}
-        </button>
-        <button onClick={onDone}>{ta('cancel')}</button>
+        </Button>
+        <Button onClick={onDone}>{ta('cancel')}</Button>
       </div>
     </div>
   );
@@ -632,8 +656,9 @@ function Runs({ runs }: { runs: AutoRun[] }) {
       <div className="auto-section">
         <span>{ta('history')}</span>
         {runs.some((r) => r.state !== 'running') && (
-          <button
-            className="link small"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={async () => {
               if (!(await confirmDialog(ta('clearAsk'), { danger: true }))) return;
               const s = await act(() => api().automations.clearRuns());
@@ -641,7 +666,7 @@ function Runs({ runs }: { runs: AutoRun[] }) {
             }}
           >
             {ta('clear')}
-          </button>
+          </Button>
         )}
       </div>
       {runs.length === 0 && <p className="dim small">{ta('noRuns')}</p>}
@@ -649,18 +674,20 @@ function Runs({ runs }: { runs: AutoRun[] }) {
         const isOpen = open === r.id;
         return (
           <div key={r.id} className={`auto-run auto-run-${r.state}`}>
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className="auto-run-head"
               aria-expanded={isOpen}
               onClick={() => setOpen(isOpen ? null : r.id)}
             >
-              <span className="auto-run-dot" aria-hidden="true" />
+              <RunState state={r.state} />
               <span className="auto-run-name">{r.taskName}</span>
               <span className="dim small">
                 {when(r.startedAt)}
                 {r.manual ? ` · ${ta('manual')}` : ''}
               </span>
-            </button>
+            </Button>
             {!isOpen && r.state !== 'running' && (
               <div className="small dim auto-run-peek">{r.error ?? r.text.slice(0, 140)}</div>
             )}
@@ -685,8 +712,10 @@ function Runs({ runs }: { runs: AutoRun[] }) {
                 </div>
                 <div className="auto-actions">
                   {r.conversationId && (
-                    <button
-                      className="link small"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      start={<Icon name="message" size={12} />}
                       onClick={() => {
                         newChat({
                           conversationId: r.conversationId,
@@ -695,18 +724,20 @@ function Runs({ runs }: { runs: AutoRun[] }) {
                         setState({ chatOpen: true });
                       }}
                     >
-                      <Icon name="message" size={12} /> {ta('openChat')}
-                    </button>
+                      {ta('openChat')}
+                    </Button>
                   )}
                   {r.text && (
-                    <button
-                      className="link small"
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      start={<Icon name="copy" size={12} />}
                       onClick={() =>
                         void navigator.clipboard.writeText(r.text).then(() => toast(ta('copied')))
                       }
                     >
-                      <Icon name="copy" size={12} /> {ta('copy')}
-                    </button>
+                      {ta('copy')}
+                    </Button>
                   )}
                 </div>
               </div>
@@ -765,10 +796,15 @@ function BotsTab({ bots }: { bots: BotDef[] }) {
     <>
       <p className="dim small">{ta('botsIntro')}</p>
       <div className="auto-actions">
-        <button className="primary" onClick={() => setEditing({ input: blankBot() })}>
-          <Icon name="plus" size={14} /> {ta('newBot')}
-        </button>
-        <button
+        <Button
+          variant="primary"
+          start={<Icon name="plus" size={14} />}
+          onClick={() => setEditing({ input: blankBot() })}
+        >
+          {ta('newBot')}
+        </Button>
+        <Button
+          start={<Icon name="download" size={14} />}
           onClick={() =>
             void act(() => api().automations.importBot()).then((r) => {
               if (!r) return;
@@ -777,16 +813,21 @@ function BotsTab({ bots }: { bots: BotDef[] }) {
             })
           }
         >
-          <Icon name="download" size={14} /> {ta('importBot')}
-        </button>
+          {ta('importBot')}
+        </Button>
       </div>
       {bots.length === 0 && (
         <div className="auto-templates">
           <p className="dim small">{ta('noBots')}</p>
           {templates.map((tp) => (
-            <button key={tp.name} className="auto-chip" onClick={() => setEditing({ input: tp })}>
+            <Button
+              key={tp.name}
+              size="sm"
+
+              onClick={() => setEditing({ input: tp })}
+            >
               {tp.icon} {tp.name}
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -808,11 +849,18 @@ function BotsTab({ bots }: { bots: BotDef[] }) {
             </div>
           </div>
           <div className="auto-actions">
-            <button className="link small" onClick={() => openBotChat(b)}>
-              <Icon name="message" size={12} /> {ta('useInChat')}
-            </button>
-            <button
-              className="link small"
+            <Button
+              variant="ghost"
+              size="sm"
+              start={<Icon name="message" size={12} />}
+              onClick={() => openBotChat(b)}
+            >
+              {ta('useInChat')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              start={<Icon name="edit" size={12} />}
               onClick={() =>
                 setEditing({
                   id: b.id,
@@ -830,30 +878,36 @@ function BotsTab({ bots }: { bots: BotDef[] }) {
                 })
               }
             >
-              <Icon name="edit" size={12} /> {ta('edit')}
-            </button>
-            <button
-              className="link small"
+              {ta('edit')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              start={<Icon name="external" size={12} />}
               onClick={() =>
                 void act(() => api().automations.exportBot(b.id)).then(
                   (ok) => ok && toast(ta('exported')),
                 )
               }
             >
-              <Icon name="external" size={12} /> {ta('exportBot')}
-            </button>
-            <button
-              className="link small"
+              {ta('exportBot')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              start={<Icon name="users" size={12} />}
               onClick={() =>
                 void act(() => api().automations.saveAsAgent(b.id)).then(
                   (path) => path && toast(ta('asAgentDone', { path })),
                 )
               }
             >
-              <Icon name="users" size={12} /> {ta('asAgent')}
-            </button>
-            <button
-              className="link small"
+              {ta('asAgent')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              start={<Icon name="trash" size={12} />}
               onClick={async () => {
                 if (!(await confirmDialog(ta('removeBotAsk', { name: b.name }), { danger: true })))
                   return;
@@ -861,8 +915,8 @@ function BotsTab({ bots }: { bots: BotDef[] }) {
                 if (s) setState({ automations: s });
               }}
             >
-              <Icon name="trash" size={12} /> {ta('remove')}
-            </button>
+              {ta('remove')}
+            </Button>
           </div>
         </div>
       ))}
@@ -881,6 +935,7 @@ function BotForm({ initial, id, onDone }: { initial: BotInput; id?: string; onDo
       .catch(() => undefined);
   }, []);
   const patch = (p: Partial<BotInput>) => setF((x) => ({ ...x, ...p }));
+  const ids = useId();
   const save = async () => {
     const input = { ...f, model: f.model || undefined };
     if (id) {
@@ -897,122 +952,99 @@ function BotForm({ initial, id, onDone }: { initial: BotInput; id?: string; onDo
   };
   return (
     <div className="auto-form">
-      <div className="auto-field">
-        <span>{ta('icon')}</span>
+      <div className="auto-field" role="group" aria-labelledby={`${ids}-icon`}>
+        <span className="auto-label" id={`${ids}-icon`}>
+          {ta('icon')}
+        </span>
         <div className="auto-icons">
           {[...new Set([f.icon, ...ICONS])].map((i) => (
-            <button
+            <Button
               key={i}
-              type="button"
-              aria-pressed={f.icon === i}
-              className={`auto-icon${f.icon === i ? ' on' : ''}`}
+              size="sm"
+              pressed={f.icon === i}
+              className="auto-icon"
               onClick={() => patch({ icon: i })}
             >
               {i}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
-      <label className="auto-field">
-        <span>{ta('name')}</span>
-        <input
+      <Field label={ta('name')}>
+        <Input
           value={f.name}
           maxLength={60}
           onChange={(e) => patch({ name: e.target.value })}
           autoFocus
         />
-      </label>
-      <label className="auto-field">
-        <span>{ta('description')}</span>
-        <input
+      </Field>
+      <Field label={ta('description')}>
+        <Input
           value={f.description}
           maxLength={300}
           onChange={(e) => patch({ description: e.target.value })}
         />
-      </label>
-      <label className="auto-field">
-        <span>{ta('instructions')}</span>
-        <textarea
+      </Field>
+      <Field label={ta('instructions')}>
+        <Textarea
           rows={6}
           value={f.instructions}
           placeholder={ta('instructionsPh')}
           onChange={(e) => patch({ instructions: e.target.value })}
         />
-      </label>
-      <label className="auto-field">
-        <span>{ta('knowledge')}</span>
-        <textarea
+      </Field>
+      <Field label={ta('knowledge')}>
+        <Textarea
           rows={5}
           value={f.knowledge}
           placeholder={ta('knowledgePh')}
           onChange={(e) => patch({ knowledge: e.target.value })}
         />
-      </label>
-      <label className="auto-field">
-        <span>{ta('model')}</span>
-        <select
-          value={f.model ?? ''}
-          onChange={(e) => patch({ model: e.target.value || undefined })}
-        >
-          <option value="">{ta('modelDefault')}</option>
-          {[...new Set([...(f.model ? [f.model] : []), ...models])].map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="auto-field">
-        <span>{ta('mode')}</span>
-        <label className="auto-radio">
-          <input
-            type="radio"
-            checked={f.mode === 'chat'}
-            onChange={() => patch({ mode: 'chat' })}
-          />{' '}
-          {ta('modeChat')}
-        </label>
-        <label className="auto-radio">
-          <input
-            type="radio"
-            checked={f.mode === 'agent'}
-            onChange={() => patch({ mode: 'agent' })}
-          />{' '}
-          {ta('modeAgent')}
-        </label>
-      </div>
-      <div className="auto-field">
-        <span>{ta('docs')}</span>
+      </Field>
+      <ModelField value={f.model} models={models} onChange={(model) => patch({ model })} />
+      <Field label={ta('mode')}>
+        <Select
+          value={f.mode}
+          onChange={(e) => patch({ mode: e.target.value as BotInput['mode'] })}
+          options={[
+            { value: 'chat', label: ta('modeChat') },
+            { value: 'agent', label: ta('modeAgent') },
+          ]}
+        />
+      </Field>
+      <div className="auto-field" role="group" aria-labelledby={`${ids}-docs`}>
+        <span className="auto-label" id={`${ids}-docs`}>
+          {ta('docs')}
+        </span>
         {docs.length === 0 && <div className="small dim">{ta('docsNone')}</div>}
         {docs.map((d) => (
-          <label key={d.id} className="auto-radio">
-            <input
-              type="checkbox"
-              checked={f.docs.includes(d.name)}
-              onChange={(e) =>
-                patch({
-                  docs: e.target.checked ? [...f.docs, d.name] : f.docs.filter((x) => x !== d.name),
-                })
-              }
-            />{' '}
-            {d.name} <span className="dim small">{d.url}</span>
-          </label>
+          <Checkbox
+            key={d.id}
+            checked={f.docs.includes(d.name)}
+            onCheckedChange={(on) =>
+              patch({ docs: on ? [...f.docs, d.name] : f.docs.filter((x) => x !== d.name) })
+            }
+            label={
+              <>
+                {d.name} <span className="dim small">{d.url}</span>
+              </>
+            }
+          />
         ))}
       </div>
-      <label className="auto-field">
-        <span>{ta('greeting')}</span>
-        <input
+      <Field label={ta('greeting')}>
+        <Input
           value={f.greeting}
           maxLength={500}
           placeholder={ta('greetingPh')}
           onChange={(e) => patch({ greeting: e.target.value })}
         />
-      </label>
+      </Field>
       <div className="auto-actions">
-        <button className="primary" disabled={!f.name.trim()} onClick={() => void save()}>
+        <Button variant="primary" disabled={!f.name.trim()} onClick={() => void save()}>
           {id ? ta('save') : ta('create')}
-        </button>
-        <button onClick={onDone}>{ta('cancel')}</button>
+        </Button>
+        <Button onClick={onDone}>{ta('cancel')}</Button>
       </div>
     </div>
   );
@@ -1020,7 +1052,7 @@ function BotForm({ initial, id, onDone }: { initial: BotInput; id?: string; onDo
 
 // ---------------- Widget ----------------
 
-function WidgetTab({ bots }: { bots: BotDef[] }) {
+function WidgetTab({ bots, onGoBots }: { bots: BotDef[]; onGoBots: () => void }) {
   const [botId, setBotId] = useState<string>(bots[0]?.id ?? '');
   const bot = bots.find((b) => b.id === botId) ?? bots[0];
   const [w, setW] = useState(bot?.widget);
@@ -1041,7 +1073,15 @@ function WidgetTab({ bots }: { bots: BotDef[] }) {
       .then((s) => setVercel(s.connected))
       .catch(() => setVercel(false));
   }, []);
-  if (!bot || !w) return <p className="dim small">{ta('widgetNoBots')}</p>;
+  if (!bot || !w)
+    return (
+      <PanelState
+        kind="empty"
+        icon={<Icon name="bot" size={20} />}
+        title={ta('widgetNoBots')}
+        action={<Button onClick={onGoBots}>{ta('widgetGoBots')}</Button>}
+      />
+    );
   const input = (): BotInput => ({
     name: bot.name,
     icon: bot.icon,
@@ -1077,55 +1117,54 @@ function WidgetTab({ bots }: { bots: BotDef[] }) {
   return (
     <>
       <p className="dim small">{ta('widgetIntro')}</p>
-      <label className="auto-field">
-        <span>{ta('widgetBot')}</span>
-        <select value={bot.id} onChange={(e) => setBotId(e.target.value)}>
+      <Field label={ta('widgetBot')}>
+        <Select value={bot.id} onChange={(e) => setBotId(e.target.value)}>
           {bots.map((b) => (
             <option key={b.id} value={b.id}>
               {b.icon} {b.name}
             </option>
           ))}
-        </select>
-      </label>
-      <label className="auto-field">
-        <span>{ta('wTitle')}</span>
-        <input
+        </Select>
+      </Field>
+      <Field label={ta('wTitle')}>
+        <Input
           value={w.title}
           maxLength={60}
           onChange={(e) => setW({ ...w, title: e.target.value })}
         />
-      </label>
+      </Field>
       <div className="auto-inline">
-        <label className="auto-inline">
-          <span className="small">{ta('wColor')}</span>
-          <input
+        <Field label={ta('wColor')} className="auto-inline-field">
+          <Input
             type="color"
+            className="auto-color"
             value={w.color}
             onChange={(e) => setW({ ...w, color: e.target.value })}
           />
-        </label>
-        <select
-          value={w.position}
-          aria-label={ta('wPosition')}
-          onChange={(e) => setW({ ...w, position: e.target.value as 'left' | 'right' })}
-        >
-          <option value="right">{ta('wRight')}</option>
-          <option value="left">{ta('wLeft')}</option>
-        </select>
+        </Field>
+        <Field label={ta('wPosition')} className="auto-inline-field">
+          <Select
+            value={w.position}
+            onChange={(e) => setW({ ...w, position: e.target.value as 'left' | 'right' })}
+            options={[
+              { value: 'right', label: ta('wRight') },
+              { value: 'left', label: ta('wLeft') },
+            ]}
+          />
+        </Field>
       </div>
-      <label className="auto-field">
-        <span>{ta('wOrigins')}</span>
-        <textarea
+      <Field label={ta('wOrigins')}>
+        <Textarea
           rows={2}
           value={origins}
           placeholder={ta('wOriginsPh')}
           onChange={(e) => setOrigins(e.target.value)}
         />
-      </label>
-      <label className="auto-field">
-        <span>{ta('wPerMinute')}</span>
-        <input
+      </Field>
+      <Field label={ta('wPerMinute')}>
+        <Input
           type="number"
+          className="auto-num"
           min={1}
           max={60}
           value={w.perMinute}
@@ -1133,28 +1172,29 @@ function WidgetTab({ bots }: { bots: BotDef[] }) {
             setW({ ...w, perMinute: Math.min(60, Math.max(1, Number(e.target.value) || 1)) })
           }
         />
-      </label>
+      </Field>
       <div className="auto-actions">
-        <button onClick={() => void saveSettings()}>{ta('wSave')}</button>
-        <button
+        <Button onClick={() => void saveSettings()}>{ta('wSave')}</Button>
+        <Button
+          start={<Icon name="folder" size={12} />}
           onClick={async () => {
             if (!(await saveSettings(true))) return;
             const r = await act(() => api().automations.exportWidget(bot.id));
             if (r) toast(ta('wExported', { dir: r.dir }));
           }}
         >
-          <Icon name="folder" size={12} /> {ta('wExport')}
-        </button>
+          {ta('wExport')}
+        </Button>
       </div>
       <div className="auto-publish">
-        <label className="auto-radio">
-          <input type="checkbox" checked={sendKey} onChange={(e) => setSendKey(e.target.checked)} />{' '}
-          {ta('wSendKey')}
-        </label>
+        <Checkbox label={ta('wSendKey')} checked={sendKey} onCheckedChange={setSendKey} />
         <div className="small dim">{ta('wSendKeyHint')}</div>
-        <button
-          className="primary auto-wide"
-          disabled={busy || vercel === false}
+        <Button
+          variant="primary"
+          className="auto-wide"
+          disabled={vercel === false}
+          loading={busy}
+          start={<Icon name="vercel" size={14} />}
           onClick={async () => {
             if (!(await saveSettings(true))) return;
             setBusy(true);
@@ -1166,8 +1206,8 @@ function WidgetTab({ bots }: { bots: BotDef[] }) {
             toast(ta('wPublished', { url: r.url }));
           }}
         >
-          <Icon name="vercel" size={14} /> {busy ? ta('wPublishing') : ta('wPublish')}
-        </button>
+          {busy ? ta('wPublishing') : ta('wPublish')}
+        </Button>
         {vercel === false && <div className="small dim">{ta('wNoVercel')}</div>}
       </div>
       {snippet && (
@@ -1175,19 +1215,30 @@ function WidgetTab({ bots }: { bots: BotDef[] }) {
           <div className="small">{ta('wSnippet')}</div>
           <code>{snippet}</code>
           <div className="auto-actions">
-            <button
-              className="link small"
+            <Button
+              variant="ghost"
+              size="sm"
+              start={<Icon name="copy" size={12} />}
               onClick={() =>
                 void navigator.clipboard.writeText(snippet).then(() => toast(ta('copied')))
               }
             >
-              <Icon name="copy" size={12} /> {ta('copy')}
-            </button>
-            <button className="link small" onClick={(e) => openLink(bot.widget.vercelUrl!, e)}>
-              <Icon name="external" size={12} /> {ta('wTest')}
-            </button>
+              {ta('copy')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              start={<Icon name="external" size={12} />}
+              onClick={(e) => openLink(bot.widget.vercelUrl!, e)}
+            >
+              {ta('wTest')}
+            </Button>
           </div>
-          {keyMissing && <div className="small auto-error">{ta('wKeyMissing')}</div>}
+          {keyMissing && (
+            <div className="small auto-error" role="alert">
+              <Icon name="warning" size={12} /> {ta('wKeyMissing')}
+            </div>
+          )}
         </div>
       )}
       <p className="dim small auto-note">
@@ -1198,5 +1249,40 @@ function WidgetTab({ bots }: { bots: BotDef[] }) {
         <Icon name="warning" size={14} /> <span>{ta('wCost')}</span>
       </p>
     </>
+  );
+}
+
+/** The model list shared by the task and bot forms; an unknown saved model stays selectable. */
+function ModelField({
+  value,
+  models,
+  onChange,
+}: {
+  value?: string;
+  models: string[];
+  onChange: (model: string | undefined) => void;
+}) {
+  return (
+    <Field label={ta('model')}>
+      <Select value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)}>
+        <option value="">{ta('modelDefault')}</option>
+        {[...new Set([...(value ? [value] : []), ...models])].map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
+
+/** How a run ended, as an icon with a name: the coloured edge of the row is not enough. */
+function RunState({ state }: { state: AutoRun['state'] }) {
+  const icon = state === 'ok' ? 'check' : state === 'failed' ? 'warning' : 'clock';
+  const label = state === 'ok' ? ta('runOk') : state === 'failed' ? ta('runFailed') : ta('running');
+  return (
+    <span className={`auto-run-state auto-run-state-${state}`} role="img" aria-label={label}>
+      <Icon name={icon} size={12} />
+    </span>
   );
 }

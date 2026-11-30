@@ -31,6 +31,8 @@ export type PanelStateProps =
       detail?: ReactNode;
       /** Draws the "Retry" button. */
       onRetry?: () => void;
+      /** What else the user can do about it (install the missing tool, say), after "Retry". */
+      action?: ReactNode;
       className?: string;
     };
 
@@ -106,6 +108,7 @@ export function PanelState(props: PanelStateProps) {
           {t('panelRetry')}
         </Button>
       )}
+      {props.action}
     </div>
   );
 }
