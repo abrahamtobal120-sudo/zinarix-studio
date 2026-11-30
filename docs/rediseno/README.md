@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 12      |
+| 6    | Accesibilidad extra                                    | 22      | 13      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **128** |
+|      | **Total**                                              | **167** | **129** |
 
 ---
 
@@ -1111,6 +1111,28 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - BigQuery: necesita una cuenta de Google Cloud.
     - Monitores de video: `Scopes` no se monta en ninguna parte (se creó en `7e0f209` y nada lo importa). Montarlo es una tarea aparte.
   - **Quedan:** 10 tablas fuera de los archivos de la tarea siguen sin `<caption>` o sin `scope`. Están en `PENDING` de la guarda: `BestOfN`, `Markdown`, `Plan`, `Scanner`, `SecuritySection`, `SupabasePanel`, `Usage`, `NotebookView`, `KeysSection` y `VideoStudio`. Tres de ellas (`BestOfN`, `NotebookView` y `KeysSection`) tienen cambios sin commit de otra sesión. Falta oír las tablas y las gráficas con Narrador o NVDA.
+- **2026-11-30 · F6.3.1 (`cd35bbe`):** la escala de texto llega al editor y a la terminal.
+  - **Paso 1:** `fontScaleFactor` y `scaledFontSize` nuevos en `a11yPrefs.ts` (el mismo factor que `--font-scale`, de 0.8 a 2).
+    - Monaco usa `prefs.fontSize × fontScale / 100` en el editor y sus grupos (`prefOptions`), en el diff de Git y en las celdas del notebook. Cambia en caliente: el editor por `updateOptions` y el diff abierto se vuelve a crear.
+    - xterm usa `13 × fontScale / 100` al crear cada sesión, y las abiertas cambian en caliente (`options.fontSize` y se vuelve a medir la rejilla).
+    - El cuerpo (`01-base.css`) pasó de `13px` fijos a `var(--text-base)`: la caja del chat, la del commit y las filas de Git y del explorador lo heredaban y no crecían. También escalan los botones `Aa ab .*` de la búsqueda (`03-layout.css`) y la muestra de letra de Ajustes → Apariencia.
+  - **Paso 2:** `--titlebar-h` sigue en 34 px. Dentro de la barra, `--text-sm`, `--text-xs` y `--text-2xs` se limitan a la mitad de la barra (17 px), y eso alcanza también a sus botones de `ui/`; los menús salen por portal y no se limitan.
+  - **Paso 3:** `uiZoom` no se toca.
+  - **Ventana (`main/windowMin.ts` nuevo):** el mínimo es 800 × 500 hasta 100 % y crece con la letra (1600 × 1000 a 200 %), sin pasar del 90 % del área de trabajo de su pantalla. Se aplica al abrir cada ventana y en caliente al cambiar `fontScale`; si la ventana era más chica, crece hasta el mínimo (salvo maximizada o en pantalla completa).
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado; la app compila. (El `main.ts` de HEAD ya no estaba limpio para prettier antes de este commit, en líneas que no son de esta tarea.)
+    - `test/ui/fontScale.test.ts` nueva (8 pruebas): el factor y sus límites, los tamaños de Monaco y xterm, el mínimo de la ventana (también en pantallas chicas), una guarda en los cinco archivos para que nadie vuelva a usar `prefs.fontSize` o `13` tal cual, el cuerpo con `--text-base` y la barra de título con su alto fijo.
+    - `terminalPanel.test.tsx`: la terminal abierta pasa de 20 a 26 px sin abrir otra sesión.
+    - Arreglé dos errores de tipos que dejé en `tablesCharts.test.tsx` (F6.2.6); vitest no revisa tipos y no los vi.
+    - vitest entero: pasan 4192 y fallan 3, las de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet).
+  - **VA:** `%TEMP%\zs-f631a.mjs` sobre la app compilada, 20 de 20 y sin errores de página. Cambia `fontScale` con la app abierta, sin reabrir nada:
+    - a 200 %: editor 14 → 28 px, terminal 13 → 26, barra de estado 12 → 24, caja del chat 13 → 26, explorador 13 → 26, celda del notebook 28 y diff de Git 28 (y 21 al pasar a 150 % con el diff abierto);
+    - la barra de título se queda en 34 px y su texto crece de 12 a 17 px;
+    - el mínimo de la ventana pasa a 1600 × 928 (90 % de 1032 de alto) y la ventana creció hasta él;
+    - a 80 %: editor 11, terminal 10, nada desborda la ventana y el mínimo vuelve a 800 × 500.
+    - Una sonda (`%TEMP%\zs-f631\probe.mjs`) compara cada texto visible a 100 % y 200 % en el explorador, Git, Búsqueda con la terminal y Ajustes: todos se duplican.
+  - **Archivos compartidos:** `main.ts`, `EditorSplit.tsx`, `NotebookView.tsx` y `03-layout.css` tienen cambios sin commit de otra sesión; en el commit solo entraron mis líneas, puestas sobre HEAD.
+  - **Quedan:** a 200 % hay cosas apretadas (las pestañas de la terminal y de Git se cortan); eso es F6.3.2. La ventana nueva con el mínimo de 200 % no se probó en la app (el comando `window.new` no abrió otra desde Playwright); lo cubre la prueba del código.
 
 ---
 
@@ -3459,7 +3481,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.3.1 — La escala de texto llega al editor y a la terminal
 
-- [ ] Hecha
+- [x] Hecha (cd35bbe) — verificado con VB y VA (20 de 20 con fontScale 200, 150 y 80; ver E)
 - **Agente:** A11Y
 - **Depende de:** F1.5.2
 - **Archivos:** `components/Editor.tsx`, `components/EditorSplit.tsx`, `components/Terminal.tsx` (273), `components/GitModals.tsx` (44), `components/notebook/NotebookView.tsx`, `main/main.ts` (`minWidth`/`minHeight` de la ventana, cerca de la 5838)
@@ -3468,8 +3490,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. El alto de la barra de título (`--titlebar-h`) **no** escala con `fontScale` (lo fija el sistema para − □ ×); su texto sí, hasta donde quepa.
   3. No cambies el zoom de la interfaz (`uiZoom`): son dos ajustes distintos y se pueden combinar.
 - **Aceptación:**
-  - [ ] Con `fontScale` en 200, el texto del editor, la terminal, el chat y los paneles mide el doble.
-  - [ ] Con 80, todo sigue siendo legible y nada se desborda.
+  - [x] Con `fontScale` en 200, el texto del editor, la terminal, el chat y los paneles mide el doble.
+  - [x] Con 80, todo sigue siendo legible y nada se desborda.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F6.3.3, F6.3.4. **No** con otra que toque `main/main.ts`.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
