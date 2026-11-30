@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 28     |
+| 4    | Rediseño panel por panel                               | 41      | 29     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **92** |
+|      | **Total**                                              | **167** | **93** |
 
 ---
 
@@ -567,6 +567,15 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Scripts:** `browser-shot.mjs` buscaba `.activity[title="Navegador"]`, que ya no existe; ahora abre el navegador con el comando `view.browser`, cierra el cuestionario de bienvenida y usa `python` en Windows (no hay `python3`). Pasa y deja la captura compuesta con la página real.
   - **VA:** app compilada con un servidor local (una página lenta de 5 s), 24 de 24 sin errores de página: nombres y `data-ui` de la barra, `Tooltip` debajo en el inicio y `title` sin `Tooltip` con la página, `ProgressBar` "Cargando la página" y Detener, pestaña con "cargando", clic en la dirección → combobox, sugerencias con `aria-activedescendant` (la página se oculta), historial pulsado, "+", ←, Supr y clic central. Audit en 4 temas (inicio, cargando, página, sugerencias, historial, dos pestañas): 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** `test/browser-data.test.ts` y la nueva `test/ui/browserPane.test.tsx` (9 casos) pasan. typecheck, eslint y prettier bien; vitest 2935 bien y 7 en rojo, los mismos de D.3.
+
+- **2026-11-29 · F4.5.2 (D.6, `442d72f`):** estados del navegador.
+  - **Vista de error (M-14):** el proceso principal guarda el fallo de carga de la pestaña (`did-fail-load` del marco principal, salvo `ERR_ABORTED`) en `BrowserState.error` (campo opcional nuevo) y lo borra al empezar la siguiente carga. Con error, la página nativa se oculta y la pestaña dibuja `PanelState` de error: el motivo en palabras según el código (conexión rechazada, sitio no encontrado, sin internet, tiempo agotado, certificado, puerto bloqueado, respuesta vacía, otro), la dirección, el nombre técnico plegado, "Reintentar" y "Abrir en el navegador del sistema". El aviso de siempre sigue saliendo. Archivos fuera de la lista: `main/browser/browser.ts`, y el canal nuevo `browser:openExternal` (en `main.ts`, `preload.ts` y `shared/api.ts`): abre solo la dirección de esa pestaña y solo si es `http(s)`. `app:openExternal` sigue aceptando solo `https`.
+  - **Historial y favoritos:** `<section>` con nombre (su título), `PanelState` de carga (esqueleto) hasta la primera respuesta, de error con "Reintentar" si falla la lectura, y vacío. Esc lo cierra y devuelve el foco al botón que lo abrió; el foco se pone tras el render, porque al volver la página la barra cambia sus tooltips por `title` y los botones se dibujan de nuevo. Búsqueda, filas, "Borrar todo el historial" y × son `Input`, `Button` e `IconButton`; cada × se llama "Quitar del historial: <título>". Si quitar o borrar falla, sale un aviso con el motivo.
+  - **Página de inicio:** la caja de búsqueda es `Input` y las fichas y los dos botones de cookies son `Button`. `grep` en 0 en `Browser.tsx` y `BrowserSettings.tsx`.
+  - **`BrowserSettings`:** el resultado de importar cookies, de traerlas de un navegador y de borrar cookies o historial sale en una línea junto a sus botones (`role="status"`, o `alert` si falló), además del aviso. Los `.catch(() => {})` de `useBrowserSources` y `useCookieInfo` ya no se tragan el fallo: salen como `PanelState` de error con "Reintentar". `importCookies` e `importFromBrowser` devuelven el resultado en vez de un booleano.
+  - **CSS:** reglas para la vista de error y la línea de resultado; `.ui-input` y `.ui-btn` encajados en la búsqueda del panel, la de inicio, las filas y las fichas (la etiqueta de `Button` con `display: contents`). Fuera `.browser-panel-empty`, `.browser-chip` y la regla de `.browser-start-search input` de `14-chat-extras.css`. `.bicon` ya no se usa en el navegador; se queda por `WhatsApp.tsx`.
+  - **VA:** app compilada con un servidor local, 105 de 105 en los cuatro temas sin errores de página: `http://127.0.0.1:1` (vista, motivo, dirección, detalle plegado, página oculta, aviso), "Abrir en el navegador del sistema" (con `shell.openExternal` interceptado), "Reintentar" con Enter, una página buena que quita el error; historial solo con teclado con la lectura retrasada (región, esqueleto, lista, foco en la búsqueda, Esc y foco de vuelta), lectura forzada a fallar ("No se pudo leer la lista." y "Reintentar"), favoritos vacío con Esc; en Ajustes, la lista de navegadores forzada a fallar con "Reintentar" y "Historial borrado." junto al botón. Audit en 4 temas sobre esas pantallas: 0 sin nombre y 0 de contraste; el único "recortado" es el texto `ui-sr-only` del esqueleto, oculto a propósito. En una corrida apareció un favorito que el script no crea; no se repitió en tres corridas más con el registro de favoritos en cada paso.
+  - **Pruebas:** `test/ui/browserPane.test.tsx` (13 casos, 4 nuevos) y la nueva `test/ui/browserSettings.test.tsx` (5 casos) pasan. typecheck, eslint y prettier bien en lo tocado (prettier marca en `main.ts` líneas de integraciones que ya estaban en HEAD); vitest 2944 bien y 7 en rojo, los mismos de D.3.
 
 ---
 
@@ -1815,7 +1824,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.5.2 — Estados del navegador
 
-- [ ] Hecha
+- [x] Hecha (442d72f) — verificado en la app (D.6)
 - **Agente:** COMP
 - **Depende de:** F4.5.1
 - **Archivos:** `components/Browser.tsx` (190–260, 382–387, 700–760), `components/BrowserSettings.tsx`
@@ -1824,8 +1833,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   2. El panel de historial y marcadores: región con nombre, esqueleto mientras carga, Esc lo cierra y devuelve el foco.
   3. `BrowserSettings`: los resultados de importar y borrar se muestran en línea junto al botón, además del aviso; los fallos al listar navegadores dejan de tragarse (`:63`, `:75`).
 - **Aceptación:**
-  - [ ] Abrir `http://127.0.0.1:1` muestra la vista de error.
-  - [ ] El panel de historial se abre y se cierra solo con teclado.
+  - [x] Abrir `http://127.0.0.1:1` muestra la vista de error. (En la app: Chromium no abre el puerto 1 (`ERR_UNSAFE_PORT`, -312); la vista dice el motivo en palabras, la dirección, el detalle plegado, "Reintentar" y "Abrir en el navegador del sistema", con la página nativa oculta y el aviso de siempre.)
+  - [x] El panel de historial se abre y se cierra solo con teclado. (Enter en el botón Historial lo abre con el foco en la búsqueda; Esc lo cierra y el foco vuelve al botón. Igual con Favoritos.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
