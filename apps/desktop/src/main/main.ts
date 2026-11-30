@@ -1360,6 +1360,7 @@ const dev = new DevTools<Win>({
   about: () => aboutInfo(),
   send,
   openFolder: (path) => shell.openPath(path),
+  appMetrics: () => app.getAppMetrics(),
 });
 /** First line of every `dev:*` handler: the mode is checked here, in main, on every call. */
 const devGuard = () => assertDevMode(prefs().devMode);

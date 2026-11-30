@@ -190,11 +190,11 @@ describe('developer panel frame (F7.4.1)', () => {
     fireEvent.keyDown(views[0]!, { key: 'ArrowRight' });
     await act(() => new Promise((r) => setTimeout(r, 0)));
     expect(document.activeElement).toBe(views[1]);
-    // "Registro" is filled in (F7.4.3); "Rendimiento" still says it is not ready.
+    // "Registro" (F7.4.3) and "Rendimiento" (F7.4.4) are filled in.
     expect(within(panel).getByRole('group', { name: tdev('lgToolbar') })).toBeTruthy();
     fireEvent.keyDown(views[1]!, { key: 'ArrowRight' });
     await act(() => new Promise((r) => setTimeout(r, 0)));
-    expect(within(panel).getByText(tdev('notReady', { tab: tdev('tabPerf') }))).toBeTruthy();
+    expect(within(panel).getByRole('group', { name: tdev('pfToolbar') })).toBeTruthy();
     // Back to "Estado": the panel remembers the last view, and the next tests start there.
     fireEvent.keyDown(views[2]!, { key: 'ArrowLeft' });
     fireEvent.keyDown(views[1]!, { key: 'ArrowLeft' });

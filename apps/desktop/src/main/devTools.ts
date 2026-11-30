@@ -4,6 +4,7 @@ import type {
   DevBundleOptions,
   DevBundleResult,
   DevMetricsView,
+  DevProcessMetricView,
   DevRequestView,
   DevResetKind,
   DevSimulateKind,
@@ -42,6 +43,47 @@ export interface DevToolsDeps<W> {
   send(w: W, ev: AppEvent): void;
   /** Opens a folder in the system's file manager; resolves with an error text ('' when fine). */
   openFolder?(path: string): Promise<string>;
+  /** `app.getAppMetrics()` (F7.4.4). */
+  appMetrics?(): AppProcessMetric[];
+  /** `process.memoryUsage()` of the main process (lent so tests can fake it). */
+  memoryUsage?(): NodeJS.MemoryUsage;
+}
+
+/** The part of Electron's `ProcessMetric` that `dev:metrics` reads (no `electron` import here). */
+export interface AppProcessMetric {
+  pid: number;
+  type: string;
+  name?: string;
+  serviceName?: string;
+  cpu: { percentCPUUsage: number };
+  /** Kilobytes. */
+  memory: { workingSetSize: number };
+}
+
+/** Order of the process types in the list: main, renderers, GPU, then the helpers. */
+const PROCESS_ORDER = ['Browser', 'Tab', 'GPU'];
+
+/**
+ * `app.getAppMetrics()` summed up (F7.4.4): pid, type, name, memory (KB) and CPU (%, one
+ * decimal) of each process, main first, then the renderers, the GPU and the helpers.
+ */
+export function summarizeMetrics(list: readonly AppProcessMetric[]): DevProcessMetricView[] {
+  const rank = (type: string) => {
+    const i = PROCESS_ORDER.indexOf(type);
+    return i < 0 ? PROCESS_ORDER.length : i;
+  };
+  return list
+    .map((m) => {
+      const name = (m.serviceName || m.name || '').slice(0, 80);
+      return {
+        pid: m.pid,
+        type: String(m.type).slice(0, 40),
+        ...(name ? { name } : {}),
+        memoryKb: Math.max(0, Math.round(m.memory?.workingSetSize ?? 0)),
+        cpuPercent: Math.max(0, Math.round((m.cpu?.percentCPUUsage ?? 0) * 10) / 10),
+      };
+    })
+    .sort((a, b) => rank(a.type) - rank(b.type) || a.pid - b.pid);
 }
 
 export class DevTools<W> {
@@ -91,12 +133,22 @@ export class DevTools<W> {
     if (err) throw new Error(err);
   }
 
-  /** Memory and CPU of the app's processes (F7.4.4). */
+  /**
+   * Memory and CPU of the app's processes and process.memoryUsage() of main (F7.4.4). The
+   * panel asks every 2 s while "Rendimiento" is on screen; nothing is kept between calls.
+   */
   async metrics(_w: W): Promise<DevMetricsView> {
     this.guard();
+    const mem = (this.deps.memoryUsage ?? (() => process.memoryUsage()))();
     return {
-      processes: [],
-      main: { rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 },
+      processes: summarizeMetrics(this.deps.appMetrics?.() ?? []),
+      main: {
+        rss: mem.rss,
+        heapTotal: mem.heapTotal,
+        heapUsed: mem.heapUsed,
+        external: mem.external,
+        arrayBuffers: mem.arrayBuffers,
+      },
     };
   }
 

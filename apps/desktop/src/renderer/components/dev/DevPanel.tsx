@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { Profiler, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Badge, Button, PanelState, Tabs } from '../../ui';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { Icon, type IconName } from '../Icon';
 import { disableDevMode } from './devMode';
 import { tdev, type KeyDev } from './devStrings';
 import { LogViewer } from './LogViewer';
+import { onZoneRender, startProfiling } from './perf';
+import { PerfMonitor } from './PerfMonitor';
 import { StateInspector } from './StateInspector';
 import './dev.css';
 
@@ -44,61 +46,75 @@ export function DevPanel() {
   const [view, setView] = useState<DevView>(lastView);
   // F7.4.2: "Mostrar contenido de chats" lasts while the panel is open (not across views' remounts).
   const [showChats, setShowChats] = useState(false);
+  // F7.4.4: the zones count their renders only while this panel is open. It starts after the
+  // commit that opened it and stops before React reports the commit that closes it (layout
+  // cleanup runs before the profilers' onRender), so neither boundary is counted.
+  const stopProfiling = useRef<() => void>(undefined);
+  useEffect(() => {
+    stopProfiling.current = startProfiling();
+    return stopProfiling.current;
+  }, []);
+  useLayoutEffect(() => () => stopProfiling.current?.(), []);
   const pick = (v: string) => {
     lastView = v as DevView;
     setView(lastView);
   };
   return (
-    <section className="dev-panel" aria-labelledby="dev-panel-title">
-      <header className="dev-head">
-        <div className="dev-head-text">
-          <h2 id="dev-panel-title" className="dev-title">
-            {tdev('title')}
-          </h2>
-          <Badge className="dev-badge" tone="info" icon={<Icon name="wrench" size={12} />}>
-            {tdev('badge')}
-          </Badge>
-          <p className="dev-privacy">
-            <Icon name="lock" size={14} />
-            {tdev('privacy')}
-          </p>
-        </div>
-        <Button
-          variant="danger"
-          size="sm"
-          className="dev-disable"
-          onClick={() => void disableDevMode()}
-        >
-          {tdev('disable')}
-        </Button>
-      </header>
-      <Tabs
-        className="dev-tabs"
-        label={tdev('sections')}
-        value={view}
-        onValueChange={pick}
-        overflow="menu"
-        moreLabel={tdev('moreSections')}
-        items={DEV_VIEWS.map((v) => ({
-          value: v.id,
-          id: `dev-tab-${v.id}`,
-          label: tdev(v.label),
-          icon: <Icon name={v.icon} size={14} />,
-          content: (
-            <div className="dev-view" data-dev-view={v.id}>
-              <ErrorBoundary scope={`editor:dev-${v.id}`} label={tdev(v.label)}>
-                {v.id === 'state' ? (
-                  <StateInspector showChats={showChats} onShowChats={setShowChats} />
-                ) : v.id === 'log' ? (
-                  <LogViewer />
-                ) : (
-                  <NotReady view={v} />
-                )}
-              </ErrorBoundary>
-            </div>
-          ),
-        }))}
-      />
-    </section>
+    // F7.4.4: a zone of its own, so the monitor redrawing its numbers is not counted as the editor.
+    <Profiler id="dev" onRender={onZoneRender}>
+      <section className="dev-panel" aria-labelledby="dev-panel-title">
+        <header className="dev-head">
+          <div className="dev-head-text">
+            <h2 id="dev-panel-title" className="dev-title">
+              {tdev('title')}
+            </h2>
+            <Badge className="dev-badge" tone="info" icon={<Icon name="wrench" size={12} />}>
+              {tdev('badge')}
+            </Badge>
+            <p className="dev-privacy">
+              <Icon name="lock" size={14} />
+              {tdev('privacy')}
+            </p>
+          </div>
+          <Button
+            variant="danger"
+            size="sm"
+            className="dev-disable"
+            onClick={() => void disableDevMode()}
+          >
+            {tdev('disable')}
+          </Button>
+        </header>
+        <Tabs
+          className="dev-tabs"
+          label={tdev('sections')}
+          value={view}
+          onValueChange={pick}
+          overflow="menu"
+          moreLabel={tdev('moreSections')}
+          items={DEV_VIEWS.map((v) => ({
+            value: v.id,
+            id: `dev-tab-${v.id}`,
+            label: tdev(v.label),
+            icon: <Icon name={v.icon} size={14} />,
+            content: (
+              <div className="dev-view" data-dev-view={v.id}>
+                <ErrorBoundary scope={`editor:dev-${v.id}`} label={tdev(v.label)}>
+                  {v.id === 'state' ? (
+                    <StateInspector showChats={showChats} onShowChats={setShowChats} />
+                  ) : v.id === 'log' ? (
+                    <LogViewer />
+                  ) : v.id === 'perf' ? (
+                    <PerfMonitor />
+                  ) : (
+                    <NotReady view={v} />
+                  )}
+                </ErrorBoundary>
+              </div>
+            ),
+          }))}
+        />
+      </section>
+    </Profiler>
   );
 }

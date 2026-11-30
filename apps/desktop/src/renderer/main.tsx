@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+// F7.4.4: React's profiling build, so the zones' <Profiler> report renders to the developer
+// panel (the production build never calls onRender). Same API as react-dom/client.
+import { createRoot } from 'react-dom/profiling';
 import './monaco';
 import './ui/tokens.css';
 import './ui/motion.css';

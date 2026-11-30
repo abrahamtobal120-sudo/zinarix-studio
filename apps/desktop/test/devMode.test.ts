@@ -83,10 +83,8 @@ describe('developer mode in the main process', () => {
 
   it('empty answers have the right shape', async () => {
     const { dev } = tools({ value: true });
-    expect(await dev.metrics(w)).toEqual({
-      processes: [],
-      main: { rss: 0, heapTotal: 0, heapUsed: 0, external: 0, arrayBuffers: 0 },
-    });
+    // metrics is filled in (F7.4.4, devPerf.test.ts): without app metrics, no processes.
+    expect((await dev.metrics(w)).processes).toEqual([]);
     expect(await dev.requests(w)).toEqual([]);
     expect(await dev.exportBundle(w, { sections: [], keybindings: true })).toEqual({
       path: null,

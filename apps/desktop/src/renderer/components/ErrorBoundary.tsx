@@ -1,8 +1,16 @@
-import { Component, createRef, type CSSProperties, type ErrorInfo, type ReactNode } from 'react';
+import {
+  Component,
+  createRef,
+  Profiler,
+  type CSSProperties,
+  type ErrorInfo,
+  type ReactNode,
+} from 'react';
 import { api, getState } from '../store';
 import { t, type Key } from '../i18n';
 import { Button, PanelState, pushToast } from '../ui';
 import { isChunkLoadError } from '../lazy';
+import { onZoneRender, zoneOf } from './dev/perf';
 
 interface Props {
   /** Name of the area, for the log ("chat", "editor", "sidebar:git"…). */
@@ -219,7 +227,19 @@ export class ErrorBoundary extends Component<Props, State> {
 
   override render(): ReactNode {
     const { error, failedRetries, version } = this.state;
-    if (!error) return this.props.children;
+    if (!error) {
+      // F7.4.4: the four zones of App.tsx count their renders for the developer panel. The
+      // profiler is always in the tree (adding it later would remount the zone), and its
+      // onRender returns at once unless the developer panel is open.
+      const zone = zoneOf(this.props.scope);
+      return zone ? (
+        <Profiler id={zone} onRender={onZoneRender}>
+          {this.props.children}
+        </Profiler>
+      ) : (
+        this.props.children
+      );
+    }
     if (this.props.silent) return null;
     const style = this.props.hidden ? { ...this.props.style, display: 'none' } : this.props.style;
     if (this.props.compact) {

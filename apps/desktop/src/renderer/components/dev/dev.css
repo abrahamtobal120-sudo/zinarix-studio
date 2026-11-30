@@ -292,4 +292,94 @@
     color: var(--fg-dim);
     font-size: var(--text-sm);
   }
+
+  /* Rediseño F7.4.4: "Rendimiento" (PerfMonitor.tsx). */
+  .dev-perf {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .dev-perf-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .dev-perf-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .dev-perf-title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  .dev-perf-hint {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-perf-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+  }
+  .dev-perf-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 8em;
+  }
+  .dev-perf-stats dt {
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-perf-stats dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+  }
+  .dev-perf-chart {
+    display: block;
+    width: 100%;
+    max-width: 40em;
+    height: 6em;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+  }
+  .dev-perf-table {
+    width: 100%;
+    max-width: 48em;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .dev-perf-table caption {
+    padding-bottom: var(--space-1);
+    color: var(--fg-dim);
+    text-align: start;
+  }
+  .dev-perf-table th,
+  .dev-perf-table td {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--border);
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .dev-perf-table thead th {
+    color: var(--fg-dim);
+    font-weight: 600;
+  }
+  .dev-perf-table tbody th {
+    font-weight: 400;
+  }
+  .dev-perf-table .is-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
 }
