@@ -10,6 +10,7 @@ import {
 import { api, toast } from '../../store';
 import { Button, IconButton, Input, Menu, Modal, modalOpen, Tabs, type MenuItem } from '../../ui';
 import { Icon, type IconName } from '../Icon';
+import { Sash } from '../../layout/Sash';
 import { ExportDialog, RenderQueue, RenderQueueDialog } from './ExportDialog';
 import { Inspector } from './Inspector';
 import { AiPanel } from './AiPanel';
@@ -111,35 +112,6 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
   useEffect(() => saveLayout(layout), [layout]);
   useStudioKeys(visible);
 
-  const drag =
-    (key: 'left' | 'right' | 'timeline', sign: 1 | -1, axis: 'x' | 'y') =>
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      let last = axis === 'x' ? e.clientX : e.clientY;
-      const move = (ev: MouseEvent) => {
-        const now = axis === 'x' ? ev.clientX : ev.clientY;
-        const d = (now - last) * sign;
-        last = now;
-        setLayout((l) => {
-          const lim =
-            key === 'timeline'
-              ? [150, window.innerHeight - CHROME_H - MIN_VIEWER_H]
-              : [200, Math.min(560, window.innerWidth - MIN_VIEWER_W)];
-          // Start from what is on screen (the saved size may be larger than the window allows).
-          const from = key === 'timeline' ? Math.min(l.timeline, lim[1]!) : l[key];
-          return { ...l, [key]: Math.max(lim[0]!, Math.min(lim[1]!, from + d)) };
-        });
-      };
-      const up = () => {
-        window.removeEventListener('mousemove', move);
-        window.removeEventListener('mouseup', up);
-        document.body.classList.remove('dragging');
-      };
-      document.body.classList.add('dragging');
-      window.addEventListener('mousemove', move);
-      window.addEventListener('mouseup', up);
-    };
-
   // Small windows: panels shrink so the viewer always keeps room; the inspector steps aside.
   const win = useWindowSize();
   const narrow = win.w < 900;
@@ -153,6 +125,23 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
   const rightW = Math.max(180, Math.round(wantRight * k));
   // The timeline never pushes the viewer below a usable height.
   const timelineH = Math.max(150, Math.min(layout.timeline, win.h - CHROME_H - MIN_VIEWER_H));
+  // The three separators (layout/Sash: mouse and arrow keys). A drag starts from the size on
+  // screen (the saved one may be larger than the window allows), then adds the movement.
+  const startResize = () =>
+    setLayout((l) => ({
+      ...l,
+      left: showLeft ? leftW : l.left,
+      right: showRight ? rightW : l.right,
+      timeline: timelineH,
+    }));
+  const resize = (key: 'left' | 'right' | 'timeline', sign: 1 | -1) => (delta: number) =>
+    setLayout((l) => {
+      const [lo, hi] =
+        key === 'timeline'
+          ? [150, window.innerHeight - CHROME_H - MIN_VIEWER_H]
+          : [200, Math.min(560, window.innerWidth - MIN_VIEWER_W)];
+      return { ...l, [key]: Math.max(lo, Math.min(hi, l[key] + delta * sign)) };
+    });
 
   const current = TABS.find((x) => x.id === tab)!;
   return (
@@ -277,11 +266,12 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
                 </div>
               )}
             </section>
-            <div
-              className="vs-sash vs-sash-x"
-              role="separator"
-              aria-orientation="vertical"
-              onMouseDown={drag('left', 1, 'x')}
+            <Sash
+              dir="x"
+              className="vs-sash"
+              label={tv('resizeLeft')}
+              onStart={startResize}
+              onDrag={resize('left', 1)}
             />
           </>
         )}
@@ -290,11 +280,12 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
         </section>
         {showRight && (
           <>
-            <div
-              className="vs-sash vs-sash-x"
-              role="separator"
-              aria-orientation="vertical"
-              onMouseDown={drag('right', -1, 'x')}
+            <Sash
+              dir="x"
+              className="vs-sash"
+              label={tv('resizeRight')}
+              onStart={startResize}
+              onDrag={resize('right', -1)}
             />
             <section className="vs-right" style={{ width: rightW }}>
               <Inspector />
@@ -302,11 +293,12 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
           </>
         )}
       </div>
-      <div
-        className="vs-sash vs-sash-y"
-        role="separator"
-        aria-orientation="horizontal"
-        onMouseDown={drag('timeline', -1, 'y')}
+      <Sash
+        dir="y"
+        className="vs-sash"
+        label={tv('resizeTimeline')}
+        onStart={startResize}
+        onDrag={resize('timeline', -1)}
       />
       <section className="vs-bottom" style={{ height: timelineH }}>
         <Timeline />
@@ -698,11 +690,11 @@ function tooltipOpen(): boolean {
 }
 
 const WIDGET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
-/** Arrows, Home and End move inside tabs, option groups and sliders instead of the playhead. */
+/** Arrows, Home and End move inside tabs, option groups, sliders and separators instead of the playhead. */
 function inWidget(e: KeyboardEvent): boolean {
   const el = e.target as HTMLElement | null;
   return !!el?.closest?.(
-    '[role="tablist"], [role="radiogroup"], [role="menu"], [role="listbox"], [role="tree"], [role="slider"], input[type="range"]',
+    '[role="tablist"], [role="radiogroup"], [role="menu"], [role="listbox"], [role="tree"], [role="slider"], [role="separator"], input[type="range"]',
   );
 }
 

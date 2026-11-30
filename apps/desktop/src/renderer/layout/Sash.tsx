@@ -14,16 +14,19 @@ export function Sash({
   label,
   onStart,
   onDrag,
+  className,
 }: {
   dir: 'x' | 'y';
   label: string;
+  /** Extra class, for a place that draws its separators its own way (Video Studio). */
+  className?: string;
   onStart?: () => void;
   onDrag: (delta: number) => void;
 }) {
   const last = useRef(0);
   return (
     <div
-      className={`sash sash-${dir}`}
+      className={`sash sash-${dir}${className ? ` ${className}` : ''}`}
       role="separator"
       // A vertical bar (between columns) resizes horizontally, and the other way round.
       aria-orientation={dir === 'x' ? 'vertical' : 'horizontal'}

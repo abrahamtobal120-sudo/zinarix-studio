@@ -302,6 +302,15 @@
     --z-vs-pill: 75;
     --z-vs-dialog: 88;
     --z-vs-menu: 90;
+    /* Inside the timeline (local stacking, 1–8): clips under their handles, the ruler over the
+     lanes, the playhead over everything. */
+    --z-vs-clip: 1; /* clip label, fade handles */
+    --z-vs-clip-raised: 2; /* selected clip, markers, keyframes */
+    --z-vs-handle: 3; /* trim handles, the timeline separator */
+    --z-vs-track-head: 4; /* track names, fixed on the left */
+    --z-vs-ruler: 6; /* ruler row, in/out shade */
+    --z-vs-ruler-corner: 7; /* ruler corner, snap line */
+    --z-vs-playhead: 8;
 
     /* ---- 12-step scales derived from the theme (OKLCH mixes, so they follow every theme) ---- */
     --gray-1: var(--bg);
@@ -365,6 +374,9 @@
     --vs-clip-missing: repeating-linear-gradient(135deg, #6b3a3a 0 8px, #522c2c 8px 16px);
     --vs-playhead: #ff4d5e;
     --vs-keyframe: #e5b33a;
+    /* Waveform drawn over the clips (their hues do not change with the theme). */
+    --vs-wave: rgb(255 255 255 / 0.75);
+    --vs-wave-muted: rgb(160 160 160 / 0.45);
     /* Audio clips in the color vision modes: amber beside the purple and blue clips (protan,
      deutan), rose beside the blue ones (tritan). */
     --cv-pd-vs-audio: #d9a030;

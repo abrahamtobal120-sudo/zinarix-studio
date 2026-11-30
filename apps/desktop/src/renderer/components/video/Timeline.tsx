@@ -33,9 +33,10 @@ import {
 import { rampGroup } from '../../../shared/videoRamp';
 import { confirmDialog } from '../../confirm';
 import { api, toast } from '../../store';
-import { ContextMenu, type MenuItem } from '../../ui';
+import { Button, ContextMenu, type MenuItem } from '../../ui';
+import { THEME_EVENT } from '../../themes';
 import { Icon, type IconName } from '../Icon';
-import { MEDIA_DRAG } from './MediaLibrary';
+import { MEDIA_DRAG, pickAndImport } from './MediaLibrary';
 import { ta } from './aiStrings';
 import { tv } from './strings';
 import { transitionLabel } from './FxPanels';
@@ -555,6 +556,19 @@ export function Timeline() {
                 </div>
               </div>
             ))}
+            {!project.clips.length && (
+              // Empty timeline: the hint lets drops through to the lanes under it.
+              <div className="vs-tl-empty" style={{ left: HEAD_W }}>
+                <span>{tv('timelineEmpty')}</span>
+                <Button
+                  size="sm"
+                  start={<Icon name="download" size={14} />}
+                  onClick={() => void pickAndImport()}
+                >
+                  {tv('import')}
+                </Button>
+              </div>
+            )}
             <InOutShade project={project} zoom={zoom} scrollLeft={view.left} />
             <Playhead zoom={zoom} scrollLeft={view.left} />
             {drag?.kind === 'trim' && drag.to * zoom >= view.left && (
@@ -627,7 +641,8 @@ function Toolbar() {
         max={Math.log(MAX_ZOOM)}
         step={0.01}
         value={Math.log(zoom)}
-        aria-label={tv('zoomIn')}
+        aria-label={tv('timelineZoom')}
+        title={tv('timelineZoom')}
         onChange={(e) => setV({ zoom: Math.exp(Number(e.target.value)) })}
       />
       {btn('maximize', tv('zoomIn'), () => zoomBy(1.5))}
@@ -984,6 +999,17 @@ function Filmstrip({
   );
 }
 
+/** Changes on every theme change, so a canvas drawn with theme colours repaints. */
+function useThemeTick(): number {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const on = () => setTick((n) => n + 1);
+    window.addEventListener(THEME_EVENT, on);
+    return () => window.removeEventListener(THEME_EVENT, on);
+  }, []);
+  return tick;
+}
+
 function Waveform({
   clip,
   wave,
@@ -1000,6 +1026,7 @@ function Waveform({
   muted: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const themeTick = useThemeTick();
   // Draw only the visible part of the clip (canvases have a size limit).
   const a = Math.max(clip.start, view.t0);
   const b = Math.min(clipEnd(clip), view.t1);
@@ -1016,7 +1043,9 @@ function Waveform({
     if (!ctx) return;
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = muted ? 'rgba(160,160,160,0.45)' : 'rgba(255,255,255,0.75)';
+    // Colours from ui/tokens.css (--vs-wave, --vs-wave-muted), read again on a theme change.
+    const css = getComputedStyle(cv);
+    ctx.fillStyle = css.getPropertyValue(muted ? '--vs-wave-muted' : '--vs-wave').trim() || 'white';
     const mid = height / 2;
     const scaleV = Math.min(2, clip.volume);
     for (let x = 0; x < width; x++) {
@@ -1028,7 +1057,7 @@ function Waveform({
       const hh = Math.max(0.5, (peak / 255) * mid * scaleV);
       ctx.fillRect(x, mid - hh, 1, hh * 2);
     }
-  }, [a, b, width, height, zoom, clip.in, clip.start, sp, clip.volume, wave, muted]);
+  }, [a, b, width, height, zoom, clip.in, clip.start, sp, clip.volume, wave, muted, themeTick]);
   if (b <= a) return null;
   return <canvas ref={ref} className="vs-wave" style={{ left, width, height }} />;
 }

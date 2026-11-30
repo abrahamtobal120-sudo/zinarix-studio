@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { MediaItem, MediaKind } from '../../../shared/video';
 import { api } from '../../store';
+import { Button } from '../../ui';
 import { Icon, type IconName } from '../Icon';
 import { GeneratePanel } from './GeneratePanel';
 import { tg } from './generateStrings';
@@ -110,6 +111,7 @@ export function MediaLibrary() {
         <div className="vs-seg" role="group" aria-label={tv('list')}>
           <button
             className={view === 'grid' ? 'on' : ''}
+            aria-pressed={view === 'grid'}
             title={tv('grid')}
             aria-label={tv('grid')}
             onClick={() => setView('grid')}
@@ -118,6 +120,7 @@ export function MediaLibrary() {
           </button>
           <button
             className={view === 'list' ? 'on' : ''}
+            aria-pressed={view === 'list'}
             title={tv('list')}
             aria-label={tv('list')}
             onClick={() => setView('list')}
@@ -135,11 +138,11 @@ export function MediaLibrary() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      <div className="vs-chips" role="group">
+      <div className="vs-chips" role="group" aria-label={tv('mediaFilter')}>
         {(['all', 'video', 'audio', 'image'] as const).map((k) => (
-          <button key={k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
+          <Button key={k} size="sm" variant="ghost" pressed={kind === k} onClick={() => setKind(k)}>
             {tv(k)}
-          </button>
+          </Button>
         ))}
       </div>
       {importing.map((n) => (
