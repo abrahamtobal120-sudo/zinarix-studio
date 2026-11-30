@@ -91,4 +91,90 @@ describe('F4.13.6c Hardware panel', () => {
     fireEvent.click(plot);
     expect(plot.getAttribute('aria-checked')).toBe('true');
   });
+  it('failed ports and libraries are errors with "Retry", not "none"', async () => {
+    setState({ workspace: { root: 'C:/p' } } as never);
+    const env = {
+      name: 'uno',
+      platform: 'atmelavr',
+      board: 'uno',
+      framework: 'arduino',
+      monitorSpeed: 9600,
+      uploadPort: null,
+      monitorPort: null,
+      libDeps: [],
+    };
+    // Both fail until "Retry" (the libraries are read again when the env is chosen).
+    let fail = true;
+    const devices = vi.fn(async () => {
+      if (fail) throw new Error('no ports');
+      return [];
+    });
+    const libraries = vi.fn(async () => {
+      if (fail) throw new Error('no libs');
+      return { deps: [], installed: [] };
+    });
+    setOmni({
+      pio: {
+        status: vi.fn().mockResolvedValue({ state: 'ready', version: '6.1', bin: 'pio' }),
+        projects: vi
+          .fn()
+          .mockResolvedValue([{ dir: '', envs: [env], defaultEnvs: ['uno'], compileDb: false }]),
+        devices,
+        serialState: vi.fn().mockResolvedValue([]),
+        libraries,
+        stopJob: vi.fn().mockResolvedValue(undefined),
+      },
+    });
+    render(<HardwarePanel />);
+    expect(
+      await screen.findByText(/no pude leer los puertos|could not read the serial ports/i),
+    ).toBeTruthy();
+    expect(screen.queryByText(/no hay puertos serie|no serial ports/i)).toBeNull();
+    expect(
+      await screen.findByText(/no pude leer las librer|could not read the libraries/i),
+    ).toBeTruthy();
+    const retries = screen.getAllByRole('button', { name: /reintentar|retry/i });
+    expect(retries.length).toBe(2);
+    fail = false;
+    const before = [devices.mock.calls.length, libraries.mock.calls.length];
+    for (const b of retries) fireEvent.click(b);
+    expect(await screen.findByText(/no hay puertos serie|no serial ports/i)).toBeTruthy();
+    expect(await screen.findByText(/no usa librer|uses no libraries/i)).toBeTruthy();
+    expect(devices.mock.calls.length).toBe(before[0]! + 1);
+    expect(libraries.mock.calls.length).toBe(before[1]! + 1);
+  });
+
+  it('a failed board search is an error with "Retry", and the boards move with the arrows', async () => {
+    setState({ workspace: { root: 'C:/p' } } as never);
+    const board = (id: string) => ({
+      id,
+      name: id.toUpperCase(),
+      platform: 'p',
+      mcu: 'm',
+      frameworks: ['arduino'],
+      vendor: 'v',
+    });
+    const boards = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue([board('uno'), board('pico')]);
+    setOmni({
+      pio: {
+        status: vi.fn().mockResolvedValue({ state: 'ready', version: '6.1', bin: 'pio' }),
+        projects: vi.fn().mockResolvedValue([]),
+        devices: vi.fn().mockResolvedValue([]),
+        boards,
+      },
+    });
+    render(<HardwarePanel />);
+    const create = await screen.findAllByRole('button', { name: /nuevo proyecto|new project/i });
+    fireEvent.click(create[create.length - 1]!);
+    expect(await screen.findByText(/no pude buscar placas|could not search boards/i)).toBeTruthy();
+    expect(screen.queryByText(/no se encontraron placas|no boards found/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /reintentar|retry/i }));
+    const opts = await screen.findAllByRole('option');
+    expect(opts.map((o) => o.tabIndex)).toEqual([0, -1]);
+    fireEvent.keyDown(opts[0]!, { key: 'ArrowDown' });
+    expect(screen.getAllByRole('option')[1]!.getAttribute('aria-selected')).toBe('true');
+  });
 });

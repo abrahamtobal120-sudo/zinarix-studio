@@ -13,6 +13,7 @@ import {
   PanelState,
   SegmentedControl,
   Select,
+  Spinner,
   Tooltip,
 } from '../../ui';
 import { Icon } from '../Icon';
@@ -68,6 +69,8 @@ export function HardwarePanel() {
   const [dir, setDir] = useState<string>('');
   const [env, setEnv] = useState<string>('');
   const [devices, setDevices] = useState<PioDevice[]>([]);
+  // A failed port listing is an error with "Retry", not "no serial ports".
+  const [devError, setDevError] = useState<string | null>(null);
   const [port, setPort] = useState<string>(() => pref('port', ''));
   const [creating, setCreating] = useState(false);
 
@@ -90,7 +93,14 @@ export function HardwarePanel() {
         api().pio.projects(),
         api()
           .pio.devices()
-          .catch(() => [] as PioDevice[]),
+          .then((d) => {
+            setDevError(null);
+            return d;
+          })
+          .catch((e) => {
+            setDevError(errText(e));
+            return [] as PioDevice[];
+          }),
       ]);
       setProjects(ps);
       setDevices(ds);
@@ -115,8 +125,11 @@ export function HardwarePanel() {
   const refreshPorts = () =>
     void api()
       .pio.devices()
-      .then(setDevices)
-      .catch((e) => toast(th('error', { err: errText(e) })));
+      .then((d) => {
+        setDevices(d);
+        setDevError(null);
+      })
+      .catch((e) => setDevError(errText(e)));
 
   const choosePort = (p: string) => {
     setPort(p);
@@ -127,7 +140,7 @@ export function HardwarePanel() {
     <div className="explorer hw-panel">
       <div className="sidebar-title">
         <span className="panel-title">
-          HARDWARE
+          {th('title')}
           {status?.state === 'ready' && (
             <span className="hw-version">
               {th('version', { v: status.version.replace(/\.post\d+$/, '') })}
@@ -180,7 +193,7 @@ export function HardwarePanel() {
           </div>
         </div>
       ) : !root ? (
-        <div className="hw-empty">{th('noFolder')}</div>
+        <PanelState kind="empty" icon={<Icon name="folder" size={20} />} title={th('noFolder')} />
       ) : creating ? (
         <NewProject
           onCancel={() => setCreating(false)}
@@ -191,12 +204,16 @@ export function HardwarePanel() {
           }}
         />
       ) : !project ? (
-        <div className="hw-empty">
-          <p>{th('noProjects')}</p>
-          <Button variant="primary" onClick={() => setCreating(true)}>
-            {th('newProject')}
-          </Button>
-        </div>
+        <PanelState
+          kind="empty"
+          icon={<Icon name="plug" size={20} />}
+          title={th('noProjects')}
+          action={
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              {th('newProject')}
+            </Button>
+          }
+        />
       ) : (
         <div className="hw-body">
           <div className="hw-fields">
@@ -245,7 +262,17 @@ export function HardwarePanel() {
                 </div>
               )}
             </Field>
-            {!devices.length && <div className="hw-hint">{th('noPorts')}</div>}
+            {devError !== null ? (
+              <div className="hw-hint hw-bad" role="alert">
+                <Icon name="warning" size={12} />
+                <span>{th('portsFail', { err: devError })}</span>
+                <Button variant="ghost" size="sm" onClick={refreshPorts}>
+                  {ti('panelRetry')}
+                </Button>
+              </div>
+            ) : (
+              !devices.length && <div className="hw-hint">{th('noPorts')}</div>
+            )}
           </div>
           <BuildBox project={project} env={env} port={port} onDone={() => void load()} />
           <LibrariesBox project={project} env={env} onChanged={() => void load()} />
@@ -298,6 +325,11 @@ function BuildBox({
             .then((r) => {
               setResult(r);
               if (r?.ok && lastTarget.current === 'compiledb') toast(th('compileDbOn'));
+            })
+            .catch((err) => {
+              // Without the result the job cannot be called a success.
+              setOut((t) => `${t}\n${errText(err)}\n`);
+              setResult({ ok: false, problems: [], memory: null, seconds: null });
             });
           onDone();
         }
@@ -392,7 +424,9 @@ function BuildBox({
             start={<Icon name="stop" size={13} />}
             onClick={() => {
               setStopped(true);
-              void api().pio.stopJob(JOB);
+              void api()
+                .pio.stopJob(JOB)
+                .catch((e) => toast(th('error', { err: errText(e) })));
             }}
           >
             {th('stop')}
@@ -510,7 +544,16 @@ function MemBar({ label, used, total }: { label: string; used: number; total: nu
   if (!total) return null;
   const pct = Math.min(100, (used / total) * 100);
   return (
-    <div className="hw-membar" title={`${used.toLocaleString()} / ${total.toLocaleString()} bytes`}>
+    <div
+      className="hw-membar"
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={Math.min(used, total)}
+      aria-valuetext={`${pct.toFixed(1)}% (${used.toLocaleString()} / ${total.toLocaleString()} bytes)`}
+      title={`${used.toLocaleString()} / ${total.toLocaleString()} bytes`}
+    >
       <span className="hw-memlabel">{label}</span>
       <span className="hw-memtrack">
         <span
@@ -827,13 +870,18 @@ function NewProject({
   const [name, setName] = useState('mi-proyecto');
   const [query, setQuery] = useState('');
   const [boards, setBoards] = useState<PioBoard[] | null>(null);
+  // A failed search is an error with "Retry", not "no boards found".
+  const [boardsError, setBoardsError] = useState<string | null>(null);
+  const [boardsTry, setBoardsTry] = useState(0);
   const [board, setBoard] = useState<PioBoard | null>(null);
   const [framework, setFramework] = useState('arduino');
   const [busy, setBusy] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     setBoards(null);
+    setBoardsError(null);
     const t = setTimeout(() => {
       void api()
         .pio.boards(query.trim())
@@ -849,23 +897,59 @@ function NewProject({
                 ),
           );
         })
-        .catch(() => alive && setBoards([]));
+        .catch((e) => alive && setBoardsError(errText(e)));
     }, 300);
     return () => {
       alive = false;
       clearTimeout(t);
     };
-  }, [query]);
+  }, [query, boardsTry]);
+
+  const pickBoard = (b: PioBoard) => {
+    setBoard(b);
+    if (!b.frameworks.includes(framework)) setFramework(b.frameworks[0] ?? 'arduino');
+  };
+  const shown = boards?.slice(0, 80) ?? [];
+  const focusAt = Math.max(
+    0,
+    shown.findIndex((b) => b.id === board?.id),
+  );
+  // The boards are a listbox: the arrows (and Home / End) move the choice, like a native list.
+  const onBoardKey = (e: React.KeyboardEvent<HTMLButtonElement>, at: number) => {
+    const next =
+      e.key === 'ArrowDown'
+        ? at + 1
+        : e.key === 'ArrowUp'
+          ? at - 1
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? shown.length - 1
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(shown.length - 1, next));
+    const b = shown[i];
+    if (!b) return;
+    pickBoard(b);
+    const list = e.currentTarget.parentElement;
+    requestAnimationFrame(() =>
+      list?.querySelectorAll<HTMLButtonElement>('[role="option"]')[i]?.focus(),
+    );
+  };
 
   const create = async () => {
     if (!board) return;
     setBusy(true);
+    setCreateError(null);
     try {
       const dir = await api().pio.createProject(name.trim(), board.id, framework);
       toast(th('created', { dir }));
       onCreated(dir);
       void openFile(`${dir}/src/main.cpp`);
     } catch (e) {
+      // Next to the button that failed, and as a toast.
+      setCreateError(th('createFail', { err: errText(e) }));
       toast(th('error', { err: errText(e) }));
     } finally {
       setBusy(false);
@@ -886,22 +970,31 @@ function NewProject({
         />
       </Field>
       <div className="hw-boards" role="listbox" aria-label={th('board')}>
-        {boards === null ? (
-          <div className="hw-dim">{th('searching')}</div>
+        {boardsError !== null ? (
+          <PanelState
+            kind="error"
+            message={th('boardsFail')}
+            detail={boardsError}
+            onRetry={() => setBoardsTry((n) => n + 1)}
+          />
+        ) : boards === null ? (
+          <div className="hw-boards-wait" role="status">
+            <Spinner size="sm" />
+            <span>{th('searching')}</span>
+          </div>
         ) : !boards.length ? (
-          <div className="hw-dim">{th('noBoards')}</div>
+          <div className="hw-dim hw-boards-none">{th('noBoards')}</div>
         ) : (
-          boards.slice(0, 80).map((b) => (
+          shown.map((b, i) => (
             <Button
               key={b.id}
               variant="ghost"
               role="option"
               aria-selected={board?.id === b.id}
+              tabIndex={i === focusAt ? 0 : -1}
               className={`hw-board ${board?.id === b.id ? 'on' : ''}`}
-              onClick={() => {
-                setBoard(b);
-                if (!b.frameworks.includes(framework)) setFramework(b.frameworks[0] ?? 'arduino');
-              }}
+              onClick={() => pickBoard(b)}
+              onKeyDown={(e) => onBoardKey(e, i)}
             >
               <span className="hw-bname">{b.name}</span>
               <span className="hw-bmeta">
@@ -934,6 +1027,12 @@ function NewProject({
           {th('cancel')}
         </Button>
       </div>
+      {createError && (
+        <div className="hw-hint hw-bad" role="alert">
+          <Icon name="warning" size={12} />
+          <span>{createError}</span>
+        </div>
+      )}
     </div>
   );
 }

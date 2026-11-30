@@ -12,6 +12,12 @@ import {
 } from '../../../shared/serialPlot';
 import { th } from './hardwareStrings';
 
+const errText = (e: unknown) =>
+  String((e as Error)?.message ?? e).replace(
+    /^Error invoking remote method '[^']+': (Error: )?/,
+    '',
+  );
+
 /**
  * Serial plotter (Fase 5A del plan de funciones): the numbers the board prints, as lines,
  * like the Arduino IDE plotter. Series can be hidden; the window is the last N samples;
@@ -177,7 +183,7 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
       toast(th('plotSaved', { path }));
       void openFile(path);
     } catch (e) {
-      toast(th('error', { err: String((e as Error)?.message ?? e) }));
+      toast(th('error', { err: errText(e) }));
     }
   };
 

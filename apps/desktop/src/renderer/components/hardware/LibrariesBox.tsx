@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { confirmDialog } from '../../confirm';
 import { api, toast } from '../../store';
-import { Button, IconButton, Input } from '../../ui';
+import { t as ti } from '../../i18n';
+import { Button, IconButton, Input, PanelState, Spinner } from '../../ui';
 import { Icon } from '../Icon';
 import {
   libName,
@@ -40,13 +41,18 @@ export function LibrariesBox({
   const [page, setPage] = useState(1);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  // A failed read is an error with "Retry" (it used to stay on "Loading…" forever).
+  const [libsError, setLibsError] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLibs(
-      await api()
-        .pio.libraries(project.dir, env || null)
-        .catch(() => null),
-    );
+    try {
+      setLibs(await api().pio.libraries(project.dir, env || null));
+      setLibsError(null);
+    } catch (e) {
+      setLibs(null);
+      setLibsError(errText(e));
+    }
   }, [project.dir, env]);
   useEffect(() => {
     if (open) void load();
@@ -55,12 +61,16 @@ export function LibrariesBox({
   const search = async (p = 1) => {
     if (!query.trim()) return;
     setSearching(true);
+    setSearchError(null);
     try {
       const r = await api().pio.searchLibraries(query.trim(), p);
       setResults(r.libraries);
       setPages(r.pages);
       setPage(p);
     } catch (e) {
+      // Under the search box (old results would read as the answer), and as a toast.
+      setResults(null);
+      setSearchError(th('libSearchFail', { err: errText(e) }));
       toast(th('libSearchFail', { err: errText(e) }));
     } finally {
       setSearching(false);
@@ -114,8 +124,18 @@ export function LibrariesBox({
       </Button>
       {open && (
         <>
-          {!libs ? (
-            <div className="hw-dim">{th('loading')}</div>
+          {libsError !== null ? (
+            <PanelState
+              kind="error"
+              message={th('libsFail')}
+              detail={libsError}
+              onRetry={() => void load()}
+            />
+          ) : !libs ? (
+            <div className="hw-wait" role="status">
+              <Spinner size="sm" />
+              <span>{th('libsLoading')}</span>
+            </div>
           ) : !libs.deps.length ? (
             <div className="hw-hint">{th('libsNone')}</div>
           ) : (
@@ -178,7 +198,21 @@ export function LibrariesBox({
               {th('libSearch')}
             </Button>
           </form>
-          {searching && <div className="hw-dim">{th('libSearching')}</div>}
+          {searching && (
+            <div className="hw-wait" role="status">
+              <Spinner size="sm" />
+              <span>{th('libSearching')}</span>
+            </div>
+          )}
+          {searchError && !searching && (
+            <div className="hw-hint hw-bad" role="alert">
+              <Icon name="warning" size={12} />
+              <span>{searchError}</span>
+              <Button variant="ghost" size="sm" onClick={() => void search(page)}>
+                {ti('panelRetry')}
+              </Button>
+            </div>
+          )}
           {results && !searching && (
             <div className="hw-libresults" role="list">
               {!results.length && <div className="hw-dim">{th('libNoResults')}</div>}

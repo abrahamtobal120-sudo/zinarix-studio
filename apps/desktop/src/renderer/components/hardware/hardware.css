@@ -47,19 +47,23 @@
     padding: 0 var(--space-2) var(--space-2);
   }
   .hw-fields {
+    /* Width of the labels on the left; the hints under them line up with the fields. */
+    --hw-label-w: calc(var(--space-8) * 2);
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
   }
   .hw-field {
     display: flex;
+    /* .ui-field is a column: here the label sits on the left of its control. */
+    flex-direction: row;
     align-items: center;
     gap: var(--space-2);
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
   .hw-field > .ui-field-label {
-    min-width: 64px;
+    min-width: var(--hw-label-w);
     font-size: inherit;
     color: inherit;
   }
@@ -83,7 +87,7 @@
   .hw-hint {
     font-size: var(--text-xs);
     color: var(--fg-dim);
-    padding-left: calc(64px + var(--space-2));
+    padding-left: calc(var(--hw-label-w) + var(--space-2));
   }
   .hw-hint {
     padding-left: 0;
@@ -257,6 +261,25 @@
   .hw-dim {
     color: var(--fg-dim);
     font-size: var(--text-xs);
+  }
+  .hw-bad {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    color: var(--danger);
+  }
+  .hw-wait,
+  .hw-boards-wait {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--fg-dim);
+    font-size: var(--text-xs);
+  }
+  .hw-boards-wait,
+  .hw-boards-none {
+    padding: var(--space-2);
   }
   .hw-send {
     display: flex;
