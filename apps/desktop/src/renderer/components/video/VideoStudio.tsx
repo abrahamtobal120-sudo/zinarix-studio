@@ -8,7 +8,7 @@ import {
   sizeFor,
 } from '../../../shared/video';
 import { api, toast } from '../../store';
-import { Button, Input, Modal, modalOpen } from '../../ui';
+import { Button, IconButton, Input, Menu, Modal, modalOpen, Tabs, type MenuItem } from '../../ui';
 import { Icon, type IconName } from '../Icon';
 import { ExportDialog, RenderQueue, RenderQueueDialog } from './ExportDialog';
 import { Inspector } from './Inspector';
@@ -20,7 +20,7 @@ import { rippleToPlayhead, rollToPlayhead, slideSelected, slipSelected } from '.
 import { tp } from './proStrings';
 import { EffectsPanel, MixerPanel, StickersPanel, TextPanel, TransitionsPanel } from './FxPanels';
 import { MediaLibrary, pickAndImport } from './MediaLibrary';
-import { tv, type VideoKey } from './strings';
+import { presetLabel, tv, type VideoKey } from './strings';
 import {
   addMarkerAtPlayhead,
   deleteSelection,
@@ -39,7 +39,6 @@ import {
   commit,
   closeTopPopover,
   getV,
-  holdEscape,
   importPaths,
   loadLayout,
   minimizeStudio,
@@ -69,6 +68,10 @@ const TABS: { id: StudioTab; key: VideoKey; icon: IconName; phase?: number; soon
   { id: 'ai', key: 'tabAi', icon: 'cpu' },
   { id: '3d', key: 'tab3d', icon: 'package' },
 ];
+
+/** Id of the left panel, the one panel the studio tabs point at. */
+const LEFT_PANEL = 'vs-left-panel';
+const tabId = (id: StudioTab) => `vs-tab-${id}`;
 
 /** Top bar + tabs + sash, in px (the rest is viewer and timeline). */
 const CHROME_H = 104;
@@ -178,59 +181,68 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
       <TopBar />
       {tools && !tools.ffmpeg && <div className="vs-banner">{tv('noFfmpeg')}</div>}
       <nav className="vs-tabs">
-        <div className="vs-tabs-scroll" role="tablist" aria-label={tv('title')}>
-          {TABS.map((x) => (
-            <button
-              key={x.id}
-              role="tab"
-              aria-selected={tab === x.id}
-              className={tab === x.id ? 'on' : ''}
-              onClick={() => {
-                setV({ tab: x.id });
-                if (!layout.showLeft) setLayout((l) => ({ ...l, showLeft: true }));
-              }}
-            >
-              <Icon name={x.icon} size={15} />
-              <span>{tv(x.key)}</span>
-              {x.phase && <i className="vs-tab-soon" aria-hidden="true" />}
-            </button>
-          ))}
+        <div
+          className="vs-tabs-scroll"
+          // A click on the tab already chosen still brings back a hidden left panel.
+          onClickCapture={(e) => {
+            if (!layout.showLeft && (e.target as Element).closest('[role="tab"]'))
+              setLayout((l) => ({ ...l, showLeft: true }));
+          }}
+        >
+          <Tabs
+            label={tv('studioPanels')}
+            moreLabel={tv('morePanels')}
+            overflow="menu"
+            value={tab}
+            panelId={LEFT_PANEL}
+            onValueChange={(v) => {
+              setV({ tab: v as StudioTab });
+              if (!layout.showLeft) setLayout((l) => ({ ...l, showLeft: true }));
+            }}
+            items={TABS.map((x) => ({
+              value: x.id,
+              id: tabId(x.id),
+              label: tv(x.key),
+              icon: <Icon name={x.icon} size={15} />,
+            }))}
+          />
         </div>
         <div className="vs-tabs-tools">
-          <button
-            className="vs-icon-btn"
-            title={tv('shortcuts')}
+          <IconButton
             aria-label={tv('shortcuts')}
+            shortcut="?"
+            tooltipSide="bottom"
+            icon={<Icon name="keyboard" size={15} />}
             onClick={() => setV({ dialog: 'shortcuts' })}
-          >
-            <Icon name="keyboard" size={15} />
-          </button>
-          <button
-            className={`vs-icon-btn ${layout.showLeft ? 'on' : ''}`}
+          />
+          <IconButton
             aria-label={tv('togglePanel')}
-            aria-pressed={layout.showLeft}
-            title={tv('togglePanel')}
+            tooltipSide="bottom"
+            pressed={layout.showLeft}
+            icon={<Icon name="columns" size={15} />}
             onClick={() => setLayout((l) => ({ ...l, showLeft: !l.showLeft }))}
-          >
-            <Icon name="columns" size={15} />
-          </button>
+          />
           {!narrow && (
-            <button
-              className={`vs-icon-btn ${layout.showRight ? 'on' : ''}`}
+            <IconButton
               aria-label={tv('toggleInspector')}
-              aria-pressed={layout.showRight}
-              title={tv('toggleInspector')}
+              tooltipSide="bottom"
+              pressed={layout.showRight}
+              icon={<Icon name="settings" size={15} />}
               onClick={() => setLayout((l) => ({ ...l, showRight: !l.showRight }))}
-            >
-              <Icon name="settings" size={15} />
-            </button>
+            />
           )}
         </div>
       </nav>
       <div className="vs-main">
         {showLeft && (
           <>
-            <section className="vs-left" style={{ width: leftW }} aria-label={tv(current.key)}>
+            <section
+              id={LEFT_PANEL}
+              className="vs-left"
+              style={{ width: leftW }}
+              role="tabpanel"
+              aria-labelledby={tabId(tab)}
+            >
               {tab === 'media' ? (
                 <MediaLibrary />
               ) : tab === 'easy' ? (
@@ -316,21 +328,21 @@ function TopBar() {
   const canUndo = useV((s) => s.past.length > 0);
   const canRedo = useV((s) => s.future.length > 0);
   const undoLabel = useV((s) => s.past.at(-1)?.label);
-  const [menu, setMenu] = useState(false);
-  const menuBox = useRef<HTMLDivElement>(null);
   const menuBtn = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const away = (e: MouseEvent) => {
-      if (!menuBox.current?.contains(e.target as Node)) setMenu(false);
-    };
-    const release = holdEscape(() => setMenu(false));
-    window.addEventListener('mousedown', away);
-    return () => {
-      release();
-      window.removeEventListener('mousedown', away);
-    };
-  }, [menu]);
+  // Back on the menu button first: a dialog opened from here returns the focus to it.
+  const fromMenu = (run: () => void) => () => {
+    menuBtn.current?.focus();
+    run();
+  };
+  const fileItems: MenuItem[] = [
+    { label: tv('newProject'), onSelect: fromMenu(() => setV({ dialog: 'new' })) },
+    { label: tv('openProject'), onSelect: fromMenu(() => void openProjectFile()) },
+    { type: 'separator' },
+    { label: tv('save'), onSelect: fromMenu(() => void saveProject()) },
+    { label: tv('saveAs'), onSelect: fromMenu(() => void saveProject(true)) },
+    { type: 'separator' },
+    { label: tv('import'), onSelect: fromMenu(() => void pickAndImport()) },
+  ];
   const status = dirty
     ? autosavedAt
       ? tv('autosaved', {
@@ -350,49 +362,22 @@ function TopBar() {
       <div className="vs-logo" aria-hidden="true">
         <Icon name="film" size={18} />
       </div>
-      <span className="vs-brand">Video Studio</span>
+      <span className="vs-brand">{tv('openStudio')}</span>
       <span className="vs-top-sep" aria-hidden="true" />
-      <div className="vs-filemenu" ref={menuBox}>
-        <button
-          ref={menuBtn}
-          className="vs-icon-btn"
-          title={tv('fileMenu')}
-          aria-label={tv('fileMenu')}
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-        >
-          <Icon name="menu" size={16} />
-        </button>
-        {menu && (
-          <div className="vs-menu vs-menu-down" role="menu">
-            {(
-              [
-                [tv('newProject'), () => setV({ dialog: 'new' })],
-                [tv('openProject'), () => void openProjectFile()],
-                [tv('save'), () => void saveProject()],
-                [tv('saveAs'), () => void saveProject(true)],
-                [tv('import'), () => void pickAndImport()],
-              ] as const
-            ).map(([label, run]) => (
-              <button
-                key={label}
-                className="vs-menu-item"
-                role="menuitem"
-                onClick={() => {
-                  setMenu(false);
-                  // Back on the menu button first: a dialog opened from here returns the focus to it.
-                  menuBtn.current?.focus();
-                  run();
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <input
+      <Menu
+        label={tv('fileMenu')}
+        items={fileItems}
+        trigger={
+          <IconButton
+            ref={menuBtn}
+            className="vs-filemenu"
+            aria-label={tv('fileMenu')}
+            tooltipSide="bottom"
+            icon={<Icon name="menu" size={16} />}
+          />
+        }
+      />
+      <Input
         className="vs-name"
         aria-label={tv('projectName')}
         value={name}
@@ -409,62 +394,56 @@ function TopBar() {
         <span className="vs-save-text">{status}</span>
       </span>
       <div className="vs-top-mid">
-        <button
-          className="vs-icon-btn"
-          title={undoLabel ? `${tv('undo')} · ${undoLabel}` : tv('undo')}
+        <IconButton
           aria-label={tv('undo')}
+          tooltip={undoLabel ? `${tv('undo')} · ${undoLabel}` : undefined}
+          tooltipSide="bottom"
           disabled={!canUndo}
+          icon={<Icon name="undo" size={16} />}
           onClick={undo}
-        >
-          <Icon name="undo" size={16} />
-        </button>
-        <button
-          className="vs-icon-btn"
-          title={tv('redo')}
+        />
+        <IconButton
           aria-label={tv('redo')}
+          tooltipSide="bottom"
           disabled={!canRedo}
+          icon={<Icon name="undo" size={16} className="vs-flip" />}
           onClick={redo}
-        >
-          <Icon name="undo" size={16} className="vs-flip" />
-        </button>
-        <button
-          className="vs-icon-btn"
-          title={tv('save')}
+        />
+        <IconButton
           aria-label={tv('save')}
+          tooltipSide="bottom"
+          icon={<Icon name="download" size={16} />}
           onClick={() => void saveProject()}
-        >
-          <Icon name="download" size={16} />
-        </button>
+        />
       </div>
       <div className="spacer" />
       <RenderQueue />
-      <button
-        className="vs-ghost vs-back"
-        title={tv('backToChat')}
+      <Button
+        variant="ghost"
+        className="vs-back"
         aria-label={tv('backToChat')}
+        start={<Icon name="agent" size={15} />}
         onClick={() => void closeStudio(true)}
       >
-        <Icon name="agent" size={15} />
         <span className="vs-back-label">{tv('backToChat')}</span>
-      </button>
-      <button
-        className="vs-icon-btn"
-        title={tv('minimize')}
+      </Button>
+      <IconButton
         aria-label={tv('minimize')}
+        tooltipSide="bottom"
+        icon={<Icon name="minimize" size={16} />}
         onClick={minimizeStudio}
-      >
-        <Icon name="minimize" size={16} />
-      </button>
-      <button
-        className="primary vs-export"
+      />
+      <Button
+        variant="primary"
+        className="vs-export"
+        start={<Icon name="push" size={15} />}
         onClick={() => {
           if (!projectDuration(getV().project)) return toast(tv('exportEmpty'));
           setV({ dialog: 'export' });
         }}
       >
-        <Icon name="push" size={15} />
-        <span>{tv('exportBtn')}</span>
-      </button>
+        {tv('exportBtn')}
+      </Button>
     </header>
   );
 }
@@ -525,7 +504,7 @@ function NewProjectDialog() {
                     style={{ width: f.width * k, height: f.height * k }}
                   />
                 </span>
-                <span>{f.label}</span>
+                <span>{presetLabel(f)}</span>
               </button>
             );
           })}
@@ -600,20 +579,21 @@ function NewProjectDialog() {
   );
 }
 
-const SHORTCUTS: [VideoKey, string][] = [
+/** Each action and its keys; a function for keys whose names change with the language. */
+const SHORTCUTS: [VideoKey, string | (() => string)][] = [
   ['kToggle', 'Ctrl+Shift+V'],
-  ['kPlay', 'Espacio / Space'],
+  ['kPlay', () => tv('keySpace')],
   ['kJkl', 'J / K / L'],
   ['kFrame', '← / →'],
   ['kSplit', 'S · Ctrl+B'],
   ['kInOut', 'I / O'],
-  ['kRipple', 'Shift+Supr / Del'],
+  ['kRipple', () => tv('keyRipple')],
   ['kDetach', 'Ctrl+Shift+D'],
   ['kSnap', 'N'],
   ['kMarker', 'M'],
   ['kUndo', 'Ctrl+Z / Ctrl+Shift+Z'],
   ['kCopy', 'Ctrl+C / Ctrl+V / Ctrl+D'],
-  ['kZoom', '+ / − · Ctrl+rueda'],
+  ['kZoom', () => tv('keyZoom')],
   ['kSave', 'Ctrl+S'],
   ['kExport', 'Ctrl+E'],
 ];
@@ -634,7 +614,7 @@ function ShortcutsDialog() {
             <tr key={k}>
               <td>{tv(k)}</td>
               <td>
-                <kbd>{combo}</kbd>
+                <kbd>{typeof combo === 'string' ? combo : combo()}</kbd>
               </td>
             </tr>
           ))}
@@ -671,7 +651,7 @@ function PromptBox() {
         <>
           <Button onClick={() => done(null)}>{tv('cancel')}</Button>
           <Button variant="primary" type="submit" form={formId}>
-            OK
+            {tv('ok')}
           </Button>
         </>
       }
@@ -707,6 +687,25 @@ function typing(e: KeyboardEvent): boolean {
   return false;
 }
 
+/** A ui/ menu (file menu, clip menu, "more panels") is open: it gets every key. */
+function menuOpen(): boolean {
+  return !!document.querySelector('#ui-portal .ui-menu[data-state="open"]');
+}
+
+/** A ui/ tooltip is showing: Esc hides it first (WCAG 1.4.13), the studio stays. */
+function tooltipOpen(): boolean {
+  return !!document.querySelector('#ui-portal [data-ui="tooltip"]:not([data-state="closed"])');
+}
+
+const WIDGET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+/** Arrows, Home and End move inside tabs, option groups and sliders instead of the playhead. */
+function inWidget(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement | null;
+  return !!el?.closest?.(
+    '[role="tablist"], [role="radiogroup"], [role="menu"], [role="listbox"], [role="tree"], [role="slider"], input[type="range"]',
+  );
+}
+
 function useStudioKeys(active: boolean): void {
   useEffect(() => {
     if (!active) return;
@@ -723,7 +722,9 @@ function useStudioKeys(active: boolean): void {
         }
         return;
       }
+      if (menuOpen()) return;
       if (e.key === 'Escape') {
+        if (tooltipOpen()) return;
         e.preventDefault();
         if (closeTopPopover()) return;
         if (s.selection.length) return setV({ selection: [] });
@@ -731,6 +732,7 @@ function useStudioKeys(active: boolean): void {
       }
       if (s.prompt || typing(e)) return;
       const mod = e.ctrlKey || e.metaKey;
+      if (!mod && !e.altKey && WIDGET_KEYS.has(e.key) && inWidget(e)) return;
       const k = e.key.toLowerCase();
       const run = (fn: () => void) => {
         e.preventDefault();
@@ -833,7 +835,7 @@ function paste(at: number): void {
   const s = getV();
   if (!s.clipboard.length) return;
   const { project, ids } = pasteClips(s.project, s.clipboard, at);
-  commit(project, 'Pegar');
+  commit(project, tv('editPaste'));
   setV({ selection: ids });
 }
 
@@ -843,6 +845,6 @@ function duplicateSelection(): void {
   if (!clips.length) return;
   const end = Math.max(...clips.map(clipEnd));
   const { project, ids } = pasteClips(s.project, clips, end);
-  commit(project, 'Duplicar');
+  commit(project, tv('editDuplicate'));
   setV({ selection: ids });
 }

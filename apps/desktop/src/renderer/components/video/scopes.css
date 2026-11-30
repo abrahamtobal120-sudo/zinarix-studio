@@ -15,7 +15,13 @@
     justify-content: space-between;
     gap: 6px;
   }
-  .vs-scopes-kinds button {
+  .vs-scopes-kinds {
+    flex: 1;
+    min-width: 0;
+  }
+  .vs-scopes-kinds .ui-tab > .ui-tabs-trigger {
+    min-height: 0;
+    padding: var(--space-1) var(--space-1-5);
     font-size: var(--text-xs);
   }
   .vs-scopes-badge {

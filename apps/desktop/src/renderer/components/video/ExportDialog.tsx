@@ -15,7 +15,7 @@ import { api, toast } from '../../store';
 import { Button, IconButton, Modal, ProgressBar, Spinner } from '../../ui';
 import { Icon } from '../Icon';
 import { type ProKey, tp } from './proStrings';
-import { fmtBytes, fmtDuration, tv } from './strings';
+import { fmtBytes, fmtDuration, presetLabel, tv } from './strings';
 import { textPngs } from './textDraw';
 import { getV, setV, useV } from './videoStore';
 
@@ -98,7 +98,7 @@ export function ExportDialog() {
               className={presetId === pr.id ? 'on' : ''}
               onClick={() => pickPreset(pr.id)}
             >
-              {pr.label}
+              {presetLabel(pr)}
             </button>
           ))}
         </div>
@@ -243,14 +243,14 @@ export function RenderQueue() {
   const pct = running ? Math.round(running.progress * 100) : null;
   return (
     <div className="vs-queue-wrap">
-      <button
-        className={`vs-ghost vs-queue-btn ${open ? 'on' : ''}`}
-        title={tv('queue')}
+      <Button
+        variant="ghost"
+        className={`vs-queue-btn ${open ? 'on' : ''}`}
         aria-label={pct != null ? `${tv('queue')} · ${pct} %` : tv('queue')}
         aria-haspopup="dialog"
+        start={active.length ? <Spinner size="sm" /> : <Icon name="film" size={14} />}
         onClick={() => setV({ dialog: 'queue' })}
       >
-        {active.length ? <Spinner size="sm" /> : <Icon name="film" size={14} />}
         <span className="vs-queue-label" aria-hidden="true">
           {pct != null ? `${pct} %` : tv('showQueue')}
         </span>
@@ -259,7 +259,7 @@ export function RenderQueue() {
             {active.length}
           </span>
         )}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -42,6 +42,7 @@ import { textPngs } from './textDraw';
 import { unzoomClip, zoomClip } from './autoZoom';
 import { commit, getV, importPaths, openStudio, saveProxyPrefs } from './videoStore';
 import { heavy, makeProxies, proxyStatus } from './proxies';
+import { tv } from './strings';
 
 type Args = Record<string, unknown>;
 const str = (a: Args, k: string) => (typeof a[k] === 'string' ? (a[k] as string).trim() : '');
@@ -174,7 +175,7 @@ async function run(
       );
       const cuts = silenceCuts(s as Range[], min);
       const now = getV().project;
-      return finishEdit(name, a, now, applyCuts(now, m, cuts, 'IA: quitar silencios'), dry);
+      return finishEdit(name, a, now, applyCuts(now, m, cuts, tv('aiSilences')), dry);
     }
     case 'video_split_scenes': {
       const id0 = str(a, 'clip');
@@ -201,7 +202,7 @@ async function run(
         now,
         {
           project: r.project,
-          label: 'IA: escenas',
+          label: tv('aiScenes'),
           content: `Split ${c.id} at ${r.cuts} scene change(s).`,
         },
         dry,
@@ -225,7 +226,7 @@ async function run(
           p,
           {
             project: unzoomClip(p, id),
-            label: 'IA: quitar zoom',
+            label: tv('aiZoomOff'),
             content: `Zoom keys removed from ${id}.`,
           },
           dry,
@@ -246,7 +247,7 @@ async function run(
         p,
         {
           project: z.project,
-          label: 'IA: zoom automático',
+          label: tv('aiZoomAuto'),
           content: `Auto zoom on ${id}: ${z.rests} zoom-ins (scale ${scale ?? 1.8}×), written as scale / x / y keyframes.`,
         },
         dry,
@@ -293,7 +294,7 @@ async function addMedia(a: Args, dry: boolean): Promise<VideoAgentResult> {
       r = { project, clip: project.clips.find((c) => c.id === id)! };
     }
   }
-  commit(r.project, a.overlay === true ? 'IA: poner encima' : 'IA: agregar medio');
+  commit(r.project, a.overlay === true ? tv('aiOverlay') : tv('aiAddMedia'));
   const placed = r.clip!;
   const tr = placed.transform;
   return {
@@ -334,7 +335,7 @@ async function transcribe(
   signal.addEventListener('abort', off, { once: true });
   try {
     const t = await api().video.transcribe(id, m.path, eng.id, m.duration, lang);
-    commit(setTranscript(getV().project, m.id, t), 'IA: transcribir');
+    commit(setTranscript(getV().project, m.id, t), tv('aiTranscribe'));
     return {
       ok: true,
       content: `Transcribed "${m.name}": ${t.words.length} words${t.lang ? ` (${t.lang})` : ''}. Read them with video_transcript.`,

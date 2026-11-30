@@ -73,17 +73,21 @@
   }
 
   /* Fase 4 (mejora): RGB curves. */
-  .vs-curve-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+  .vs-curve-tabs .ui-tab > .ui-tabs-trigger {
+    min-height: 0;
+    padding: var(--space-1) var(--space-1-5);
+    font-size: var(--text-xs);
   }
   .vs-curve-dot {
     display: inline-block;
     width: 8px;
     height: 8px;
-    margin-right: 4px;
     border-radius: 50%;
+  }
+  /* The one drawing the curve tabs point at. */
+  .vs-curve-panel {
+    display: flex;
+    flex-direction: column;
   }
   .vs-curve {
     width: 100%;

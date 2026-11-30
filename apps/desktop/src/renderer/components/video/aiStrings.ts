@@ -99,7 +99,7 @@ const en: typeof es = {
   noScenes: 'No scene changes found.',
   capTitle: 'Captions',
   capHint:
-    'Made from the transcripts, on a “Subtítulos” track of titles you can edit. Redoing them replaces that track.',
+    'Made from the transcripts, on a “Captions” track of titles you can edit. Redoing them replaces that track.',
   capStyle: 'Style',
   st_classic: 'Classic (box)',
   st_yellow: 'Yellow',

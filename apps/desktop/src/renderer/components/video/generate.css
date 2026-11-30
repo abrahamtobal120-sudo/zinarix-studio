@@ -1,16 +1,17 @@
 @layer features {
   /* Fase 10: Generate panel of the Media Library. Theme variables only. */
   /* The body of the Generate dialog (ui/Modal draws the box, the title and ×). */
-  .vs-gen {
+  .vs-gen,
+  .vs-gen-form {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
   }
-  .vs-gen-kinds button {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  .vs-gen-kinds .ui-tab {
     flex: 1 1 0;
+  }
+  .vs-gen-kinds .ui-tab > .ui-tabs-trigger {
+    flex: 1;
     justify-content: center;
   }
   .vs-gen-field {

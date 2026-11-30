@@ -142,9 +142,9 @@
   .vs-top {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     height: 48px;
-    padding: 0 12px;
+    padding: 0 var(--space-3);
     background: var(--bg-2);
     border-bottom: 1px solid var(--border);
     flex: none;
@@ -159,7 +159,7 @@
     width: 1px;
     height: 20px;
     background: var(--border);
-    margin: 0 2px;
+    margin: 0 var(--space-0-5);
   }
   .vs-logo {
     display: grid;
@@ -176,30 +176,24 @@
     letter-spacing: 0.2px;
     white-space: nowrap;
   }
-  .vs-filemenu {
-    position: relative;
-  }
   .vs-top > .vs-name {
     flex: 0 1 240px;
     min-width: 90px;
   }
+  /* ui/Input that reads as the title until it is pointed at or focused. */
   .vs-name {
     width: 240px;
     text-overflow: ellipsis;
     background: transparent;
-    border: 1px solid transparent;
+    border-color: transparent;
     color: var(--fg-strong);
     font-weight: 500;
-    padding: 4px 8px;
-    border-radius: var(--radius-xs);
   }
   .vs-name:hover {
     border-color: var(--border);
   }
   .vs-name:focus {
-    border-color: var(--focus);
     background: var(--bg-3);
-    outline: none;
   }
   .vs-top > .vs-save-state {
     flex: 0 1 auto;
@@ -213,7 +207,7 @@
   .vs-save-state {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     color: var(--fg-dim);
     font-size: var(--text-sm);
     white-space: nowrap;
@@ -230,20 +224,15 @@
   }
   .vs-top-mid {
     display: flex;
-    gap: 2px;
-    margin-left: 8px;
+    gap: var(--space-0-5);
+    margin-left: var(--space-2);
   }
   .vs-export {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 16px;
+    padding: 0 var(--space-4);
     white-space: nowrap;
   }
   .vs-back,
   .vs-queue-btn {
-    height: 30px;
-    padding: 0 10px;
     white-space: nowrap;
   }
   .vs-ghost:hover {
@@ -267,9 +256,7 @@
       display: none;
     }
     .vs-back {
-      width: 30px;
-      padding: 0;
-      justify-content: center;
+      padding: 0 var(--space-1-5);
     }
   }
   @media (max-width: 760px) {
@@ -278,7 +265,7 @@
       display: none;
     }
     .vs-export {
-      padding: 6px 10px;
+      padding: 0 var(--space-2);
     }
   }
   .vs-banner {
@@ -292,70 +279,50 @@
   .vs-tabs {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 4px 8px;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border-bottom: 1px solid var(--border);
     background: var(--bg-2);
     flex: none;
     min-width: 0;
   }
   .vs-tabs-scroll {
-    display: flex;
-    gap: 2px;
     flex: 1;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
-  .vs-tabs-scroll::-webkit-scrollbar {
-    display: none;
+  .vs-tabs-scroll .ui-tabs-bar {
+    border-bottom: 0;
   }
   .vs-tabs-tools {
     display: flex;
-    gap: 2px;
+    gap: var(--space-0-5);
     flex: none;
   }
-  .vs-tabs [role='tab'] {
-    position: relative;
-    flex: none;
-    display: inline-flex;
+  /* ui/Tabs drawn as the studio's tool tabs: icon over the label. */
+  .vs-tabs-scroll .ui-tab > .ui-tabs-trigger {
     flex-direction: column;
-    align-items: center;
-    gap: 2px;
+    gap: var(--space-0-5);
     min-width: 64px;
-    padding: 5px 8px;
-    background: transparent;
+    padding: var(--space-1) var(--space-2);
     color: var(--fg-dim);
     font-size: var(--text-xs);
     border-radius: var(--radius-xs);
-    white-space: nowrap;
   }
-  .vs-tab-soon {
-    position: absolute;
-    top: 5px;
-    right: 14px;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--fg-dim);
-    opacity: 0.6;
-  }
-  .vs-tabs [role='tab']:hover {
+  .vs-tabs-scroll .ui-tab > .ui-tabs-trigger:hover {
     color: var(--fg-strong);
     background: var(--hover);
   }
-  @media (max-width: 760px) {
-    .vs-tabs [role='tab'] {
-      min-width: 0;
-      padding: 6px 9px;
-    }
-    .vs-tabs [role='tab'] > span {
-      display: none;
-    }
-  }
-  .vs-tabs [role='tab'].on {
+  .vs-tabs-scroll .ui-tab > .ui-tabs-trigger[data-state='active'] {
     color: var(--fg-strong);
     background: var(--sel-soft);
+  }
+  @media (max-width: 760px) {
+    .vs-tabs-scroll .ui-tab > .ui-tabs-trigger {
+      min-width: 0;
+    }
+    .vs-tabs-scroll .ui-tab-label {
+      display: none;
+    }
   }
 
   /* ---------- layout ---------- */
@@ -1194,34 +1161,7 @@
     box-sizing: border-box;
   }
 
-  /* ---------- menus, dialogs ---------- */
-  .vs-menu {
-    position: fixed;
-    z-index: var(--z-vs-menu);
-    display: flex;
-    flex-direction: column;
-    min-width: 190px;
-    padding: 4px;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--elevation-4);
-  }
-  .vs-menu-down {
-    position: absolute;
-    top: 32px;
-    left: 0;
-  }
-  .vs-menu-item {
-    text-align: left;
-    background: transparent;
-    padding: 6px 10px;
-    border-radius: var(--radius-xs);
-    white-space: nowrap;
-  }
-  .vs-menu-item:hover {
-    background: var(--sel-soft);
-  }
+  /* ---------- dialogs ---------- */
   /* Body of the studio's dialogs (ui/Modal with layer="studio"). */
   .vs-modal-body {
     display: flex;

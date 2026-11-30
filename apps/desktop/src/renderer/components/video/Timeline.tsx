@@ -33,15 +33,16 @@ import {
 import { rampGroup } from '../../../shared/videoRamp';
 import { confirmDialog } from '../../confirm';
 import { api, toast } from '../../store';
+import { ContextMenu, type MenuItem } from '../../ui';
 import { Icon, type IconName } from '../Icon';
 import { MEDIA_DRAG } from './MediaLibrary';
+import { ta } from './aiStrings';
 import { tv } from './strings';
 import { transitionLabel } from './FxPanels';
 import {
   addToTimeline,
   commit,
   getV,
-  holdEscape,
   importPaths,
   seek,
   setV,
@@ -49,6 +50,14 @@ import {
   useV,
   vPrompt,
 } from './videoStore';
+
+/**
+ * The caption track keeps the name it is saved with ("Subtítulos", which the agent also uses);
+ * while it still has that name it is shown in the language of the app.
+ */
+function trackLabel(track: Track): string {
+  return track.role === 'captions' && track.name === 'Subtítulos' ? ta('capTitle') : track.name;
+}
 
 const HEAD_W = 156;
 const RULER_H = 28;
@@ -197,7 +206,6 @@ export function Timeline() {
   const scroll = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ left: 0, width: 1000 });
   const [drag, setDrag] = useState<Drag | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; clip: Clip } | null>(null);
   const dragRef = useRef<Drag | null>(null);
   dragRef.current = drag;
 
@@ -320,7 +328,10 @@ export function Timeline() {
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
-    setMenu(null);
+    // The chosen clip takes the focus, so Shift+F10 (or the menu key) opens its menu.
+    (e.currentTarget as HTMLElement)
+      .closest<HTMLElement>('.vs-clip')
+      ?.focus({ preventScroll: true });
     const s = getV();
     const additive = e.shiftKey || e.ctrlKey || e.metaKey;
     let ids = new Set(s.selection);
@@ -393,10 +404,10 @@ export function Timeline() {
       setDrag(null);
       if (!moved || !d) return;
       const p = getV().project;
-      if (d.kind === 'trim') commit(trimClip(p, d.id, d.edge, d.to), 'Recortar');
+      if (d.kind === 'trim') commit(trimClip(p, d.id, d.edge, d.to), tv('editTrim'));
       if (d.kind === 'move') {
         const next = moveClips(p, d.ids, d.delta, d.shift);
-        if (next) commit(next, 'Mover');
+        if (next) commit(next, tv('editMove'));
         else toast(tv('noRoom'));
       }
     };
@@ -412,11 +423,24 @@ export function Timeline() {
     (e: React.MouseEvent, c: Clip, edge: 'left' | 'right' | null) => downRef.current(e, c, edge),
     [],
   );
-  const onClipMenu = useCallback((e: React.MouseEvent, c: Clip) => {
-    e.preventDefault();
+  // The menu itself is the ContextMenu around the lanes; a clip only makes itself the selection.
+  const onClipMenu = useCallback((_e: React.MouseEvent, c: Clip) => {
     if (!getV().selection.includes(c.id)) setV({ selection: [c.id] });
-    setMenu({ x: e.clientX, y: e.clientY, clip: c });
   }, []);
+  const canDetach = useV((s) =>
+    s.selection.some((id) =>
+      canDetachAudio(
+        s.project,
+        s.project.clips.find((c) => c.id === id),
+      ),
+    ),
+  );
+  const clipItems: MenuItem[] = [
+    { label: tv('split'), onSelect: splitAtPlayhead },
+    { label: tv('delete'), onSelect: () => deleteSelection(false) },
+    { label: tv('rippleDelete'), onSelect: () => deleteSelection(true) },
+    ...(canDetach ? [{ label: tv('detachAudio'), onSelect: detachSelectedAudio }] : []),
+  ];
 
   /** Track id of the lane under the pointer. */
   const trackUnder = (x: number, y: number): string | null => {
@@ -458,79 +482,88 @@ export function Timeline() {
   const dragInvalid = drag?.kind === 'move' && !drag.valid;
 
   return (
-    <div className="vs-timeline" onMouseDown={() => setMenu(null)}>
+    <div className="vs-timeline">
       <Toolbar />
-      <div className="vs-tl-scroll" ref={scroll} onScroll={onScroll}>
-        <div className="vs-tl-content" style={{ width: HEAD_W + contentW }}>
-          <div className="vs-tl-row vs-tl-ruler-row" style={{ height: RULER_H }}>
-            <div className="vs-tl-corner" style={{ width: HEAD_W }}>
-              <TrackAdders />
-            </div>
-            <Ruler
-              project={project}
-              zoom={zoom}
-              width={contentW}
-              from={t0}
-              to={t1}
-              onMouseDown={startScrub}
-            />
-          </div>
-          {preview.tracks.map((track) => (
-            <div
-              key={track.id}
-              className={`vs-tl-row vs-${track.kind}`}
-              style={{ height: ROW_H[track.kind] }}
-            >
-              <TrackHead track={track} project={project} />
-              <div
-                className={`vs-lane ${track.locked ? 'vs-locked' : ''} ${track.hidden ? 'vs-hidden' : ''}`}
-                data-track={track.id}
-                style={{ width: contentW }}
-                onMouseDown={(e) => {
-                  if (e.target !== e.currentTarget) return;
-                  setV({ selection: [] });
-                  startScrub(e);
-                }}
-                onDragOver={(e) => {
-                  if (
-                    e.dataTransfer.types.includes(MEDIA_DRAG) ||
-                    e.dataTransfer.types.includes('Files')
-                  ) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    e.dataTransfer.dropEffect = 'copy';
-                  }
-                }}
-                onDrop={(e) => onLaneDrop(e, track)}
-              >
-                {preview.clips
-                  .filter((c) => c.trackId === track.id && clipEnd(c) >= t0 && c.start <= t1)
-                  .map((c) => (
-                    <ClipView
-                      key={c.id}
-                      clip={c}
-                      media={mediaOf(preview, c.mediaId)}
-                      track={track}
-                      zoom={zoom}
-                      selected={sel.has(c.id)}
-                      invalid={dragInvalid && drag.ids.has(c.id)}
-                      view={clipView}
-                      onDown={onClipDown}
-                      onMenu={onClipMenu}
-                    />
-                  ))}
+      <ContextMenu label={tv('clipMenu')} items={clipItems}>
+        <div
+          className="vs-tl-scroll"
+          ref={scroll}
+          onScroll={onScroll}
+          onContextMenu={(e) => {
+            // Only a clip has a menu: anywhere else on the lanes nothing opens.
+            if (!(e.target as Element).closest('.vs-clip')) e.preventDefault();
+          }}
+        >
+          <div className="vs-tl-content" style={{ width: HEAD_W + contentW }}>
+            <div className="vs-tl-row vs-tl-ruler-row" style={{ height: RULER_H }}>
+              <div className="vs-tl-corner" style={{ width: HEAD_W }}>
+                <TrackAdders />
               </div>
+              <Ruler
+                project={project}
+                zoom={zoom}
+                width={contentW}
+                from={t0}
+                to={t1}
+                onMouseDown={startScrub}
+              />
             </div>
-          ))}
-          <InOutShade project={project} zoom={zoom} scrollLeft={view.left} />
-          <Playhead zoom={zoom} scrollLeft={view.left} />
-          {drag?.kind === 'trim' && drag.to * zoom >= view.left && (
-            <SnapLine x={HEAD_W + drag.to * zoom} />
-          )}
+            {preview.tracks.map((track) => (
+              <div
+                key={track.id}
+                className={`vs-tl-row vs-${track.kind}`}
+                style={{ height: ROW_H[track.kind] }}
+              >
+                <TrackHead track={track} project={project} />
+                <div
+                  className={`vs-lane ${track.locked ? 'vs-locked' : ''} ${track.hidden ? 'vs-hidden' : ''}`}
+                  data-track={track.id}
+                  style={{ width: contentW }}
+                  onMouseDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    setV({ selection: [] });
+                    startScrub(e);
+                  }}
+                  onDragOver={(e) => {
+                    if (
+                      e.dataTransfer.types.includes(MEDIA_DRAG) ||
+                      e.dataTransfer.types.includes('Files')
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      e.dataTransfer.dropEffect = 'copy';
+                    }
+                  }}
+                  onDrop={(e) => onLaneDrop(e, track)}
+                >
+                  {preview.clips
+                    .filter((c) => c.trackId === track.id && clipEnd(c) >= t0 && c.start <= t1)
+                    .map((c) => (
+                      <ClipView
+                        key={c.id}
+                        clip={c}
+                        media={mediaOf(preview, c.mediaId)}
+                        track={track}
+                        zoom={zoom}
+                        selected={sel.has(c.id)}
+                        invalid={dragInvalid && drag.ids.has(c.id)}
+                        view={clipView}
+                        onDown={onClipDown}
+                        onMenu={onClipMenu}
+                      />
+                    ))}
+                </div>
+              </div>
+            ))}
+            <InOutShade project={project} zoom={zoom} scrollLeft={view.left} />
+            <Playhead zoom={zoom} scrollLeft={view.left} />
+            {drag?.kind === 'trim' && drag.to * zoom >= view.left && (
+              <SnapLine x={HEAD_W + drag.to * zoom} />
+            )}
+          </div>
         </div>
-      </div>
+      </ContextMenu>
       <MiniMap project={project} zoom={zoom} view={view} scroll={scroll} />
-      {menu && <ClipMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
     </div>
   );
 }
@@ -637,11 +670,11 @@ function TrackHead({ track, project }: { track: Track; project: VideoProject }) 
         className="vs-head-name"
         title={tv('trackRename')}
         onDoubleClick={async () => {
-          const name = (await vPrompt(tv('trackRename'), track.name))?.trim();
+          const name = (await vPrompt(tv('trackRename'), trackLabel(track)))?.trim();
           if (name) set({ name: name.slice(0, 40) }, tv('trackRename'));
         }}
       >
-        {track.name}
+        {trackLabel(track)}
       </button>
       <div className="vs-head-btns">
         {track.kind === 'video' && (
@@ -832,6 +865,11 @@ const ClipView = memo(function ClipView({
     <div
       className={`vs-clip vs-clip-${kind} ${clip.ramp ? 'vs-clip-ramp' : ''} ${selected ? 'selected' : ''} ${invalid ? 'invalid' : ''} ${media?.missing ? 'vs-missing' : ''}`}
       style={{ left, width }}
+      // A chosen clip is a tab stop; Shift+F10 or the menu key on it opens its menu.
+      role="button"
+      tabIndex={selected ? 0 : -1}
+      aria-pressed={selected}
+      aria-label={`${name ?? '?'} · ${clipDur(clip).toFixed(2)} s`}
       onMouseDown={(e) => onDown(e, clip, null)}
       onContextMenu={(e) => onMenu(e, clip)}
       title={name ? `${name} · ${clipDur(clip).toFixed(2)} s` : ''}
@@ -1056,66 +1094,6 @@ function MiniMap({
           width: `${Math.min(100, (visible / span) * 100)}%`,
         }}
       />
-    </div>
-  );
-}
-
-function ClipMenu({ x, y, onClose }: { x: number; y: number; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const canDetach = useV((s) =>
-    s.selection.some((id) =>
-      canDetachAudio(
-        s.project,
-        s.project.clips.find((c) => c.id === id),
-      ),
-    ),
-  );
-  const [pos, setPos] = useState({ x, y });
-  // Right-clicking near the bottom or the right edge: open upwards / leftwards.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    setPos({
-      x: Math.max(4, Math.min(x, window.innerWidth - r.width - 4)),
-      y: Math.max(4, y + r.height > window.innerHeight - 4 ? y - r.height : y),
-    });
-  }, [x, y]);
-  useEffect(() => {
-    const release = holdEscape(onClose);
-    const away = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) onClose();
-    };
-    window.addEventListener('mousedown', away);
-    return () => {
-      release();
-      window.removeEventListener('mousedown', away);
-    };
-  }, [onClose]);
-  const item = (label: string, run: () => void) => (
-    <button
-      className="vs-menu-item"
-      onMouseDown={(e) => e.stopPropagation()}
-      onClick={() => {
-        onClose();
-        run();
-      }}
-    >
-      {label}
-    </button>
-  );
-  return (
-    <div
-      ref={ref}
-      className="vs-menu"
-      style={{ left: pos.x, top: pos.y }}
-      role="menu"
-      onMouseDown={(e) => e.stopPropagation()}
-    >
-      {item(tv('split'), splitAtPlayhead)}
-      {item(tv('delete'), () => deleteSelection(false))}
-      {item(tv('rippleDelete'), () => deleteSelection(true))}
-      {canDetach && item(tv('detachAudio'), detachSelectedAudio)}
     </div>
   );
 }

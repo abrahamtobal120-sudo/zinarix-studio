@@ -397,6 +397,29 @@ const es = {
   panL: 'I',
   panR: 'D',
   trackHidden: 'oculta',
+
+  // F4.9.2: menus, tabs and texts that were written in the .tsx.
+  ok: 'OK',
+  studioPanels: 'Paneles del estudio',
+  morePanels: 'Más paneles',
+  clipMenu: 'Acciones del clip',
+  editTrim: 'Recortar',
+  editMove: 'Mover',
+  editPaste: 'Pegar',
+  editDuplicate: 'Duplicar',
+  keySpace: 'Espacio',
+  keyRipple: 'Shift+Supr',
+  keyZoom: '+ / − · Ctrl+rueda',
+  aiSilences: 'IA: quitar silencios',
+  aiScenes: 'IA: escenas',
+  aiZoomOff: 'IA: quitar zoom',
+  aiZoomAuto: 'IA: zoom automático',
+  aiOverlay: 'IA: poner encima',
+  aiAddMedia: 'IA: agregar medio',
+  aiTranscribe: 'IA: transcribir',
+  fmtCinema: '21:9 · Cine',
+  expWeb: 'Web ligero (720p)',
+  expMax: 'Máxima calidad',
 };
 
 export type VideoKey = keyof typeof es;
@@ -795,6 +818,28 @@ const en: Record<VideoKey, string> = {
   panL: 'L',
   panR: 'R',
   trackHidden: 'hidden',
+
+  ok: 'OK',
+  studioPanels: 'Studio panels',
+  morePanels: 'More panels',
+  clipMenu: 'Clip actions',
+  editTrim: 'Trim',
+  editMove: 'Move',
+  editPaste: 'Paste',
+  editDuplicate: 'Duplicate',
+  keySpace: 'Space',
+  keyRipple: 'Shift+Delete',
+  keyZoom: '+ / − · Ctrl+wheel',
+  aiSilences: 'AI: remove silences',
+  aiScenes: 'AI: scenes',
+  aiZoomOff: 'AI: remove zoom',
+  aiZoomAuto: 'AI: auto zoom',
+  aiOverlay: 'AI: put on top',
+  aiAddMedia: 'AI: add media',
+  aiTranscribe: 'AI: transcribe',
+  fmtCinema: '21:9 · Cinema',
+  expWeb: 'Light web (720p)',
+  expMax: 'Maximum quality',
 };
 
 export function tv(key: VideoKey, vars: Record<string, string | number> = {}): string {
@@ -821,6 +866,13 @@ export function fmtDuration(s: number): string {
   return h
     ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
     : `${m}:${String(sec).padStart(2, '0')}`;
+}
+
+/** Format and export presets whose names (in shared/video.ts) are not the same in English. */
+const PRESET_KEYS: Record<string, VideoKey> = { '21:9': 'fmtCinema', web: 'expWeb', max: 'expMax' };
+export function presetLabel(p: { id: string; label: string }): string {
+  const k = PRESET_KEYS[p.id];
+  return k ? tv(k) : p.label;
 }
 
 /** Name of a built-in transition ('tr') or in / out animation ('anim'), pack ones included. */

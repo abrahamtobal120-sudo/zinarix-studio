@@ -2,11 +2,11 @@
  * Fase 4A: the "Record screen" dialog (pick a screen or window, sound, microphone, camera) and
  * the floating bar shown while recording (time, mic level, pause, stop, discard).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { CaptureSourceView } from '../../../shared/api';
 import { confirmDialog } from '../../confirm';
 import { api } from '../../store';
-import { Button, Modal, PanelState } from '../../ui';
+import { Button, Modal, PanelState, Tabs } from '../../ui';
 import { Icon } from '../Icon';
 import { t4 } from './fase4Strings';
 import {
@@ -56,6 +56,7 @@ export function clock(ms: number): string {
 export function RecordDialog({ onClose }: { onClose: () => void }) {
   const [sources, setSources] = useState<CaptureSourceView[] | null>(null);
   const [tab, setTab] = useState<'screen' | 'window'>('screen');
+  const sourcesId = useId();
   const [opts, setOpts] = useState<Saved>(loadOpts);
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
   const [cams, setCams] = useState<MediaDeviceInfo[]>([]);
@@ -122,19 +123,18 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <div className="vs-modal-body">
-        <div className="vs-rec-tabs" role="tablist">
-          {(['screen', 'window'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              className={tab === k ? 'on' : ''}
-              onClick={() => setTab(k)}
-            >
-              {t4(k === 'screen' ? 'recScreens' : 'recWindows')}
-            </button>
-          ))}
+        <div className="vs-rec-tabs">
+          <Tabs
+            label={t4('recTitle')}
+            value={tab}
+            onValueChange={(v) => setTab(v as 'screen' | 'window')}
+            panelId={sourcesId}
+            items={(['screen', 'window'] as const).map((k) => ({
+              value: k,
+              id: `${sourcesId}-${k}`,
+              label: t4(k === 'screen' ? 'recScreens' : 'recWindows'),
+            }))}
+          />
           <Button
             size="sm"
             variant="ghost"
@@ -145,37 +145,39 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
             {t4('recRefresh')}
           </Button>
         </div>
-        {sources === null ? (
-          <PanelState kind="loading" rows={2} label={t4('recLoading')} />
-        ) : err ? (
-          <PanelState kind="error" message={t4('recLoadFailed')} detail={err} onRetry={load} />
-        ) : !shown.length ? (
-          <PanelState kind="empty" title={t4('recNoSources')} hint={t4('recNoSourcesHint')} />
-        ) : (
-          <div className="vs-rec-sources" role="radiogroup" aria-label={t4('recTitle')}>
-            {shown.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                role="radio"
-                aria-checked={opts.sourceId === s.id}
-                className={`vs-rec-source ${opts.sourceId === s.id ? 'on' : ''}`}
-                onClick={() => patch({ sourceId: s.id })}
-                onDoubleClick={() => {
-                  patch({ sourceId: s.id });
-                  setTimeout(start, 0);
-                }}
-                title={s.name}
-              >
-                {s.thumb ? <img src={s.thumb} alt="" /> : <span className="vs-rec-nothumb" />}
-                <span className="vs-rec-name">
-                  {s.icon && <img src={s.icon} alt="" className="vs-rec-icon" />}
-                  {s.name}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
+        <div id={sourcesId} role="tabpanel" aria-labelledby={`${sourcesId}-${tab}`}>
+          {sources === null ? (
+            <PanelState kind="loading" rows={2} label={t4('recLoading')} />
+          ) : err ? (
+            <PanelState kind="error" message={t4('recLoadFailed')} detail={err} onRetry={load} />
+          ) : !shown.length ? (
+            <PanelState kind="empty" title={t4('recNoSources')} hint={t4('recNoSourcesHint')} />
+          ) : (
+            <div className="vs-rec-sources" role="radiogroup" aria-label={t4('recTitle')}>
+              {shown.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={opts.sourceId === s.id}
+                  className={`vs-rec-source ${opts.sourceId === s.id ? 'on' : ''}`}
+                  onClick={() => patch({ sourceId: s.id })}
+                  onDoubleClick={() => {
+                    patch({ sourceId: s.id });
+                    setTimeout(start, 0);
+                  }}
+                  title={s.name}
+                >
+                  {s.thumb ? <img src={s.thumb} alt="" /> : <span className="vs-rec-nothumb" />}
+                  <span className="vs-rec-name">
+                    {s.icon && <img src={s.icon} alt="" className="vs-rec-icon" />}
+                    {s.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="vs-rec-grid">
           <fieldset>
             <legend>{t4('recAudio')}</legend>

@@ -7,28 +7,12 @@
   }
   .vs-rec-tabs {
     display: flex;
-    gap: 6px;
+    gap: var(--space-1-5);
     align-items: center;
-    margin-bottom: 10px;
   }
-  .vs-rec-tabs > button {
-    padding: 4px 12px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--fg);
-    cursor: pointer;
-  }
-  .vs-rec-tabs > button.on {
-    background: var(--sel-soft);
-    border-color: var(--accent);
-    color: var(--fg-strong);
-  }
-  .vs-rec-tabs .vs-rec-refresh {
-    margin-left: auto;
-    display: inline-flex;
-    gap: 4px;
-    align-items: center;
+  .vs-rec-tabs > .ui-tabs {
+    flex: 1;
+    min-width: 0;
   }
   .vs-rec-sources {
     display: grid;
