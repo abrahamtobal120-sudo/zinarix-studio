@@ -25,6 +25,7 @@ import { languageFor, monaco } from './monaco';
 import { lspSaved } from './lsp';
 import { confirmDialog } from './confirm';
 import { t } from './i18n';
+import { tdev } from './components/dev/devStrings';
 import { pushToast } from './ui/Toast';
 import { parseSessions, putSession } from './tabSession';
 import {
@@ -709,6 +710,18 @@ export function openGalleryTab(): void {
   activate(GALLERY_TAB);
 }
 
+/** Pseudo-path of the developer panel (Rediseño F7.4.1): only while prefs.devMode is on. */
+export const DEV_TAB = '::dev';
+
+export function openDevTab(): void {
+  if (!state.prefs.devMode) return;
+  if (!state.tabs.some((x) => x.path === DEV_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: DEV_TAB, name: tdev('title'), dirty: false }],
+    }));
+  activate(DEV_TAB);
+}
+
 /** Pseudo-path of the WhatsApp Web tab. */
 export const WHATSAPP_TAB = '::whatsapp';
 
@@ -933,6 +946,7 @@ export function resetDocs(): void {
       (x) =>
         x.path === BROWSER_TAB ||
         x.path === SECURITY_TAB ||
+        x.path === DEV_TAB ||
         x.path === WHATSAPP_TAB ||
         x.path === PLAYGROUND_TAB,
     );

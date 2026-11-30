@@ -9,6 +9,7 @@ import { lang, t } from '../../i18n';
 import { api, setState, toast, updatePrefs, useStore } from '../../store';
 import { Badge, Button, PanelState, Skeleton, pushToast } from '../../ui';
 import { CopyButton, SuccessCheck, announceFeedback, useFlash } from '../../ui/Feedback';
+import { disableDevMode } from '../dev/devMode';
 import { Icon } from '../Icon';
 import { planLabel } from '../Plan';
 import { tab, type KeyAb } from './aboutStrings';
@@ -136,10 +137,14 @@ function DetailRow({ row }: { row: AboutRow }) {
   );
 }
 
-/** The developer panel command (the panel comes with F7.4.1): offered only once it exists. */
+/** The developer panel command (F7.4.1): it only exists while developer mode is on. */
 const DEV_OPEN = 'dev.open';
 const hasDevPanel = () => commands().some((c) => c.id === DEV_OPEN);
-const openDevPanel = () => void runCommand(DEV_OPEN);
+// The panel is an editor tab: Settings (a dialog) closes so it is seen.
+const openDevPanel = () => {
+  setState({ modal: null });
+  void runCommand(DEV_OPEN);
+};
 
 /**
  * The version as a big button (F7.3.2): 7 presses in a row (click, Enter or Space) turn on
@@ -199,10 +204,8 @@ function DevModeRow({ canOpen }: { canOpen: boolean }) {
       <Button
         size="sm"
         aria-label={tab('devDisableName')}
-        onClick={() => {
-          void updatePrefs({ devMode: false });
-          announce(tab('devAnnounceOff'));
-        }}
+        // The same as the panel's button (without its question: this row is the setting itself).
+        onClick={() => void disableDevMode({ ask: false })}
       >
         {tab('devDisable')}
       </Button>

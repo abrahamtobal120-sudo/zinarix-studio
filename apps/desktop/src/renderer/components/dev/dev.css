@@ -1,0 +1,58 @@
+@layer features {
+  /* Rediseño F7.4.1: the developer panel, internal editor tab ::dev (DevPanel.tsx). */
+  .dev-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-4) var(--space-6);
+    gap: var(--space-3);
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .dev-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .dev-head-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .dev-title {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+  /* The shared badge text (10 px) is too small for the panel's main label. */
+  .dev-badge {
+    font-size: var(--text-sm);
+  }
+  .dev-privacy {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--fg-dim);
+  }
+  .dev-disable {
+    flex: none;
+  }
+  .dev-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .dev-view {
+    flex: 1;
+    min-height: 0;
+    padding-top: var(--space-3);
+  }
+}

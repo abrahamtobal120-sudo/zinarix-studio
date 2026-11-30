@@ -21,18 +21,6 @@ vi.mock('../../src/renderer/monaco', () => ({
   languageFor: () => 'text',
 }));
 vi.mock('../../src/renderer/lsp', () => ({ lspSaved: () => {} }));
-// The developer panel arrives with F7.4.1: `withPanel` decides whether `dev.open` exists.
-const panel = vi.hoisted(() => ({ exists: false, opened: 0 }));
-vi.mock('../../src/renderer/commands', async (load) => {
-  const real = await load<typeof import('../../src/renderer/commands')>();
-  const dev = { id: 'dev.open', label: 'dev', run: () => void panel.opened++ };
-  return {
-    ...real,
-    commands: () => (panel.exists ? [...real.commands(), dev] : real.commands()),
-    runCommand: async (id: string) =>
-      id === 'dev.open' && panel.exists ? dev.run() : real.runCommand(id),
-  };
-});
 const said = vi.hoisted(() => [] as { text: string; urgent: boolean }[]);
 vi.mock('../../src/renderer/announce', async (load) => {
   const real = await load<typeof import('../../src/renderer/announce')>();
@@ -78,8 +66,6 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   saved = [];
   said.length = 0;
-  panel.exists = false;
-  panel.opened = 0;
   now = 1_000_000;
   vi.spyOn(Date, 'now').mockImplementation(() => now);
   const app = new Proxy(
@@ -106,6 +92,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   clearToasts();
+  setState({ tabs: [], active: null });
   vi.restoreAllMocks();
 });
 
@@ -198,27 +185,17 @@ describe('unlocking developer mode from the version', () => {
     expect(document.activeElement).toBe(b);
   });
 
-  it('the notice offers "Abrir panel de desarrollador" once the panel exists', async () => {
-    panel.exists = true;
+  it('the notice offers "Abrir panel de desarrollador", which opens the ::dev tab (F7.4.1)', async () => {
     const b = await mount();
     for (let i = 0; i < 7; i++) await press(b);
     const open = await screen.findByRole('button', { name: tab('devOpenFull') });
     await act(async () => void fireEvent.click(open));
-    expect(panel.opened).toBe(1);
-  });
-
-  it('without the panel, the notice has no button to a missing panel', async () => {
-    const b = await mount();
-    for (let i = 0; i < 7; i++) await press(b);
-    await screen.findByText(tab('devUnlockDone'));
-    expect(screen.queryByRole('button', { name: tab('devOpenFull') })).toBeNull();
-    expect(screen.queryByRole('button', { name: tab('devOpen') })).toBeNull();
+    expect(getState().active).toBe('::dev');
   });
 });
 
 describe('with developer mode on', () => {
   it('shows the badge and "Modo desarrollador: activado" with "Abrir panel" and "Desactivar"', async () => {
-    panel.exists = true;
     setDev(true);
     await mount();
     expect(badge()).toBeTruthy();
@@ -228,7 +205,7 @@ describe('with developer mode on', () => {
     expect(screen.getByText(tab('devRow'))).toBeTruthy();
     const open = await screen.findByRole('button', { name: tab('devOpen') });
     await act(async () => void fireEvent.click(open));
-    expect(panel.opened).toBe(1);
+    expect(getState().active).toBe('::dev');
   });
 
   it('a tap says it is already on', async () => {

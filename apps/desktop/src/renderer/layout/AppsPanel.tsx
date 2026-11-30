@@ -12,6 +12,7 @@ import { tsu } from '../components/sketchup/sketchupStrings';
 import { tg } from '../components/graphics/graphicsStrings';
 import { ta } from '../components/automations/automationsStrings';
 import { tp } from '../i18nPlayground';
+import { tdev } from '../components/dev/devStrings';
 import { useBarItems, type BarItem } from './useBarItems';
 
 /** "Más": the integrations and tools that do not have their own button in the bar. */
@@ -80,6 +81,7 @@ export function AppsPanel() {
         [items.palette, t('appsPalette')],
         [items.providers, t('connectProvider')],
         [items.security, t('securityIntro')],
+        ...(items.dev ? [[items.dev, tdev('appsDesc')] as Entry] : []),
       ],
     ],
   ];

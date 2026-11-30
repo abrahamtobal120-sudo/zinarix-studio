@@ -15,13 +15,16 @@ import { tp } from '../i18nPlayground';
 import { toggleStudio, useV } from '../components/video/videoStore';
 import { toggle3d, use3 } from '../components/three/store3d';
 import { t3 } from '../components/three/strings3d';
+import { tdev } from '../components/dev/devStrings';
 import {
   BROWSER_TAB,
+  DEV_TAB,
   PLAYGROUND_TAB,
   openPlaygroundTab,
   activate,
   getState,
   openBrowserTab,
+  openDevTab,
   openSecurityTab,
   openWhatsAppTab,
   WHATSAPP_TAB,
@@ -59,6 +62,7 @@ export function useBarItems() {
   const autoRunning = useStore((s) => s.automations?.running.length ?? 0);
   const videoOn = useV((s) => s.open && !s.minimized);
   const studio3dOn = use3((s) => s.open);
+  const devMode = useStore((s) => s.prefs.devMode);
   type View = Exclude<typeof sidebar, null>;
   const view = (key: View, title: string, icon: IconName, badge?: number): BarItem => ({
     key,
@@ -160,6 +164,10 @@ export function useBarItems() {
       active === PLAYGROUND_TAB,
       () => openPlaygroundTab(),
     ),
+    // F7.4.1: the developer panel, only while developer mode is on (null otherwise).
+    dev: devMode
+      ? tool('dev', tdev('appsName'), 'wrench', 'toggle', active === DEV_TAB, () => openDevTab())
+      : null,
     usage: tool('usage', t('usageTitle'), 'chart', 'action', false, () =>
       setState({ modal: { kind: 'usage' } }),
     ),

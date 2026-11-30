@@ -27,6 +27,8 @@ import { layoutCommands } from './layout/layoutCommands';
 import { a11yCommands } from './a11yCommands';
 import { tab as aboutText } from './components/settings/aboutStrings';
 import { goToSetting } from './components/settings/settingsNav';
+import { disableDevMode } from './components/dev/devMode';
+import { tdev } from './components/dev/devStrings';
 import { focusRegion } from './layout/regions';
 import { comboFromEvent } from './keys';
 import { localShortcuts, runLocal, type KeyZone } from './localShortcuts';
@@ -50,6 +52,7 @@ import {
   openBrowserTab,
   openFile,
   openSecurityTab,
+  openDevTab,
   openGalleryTab,
   openPlaygroundTab,
   refreshSettings,
@@ -701,10 +704,28 @@ try {
   // no bridge (tests): treated as installed
 }
 
-/** Developer commands: only when the app is not packaged or with prefs.devMode. */
+/**
+ * Developer commands. The gallery: when the app is not packaged or with prefs.devMode. The
+ * developer panel (F7.4.1): only with prefs.devMode, so with the mode off they do not exist.
+ */
 function devCommands(): Command[] {
-  if (!fromSources && !getState().prefs.devMode) return [];
-  return [{ id: 'dev.gallery', label: t('galTitle'), run: () => openGalleryTab() }];
+  const devMode = getState().prefs.devMode;
+  const out: Command[] = [];
+  if (fromSources || devMode)
+    out.push({ id: 'dev.gallery', label: t('galTitle'), run: () => openGalleryTab() });
+  if (devMode)
+    out.push(
+      {
+        id: 'dev.open',
+        label: tdev('cmdOpen'),
+        keys: `${mod}+Alt+Shift+D`,
+        // Not in the app menu (it would show with the mode off): listened for here.
+        altKeys: `${mod}+Alt+Shift+D`,
+        run: () => openDevTab(),
+      },
+      { id: 'dev.disable', label: tdev('cmdDisable'), run: () => disableDevMode() },
+    );
+  return out;
 }
 
 /**

@@ -15,6 +15,7 @@ import { DebugToolbar } from './DebugPanel';
 import { monacoTheme } from '../themes';
 import {
   BROWSER_TAB,
+  DEV_TAB,
   GALLERY_TAB,
   PLAYGROUND_TAB,
   SECURITY_TAB,
@@ -60,6 +61,7 @@ const ModelView = lazyNamed(() => import('./cad/ModelView'), 'ModelView');
 const GcodeView = lazyNamed(() => import('./cad/GcodeView'), 'GcodeView');
 const SkpView = lazyNamed(() => import('./sketchup/SketchupPanel'), 'SkpView');
 const Gallery = lazyNamed(() => import('../ui/Gallery'), 'Gallery');
+const DevPanel = lazyNamed(() => import('./dev/DevPanel'), 'DevPanel');
 
 /** The area that every editor tab controls (F3.2.3): the tab list stays outside it. */
 const EDITOR_PANEL = 'editor-tabpanel';
@@ -70,6 +72,7 @@ function tabIcon(path: string): ReactNode {
   if (path === WHATSAPP_TAB) return <Icon name="whatsapp" size={13} />;
   if (path === PLAYGROUND_TAB) return <Icon name="beaker" size={13} />;
   if (path === GALLERY_TAB) return <Icon name="palette" size={13} />;
+  if (path === DEV_TAB) return <Icon name="wrench" size={13} />;
   if (path !== BROWSER_TAB) return undefined;
   return (
     <svg className="tab-globe" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
@@ -230,12 +233,19 @@ export function EditorArea() {
   const isBrowser = active === BROWSER_TAB;
   const isSecurity = active === SECURITY_TAB;
   const isGallery = active === GALLERY_TAB;
+  // F7.4.1: the developer panel exists only while developer mode is on.
+  const devMode = prefs.devMode;
+  const isDev = active === DEV_TAB;
+  const hasDevTab = tabs.some((x) => x.path === DEV_TAB);
+  useEffect(() => {
+    if (!devMode && hasDevTab) void closeTab(DEV_TAB);
+  }, [devMode, hasDevTab]);
   const hasBrowserTab = tabs.some((x) => x.path === BROWSER_TAB);
   const isWhatsApp = active === WHATSAPP_TAB;
   const hasWhatsAppTab = tabs.some((x) => x.path === WHATSAPP_TAB);
   const isPlayground = active === PLAYGROUND_TAB;
   const hasPlaygroundTab = tabs.some((x) => x.path === PLAYGROUND_TAB);
-  const special = isBrowser || isSecurity || isWhatsApp || isPlayground || isGallery;
+  const special = isBrowser || isSecurity || isWhatsApp || isPlayground || isGallery || isDev;
   const showEditor = Boolean(activeTab && !activeTab.notice && !activeTab.viewer && !special);
   // Fase 7: a .scad shows its 3D view beside the code (hidden per file until shown again).
   const [cadHidden, setCadHidden] = useState<ReadonlySet<string>>(new Set());
@@ -459,6 +469,11 @@ export function EditorArea() {
           </ErrorBoundary>
         )}
         {isGallery && <Gallery />}
+        {isDev && devMode && (
+          <ErrorBoundary scope="editor:dev">
+            <DevPanel />
+          </ErrorBoundary>
+        )}
         {!activeTab && <Welcome />}
       </div>
       <div className="dbg-float">
