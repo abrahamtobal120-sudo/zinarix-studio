@@ -17,6 +17,8 @@ export interface ChatHandle {
   decide: (toolCallId: string, d: ToolDecision) => void;
   /** The last turns, for the phone remote. */
   view: () => PhoneSnapshot['turns'];
+  /** Every turn of the open conversation, read-only (the developer panel counts them, F7.4.2). */
+  turns?: () => readonly unknown[];
 }
 export const handles = new Map<string, ChatHandle>();
 

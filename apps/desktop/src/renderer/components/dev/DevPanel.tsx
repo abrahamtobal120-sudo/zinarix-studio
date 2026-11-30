@@ -4,9 +4,10 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { Icon, type IconName } from '../Icon';
 import { disableDevMode } from './devMode';
 import { tdev, type KeyDev } from './devStrings';
+import { StateInspector } from './StateInspector';
 import './dev.css';
 
-/** The six views of the panel; F7.4.2–F7.4.9 fill them in. */
+/** The six views of the panel; F7.4.2–F7.4.9 fill them in ("Estado" is F7.4.2). */
 export const DEV_VIEWS = [
   { id: 'state', label: 'tabState', hint: 'hintState', icon: 'tree' },
   { id: 'log', label: 'tabLog', hint: 'hintLog', icon: 'scroll' },
@@ -40,6 +41,8 @@ function NotReady({ view }: { view: (typeof DEV_VIEWS)[number] }) {
  */
 export function DevPanel() {
   const [view, setView] = useState<DevView>(lastView);
+  // F7.4.2: "Mostrar contenido de chats" lasts while the panel is open (not across views' remounts).
+  const [showChats, setShowChats] = useState(false);
   const pick = (v: string) => {
     lastView = v as DevView;
     setView(lastView);
@@ -83,7 +86,11 @@ export function DevPanel() {
           content: (
             <div className="dev-view" data-dev-view={v.id}>
               <ErrorBoundary scope={`editor:dev-${v.id}`} label={tdev(v.label)}>
-                <NotReady view={v} />
+                {v.id === 'state' ? (
+                  <StateInspector showChats={showChats} onShowChats={setShowChats} />
+                ) : (
+                  <NotReady view={v} />
+                )}
               </ErrorBoundary>
             </div>
           ),

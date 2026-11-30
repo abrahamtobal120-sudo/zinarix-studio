@@ -892,6 +892,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     stop: () => stop(),
     decide: (toolCallId, d) => decide(toolCallId, d),
     view: () => phoneTurns(turnsNow.current),
+    turns: () => turnsNow.current,
   };
   useEffect(() => {
     const proxy: ChatHandle = {
@@ -905,6 +906,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       stop: () => handle.current!.stop(),
       decide: (...a) => handle.current!.decide(...a),
       view: () => handle.current!.view(),
+      turns: () => handle.current!.turns!(),
     };
     handles.set(id, proxy);
     return () => {

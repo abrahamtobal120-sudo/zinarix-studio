@@ -55,4 +55,101 @@
     min-height: 0;
     padding-top: var(--space-3);
   }
+
+  /* F7.4.2: "Estado", the state inspector (StateInspector.tsx). */
+  .dev-state {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+  }
+  .dev-state-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .dev-state-search {
+    flex: 1 1 14em;
+    min-width: 10em;
+    max-width: 24em;
+  }
+  .dev-state-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-state-path {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .dev-tree {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding-block: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .dev-tree-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-height: var(--target-min);
+    padding-block: 2px;
+    padding-inline-end: var(--space-2);
+    cursor: default;
+  }
+  .dev-tree-row:hover {
+    background: var(--hover);
+  }
+  .dev-tree-row[aria-selected='true'] {
+    background: var(--sel-soft);
+  }
+  .dev-tree-twisty {
+    flex: none;
+    width: 1.2em;
+    color: var(--fg-dim);
+    text-align: center;
+  }
+  .dev-tree-key {
+    flex: none;
+    max-width: 40%;
+    overflow-wrap: anywhere;
+    color: var(--fg-strong);
+  }
+  .dev-tree-key mark {
+    background: var(--sel-soft);
+    color: inherit;
+    outline: 1px solid var(--accent);
+  }
+  .dev-tree-sep {
+    flex: none;
+    color: var(--fg-dim);
+  }
+  .dev-tree-value {
+    /* Leaf values are <code>: no chip of their own, the row already is monospace. */
+    padding: 0;
+    background: none;
+    font: inherit;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dev-tree-value.is-branch,
+  .dev-tree-value.is-null {
+    color: var(--fg-dim);
+  }
+  .dev-tree-value.is-string {
+    color: var(--accent-text);
+  }
+  .dev-tree-value.is-masked {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--fg-dim);
+  }
 }

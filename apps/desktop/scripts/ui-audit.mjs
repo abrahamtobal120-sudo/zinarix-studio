@@ -451,9 +451,11 @@ const inspect = () =>
       const s = getComputedStyle(el);
       if (text) {
         if (
-          /\b(undefined|NaN|\[object Object\]|null)\b/.test(text) ||
-          /^[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)*\.[a-z]*[A-Z][a-zA-Z]*$/.test(text) ||
-          /(^|[^$])\{\{?\w+\}?\}/.test(text)
+          // Code on show (a value in the developer panel's state tree, a code block) may say null.
+          !el.closest('code, pre') &&
+          (/\b(undefined|NaN|\[object Object\]|null)\b/.test(text) ||
+            /^[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)*\.[a-z]*[A-Z][a-zA-Z]*$/.test(text) ||
+            /(^|[^$])\{\{?\w+\}?\}/.test(text))
         )
           found.badText.push({ at: path(el), text: text.slice(0, 80) });
         const hidden = s.overflow !== 'visible' || s.overflowX !== 'visible';
