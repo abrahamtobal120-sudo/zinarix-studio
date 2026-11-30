@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 16      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 17      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **149** |
+|      | **Total**                                              | **167** | **150** |
 
 ---
 
@@ -1470,7 +1470,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
     - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
-  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`) y "Flags" con F7.4.6 (`e7cf9f2`) y "Herramientas" con F7.4.7 (`552912a`), que desde F7.4.8 (`e8e77f8`) termina con "Simular errores".
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`) y "Flags" con F7.4.6 (`e7cf9f2`) y "Herramientas" con F7.4.7 (`552912a`), que desde F7.4.8 (`e8e77f8`) termina con "Simular errores" y desde F7.4.9 (`c9126b0`) tiene "Paquete de diagnóstico".
 
 - **2026-11-30 · F7.4.2 (`0fa63a3`):** el inspector de estado, la vista "Estado" del panel de desarrollador.
   - **`components/dev/sanitize.ts`:** `sanitize(valor)` hace una copia profunda que (a) cambia por `"•••"` el valor de toda clave cuyo nombre contenga `key`, `token`, `secret`, `password`, `auth`, `cookie`, `credential` o `license` (regla 4); (b) corta los textos de más de 500 caracteres y (c) las listas de más de 100, dejando `… (+N)`; (d) resume desde el 6.º nivel como `[Object(n)]` / `[Array(n)]`; (e) cambia funciones, `Map`, `Set`, instancias de clase, nodos del DOM y referencias circulares por su tipo. Además pasa cada texto **y cada nombre de clave** por `redact` (regla 2), así que una llave pegada en un campo normal sale como `[REDACTADO]`. `hideChatText()` deja los turnos y la cola de cada chat como conteo y los textos a medio enviar como su largo.
@@ -1672,6 +1672,31 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Registro:** la vista "Registro" muestra los 14 ámbitos `…:simulated`, y uno nuevo sale en 115 ms (el criterio pendiente de F7.4.3).
     - **Toda la app:** confirmación; la barrera raíz con "Zinarix Studio tuvo un error", la versión, "Recargar la ventana" y "Copiar detalle"; `renderer:app:simulated` en el registro; "Recargar la ventana" vuelve a la app.
     - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 % (en la primera vuelta también con el error forzado, el trozo fallido y la barra lateral caída). Los únicos errores de página son los simulados a propósito.
+
+- **2026-11-30 · F7.4.9 (`c9126b0`, `828e66d`):** paquete de diagnóstico, en la vista "Herramientas" del panel de desarrollador (grupo "Paquete de diagnóstico", antes de "Simular errores").
+  - **`main/devTools.ts`:** `exportBundle` y `buildBundle`. Con `preview` solo lo arma y devuelve el texto y su tamaño; si no, abre el diálogo de guardar en `zinarix-diagnostico-<fecha>.json` (Documentos), lo vuelve a armar con el registro de ese momento y escribe **un solo** JSON sin comprimir. Cancelar devuelve `{ path: null }`; sin secciones se rechaza; el modo se comprueba otra vez después del diálogo.
+    - **Las 9 secciones:** `about` (`AboutInfo`), `prefs` (sin `flags`, que tienen la suya, y sin `keybindings` si se desmarca "Incluir atajos"), `flags`, `layout` y `perf` (los manda la ventana), `requests` (la cola de F7.4.5), `errors` (los últimos 50 errores del registro, buscados en todo lo leído y no solo en las últimas 2000 líneas), `log` (las últimas 2000 líneas, cada una como objeto) y `system` (pantallas, escala de cada una, memoria total y núcleos; nada que nombre a la persona ni al equipo). Una sección que no se puede leer dice su error y las demás siguen.
+    - **Lo que se quita, en este orden:** cada valor pasa por `sanitize` (los nombres con key, token, secret, password, auth, cookie, credential o license se tapan) y las variables de entorno de las preferencias se tapan todas. Después cada texto, también los nombres, pasa por `scrubText`: `redact`; una ruta dentro de una carpeta abierta (la raíz y las añadidas, con `\` o `/` y sin importar mayúsculas) queda como `<carpeta>/…`; la carpeta personal, como `~`; y un correo, como `•••@•••`. Al final, el texto entero pasa por `redact` una vez más (paso 2). Conversaciones, contenido de archivos y cookies nunca se leen aquí.
+    - **Excepciones a `sanitize`:** `keybindings` contiene "key" y se taparía entero, así que sus entradas van una a una. `requests` ya es la lista cerrada de 17 campos y `sanitize` tapaba `inputTokens` y los otros números con "token" en el nombre (lo vi al abrir el archivo a mano; `828e66d`), así que pasa sin él, pero sí por `scrubText`.
+  - **`shared/devSanitize.ts` (nuevo):** `sanitize` y sus reglas salieron de `components/dev/sanitize.ts` para que las use también el proceso principal; `sanitize.ts` las reexporta y sigue con `hideChatText`.
+  - **`main/log.ts`:** `logErrorLines`. `diagnosticReport` y el `.txt` de "Exportar diagnóstico" no cambian (paso 5).
+  - **`main/main.ts`:** presta a `DevTools` las pantallas (`screen`), las carpetas abiertas de todas las ventanas y el diálogo de guardar. Entraron solo estas líneas; el archivo tiene cambios sin commit de otra sesión.
+  - **`components/dev/BundleDialog.tsx` (nuevo, paso 3):** `ui/Modal` con un `fieldset` "Secciones" con 9 casillas y "Incluir atajos de teclado en las preferencias" (desactivada sin "Preferencias"), el tamaño en `role="status"` (lo mide main cada vez que cambia la elección, con spinner y, si falla, el error con "Reintentar"), lo que nunca lleva, y "Cancelar", "Ver contenido" y "Guardar…" (sin secciones, los dos últimos quedan desactivados). Guardar avisa y anuncia dónde quedó; un fallo es un `alert` y el diálogo sigue abierto.
+  - **"Ver contenido":** abre la pestaña `::dev-bundle` ("zinarix-diagnostico.json"), con `components/dev/BundleView.tsx` (nuevo): un Monaco propio de solo lectura con el JSON, las preferencias de letra del editor y el aviso "El paquete de diagnóstico es de solo lectura." al intentar escribir. Al principio usé las pestañas virtuales de `store.ts`, pero son trabajo sin commit de otra sesión, así que la pestaña es una pseudo-pestaña como `::dev` (`store.ts`: `DEV_BUNDLE_TAB`, `openDevBundleTab`; `Editor.tsx`: la dibuja y la cierra si se apaga el modo). No se guarda con la sesión.
+  - **`perf.ts` y `PerfMonitor.tsx`:** "Rendimiento" guarda su última instantánea (lo mismo que copia "Copiar instantánea"); si no se abrió, la sección `perf` trae solo los contadores de dibujado.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **El commit solo sobre HEAD (worktree):** typecheck limpio y 97 de 97 en `devMode`, `bundleDialog`, `bundleTab`, `devSanitize`, `toolsPanel` e `ipc-contract`.
+    - **`test/devMode.test.ts`** (9 pruebas nuevas): JSON válido con las 9 secciones en orden; las dos llaves falsas en preferencias, registro (líneas crudas, como una vieja), peticiones, distribución, rendimiento y `env` no aparecen, y las líneas sí están tapadas; rutas del proyecto, carpeta personal y correos; `scrubText` (carpeta sola, ruta dentro, separadores y mayúsculas, y que `@omni/security` o `react@18.2.0` no son correos); "Incluir atajos" y secciones sin marcar; guardar escribe el archivo y propone `zinarix-diagnostico-<fecha>.json`; cancelar, sin secciones y modo apagado; una sección que falla; y las peticiones con sus números.
+    - **`test/ui/bundleDialog.test.tsx`** (7, nuevo) y **`test/ui/bundleTab.test.ts`** (3, nuevo): las casillas y el tamaño; desmarcar vuelve a medir; sin secciones; "Ver contenido"; cancelar y guardar; fallo al medir con "Reintentar" y fallo al guardar; y la pestaña (abre, refresca, no abre con el modo apagado, no se guarda con la sesión).
+    - **vitest entero:** pasan 4898 y fallan 3: las 2 de siempre de `uiTokens` y `pluginStore.test.ts` (catálogo de plugins firmado), que con su código y `catalog/plugins.json` es trabajo sin commit de otra sesión. PlatformIO pasó esta vez.
+  - **VA (app compilada, `%TEMP%\zs-f749\va.mjs`, 28 de 28):**
+    - **Modo apagado:** `dev:exportBundle` rechaza con "dev mode is off", y "Exportar diagnóstico" sigue dando el `.txt` de siempre (`app: Zinarix Studio …`, `--- log ---`) en `zinarix-diagnostico-<fecha>.txt`.
+    - **Preparación:** una llave falsa guardada de verdad para mistral (en el almacén cifrado; sin forma conocida), una llave con forma de OpenAI pegada en `fontFamily`, un atajo propio, dos líneas crudas en `main.log` con las dos llaves, una ruta del proyecto, un correo y una ruta de la carpeta personal, un archivo del proyecto con una marca y una conversación real con Ollama (`qwen2.5:1.5b`).
+    - **Diálogo:** las 9 casillas y "Incluir atajos" marcadas, "Tamaño: 6,3 KB" y lo que nunca lleva; sin "Registro" baja a 5,8 KB; sin "Preferencias" se desactiva "Incluir atajos"; sin secciones no se puede guardar ni ver; Esc lo cierra.
+    - **"Ver contenido":** la pestaña "zinarix-diagnostico.json" con el JSON; escribir no cambia nada y sale el aviso en español; se anuncia.
+    - **Guardar:** cancelar deja el diálogo abierto; guardar propone `zinarix-diagnostico-2026-11-30.json`, avisa y anuncia dónde quedó. **Abriendo el archivo guardado:** JSON válido con las 9 secciones; no aparecen ninguna de las dos llaves, el mensaje del chat, la marca del archivo, `plan-secreto`, la ruta del proyecto, la carpeta personal ni el correo (en todas sus formas); la línea plantada se lee "fallo con [REDACTADO] y [REDACTADO] en <carpeta>/…"; sin "Incluir atajos" no hay `keybindings`; trae la versión, las peticiones con sus tokens, el error plantado, el registro, el sistema y la instantánea de "Rendimiento".
+    - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 %, en la vista y en el diálogo (40 recorridos; la última vuelta, tras `828e66d`, repetida en alto contraste claro al 200 %). Sin errores de página.
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
 
@@ -4573,7 +4598,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.9 — Paquete de diagnóstico
 
-- [ ] Hecha
+- [x] Hecha (c9126b0, 828e66d) — verificada en la app compilada con Ollama (28 de 28; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.4.2, F7.4.3, F7.4.4, F7.4.5, F7.4.6
 - **Archivos:** `main/devTools.ts` (`exportBundle`), `main/log.ts` (`diagnosticReport`), `components/dev/ToolsPanel.tsx`, `test/devMode.test.ts`
@@ -4584,8 +4609,8 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   4. No incluye nunca: conversaciones, contenido de archivos, rutas dentro del proyecto más allá del nombre de la carpeta, correos, cookies ni llaves.
   5. El "Exportar diagnóstico" normal (el `.txt` que ya existe) sigue igual para quien no tenga el modo activo.
 - **Aceptación:**
-  - [ ] El archivo es JSON válido con las 9 secciones.
-  - [ ] Prueba en `test/devMode.test.ts`: con una llave falsa metida en preferencias, registro y peticiones, el paquete no la contiene en ningún lugar.
+  - [x] El archivo es JSON válido con las 9 secciones. (En la app: el archivo guardado se lee con `JSON.parse` y trae `about`, `prefs`, `flags`, `layout`, `perf`, `requests`, `errors`, `log` y `system`, más una cabecera con `format`, `version`, `createdAt` y `sections`.)
+  - [x] Prueba en `test/devMode.test.ts`: con una llave falsa metida en preferencias, registro y peticiones, el paquete no la contiene en ningún lugar. (Dos llaves: una con forma de OpenAI y otra sin forma conocida que solo tapa `registerSecret`; también en la distribución, el rendimiento y el `env` de un agente.)
 - **Prueba:** VB; a mano, abriendo el archivo exportado.
 - **Paralelo con:** F7.4.7, F7.4.8.
 - **Riesgo y reversa:** medio (es un archivo que el usuario puede compartir). Reversa: `git revert`.
