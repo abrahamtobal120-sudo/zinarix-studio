@@ -144,8 +144,10 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: 48px;
-    padding: 0 var(--space-3);
+    /* F6.3.2: grows with the text size, and wraps when its buttons no longer fit in one row. */
+    flex-wrap: wrap;
+    min-height: calc(48px * var(--font-scale));
+    padding: var(--space-1) var(--space-3);
     background: var(--bg-2);
     border-bottom: 1px solid var(--border);
     flex: none;
@@ -336,7 +338,9 @@
   .vs-right {
     flex: none;
     min-width: 0;
-    overflow: hidden;
+    /* F6.3.2: a panel taller than the studio (large text) scrolls instead of cutting its end. */
+    overflow-x: hidden;
+    overflow-y: auto;
     background: var(--bg-2);
     display: flex;
     flex-direction: column;
@@ -680,7 +684,8 @@
   .vs-transport-left {
     min-width: 0;
     overflow: hidden;
-    white-space: nowrap;
+    /* F6.3.2: "current / total" goes to two lines before it is cut. */
+    overflow-wrap: anywhere;
   }
   .vs-res {
     min-width: 0;
@@ -1130,7 +1135,8 @@
   .vs-inout {
     position: absolute;
     top: 0;
-    height: 28px;
+    /* The ruler's height (Timeline.tsx RULER_H × the text size). */
+    height: calc(28px * var(--font-scale));
     background: color-mix(in srgb, var(--focus) 28%, transparent);
     border-left: 2px solid var(--focus);
     border-right: 2px solid var(--focus);

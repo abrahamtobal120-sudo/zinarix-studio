@@ -10,11 +10,12 @@ import { t } from '../i18n';
 import { Button, IconButton, Input, PanelState } from '../ui';
 import { getMainEditor, useStore } from '../store';
 import { rowRange, scrollToRow } from '../virtualList';
+import { scaledFontSize } from '../a11yPrefs';
 import { Icon } from './Icon';
 import { useDocumentSymbolsState } from './SymbolCrumbs';
 
-/** Height of a .tree-row (03-layout.css). */
-const ROW = 24;
+/** Height of a .tree-row at 100 % text (03-layout.css); both grow with the text size (F6.3.2). */
+const ROW_BASE = 24;
 const OPEN_KEY = 'zinarix.outline.open';
 
 function savedOpen(): boolean {
@@ -39,6 +40,7 @@ function goTo(row: OutlineRow): void {
  * It follows the cursor, a click goes to the symbol, and it stays closed until asked for.
  */
 export function Outline() {
+  const ROW = useStore((s) => scaledFontSize(ROW_BASE, s.prefs));
   const active = useStore((s) => s.active);
   // The cursor in the store follows the focused group; the outline describes the main one.
   const cursor = useStore((s) => (s.editorFocus === 1 && s.split ? null : s.cursor));
@@ -90,7 +92,7 @@ export function Outline() {
     if (!el || current < 0 || el.matches(':hover') || el.contains(document.activeElement)) return;
     const top = scrollToRow(current, el.scrollTop, el.clientHeight, ROW);
     if (top !== null) el.scrollTop = top;
-  }, [current]);
+  }, [current, ROW]);
 
   const flip = (row: OutlineRow) =>
     setCollapsed((c) => {

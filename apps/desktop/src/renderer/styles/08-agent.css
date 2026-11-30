@@ -182,7 +182,13 @@
     gap: var(--space-1-5);
     align-items: center;
   }
+  /* F6.3.2: with large text or wide spacing the name and the summary shorten with "…", so
+     the status badge always stays inside the card. */
   .tool-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-family: var(--font-mono);
     color: var(--fg-dim);
   }
@@ -194,7 +200,10 @@
     font-family: var(--font-mono);
   }
   .tool-summary {
-    flex-shrink: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--fg-dim);
     font-size: var(--text-xs);
   }

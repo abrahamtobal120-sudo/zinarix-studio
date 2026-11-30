@@ -38,7 +38,7 @@
 
   /* Status bar blends with the chrome instead of a bright colored strip. */
   .status-bar {
-    height: 24px;
+    height: calc(24px * var(--font-scale));
     font-size: var(--text-sm);
     border-top: 1px solid var(--border);
   }

@@ -32,7 +32,10 @@
   .git-scm > .ui-panel-body {
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    /* F6.3.2: when the message box and its buttons take the whole height (large text), the
+       body scrolls instead of cutting the "Commit" button off. */
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   .git-scm > .ui-panel-body > :not(.git-list) {
     flex-shrink: 0;

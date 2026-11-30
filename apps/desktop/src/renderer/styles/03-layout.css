@@ -232,7 +232,8 @@
   .tree-row {
     display: flex;
     align-items: center;
-    height: 24px;
+    /* F6.3.2: the same height as Explorer.tsx's ROW (24 px × the text size). */
+    height: calc(24px * var(--font-scale));
     margin: 0 var(--space-1-5);
     padding-right: var(--space-1);
     border-radius: var(--radius-xs);
@@ -482,7 +483,10 @@
     display: flex;
     align-items: center;
     gap: var(--space-1);
-    height: 30px;
+    /* F6.3.2: grows with the text size; in a narrow side bar the option buttons (Aa ab .*) go
+       under the text instead of out of the panel. */
+    flex-wrap: wrap;
+    min-height: calc(30px * var(--font-scale));
     padding: 0 var(--space-0-5) 0 var(--space-2);
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
@@ -501,10 +505,10 @@
   }
   /* ui/Input inside the field: the frame is the field's, the input is only the text. */
   .sx-field .ui-input {
-    flex: 1;
+    flex: 1 1 6em;
     min-width: 0;
-    height: 100%;
-    min-height: 0;
+    height: auto;
+    min-height: calc(28px * var(--font-scale));
     padding: 0;
     border: 0;
     border-radius: 0;
@@ -525,6 +529,7 @@
   .sx-toggles {
     display: flex;
     gap: 1px;
+    margin-left: auto;
   }
   /* The option buttons (Aa, ab, .*) are ui/IconButton with aria-pressed. */
   .sx-toggle {
@@ -706,7 +711,8 @@
 
   /* ---------- status bar ---------- */
   .status-bar {
-    height: 24px;
+    /* F6.3.2: one row of text that grows with the text size. */
+    height: calc(24px * var(--font-scale));
     background: var(--status);
     color: var(--status-fg);
     display: flex;
@@ -759,6 +765,18 @@
   .status-bar > .spacer {
     flex: 1 1 0;
     min-width: 0;
+  }
+  /* F6.3.2: set by StatusBar.tsx when even the items that never hide do not fit (large text in
+     a narrow window): the groups and their items may shrink, and their names end in "…". */
+  .status-bar[data-tight] .status-group,
+  .status-bar[data-tight] .status-item {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .status-bar[data-tight] .status-item .ui-btn-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .status-slot {
     display: contents;

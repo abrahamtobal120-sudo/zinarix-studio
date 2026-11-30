@@ -33,7 +33,8 @@ import {
 } from '../../../shared/video';
 import { rampGroup } from '../../../shared/videoRamp';
 import { confirmDialog } from '../../confirm';
-import { api, toast } from '../../store';
+import { api, toast, useStore } from '../../store';
+import { scaledFontSize } from '../../a11yPrefs';
 import { Button, ContextMenu, type MenuItem } from '../../ui';
 import { THEME_EVENT } from '../../themes';
 import { Icon, type IconName } from '../Icon';
@@ -62,6 +63,7 @@ function trackLabel(track: Track): string {
 }
 
 const HEAD_W = 156;
+/** Height of the ruler at 100 % text; it grows with the text size so its times fit (F6.3.2). */
 const RULER_H = 28;
 const ROW_H = { video: 66, audio: 50 } as const;
 const MIN_ZOOM = 2;
@@ -202,6 +204,7 @@ function sameKind(p: VideoProject, trackId: string): Track[] {
 // ---------------- component ----------------
 
 export function Timeline() {
+  const rulerH = useStore((s) => scaledFontSize(RULER_H, s.prefs));
   const project = useV((s) => s.project);
   const zoom = useV((s) => s.zoom);
   const selection = useV((s) => s.selection);
@@ -497,7 +500,7 @@ export function Timeline() {
           }}
         >
           <div className="vs-tl-content" style={{ width: HEAD_W + contentW }}>
-            <div className="vs-tl-row vs-tl-ruler-row" style={{ height: RULER_H }}>
+            <div className="vs-tl-row vs-tl-ruler-row" style={{ height: rulerH }}>
               <div className="vs-tl-corner" style={{ width: HEAD_W }}>
                 <TrackAdders />
               </div>

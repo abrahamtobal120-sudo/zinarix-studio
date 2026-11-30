@@ -2,7 +2,14 @@
 // console errors, clipped text without an ellipsis, untranslated keys, "undefined"/"NaN"
 // on screen, buttons without a name, broken images, popups outside the window and
 // text below WCAG contrast. Saves one screenshot per screen.
-// node scripts/ui-audit.mjs <out-dir> [theme...]   (any theme id: dark light hc-dark hc-light…)
+// node scripts/ui-audit.mjs <out-dir> [theme...] [--font-scale <n>] [--size <w>x<h>] [--text-spacing]
+//   theme: any theme id (dark light hc-dark hc-light…)
+//   --font-scale 200   Accessibility text size (prefs.fontScale, 80 … 200) set before the walk
+//   --size 1280x800    size of the page (window content); the window minimum is lowered for it,
+//                      as on a screen that size (the minimum never passes 90 % of the screen)
+//   --text-spacing     forces WCAG 1.4.12 spacing: line-height 1.5, letter-spacing 0.12em,
+//                      word-spacing 0.16em, paragraph spacing 2em
+// With any of these three, exits with code 1 when a screen has "clipped", "outside" or "overlap".
 import { _electron as electron } from 'playwright';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -10,8 +17,29 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
-const out = resolve(process.argv[2] ?? join(tmpdir(), 'zs-audit'));
-const themes = process.argv.slice(3).length ? process.argv.slice(3) : ['dark', 'light'];
+const argv = process.argv.slice(2);
+const flag = (name) => {
+  const i = argv.indexOf(name);
+  if (i < 0) return undefined;
+  const v = argv[i + 1];
+  argv.splice(i, 2);
+  return v;
+};
+const scaleArg = flag('--font-scale');
+const fontScale = scaleArg === undefined ? undefined : Number(scaleArg);
+const sizeArg = flag('--size');
+const spacingAt = argv.indexOf('--text-spacing');
+const textSpacing = spacingAt >= 0;
+if (textSpacing) argv.splice(spacingAt, 1);
+const size = sizeArg?.match(/^(\d+)x(\d+)$/)
+  ? { width: Number(sizeArg.split('x')[0]), height: Number(sizeArg.split('x')[1]) }
+  : undefined;
+if (sizeArg && !size) throw new Error(`--size must look like 1280x800, not ${sizeArg}`);
+if (fontScale !== undefined && !(fontScale >= 80 && fontScale <= 200))
+  throw new Error('--font-scale must be a number from 80 to 200');
+const strict = fontScale !== undefined || size !== undefined || textSpacing;
+const out = resolve(argv[0] ?? join(tmpdir(), 'zs-audit'));
+const themes = argv.slice(1).length ? argv.slice(1) : ['dark', 'light'];
 mkdirSync(out, { recursive: true });
 
 // A small project so every screen has something to show.
@@ -184,6 +212,38 @@ const app = await electron.launch({
 });
 const win = await app.firstWindow();
 await win.setViewportSize?.({ width: 1440, height: 900 }).catch(() => {});
+/** Puts the page at --size: lowers the window minimum (as a screen that size would) and resizes. */
+const fitWindow = async () => {
+  if (!size) return;
+  const got = await app.evaluate(({ BrowserWindow }, s) => {
+    const w = BrowserWindow.getAllWindows()[0];
+    if (w.isMaximized()) w.unmaximize();
+    w.setMinimumSize(Math.min(s.width, 800), Math.min(s.height, 500));
+    w.setContentSize(s.width, s.height);
+    return w.getContentSize();
+  }, size);
+  // Playwright's page size (set to 1440×900 above) wins over the window's: it follows too.
+  await win.setViewportSize?.(size).catch(() => {});
+  await win.waitForTimeout(300);
+  const inner = await win.evaluate(() => [innerWidth, innerHeight]);
+  if (Math.abs(inner[0] - size.width) > 2 || Math.abs(inner[1] - size.height) > 2)
+    console.log(`size: asked ${size.width}x${size.height}, window ${got}, page ${inner}`);
+};
+/** WCAG 1.4.12 text spacing, forced on everything but the code editor and the terminal. */
+const SPACING = `
+  :where(body *:not(.monaco-editor *, .xterm *)) {
+    line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important;
+  }
+  :where(p:not(.monaco-editor *)) { margin-bottom: 2em !important; }`;
+const setup = async () => {
+  await fitWindow();
+  if (textSpacing) await win.addStyleTag({ content: SPACING });
+};
+if (fontScale !== undefined) {
+  await win.waitForSelector('.status-bar', { timeout: 30000 });
+  await win.evaluate((n) => window.omni.app.setPrefs({ fontScale: n }), fontScale);
+}
+await fitWindow();
 let screen = 'start';
 const logs = [];
 win.on('console', (m) => {
@@ -317,6 +377,21 @@ const inspect = () =>
       (el.getAttribute('placeholder') || '').trim();
     const W = innerWidth;
     const H = innerHeight;
+    // Text only for screen readers (1 px, clipped on purpose).
+    const srOnly = (el, s) =>
+      (s.clip && s.clip !== 'auto') ||
+      /inset\(50%\)/.test(s.clipPath) ||
+      el.getBoundingClientRect().width <= 1 ||
+      el.getBoundingClientRect().height <= 1;
+    // The nearest ancestor that clips an axis, and whether it scrolls (then nothing is lost).
+    const clipper = (el, axis) => {
+      for (let e = el.parentElement; e; e = e.parentElement) {
+        const o = getComputedStyle(e)[axis === 'x' ? 'overflowX' : 'overflowY'];
+        if (o === 'visible') continue;
+        return { box: e, scrolls: o === 'auto' || o === 'scroll' };
+      }
+      return null;
+    };
     const found = {
       clipped: [],
       badText: [],
@@ -327,6 +402,7 @@ const inspect = () =>
       outside: [],
       contrast: [],
       small: [],
+      overlap: [],
     };
     for (const el of all) {
       const text = ownText(el);
@@ -341,6 +417,7 @@ const inspect = () =>
         const hidden = s.overflow !== 'visible' || s.overflowX !== 'visible';
         if (
           hidden &&
+          !srOnly(el, s) &&
           el.scrollWidth > el.clientWidth + 2 &&
           s.textOverflow !== 'ellipsis' &&
           s.whiteSpace !== 'normal' &&
@@ -351,6 +428,20 @@ const inspect = () =>
             text: text.slice(0, 60),
             w: el.clientWidth,
             need: el.scrollWidth,
+          });
+        // Wrapped text in a box too short for it (a fixed height that does not grow with the text).
+        else if (
+          ['hidden', 'clip'].includes(s.overflowY) &&
+          s.display !== 'inline' &&
+          !srOnly(el, s) &&
+          s.webkitLineClamp === 'none' &&
+          el.scrollHeight > el.clientHeight + 2
+        )
+          found.clipped.push({
+            at: path(el) + ' (alto)',
+            text: text.slice(0, 60),
+            h: el.clientHeight,
+            need: el.scrollHeight,
           });
         const fg = parse(s.color);
         const bg = bgOf(el);
@@ -405,6 +496,111 @@ const inspect = () =>
             rect: [r.left, r.top, r.right, r.bottom].map(Math.round),
           });
       }
+      // Text or a control that its container cuts off (a box that does not scroll), or that ends
+      // up past the edge of the window with nothing to scroll to it.
+      if ((text || el.matches(NAMED)) && !srOnly(el, s)) {
+        const r = el.getBoundingClientRect();
+        const label = (text || nameOf(el) || '').slice(0, 50);
+        let cut = false;
+        for (const axis of ['x', 'y']) {
+          const [lo, hi] = axis === 'x' ? [r.left, r.right] : [r.top, r.bottom];
+          let reachable = false;
+          for (let c = clipper(el, axis); c; c = clipper(c.box, axis)) {
+            if (c.box === document.documentElement || c.box === document.body) break;
+            // A box that scrolls lets a person reach it; one with "…" says that text goes on.
+            const cs = getComputedStyle(c.box);
+            if (c.scrolls || (cs.textOverflow === 'ellipsis' && cs.whiteSpace === 'nowrap')) {
+              reachable = true;
+              break;
+            }
+            const b = c.box.getBoundingClientRect();
+            const [blo, bhi] =
+              axis === 'x'
+                ? [b.left + c.box.clientLeft, b.left + c.box.clientLeft + c.box.clientWidth]
+                : [b.top + c.box.clientTop, b.top + c.box.clientTop + c.box.clientHeight];
+            if (lo < blo - 2 || hi > bhi + 2) {
+              found.clipped.push({
+                at: path(el) + ` (cortado por ${path(c.box).split(' > ').pop()})`,
+                text: label,
+                axis,
+                el: [Math.round(lo), Math.round(hi)],
+                box: [Math.round(blo), Math.round(bhi)],
+              });
+              cut = true;
+              break;
+            }
+          }
+          if (cut) break;
+          if (reachable) continue;
+          const max = axis === 'x' ? W : H;
+          if (lo < -2 || hi > max + 2) {
+            found.outside.push({
+              at: path(el),
+              text: label,
+              rect: [r.left, r.top, r.right, r.bottom].map(Math.round),
+            });
+            break;
+          }
+        }
+      }
+    }
+    // Text painted over other text (a row too short for its text under the next row, a label
+    // under a button). Probes the top and bottom of each line of an element's own text: what is
+    // painted there must be the element, inside it, or around it. Popups and dialogs on top of
+    // the page are left out, and so is what sits behind a modal dialog.
+    const POPUP =
+      '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"], ' +
+      '.ui-popover, .ui-toast, [popover]';
+    const modal = document.querySelector('[aria-modal="true"]');
+    const fixedLayer = (el) => {
+      for (let e = el; e && e !== document.body; e = e.parentElement)
+        if (getComputedStyle(e).position === 'fixed') return e;
+      return null;
+    };
+    const inView = (el, x, y) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+        const b = e.getBoundingClientRect();
+        if (x < b.left || x > b.right || y < b.top || y > b.bottom) return false;
+      }
+      return true;
+    };
+    for (const el of all) {
+      if (!ownText(el) || srOnly(el, getComputedStyle(el))) continue;
+      if (modal && !modal.contains(el)) continue;
+      if (el.closest('[aria-hidden="true"], [inert]')) continue;
+      // The body of a closed <details> is not painted, whatever its box says.
+      if (el.closest('details:not([open]) > :not(summary)')) continue;
+      const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const lines = [...range.getClientRects()].filter((r) => r.width > 2 && r.height > 2);
+      let hitOther = null;
+      for (const r of lines.slice(0, 3)) {
+        const x = r.left + Math.min(6, r.width / 2);
+        for (const y of [r.top + r.height * 0.22, r.bottom - r.height * 0.22]) {
+          if (!inView(el, x, y)) continue;
+          const hit = document.elementFromPoint(x, y);
+          if (!hit || hit === el || el.contains(hit) || hit.contains(el)) continue;
+          if (hit.closest(POPUP) && !el.closest(POPUP)) continue;
+          // A layer floating over the page (a studio, the help bubble) covers it on purpose.
+          const layer = fixedLayer(hit);
+          if (layer && !layer.contains(el)) continue;
+          // Only text over text: the thing on top shows words of its own.
+          const owner = hit.closest('*:not(svg *)');
+          const words = [owner, ...owner.querySelectorAll('*')].some((e) => ownText(e));
+          if (words) hitOther = owner;
+        }
+        if (hitOther) break;
+      }
+      if (hitOther)
+        found.overlap.push({
+          at: path(el),
+          text: ownText(el).slice(0, 40),
+          over: path(hitOther).split(' > ').slice(-2).join(' > '),
+        });
     }
     // An <svg> either says what it shows (role="img" and a name) or hides itself as decoration.
     for (const svg of document.querySelectorAll('svg')) {
@@ -449,7 +645,7 @@ const visit = async (name, act, wait = 900) => {
   results.push({ screen: name, ...r });
   const n = (k) => r[k].length;
   console.log(
-    `${name.padEnd(28)} clip ${n('clipped')} txt ${n('badText')} unnamed ${n('unnamed')} title ${n('titleOnly')} svg ${n('svg')} img ${n('images')} out ${n('outside')} contrast ${n('contrast')} small ${n('small')}`,
+    `${name.padEnd(28)} clip ${n('clipped')} txt ${n('badText')} unnamed ${n('unnamed')} title ${n('titleOnly')} svg ${n('svg')} img ${n('images')} out ${n('outside')} overlap ${n('overlap')} contrast ${n('contrast')} small ${n('small')}`,
   );
 };
 const esc = async () => {
@@ -464,11 +660,17 @@ for (const theme of themes) {
   await win.reload();
   await win.waitForSelector('.status-bar', { timeout: 30000 });
   await win.waitForTimeout(1500);
+  await setup();
   await win.keyboard.press('Escape');
-  const painted = await win.evaluate(() =>
-    getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
+  const painted = await win.evaluate(() => ({
+    bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
+    scale: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim(),
+    size: `${innerWidth}x${innerHeight}`,
+  }));
+  console.log(
+    `theme ${theme}: --bg ${painted.bg}  --font-scale ${painted.scale || '1'}  page ${painted.size}` +
+      (textSpacing ? '  text spacing 1.4.12' : ''),
   );
-  console.log(`theme ${theme}: --bg ${painted}`);
   const p = (s) => `${theme}-${s}`;
   await visit(p('start'), async () => {});
   // view.explorer toggles the side bar: only send it when the Explorer is not already showing.
@@ -611,11 +813,26 @@ const closed = await Promise.race([
   app.close().then(() => true),
   new Promise((r) => setTimeout(() => r(false), 15000)),
 ]);
-if (!closed) {
-  console.log('the app did not close in 15 s: killed');
-  app.process().kill();
+if (!closed) console.log('the app did not close in 15 s: killed');
+// Helpers the app started (a headless Godot for GDScript, language servers) can outlive it and
+// keep this script's pipes open: the whole process tree goes.
+const pid = app.process().pid;
+try {
+  if (process.platform === 'win32')
+    execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
+  else app.process().kill();
+} catch {
+  // already gone
 }
 console.log(`\n${logs.length} console entries`);
 for (const l of logs)
   console.log(`[${l.screen}] ${l.type}: ${l.text.replace(/\s+/g, ' ').slice(0, 220)}`);
 console.log('report:', join(out, 'report.json'));
+const clipped = results.reduce((n, r) => n + r.clipped.length, 0);
+const outside = results.reduce((n, r) => n + r.outside.length, 0);
+const overlap = results.reduce((n, r) => n + r.overlap.length, 0);
+console.log(`clipped ${clipped}  outside ${outside}  overlap ${overlap}`);
+for (const r of results)
+  for (const k of ['clipped', 'outside', 'overlap'])
+    for (const x of r[k]) console.log(`  [${r.screen}] ${k}: ${x.at}  "${x.text ?? ''}"`);
+process.exit(strict && clipped + outside + overlap > 0 ? 1 : 0);

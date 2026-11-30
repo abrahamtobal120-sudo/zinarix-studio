@@ -27,13 +27,14 @@ export type HtmlAttrs = {
  * Rediseño F6.3.1: the text size of Accessibility as a plain factor (80 % … 200 % → 0.8 … 2),
  * the same one --font-scale holds for the stylesheets.
  */
-export function fontScaleFactor(prefs: Pick<Prefs, 'fontScale'>): number {
-  const scale = Number.isFinite(prefs.fontScale) ? prefs.fontScale : 100;
+export function fontScaleFactor(prefs: Pick<Prefs, 'fontScale'> | undefined): number {
+  // No preferences yet (a store still loading, a test): 100 %.
+  const scale = prefs && Number.isFinite(prefs.fontScale) ? prefs.fontScale : 100;
   return Math.min(200, Math.max(80, scale)) / 100;
 }
 
 /** A pixel font size (Monaco, xterm, canvases) scaled by the text size of Accessibility. */
-export function scaledFontSize(base: number, prefs: Pick<Prefs, 'fontScale'>): number {
+export function scaledFontSize(base: number, prefs: Pick<Prefs, 'fontScale'> | undefined): number {
   return Math.round(base * fontScaleFactor(prefs));
 }
 

@@ -284,9 +284,12 @@
   }
 
   /* Scene viewer */
+  /* F6.3.2: it fills the editor body under the tabs and the path, like the other viewers. As
+     position: absolute it took the whole editor area (a container, so its containing block) and
+     covered the tabs. */
   .gm-scene-view {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    flex: 1;
     display: flex;
     flex-direction: column;
     background: var(--bg);

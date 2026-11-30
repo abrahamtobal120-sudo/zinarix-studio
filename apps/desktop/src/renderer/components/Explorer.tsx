@@ -32,9 +32,11 @@ import { SearchView } from './Search';
 import { isStudioFile } from './video/videoCommands';
 import { openStudio } from './video/videoStore';
 import { rowRange, scrollToRow } from '../virtualList';
+import { scaledFontSize } from '../a11yPrefs';
 
-/** Height of a .tree-row (03-layout.css): the tree only mounts the rows on screen. */
-const ROW = 24;
+/** Height of a .tree-row at 100 % text (03-layout.css): the tree only mounts the rows on screen.
+ * F6.3.2: both grow with the Accessibility text size, so a row always fits its text. */
+const ROW_BASE = 24;
 /** Skeleton rows drawn while a folder is read for the first time (the root gets more). */
 const SKELETON_ROOT = 6;
 const SKELETON_DIR = 3;
@@ -58,6 +60,7 @@ const depthOfChildren = (dir: string) => (dir ? dir.split('/').length : 0);
 
 export function Explorer() {
   const workspace = useStore((s) => s.workspace);
+  const ROW = useStore((s) => scaledFontSize(ROW_BASE, s.prefs));
   const fsVersion = useStore((s) => s.fsVersion);
   const active = useStore((s) => s.active);
   // Search lives in the Explorer: sidebar 'search' is the Explorer with its search box open.

@@ -191,13 +191,13 @@
     height: 32px;
   }
   :root[data-density='compact'] .tabs {
-    height: 30px;
+    height: calc(30px * var(--font-scale));
   }
   :root[data-density='compact'] .tree-row {
-    height: 22px;
+    height: calc(22px * var(--font-scale));
   }
   :root[data-density='compact'] .status-bar {
-    height: 22px;
+    height: calc(22px * var(--font-scale));
   }
 
   html[data-motion='reduce'] .space-menu {

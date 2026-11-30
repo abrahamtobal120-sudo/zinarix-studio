@@ -176,7 +176,9 @@ export function Tabs({
     const bar = barRef.current;
     let next: string[] = [];
     if (overflow === 'menu' && bar) {
-      const widths = items.map((it) => wraps.current.get(it.value)?.offsetWidth ?? 0);
+      // offsetWidth rounds each tab; with fractional widths (text spacing, 125 % text) the sum
+      // fell short and the last tab was cut. One pixel per tab covers the rounding (F6.3.2).
+      const widths = items.map((it) => (wraps.current.get(it.value)?.offsetWidth ?? 0) + 1);
       const total = widths.reduce((a, b) => a + b, 0);
       if (total > bar.clientWidth) {
         const room = bar.clientWidth - (moreRef.current?.offsetWidth || MORE_WIDTH);

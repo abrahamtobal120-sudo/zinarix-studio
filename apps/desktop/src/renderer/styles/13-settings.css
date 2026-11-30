@@ -15,6 +15,8 @@
   .settings-nav {
     width: 260px;
     flex-shrink: 0;
+    /* F6.3.2: with large text the sections do not fit in the height: the list scrolls. */
+    overflow-y: auto;
     background: var(--bg-3);
     padding: var(--space-3) var(--space-2);
     display: flex;

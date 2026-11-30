@@ -48,6 +48,11 @@
   }
 
   /* ---------- debugger: side panel ---------- */
+  /* F6.3.2: with large text the steps and the start button can be taller than the side bar:
+     then the whole panel scrolls (the sections below keep their own scroll otherwise). */
+  .run-panel.dbg-panel {
+    overflow-y: auto;
+  }
   .dbg-panel .dbg-start {
     display: flex;
     flex-direction: column;
@@ -60,8 +65,14 @@
     justify-content: center;
     gap: var(--space-1-5);
     width: 100%;
-    min-height: 32px;
+    height: auto;
+    min-height: calc(32px * var(--font-scale));
+    padding-block: var(--space-1);
     font-weight: 600;
+    /* Its name wraps inside the button (the icon stays beside it) instead of running past a
+       narrow side bar. */
+    white-space: normal;
+    text-align: center;
   }
   .dbg-start-btn .dbg-tb-keys {
     margin-left: var(--space-1);

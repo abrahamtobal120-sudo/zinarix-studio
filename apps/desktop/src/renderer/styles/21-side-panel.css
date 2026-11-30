@@ -264,6 +264,17 @@
     margin: 0;
     min-height: 32px;
   }
+  /* F6.3.2: with large text nothing in the form is squeezed (the form scrolls), and a button
+     name longer than the side bar wraps inside its button. */
+  .sidebar .vc-connect > * {
+    flex-shrink: 0;
+  }
+  .sidebar .vc-connect .ui-btn {
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    padding-block: var(--space-1);
+  }
   .sidebar .vc-connect button.link {
     align-self: flex-start;
     min-height: 0;

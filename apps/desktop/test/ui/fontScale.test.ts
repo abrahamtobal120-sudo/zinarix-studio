@@ -18,6 +18,9 @@ describe('scaled font sizes', () => {
     expect(fontScaleFactor({ fontScale: 500 })).toBe(2);
     expect(fontScaleFactor({ fontScale: 10 })).toBe(0.8);
     expect(fontScaleFactor({ fontScale: Number.NaN })).toBe(1);
+    // F6.3.2: a store with no preferences yet (still loading, a test) counts as 100 %.
+    expect(fontScaleFactor(undefined)).toBe(1);
+    expect(scaledFontSize(24, undefined)).toBe(24);
     const html = htmlAttrs(
       {
         reduceMotion: 'off',
@@ -106,6 +109,50 @@ describe('guard: Monaco and xterm read the scaled size', () => {
     expect(css).not.toMatch(/--titlebar-h:[^;]*font-scale/);
     expect(css).toMatch(
       /--text-sm: min\(calc\(12px \* var\(--font-scale\)\), calc\(var\(--titlebar-h\) \/ 2\)\)/,
+    );
+  });
+});
+
+// Rediseño F6.3.2: a virtual list places its rows at index × row height. When the CSS row grows
+// with the text and the script's number does not (or the other way), the rows overlap at 200 %.
+describe('guard: virtual rows grow with the text in the script and in the CSS alike', () => {
+  const css = (rel: string, sel: string) => {
+    const text = read(rel);
+    const at = text.indexOf(`  ${sel} {`);
+    expect(at, `${sel} in ${rel}`).toBeGreaterThan(-1);
+    return text.slice(at, text.indexOf('}', at));
+  };
+  it.each([
+    [
+      'renderer/components/Explorer.tsx',
+      'ROW_BASE = 24',
+      'renderer/styles/03-layout.css',
+      '.tree-row',
+      24,
+    ],
+    [
+      'renderer/components/Outline.tsx',
+      'ROW_BASE = 24',
+      'renderer/styles/03-layout.css',
+      '.tree-row',
+      24,
+    ],
+    [
+      'renderer/components/FileViewers.tsx',
+      'ROW_H_BASE = 20',
+      'renderer/styles/04-editor.css',
+      '.hex-row',
+      20,
+    ],
+  ])('%s', (tsx, constant, cssFile, sel, px) => {
+    const code = read(tsx);
+    expect(code).toContain(`const ${constant};`);
+    expect(code).toMatch(/useStore\(\(s\) => scaledFontSize\(ROW(_H)?_BASE, s\.prefs\)\)/);
+    expect(css(cssFile, sel)).toContain(`height: calc(${px}px * var(--font-scale));`);
+  });
+  it('the video timeline ruler', () => {
+    expect(read('renderer/components/video/Timeline.tsx')).toContain(
+      'scaledFontSize(RULER_H, s.prefs)',
     );
   });
 });

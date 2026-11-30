@@ -115,7 +115,10 @@ export function StatusBar() {
       const need = () => (leftRef.current?.offsetWidth ?? 0) + (rightRef.current?.offsetWidth ?? 0);
       let hide = 0;
       bar.dataset.hide = '0';
+      delete bar.dataset.tight;
       while (hide < MAX_HIDE && need() > bar.clientWidth) bar.dataset.hide = String(++hide);
+      // F6.3.2: what never hides still does not fit (large text): the items shorten with "…".
+      if (need() > bar.clientWidth) bar.dataset.tight = '';
       refreshLeft();
       refreshRight();
     };

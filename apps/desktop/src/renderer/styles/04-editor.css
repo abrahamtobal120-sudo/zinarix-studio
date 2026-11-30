@@ -282,8 +282,9 @@
     padding: 0 var(--space-3);
   }
   .hex-row {
-    height: 20px;
-    line-height: 20px;
+    /* F6.3.2: the same height as FileViewers.tsx's ROW_H (20 px × the text size). */
+    height: calc(20px * var(--font-scale));
+    line-height: calc(20px * var(--font-scale));
     white-space: pre;
     display: flex;
     gap: var(--space-4);

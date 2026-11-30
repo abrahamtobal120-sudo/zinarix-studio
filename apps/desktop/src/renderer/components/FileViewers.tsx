@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, WheelEvent } from 'react';
 import { t } from '../i18n';
 import { languageFor, monaco } from '../monaco';
-import { MAX_EDITABLE, api, openLargeInEditor, type Tab } from '../store';
+import { MAX_EDITABLE, api, openLargeInEditor, useStore, type Tab } from '../store';
+import { scaledFontSize } from '../a11yPrefs';
 import { EDITABLE_EXT } from '../../shared/imageEdit';
 import { ImageEditor } from './image/ImageEditor';
 import { ti } from './image/imageStrings';
@@ -270,7 +271,8 @@ function ImageViewer({ path, size }: { path: string; size: number }) {
 // ---------------------------------------------------------------- hex
 
 const ROW = 16;
-const ROW_H = 20;
+/** Height of a .hex-row at 100 % text (04-editor.css); both grow with the text size (F6.3.2). */
+const ROW_H_BASE = 20;
 const PAGE = 64 * 1024;
 const MAX_PAGES = 64;
 /** Browsers cap element height (~33M px), so huge files scroll on a scaled track. */
@@ -278,6 +280,7 @@ const MAX_TRACK = 8_000_000;
 
 function HexViewer({ path, size }: { path: string; size: number }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const ROW_H = useStore((s) => scaledFontSize(ROW_H_BASE, s.prefs));
   const pages = useRef(new Map<number, Uint8Array>());
   const loading = useRef(new Set<number>());
   const [, bump] = useState(0);
@@ -305,7 +308,7 @@ function HexViewer({ path, size }: { path: string; size: number }) {
     const ro = new ResizeObserver(() => setViewRows(Math.ceil(el.clientHeight / ROW_H) + 1));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [ROW_H]);
 
   const onScroll = () => {
     const el = scroller.current;

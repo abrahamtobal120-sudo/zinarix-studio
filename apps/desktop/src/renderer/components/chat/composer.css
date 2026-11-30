@@ -120,7 +120,7 @@
     margin-inline: var(--space-1);
   }
   .chat-input-bar .chat-pill {
-    height: 24px;
+    height: calc(24px * var(--font-scale));
     min-width: 0;
     max-width: 190px;
     padding: 0 0 0 var(--space-1-5);
@@ -178,7 +178,7 @@
   }
   .chat-pill .reasoning-select .ui-select-el {
     width: auto;
-    height: 22px;
+    height: calc(22px * var(--font-scale));
     min-height: 0;
     padding: 0 var(--space-4) 0 var(--space-0-5);
     border-color: transparent;
@@ -238,7 +238,7 @@
   .chat-input .chat-input-bar > .bar-btn,
   .chat-input .chat-input-bar > .pill,
   .chat-input .chat-input-bar > .model-chip {
-    height: 26px;
+    height: calc(26px * var(--font-scale));
     border-radius: var(--radius-md);
     border: 1px solid transparent;
     background: transparent;

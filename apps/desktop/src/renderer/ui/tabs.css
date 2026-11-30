@@ -20,6 +20,13 @@
     gap: 0;
     overflow: hidden;
   }
+  /* F6.3.2: a bar with no "more" menu scrolls sideways when its tabs no longer fit (large text,
+     narrow panel). The focus ring is drawn inside the tab, so the scroll box does not cut it. */
+  .ui-tabs-bar:not([data-overflow='menu']) > .ui-tabs-list {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
   /* The tab and its close button share this box; the selection line runs under both. */
   .ui-tab {
     display: inline-flex;
@@ -133,6 +140,9 @@
   /* ---- SegmentedControl ---- */
   .ui-segmented {
     display: inline-flex;
+    /* F6.3.2: the options wrap to a second row before they run out of a narrow panel. */
+    flex-wrap: wrap;
+    max-width: 100%;
     gap: var(--space-0-5);
     padding: var(--space-0-5);
     background: var(--bg-2);

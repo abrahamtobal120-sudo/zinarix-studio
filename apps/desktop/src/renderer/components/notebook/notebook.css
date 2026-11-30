@@ -101,9 +101,16 @@
     border-radius: var(--radius-xs);
     font-family: var(--font-mono);
     user-select: all;
+    overflow-wrap: anywhere;
+  }
+  /* F6.3.2: in a narrow editor with large text the warning wraps instead of running under the
+     chat: its text column may shrink and its buttons go to a second row. */
+  .nb-missing > div {
+    min-width: 0;
   }
   .nb-missing-btns {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
   }
   .nb-cells {
