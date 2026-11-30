@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { projectDuration, timecode } from '../../../shared/video';
+import { mediaLabel, mediaSeenAt, projectDuration, timecode } from '../../../shared/video';
 import { toast } from '../../store';
 import { Icon } from '../Icon';
 import { Player } from './player';
@@ -44,6 +44,11 @@ export function Viewer() {
   const rate = useV((s) => s.rate);
   const quality = useV((s) => s.quality);
   const hasClips = useV((s) => s.project.clips.length > 0);
+  // F6.4.1: the canvas is named after what it shows (the alternative text of the file on top).
+  const seen = useV((s) => {
+    const m = mediaSeenAt(s.project, s.playhead);
+    return m ? mediaLabel(m) : null;
+  });
   const [fit, setFit] = useState({ w: 0, h: 0 });
 
   useEffect(() => {
@@ -94,7 +99,8 @@ export function Viewer() {
           ref={canvas}
           className="vs-canvas"
           style={{ width: fit.w, height: fit.h }}
-          aria-label={tv('title')}
+          role="img"
+          aria-label={seen ?? tv('title')}
         />
         {hasClips && <ViewerGizmo w={fit.w} h={fit.h} />}
         {!hasClips && (

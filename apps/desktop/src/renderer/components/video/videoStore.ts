@@ -60,6 +60,8 @@ export interface VState {
   /** Playback speed while playing (J/K/L): negative = backwards. */
   rate: number;
   selection: string[];
+  /** F6.4.1: the media chosen in the library (the Inspector shows it while no clip is selected). */
+  mediaSel: string | null;
   snap: boolean;
   /** Pixels per second on the timeline. */
   zoom: number;
@@ -124,6 +126,7 @@ let state: VState = {
   playing: false,
   rate: 1,
   selection: [],
+  mediaSel: null,
   snap: true,
   zoom: 60,
   tab: 'media',
@@ -434,6 +437,7 @@ async function loadProject(project: VideoProject, path: string | null): Promise<
     thumbs: {},
     waves: {},
     selection: [],
+    mediaSel: null,
     playhead: 0,
     playing: false,
     savedAt: path ? Date.now() : null,

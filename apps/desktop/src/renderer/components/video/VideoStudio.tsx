@@ -715,10 +715,13 @@ function onSlider(e: KeyboardEvent): boolean {
 /**
  * Keys a list of options (the transcript words) uses besides the arrows: Enter and Space pick the
  * word, Delete cuts the chosen ones. Without this the studio would play or delete the clip.
+ * F6.4.1: the same for an element focused itself that says so with data-vs-keys (a library card:
+ * Enter adds it, Space chooses it, Delete removes it).
  */
 const LISTBOX_KEYS = new Set(['Enter', ' ', 'Delete', 'Backspace']);
 function inListbox(e: KeyboardEvent): boolean {
-  return !!(e.target as HTMLElement | null)?.closest?.('[role="listbox"]');
+  const el = e.target as HTMLElement | null;
+  return !!el?.closest?.('[role="listbox"]') || !!el?.hasAttribute?.('data-vs-keys');
 }
 
 /**

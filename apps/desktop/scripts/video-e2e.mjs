@@ -2,7 +2,7 @@
 // `node scripts/video-e2e.mjs [screenshot folder]` from apps/desktop (DBG=1 prints the timeline).
 import { _electron as electron } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -255,6 +255,49 @@ await win.keyboard.press('Escape');
 await win.waitForTimeout(150);
 check('esc clears the selection first', (await win.locator('.vs-clip.selected').count()) === 0);
 
+// 5d. F6.4.1: alternative text. Without one the card warns and the names are the file name;
+// written in the Inspector (clip or library card), it names the card and the viewer.
+const ALT = 'Barras de colores de prueba con un tono';
+const canvasName = () => win.locator('.vs-canvas').getAttribute('aria-label');
+const cardName = () => win.locator('.vs-card').first().getAttribute('aria-label');
+await win.evaluate(() => document.activeElement?.blur());
+await win.keyboard.press('Home');
+await win.waitForTimeout(200);
+check(
+  'no alt: card warns, names are the file name',
+  (await win.locator('.vs-card .vs-noalt').count()) === 1 &&
+    (await cardName()) === 'sample.mp4' &&
+    (await canvasName()) === 'sample.mp4',
+  `${await cardName()} / ${await canvasName()}`,
+);
+await win.locator('.vs-clip').first().click();
+await win.waitForSelector('#vs-alt', { timeout: 3000 });
+await win.locator('#vs-alt').fill(ALT);
+await win.locator('#vs-desc').fill('Barras de colores, un reloj que avanza y un tono de 330 Hz.');
+await win.waitForTimeout(200);
+check(
+  'alt names the card and the viewer',
+  (await win.locator('.vs-card .vs-noalt').count()) === 0 &&
+    (await cardName()) === ALT &&
+    (await win.locator('.vs-canvas').getAttribute('role')) === 'img' &&
+    (await canvasName()) === ALT,
+  `${await cardName()} / ${await canvasName()}`,
+);
+await shot('3d-alt-inspector');
+// Choosing the card (no clip selected) shows the file in the Inspector with the same texts.
+await win.evaluate(() => document.activeElement?.blur());
+await win.keyboard.press('Escape');
+await win.locator('.vs-card').first().focus();
+await win.keyboard.press(' ');
+await win.waitForTimeout(200);
+check(
+  'space on a card shows the file in the Inspector',
+  (await win.locator('.vs-card[aria-current="true"]').count()) === 1 &&
+    (await win.locator('#vs-alt').inputValue()) === ALT,
+);
+await shot('3e-alt-card');
+await win.evaluate(() => document.activeElement?.blur());
+
 // 6. Export (dialog mocked) and wait for the job.
 await win.keyboard.press('Control+e');
 // The studio's dialogs are ui/Modal (layer="studio"), mounted inside .vs-root.
@@ -294,6 +337,12 @@ await win.waitForTimeout(1200);
 if (process.env.DBG)
   console.log('   toast after ctrl+s:', await win.locator('.ui-toast-text').allTextContents());
 check('project saved', existsSync(projPath));
+const stored = existsSync(projPath) ? JSON.parse(readFileSync(projPath, 'utf8')) : null;
+check(
+  'alt and description saved in the .zvproj',
+  stored?.media?.[0]?.alt === ALT &&
+    /^Barras de colores, un reloj/.test(stored?.media?.[0]?.description),
+);
 
 // 8. Starting the export opened the render queue (a dialog). Esc closes it first, then the
 // studio; Ctrl+Shift+V reopens.
@@ -337,6 +386,27 @@ await win.waitForTimeout(500);
 await layoutCheck('820x600');
 await shot('9-small-window');
 await win.setViewportSize?.({ width: 1440, height: 900 });
+
+// 10. F6.4.1: close the studio and open the saved project from the explorer: the texts are back.
+await win.keyboard.press('Escape');
+await win.waitForTimeout(400);
+await win.locator('.tree-row', { hasText: 'demo.zvproj' }).first().dblclick();
+await win.waitForSelector('.vs-root.vs-in', { timeout: 8000 });
+await win.waitForSelector('.vs-card', { timeout: 8000 });
+await win.waitForTimeout(500);
+await win
+  .locator('.vs-card')
+  .first()
+  .click({ position: { x: 10, y: 10 } });
+await win.waitForSelector('#vs-alt', { timeout: 3000 });
+check(
+  'alt and description survive closing and opening',
+  (await cardName()) === ALT &&
+    (await win.locator('#vs-alt').inputValue()) === ALT &&
+    /^Barras de colores, un reloj/.test(await win.locator('#vs-desc').inputValue()),
+  String(await cardName()),
+);
+await shot('10-reopened-project');
 
 console.log(logs.filter((l) => !/Autofill|DevTools|Electron Security/.test(l)).join('\n'));
 await app.close();

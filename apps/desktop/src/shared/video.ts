@@ -63,6 +63,10 @@ export interface MediaItem {
   alpha?: 'vp9' | 'native';
   /** Fase 11C: what the analysis found (sound, scenes, still / blurry parts, beats). */
   analysis?: MediaAnalysis;
+  /** F6.4.1: short alternative text (what a screen reader says for it). Optional: old projects lack it. */
+  alt?: string;
+  /** F6.4.1: long description, for audio description. Optional too. */
+  description?: string;
 }
 
 export interface Clip {
@@ -515,6 +519,52 @@ export function trackOf(p: VideoProject, id: string): Track | undefined {
 }
 export function mediaOf(p: VideoProject, id: string): MediaItem | undefined {
   return p.media.find((m) => m.id === id);
+}
+
+/** F6.4.1: longest alternative text and description kept (longer text is cut). */
+export const MEDIA_ALT_MAX = 250;
+export const MEDIA_DESC_MAX = 5000;
+
+/** F6.4.1: the accessible name of a media item: its alternative text, else its file name. */
+export function mediaLabel(m: Pick<MediaItem, 'name' | 'alt'>): string {
+  return m.alt?.trim() || m.name;
+}
+
+/** F6.4.1: sets (or, with an empty text, removes) the alternative text / description of a media item. */
+export function setMediaText(
+  p: VideoProject,
+  id: string,
+  patch: { alt?: string; description?: string },
+): VideoProject {
+  const m = mediaOf(p, id);
+  if (!m) return p;
+  const next: MediaItem = { ...m };
+  for (const [k, max] of [
+    ['alt', MEDIA_ALT_MAX],
+    ['description', MEDIA_DESC_MAX],
+  ] as const) {
+    if (!(k in patch)) continue;
+    const v = (patch[k] ?? '').slice(0, max);
+    if (v.trim()) next[k] = v;
+    else delete next[k];
+  }
+  if (next.alt === m.alt && next.description === m.description) return p;
+  return { ...p, media: p.media.map((x) => (x.id === id ? next : x)) };
+}
+
+/**
+ * F6.4.1: the media seen in the viewer at t: the one of the top visible clip (titles are drawn
+ * text, not media, and are skipped). Undefined when nothing is drawn or the top is a compound.
+ */
+export function mediaSeenAt(p: VideoProject, t: number): MediaItem | undefined {
+  for (const track of [...compositeOrder(p)].reverse()) {
+    if (track.hidden) continue;
+    const clips = visualClipsAt(p, track.id, t).filter((c) => !c.text);
+    const top = clips.at(-1);
+    // A compound clip (no media of its own) covers what is below it.
+    if (top) return mediaOf(p, top.mediaId);
+  }
+  return undefined;
 }
 
 /** Clips of a track sorted by start. */
@@ -1185,7 +1235,13 @@ export function validProject(x: unknown): x is VideoProject {
         (t.comp === undefined || validCompShape(t.comp)),
     ) &&
     p.media.every(
-      (m) => typeof m.id === 'string' && typeof m.path === 'string' && validAnalysis(m.analysis),
+      (m) =>
+        typeof m.id === 'string' &&
+        typeof m.path === 'string' &&
+        validAnalysis(m.analysis) &&
+        (m.alt === undefined || (typeof m.alt === 'string' && m.alt.length <= MEDIA_ALT_MAX)) &&
+        (m.description === undefined ||
+          (typeof m.description === 'string' && m.description.length <= MEDIA_DESC_MAX)),
     ) &&
     validTranscripts(p.transcripts)
   );

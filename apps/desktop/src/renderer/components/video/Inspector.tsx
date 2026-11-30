@@ -1,5 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { Clip, Ease, KeyProp, Transform, VideoProject } from '../../../shared/video';
+import type {
+  Clip,
+  Ease,
+  KeyProp,
+  MediaItem,
+  Transform,
+  VideoProject,
+} from '../../../shared/video';
 import { rampGroup } from '../../../shared/videoRamp';
 import type {
   AnimKind,
@@ -27,6 +34,8 @@ import {
 import { FONT_FAMILY } from './textDraw';
 import {
   EASES,
+  MEDIA_ALT_MAX,
+  MEDIA_DESC_MAX,
   SPEED_MAX,
   SPEED_MIN,
   canDetachAudio,
@@ -48,6 +57,7 @@ import {
   setEffects,
   setFades,
   setKey,
+  setMediaText,
   setTransition,
   trackOf,
   transitionWindow,
@@ -76,6 +86,9 @@ export function Inspector() {
   const clip = one ?? ramp;
   const media = clip ? mediaOf(project, clip.mediaId) : undefined;
   const visual = !!clip && trackOf(project, clip.trackId)?.kind === 'video';
+  // F6.4.1: a file chosen in the library, shown while no clip is selected.
+  const mediaSel = useV((s) => s.mediaSel);
+  const picked = !selection.length && mediaSel ? mediaOf(project, mediaSel) : undefined;
 
   return (
     <div className="vs-inspector">
@@ -106,6 +119,7 @@ export function Inspector() {
             </span>
           </Row>
           <RampSection key={ramp.ramp?.group} clip={ramp} />
+          <AccessSection media={media} />
         </div>
       ) : clip && media ? (
         <div className="vs-props">
@@ -166,9 +180,12 @@ export function Inspector() {
           {(media.hasVideo || media.hasAudio || media.kind === 'image') && (
             <FadeSection clip={clip} />
           )}
+          <AccessSection media={media} />
         </div>
       ) : selection.length > 1 ? (
         <p className="vs-dim vs-pad">{tv('inspectorMulti', { n: selection.length })}</p>
+      ) : picked ? (
+        <MediaInfo media={picked} />
       ) : (
         <ProjectInfo />
       )}
@@ -184,6 +201,77 @@ function rampSelection(p: VideoProject, ids: string[]): Clip | undefined {
   return group.length === ids.length && group.every((c) => ids.includes(c.id))
     ? group[0]
     : undefined;
+}
+
+/** F6.4.1: a file chosen in the library (not a clip): what it is and its accessibility texts. */
+function MediaInfo({ media }: { media: MediaItem }) {
+  return (
+    <div className="vs-props">
+      <Row label={tv('clipSource')}>
+        <span className="vs-ellipsis" title={media.path}>
+          {media.name}
+        </span>
+      </Row>
+      {media.kind !== 'image' && (
+        <Row label={tv('clipDuration')}>
+          <code>{fmtDuration(media.duration)}</code>
+        </Row>
+      )}
+      <AccessSection media={media} />
+    </div>
+  );
+}
+
+/**
+ * F6.4.1: alternative text and long description of the clip's file. Both live on the media
+ * item, so every clip of the file shares them; typing folds into one undo step per field.
+ */
+function AccessSection({ media }: { media: MediaItem }) {
+  const edit = (patch: { alt?: string; description?: string }, what: string) =>
+    commitMerged(
+      setMediaText(getV().project, media.id, patch),
+      `${tv('editMediaText')} ${what} ${media.id}`,
+    );
+  return (
+    <>
+      <div className="vs-panel-sub">{tv('secAccess')}</div>
+      <div className="vs-prop-block">
+        <label className="vs-prop-label" htmlFor="vs-alt">
+          {tv('altText')}
+        </label>
+        <input
+          id="vs-alt"
+          className="vs-textarea"
+          type="text"
+          maxLength={MEDIA_ALT_MAX}
+          value={media.alt ?? ''}
+          placeholder={media.name}
+          aria-describedby="vs-alt-hint"
+          onChange={(e) => edit({ alt: e.target.value }, 'alt')}
+        />
+        <p id="vs-alt-hint" className="vs-dim vs-note">
+          {tv('altHint')}
+        </p>
+      </div>
+      <div className="vs-prop-block">
+        <label className="vs-prop-label" htmlFor="vs-desc">
+          {tv('mediaDesc')}
+        </label>
+        <textarea
+          id="vs-desc"
+          className="vs-textarea"
+          rows={4}
+          maxLength={MEDIA_DESC_MAX}
+          value={media.description ?? ''}
+          aria-describedby="vs-desc-hint"
+          onChange={(e) => edit({ description: e.target.value }, 'description')}
+        />
+        <p id="vs-desc-hint" className="vs-dim vs-note">
+          {tv('mediaDescHint')} {tv('mediaInspectorHint')}
+        </p>
+      </div>
+    </>
+  );
 }
 
 function ProjectInfo() {

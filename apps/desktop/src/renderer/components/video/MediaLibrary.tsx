@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { MediaItem, MediaKind } from '../../../shared/video';
+import { mediaLabel, type MediaItem, type MediaKind } from '../../../shared/video';
 import { api } from '../../store';
 import { Button } from '../../ui';
 import { Icon, type IconName } from '../Icon';
@@ -12,6 +12,7 @@ import {
   overlayToTimeline,
   relinkMedia,
   removeMedia,
+  setV,
   useV,
 } from './videoStore';
 import { t4 } from './fase4Strings';
@@ -176,19 +177,34 @@ function MediaCard({ m, thumb, used }: { m: MediaItem; thumb?: string; used: num
   // Hovering scrubs through the thumbnail strip (24 frames).
   const frame = hoverX == null ? 4 : Math.min(23, Math.floor(hoverX * 24));
   const strip = m.kind === 'video' && thumb;
+  const picked = useV((s) => s.mediaSel === m.id && !s.selection.length);
+  const noAlt = !m.alt?.trim();
+  // F6.4.1: choosing a file shows it in the Inspector (its alternative text and description).
+  const pick = () => setV({ mediaSel: m.id, selection: [] });
   return (
     <div
-      className={`vs-card ${m.missing ? 'vs-missing' : ''}`}
+      className={`vs-card ${m.missing ? 'vs-missing' : ''} ${picked ? 'vs-picked' : ''}`}
+      role="group"
+      aria-label={mediaLabel(m)}
+      aria-describedby={`vs-card-meta-${m.id}${noAlt ? ` vs-card-noalt-${m.id}` : ''}`}
+      aria-current={picked ? 'true' : undefined}
       draggable={!m.missing}
       tabIndex={0}
+      data-vs-keys=""
       title={m.path}
       onDragStart={(e) => {
         e.dataTransfer.setData(MEDIA_DRAG, m.id);
         e.dataTransfer.effectAllowed = 'copy';
       }}
+      onClick={pick}
       onDoubleClick={() => !m.missing && addToTimeline(m)}
       onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
         if (e.key === 'Enter' && !m.missing) addToTimeline(m);
+        if (e.key === ' ') {
+          e.preventDefault();
+          pick();
+        }
         if (e.key === 'Delete') void removeMedia(m);
       }}
     >
@@ -237,7 +253,7 @@ function MediaCard({ m, thumb, used }: { m: MediaItem; thumb?: string; used: num
       </div>
       <div className="vs-card-body">
         <div className="vs-card-name">{m.name}</div>
-        <div className="vs-dim vs-card-meta">
+        <div className="vs-dim vs-card-meta" id={`vs-card-meta-${m.id}`}>
           {m.missing ? (
             <span className="vs-warn">{tv('missing')}</span>
           ) : (
@@ -247,6 +263,11 @@ function MediaCard({ m, thumb, used }: { m: MediaItem; thumb?: string; used: num
             </>
           )}
         </div>
+        {noAlt && (
+          <div className="vs-noalt" id={`vs-card-noalt-${m.id}`} title={tv('noAltHint')}>
+            <Icon name="warning" size={11} /> {tv('noAlt')}
+          </div>
+        )}
       </div>
       <div className="vs-card-actions">
         {m.missing ? (
