@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 11      |
+| 5    | Animaciones y microinteracciones                       | 20      | 12      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **108** |
+|      | **Total**                                              | **167** | **109** |
 
 ---
 
@@ -772,6 +772,16 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Barras que animaban `width`:** la descarga del modelo de la ayuda (`HelperBubble.tsx`) es ahora `ui/ProgressBar` (sin valor conocido es la barra indeterminada en vez de un 3 % fijo) y se borraron `.hlp-bar`. El nivel de la barra de grabación (`RecordDialog.tsx`) y el medidor del mezclador (`MixerMeters.tsx`) escriben `transform: scaleX()`, desde la izquierda y desde la derecha. El medidor ya no tiene transición: lo escribe un bucle en cada cuadro y ya cae despacio por su cuenta. `helper.css:284` ya no existe y `video/video.css:1436` no tenía transición de `width`.
   - **VA (27 de 27):** en la app compilada metí las hojas perezosas de los estudios (la CSP de la ventana no deja añadir `<link>`, así que van como `<style>`), creé el elemento de cada regla y leí su duración, curva, propiedad y animación. Las dos barras muestran la fracción que piden (0,5 y 0,25) desde su borde. Las 22 `animation-name` en uso tienen sus `@keyframes`, los giros y pulsos borrados ya no existen y ninguna regla propia transiciona propiedades de layout (las de Monaco son de terceros). Con `data-motion="reduce"` el giro de Video sigue y los pulsos se paran. Sin errores de página.
   - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. vitest entero: 3223 pasan y 4 en rojo. Dos son las conocidas de `optional-integrations.css` y las otras dos (`agent.test.ts` y `mediaGen.test.ts`) vienen de una herramienta `generate_avatar` que otra sesión está añadiendo sin commit en main; esta tarea no toca main.
+- **2026-11-30 · F5.2.1 (`4ccbce0`):** la barra lateral, el panel inferior y el chat cambian de tamaño de golpe y solo se mueve su contenido (los hijos directos del área), con `transform` y `opacity`.
+  - **Cómo:** `layout/useAreaMotion.ts` usa `usePresence` y da a cada área `data-state` y `data-anim`. Al abrir, `data-anim="open"` y el contenido entra con `m-slide-in-left` (barra), `m-rise-in` (panel abajo; a la derecha, `m-slide-in-right`) o `m-slide-in-right` (chat) en `--motion-medium`; el atributo se quita al terminar. Al cerrar, `data-state="closed"`: el área conserva su ancho o alto (y `inert`) mientras el contenido se funde en `--motion-short`, y después se quita el hueco. Mientras se funde, la barra sigue mostrando la vista que tenía. Un cambio de vista dentro de la barra abierta (explorador → Git) es `data-anim="swap"`, un fundido de entrada de `--motion-short`. No es un fundido cruzado con la vista vieja, porque eso obligaría a tener montados dos paneles a la vez.
+  - **Zen y maximizar:** `toggleZen`, el doble Esc que sale de Zen y `toggleMaximized` van en `withViewTransition`, que ahora aplica el cambio con `flushSync` para que la captura nueva ya tenga el estado nuevo. La transición dura `--motion-medium` con `--ease-standard`. En esos cambios (y al abrir o cerrar el Panel de Edición) las áreas aparecen y se van de golpe, sin animación propia. Salir de Zen porque se abrió un área no usa la transición.
+  - **Separadores:** con `body.dragging` o `body.dragging-y` ninguna transición corre dentro de `.app`.
+  - **Reducir animaciones:** la regla global de `20-a11y.css` deja estas animaciones en 0,01 ms y `usePresence` quita el área en 80 ms como mucho.
+  - **VA (31 de 31, varias veces):** para cada área comprobé que el tamaño llega de golpe, el nombre y la duración de la animación del contenido, que al cerrar se queda el hueco durante el fundido y luego se va, y 10 aperturas y cierres seguidos sin estados a medias. Con un `ResizeObserver`, Monaco se reajusta una vez al abrir la barra, y Monaco y xterm una vez cada uno al abrir el chat. Zen, el doble Esc y maximizar y restaurar la barra llaman a `startViewTransition` una vez cada uno. Durante el arrastre de un separador, `transition-duration` da 0 s. Con "reducir" las animaciones son instantáneas. Sin errores de página.
+  - **Layouts:** con `LayoutCount` de CDP en muestras de 40 ms, abrir la barra da 2 layouts sueltos en 400 ms, y en reposo da 0. Sin animación (con `data-motion="reduce"`, en la misma sesión) da 1. No hay layout cuadro a cuadro. Al principio la medida daba 6 o 7 layouts, pero era un fallo de la sonda: `view.explorer` alterna y mi bucle medía cierres.
+  - **e2e:** `ZINARIX_E2E_SIZE=1024x728` y 1440×900 pasan sobre una copia de HEAD con solo este cambio (851 ms y 942 ms hasta poder usarla). En la copia de trabajo el e2e falla en el editor dividido por los cambios sin commit de otra sesión en `EditorSplit`, igual que en la F.8.
+  - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. vitest entero: 3253 pasan y 2 en rojo, las conocidas de `optional-integrations.css`. `test/areaMotion.test.ts` es nuevo (8 pruebas).
+  - **Commit:** `App.tsx` y `store.ts` tienen cambios sin commit de otra sesión, así que en esos dos archivos solo entraron mis líneas.
 
 ---
 
@@ -2631,7 +2641,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.2.1 — Paneles que se abren y se cierran
 
-- [ ] Hecha
+- [x] Hecha (4ccbce0) — verificado
 - **Agente:** ANIM
 - **Depende de:** F5.1.2, F3.1.2
 - **Archivos:** `App.tsx`, `layout/layout.css`, `layout/useShellSizes.ts`
@@ -2642,9 +2652,9 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   4. Zen y maximizar: usa `withViewTransition` para el cambio completo.
   5. Durante el arrastre de un separador no hay ninguna transición.
 - **Aceptación:**
-  - [ ] Abrir y cerrar cada panel 10 veces seguidas no deja contenido a medias ni parpadeos.
-  - [ ] En el perfilador de rendimiento, abrir un panel no muestra "Layout" repetido cuadro a cuadro.
-  - [ ] Monaco y xterm se reajustan una sola vez por apertura.
+  - [x] Abrir y cerrar cada panel 10 veces seguidas no deja contenido a medias ni parpadeos.
+  - [x] En el perfilador de rendimiento, abrir un panel no muestra "Layout" repetido cuadro a cuadro. (Medido con `LayoutCount` de CDP; ver la nota de F5.2.1 en E.)
+  - [x] Monaco y xterm se reajustan una sola vez por apertura.
 - **Prueba:** VB y VA; `ZINARIX_E2E_SIZE=1024x728 pnpm e2e`.
 - **Paralelo con:** F5.2.2–F5.2.5, subfases 5.3 y 5.4. **No** con otra que toque `App.tsx`.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
