@@ -154,6 +154,37 @@
     --motion-distance: 8px;
     animation-duration: var(--motion-medium);
   }
+  /* Streaming (F5.3.3). Markdown marks each block that appears while an answer streams with
+   * md-in: one fade of --motion-short, never a word at a time, and the text already written is
+   * not touched. A thin caret pulses at the end of the last block while text comes, and fades
+   * out when the answer ends (md-caret-out, until its animation ends). With reduced motion the
+   * global rule of 20-a11y.css makes all of it instant. */
+  .md > .md-in {
+    animation: m-fade-in var(--motion-short) var(--ease-enter) both;
+  }
+  :is(.md-streaming, .md-caret-out) > :is(p, .md-h, blockquote):last-child::after,
+  :is(.md-streaming, .md-caret-out) > :is(ul, ol):last-child > li:last-child::after,
+  :is(.md-streaming, .md-caret-out) > .code-block:last-child code::after {
+    content: '';
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-inline-start: 2px;
+    vertical-align: text-bottom;
+    border-radius: 1px;
+    background: var(--brand);
+    animation: m-pulse calc(var(--motion-long) * 3) var(--ease-standard) infinite;
+  }
+  .md-caret-out > :is(p, .md-h, blockquote):last-child::after,
+  .md-caret-out > :is(ul, ol):last-child > li:last-child::after,
+  .md-caret-out > .code-block:last-child code::after {
+    animation: m-fade-out var(--motion-short) var(--ease-exit) both;
+  }
+  /* The actions of an answer that just ended (copy, hand to another AI…) fade in. Only on the
+   * last message, where they are shown without hovering. */
+  .turn:last-child > .turn-actions.turn-actions-in {
+    animation: m-fade-in var(--motion-short) var(--ease-enter);
+  }
   .md code,
   .code-lang {
     font-family: var(--font-mono);

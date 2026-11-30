@@ -126,6 +126,19 @@ export const frameScheduler: Scheduler = (run) => {
 };
 
 /**
+ * Redesign F5.3.3: a streaming answer pulls the chat down only while the reader is less than
+ * this many pixels from its end; one who scrolled up to read stays where they are.
+ */
+export const STICK_PX = 80;
+
+/** Whether a scroller is close enough to its end to keep following new text. */
+export const nearEnd = (el: {
+  scrollHeight: number;
+  scrollTop: number;
+  clientHeight: number;
+}): boolean => el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
+
+/**
  * Gathers the changes that arrive within one frame (a burst of tokens, tool output) and hands
  * them over together: one setState per token re-rendered the whole chat for every token.
  */

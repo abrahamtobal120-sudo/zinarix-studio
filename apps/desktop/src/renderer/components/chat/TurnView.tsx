@@ -123,6 +123,10 @@ function TurnBody({
   agentMode: boolean;
   actions: TurnActions;
 }) {
+  // F5.3.3: the actions of an answer that streamed here fade in when it ends (not the ones of
+  // messages loaded from the history).
+  const streamed = useRef(false);
+  if (live) streamed.current = true;
   return (
     <div className={`turn ${turn.role}`}>
       {turn.role === 'user' ? (
@@ -198,9 +202,12 @@ function TurnBody({
           )}
           {live && !turn.content && !turn.parts?.length && !turn.error && !turn.stopped && (
             <div className="typing">
-              <span />
-              <span />
-              <span />
+              <span className="typing-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className="typing-label">{t('chatThinking')}</span>
             </div>
           )}
           {turn.error && (
@@ -237,7 +244,7 @@ function TurnBody({
           )}
           {turn.meta && <div className="turn-meta">{turn.meta}</div>}
           {!live && (turn.content || turn.error || turn.stopped) && (
-            <div className="turn-actions">
+            <div className={`turn-actions${streamed.current ? ' turn-actions-in' : ''}`}>
               {turn.content && (
                 <button title={t('copy')} onClick={() => actions.copy(turn)}>
                   <Icon name="copy" size={13} />

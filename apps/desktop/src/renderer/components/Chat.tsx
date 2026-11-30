@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import type { ComponentProps, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type {
   ActiveRulesView,
   AgentKitView,
@@ -113,7 +114,7 @@ import {
 } from './chat/Composer';
 import { Button, IconButton, Menu, PanelState, Tabs, Tooltip, type TabItem } from '../ui';
 import { currentFileContext, mentionContext, suggestFor } from './chat/context';
-import { applyUpdates, batcher, chatHistory, eventUpdate } from './chat/stream';
+import { applyUpdates, batcher, chatHistory, eventUpdate, nearEnd } from './chat/stream';
 import { runSlashCommand } from './chat/slash';
 
 export { closeChatFromTab, focusedChatTab } from './chat/handles';
@@ -652,8 +653,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     return () => ro.disconnect();
   }, [fitInput]);
 
-  useEffect(() => {
-    if (stick.current) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  // F5.3.3: follows the end while the reader is near it (nearEnd, 80 px), with a direct
+  // scrollTop in the same frame the batch of tokens was drawn (no smooth scrolling).
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [turns]);
 
   // A hidden chat cannot scroll: once shown (e.g. opened in the split pane) it catches up.
@@ -661,8 +665,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     if (!visible) return;
     const el = scroller.current;
     if (!el) return;
-    if (stick.current) el.scrollTo({ top: el.scrollHeight });
-    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 60);
+    if (stick.current) el.scrollTop = el.scrollHeight;
+    setAtBottom(nearEnd(el));
   }, [visible]);
 
   const send = async (
@@ -747,11 +751,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     updateChat(id, { resume: chatTab(id)?.resume ?? prompt });
 
     // Each request writes into its own answer (others may be streaming below it); the changes
-    // of one frame go in as a single render.
+    // of one frame go in as a single render, drawn (and scrolled) inside that same frame.
     const { push: update, flush } = batcher((fns) => {
       // Cancelled meanwhile (stop, another conversation): its leftovers are dropped.
       if (!runs.current.has(requestId)) return;
-      setTurns((x) => applyUpdates(x, requestId, fns));
+      flushSync(() => setTurns((x) => applyUpdates(x, requestId, fns)));
     });
 
     const finish = () => {
@@ -1589,7 +1593,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         ref={scroller}
         onScroll={(e) => {
           const el = e.currentTarget;
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+          stick.current = nearEnd(el);
           if (stick.current !== atBottom) setAtBottom(stick.current);
           if (hidden > 0 && el.scrollTop < 400) earlier();
         }}

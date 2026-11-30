@@ -5,6 +5,8 @@ import {
   batcher,
   chatHistory,
   eventUpdate,
+  nearEnd,
+  STICK_PX,
   type TurnUpdate,
 } from '../src/renderer/components/chat/stream';
 import type { Turn } from '../src/renderer/components/chat/types';
@@ -202,5 +204,22 @@ describe('batcher (one render per frame)', () => {
     // Nothing waiting: nothing is handed over.
     b.flush();
     expect(calls).toEqual([1]);
+  });
+});
+
+describe('nearEnd (F5.3.3: when the chat keeps following a streaming answer)', () => {
+  const at = (fromEnd: number) => ({
+    scrollHeight: 2000,
+    clientHeight: 500,
+    scrollTop: 1500 - fromEnd,
+  });
+  it('follows while the reader is less than 80 px from the end', () => {
+    expect(STICK_PX).toBe(80);
+    expect(nearEnd(at(0))).toBe(true);
+    expect(nearEnd(at(79))).toBe(true);
+  });
+  it('stays put once the reader scrolled up to read', () => {
+    expect(nearEnd(at(80))).toBe(false);
+    expect(nearEnd(at(600))).toBe(false);
   });
 });
