@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 3       |
+| 6    | Accesibilidad extra                                    | 22      | 4       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **119** |
+|      | **Total**                                              | **167** | **120** |
 
 ---
 
@@ -928,6 +928,42 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
       - 4 de `statusBar.test.tsx`, por `components/agents/AgentsPendingStatus.tsx` (de la otra sesión, sin commit).
   - **Sin commit:** `components/image/UpscalePanel.tsx` es un archivo nuevo de la otra sesión, todavía sin commit. Su grupo de escalado ya tiene flechas en la copia de trabajo y entrará con su commit. `ImageEditor.tsx`, `NotebookView.tsx` y `TasksPanel.tsx` tienen cambios sin commit de otra sesión; en el commit solo entraron los de F6.1.2.
   - **Queda para una persona:** recorrer los grupos con un lector de pantalla.
+
+- **2026-11-30 · F6.1.3 (`f09fe1b`):** todo lo que tiene clic responde al teclado.
+  - **La guarda es una regla de ESLint** en `eslint.config.js` (`no-restricted-syntax` con selectores, sin instalar `eslint-plugin-jsx-a11y`):
+    - falla un `div`/`span` con `onClick` sin `role` ni `onKeyDown`, y uno con `role` pero sin `onKeyDown`;
+    - no cuenta un `onClick` que solo corta la propagación (las envolturas de los botones de una fila) ni `role="option"` (listbox con `aria-activedescendant`: las teclas las tiene su caja);
+    - al empezar salían 25 casos. Quedan 6 excepciones con su motivo en un comentario `eslint-disable-next-line ... -- motivo`, listadas en `test/ui/a11yStatic.test.tsx`: las tiras de pestañas del navegador, la terminal y Diseño (solo reparten clics a pestañas con teclas propias), las filas del historial y de la lista de chats (su botón de teclado es el nombre) y la flecha del esquema (atajo de ratón de →/←).
+  - **Los archivos del plan:**
+    - `Search.tsx`: la caja es un `combobox` y los resultados un `listbox` con `aria-activedescendant`. Cada fila es una opción con `id`, `aria-selected`, `aria-setsize` y `aria-posinset`, porque la lista está virtualizada. ↑/↓ y Enter siguen en la caja (problema M-12).
+    - `SemanticSearch.tsx`: cada resultado es un solo botón (nombre por el lugar, descrito por la vista previa). Antes la vista previa era una fila solo de ratón.
+    - `PaintView.tsx` y `VectorEditor.tsx`: las capas son filas `pressable()` con `aria-current`. F2 hace lo del doble clic (renombrar, o entrar al grupo en Vector) y Mayús+Enter suma la capa a la selección. `pressable()` acepta teclas extra.
+    - `CurvesBlock.tsx`: cada punto es un `role="slider"` enfocable con `aria-valuenow` (salida, 0–255) y `aria-valuetext` ("entrada X, salida Y"). ←/→ mueven la entrada y ↑/↓ la salida (Mayús: de 10 en 10), Inicio/Fin llevan la salida a 0/255, + agrega un punto a la derecha y Supr lo quita, con el foco al punto nuevo o al anterior. El dibujo pasa de `img` a `group`.
+    - `RampSection.tsx`: los 5 puntos son deslizadores de velocidad. Cada flecha es una décima de duplicación en la misma escala logarítmica del dibujo (Mayús: el doble o la mitad); Inicio/Fin van a la más lenta y la más rápida.
+    - `ViewerGizmo.tsx`: el recuadro es un deslizador de posición (flechas: 1 px del cuadro; Mayús: 10) y la esquina inferior derecha uno de tamaño (1 %, Mayús 10 %). Las esquinas van en un marco aparte, porque dentro de un slider quedarían ocultas al lector. Una tecla mantenida es un solo paso de deshacer, como un arrastre.
+  - **Nuevo en `a11y.ts`:** `arrowStep()`, las teclas comunes de esos puntos (criterio 2.5.7).
+  - **Video Studio:** escucha las teclas en captura en `window`, así que antes Supr sobre un punto habría borrado el clip. Ahora deja pasar Supr, Retroceso, +, -, = e Insert, Re Pág y Av Pág cuando el foco está en un `role="slider"`.
+  - En las curvas y la rampa, el punto con foco crece y toma `--focus`, porque el contorno no siempre se dibuja en SVG.
+  - **VA (32 de 32, dos vueltas, app compilada a 1440×900):**
+    - Búsqueda: combobox, 5 opciones; ↓ mueve `aria-activedescendant` y `aria-selected`; posinset/setsize bien; Enter abre el archivo.
+    - Vector: Enter elige la capa, Mayús+Enter la suma, F2 abre el nombre.
+    - Pintura: Enter hace activa otra capa, F2 abre el nombre y Esc lo cierra.
+    - Visor: las flechas mueven la imagen (0 % → 2 %/1 %), Supr no borra el clip y ↑ más Mayús+↑ la llevan al 111 %.
+    - Rampa: ↑ 1→1,07, Mayús+↓ →0,54 y Fin →4×.
+    - Curvas: ↓ 255→254, Mayús+↓ →244; + agrega un punto con el foco y Mayús+→ / Mayús+↑ lo mueven 10 en los dos ejes; Supr lo quita sin tocar el clip y el foco vuelve al punto de antes; el punto con foco mide 8 px de radio con el color de foco.
+    - Sin errores de página. Capturas revisadas: búsqueda, curvas y rampa.
+  - **VB:**
+    - Typecheck en 0; eslint en 0 en todo el renderer y prettier bien en lo tocado.
+    - `test/ui/a11yStatic.test.tsx` nueva (9 pruebas): la regla detecta el patrón y deja pasar lo permitido (con ESLint de verdad), la lista de excepciones (10 como máximo, con motivo), `arrowStep`, las teclas extra de `pressable()` y los puntos de las curvas con flechas, + y Supr.
+    - `searchPanels.test.tsx`: la caja se busca como `combobox`.
+    - vitest entero: pasan 3461 y fallan 6. Ninguna es por este cambio:
+      - las 2 de siempre de `optional-integrations.css`;
+      - la búsqueda real de PlatformIO en internet;
+      - las 2 de `searchPanels.test.tsx`, ya arregladas (pasan 7 de 7);
+      - una de `mentions.test.ts`, archivo nuevo de otra sesión, que pasa sola (19 de 19).
+    - **`pnpm lint` entero no está en 0**, por trabajo ajeno a esta tarea: 3 `any` en `test/integrations-api.test.ts` y `test/integrations-bambu.test.ts` (ya en el repo, `daa0f1a`) y 3 colores hex en `src/nbframe/frame.css` (archivo nuevo de otra sesión, sin commit).
+  - `Outline.tsx` tiene un cambio sin commit de otra sesión; en el commit solo entró la línea de F6.1.3.
+  - **Queda para una persona:** recorrer con un lector de pantalla la búsqueda (que lea la opción activa) y los deslizadores de curvas, rampa y visor.
 
 ---
 
@@ -3115,7 +3151,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.1.3 — Todo lo que tiene clic responde al teclado
 
-- [ ] Hecha
+- [x] Hecha (f09fe1b) — verificado
 - **Agente:** A11Y
 - **Depende de:** las tareas de la Fase 4 del archivo correspondiente
 - **Archivos:** `components/Search.tsx` (558, 579, 610), `components/SemanticSearch.tsx` (104), `components/paint/PaintView.tsx` (1668), `components/video/ViewerGizmo.tsx` (161, 183), `components/video/RampSection.tsx` (157), `components/video/CurvesBlock.tsx` (146), `eslint.config.js`
@@ -3124,8 +3160,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. Editores de valor solo con puntero (rampa de velocidad, curvas, asas del visor): cada punto es enfocable, con `role="slider"`, `aria-valuenow`, `aria-valuetext` y flechas (Shift ×10). Esto cubre el criterio 2.5.7 (alternativa a arrastrar).
   3. Añade a `eslint.config.js` la regla que impida `onClick` en `div` y `span` sin `role` y sin manejador de teclado. Si requiere un plugin nuevo (`eslint-plugin-jsx-a11y`), **no lo instales**: escribe en su lugar un caso de prueba en `test/ui/a11yStatic.test.ts` (NUEVO) que busque ese patrón en los `.tsx`, con lista de excepciones.
 - **Aceptación:**
-  - [ ] La guarda nueva pasa con 10 excepciones o menos (velos y zonas para soltar).
-  - [ ] Los puntos de una curva de color se mueven con flechas.
+  - [x] La guarda nueva pasa con 10 excepciones o menos (velos y zonas para soltar). Quedan 6.
+  - [x] Los puntos de una curva de color se mueven con flechas.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F6.1.1, F6.1.2, F6.1.4, F6.1.5.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
