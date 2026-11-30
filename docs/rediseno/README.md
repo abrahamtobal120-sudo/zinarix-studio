@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 12      |
+| 5    | Animaciones y microinteracciones                       | 20      | 13      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **109** |
+|      | **Total**                                              | **167** | **110** |
 
 ---
 
@@ -782,6 +782,11 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **e2e:** `ZINARIX_E2E_SIZE=1024x728` y 1440×900 pasan sobre una copia de HEAD con solo este cambio (851 ms y 942 ms hasta poder usarla). En la copia de trabajo el e2e falla en el editor dividido por los cambios sin commit de otra sesión en `EditorSplit`, igual que en la F.8.
   - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. vitest entero: 3253 pasan y 2 en rojo, las conocidas de `optional-integrations.css`. `test/areaMotion.test.ts` es nuevo (8 pruebas).
   - **Commit:** `App.tsx` y `store.ts` tienen cambios sin commit de otra sesión, así que en esos dos archivos solo entraron mis líneas.
+- **2026-11-30 · F5.5.1 (`7afc616`):** `test/uiTokens.test.ts` tiene un bloque nuevo, "nothing animates layout (F5.5.1)", con tres casos y `LAYOUT_EXCEPTIONS` vacía.
+  - **Transiciones:** cada `transition` (también las que ocupan varias líneas) se parte por las comas que no están entre paréntesis, así que `cubic-bezier(…)` no confunde, y se mira la primera palabra de cada parte. `transition-property` se mira entera. Falla si aparece `width`, `height`, `min-*`/`max-*` de ambos, `top`, `left`, `right`, `bottom`, `inset*`, `margin*`, `padding*`, `flex-basis` o `grid-template*`. Añadí `min-*`, `max-*` e `inset*` a la lista del plan porque también mueven la caja.
+  - **`@keyframes`:** se leen todos los del renderer (no solo los de `ui/motion.css`) contando llaves, y falla si alguno contiene esas propiedades. Hoy hay 30 y ninguno las toca. Los de `main/computer/computerMode.ts` y `main/phone/phonePage.ts` son de otras ventanas y quedan fuera. En TSX no hay transiciones en estilos en línea.
+  - **Prueba a mano:** con un CSS temporal en `components/` con `transition: width 200ms`, una transición de dos líneas con `cubic-bezier` y `margin-left`, `transition-property: transform, padding-top` y un `@keyframes` con `height`, los dos casos fallaron y dieron archivo, línea y propiedad de cada uno. Una regla que solo anima `transform` no salió. Después borré el archivo.
+  - **VB:** typecheck en 0 (cubre `test/`); eslint y prettier bien. `uiTokens.test.ts`: 22 pasan y 2 en rojo, las conocidas de `optional-integrations.css`. Solo cambia una prueba, así que no hace falta VA en la app.
 
 ---
 
@@ -2889,7 +2894,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.5.1 — Guarda: nada anima layout
 
-- [ ] Hecha
+- [x] Hecha (7afc616) — verificado
 - **Agente:** ANIM
 - **Depende de:** F5.1.4, F5.1.5, subfases 5.2–5.4
 - **Archivos:** `test/uiTokens.test.ts`
@@ -2897,7 +2902,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   1. Añade dos casos: (a) ninguna `transition` nombra `width`, `height`, `top`, `left`, `right`, `bottom`, `margin*`, `padding*`, `flex-basis` ni `grid-template*`; (b) ningún `@keyframes` del renderer contiene esas propiedades.
   2. Lista de excepciones vacía. Si alguna hace falta, se añade con un comentario que explique por qué y con el visto bueno de la orquestadora.
 - **Aceptación:**
-  - [ ] Los dos casos pasan con la lista de excepciones vacía.
+  - [x] Los dos casos pasan con la lista de excepciones vacía.
 - **Prueba:** VB.
 - **Paralelo con:** F5.5.2.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
