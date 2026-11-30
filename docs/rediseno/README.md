@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 18      |
+| 6    | Accesibilidad extra                                    | 22      | 19      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **134** |
+|      | **Total**                                              | **167** | **135** |
 
 ---
 
@@ -1277,6 +1277,40 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Quedan:**
     - No se probó a mano el camino de fallo de la pista (FFmpeg siempre la añadió); el código lo cubre, pero ninguna prueba lo provoca.
     - Falta que una persona encienda y apague la pista en un reproductor (VLC, Películas y TV) y oiga las descripciones con un lector de pantalla.
+
+- **2026-11-30 · F6.4.3 (`ae0bdc4`):** línea de tiempo por teclado.
+  - **Paso 1:** la zona de clips (`.vs-tl-scroll`) es `role="application"` con el nombre "Clips de la línea de tiempo" y una ayuda de teclas en `aria-describedby`, armada con las teclas que tiene cada atajo en ese momento (`timelineHelp`). La barra de herramientas pasó a llamarse "Herramientas de la línea de tiempo", para que los dos nombres no se repitan.
+  - **Paso 2:** un solo clip está en el orden de Tab (`tabStopClip`): el último que tuvo el foco, si no el primero elegido, si no el primero de arriba. Ese clip se dibuja aunque esté fuera del rango visible, así Tab siempre lo encuentra. Antes solo los clips elegidos eran tab stop, así que sin nada elegido el teclado no podía entrar. Cada clip se llama "Clip <nombre>, pista <n>, de 00:02 a 00:06" (`clipName`).
+  - **Paso 3 (`components/video/timelineKeys.ts`, nuevo):** con un clip enfocado:
+    - ←/→ van al clip anterior o siguiente de la pista; ↑/↓, al clip más cercano en el tiempo de la pista de arriba o de abajo que tenga clips.
+    - Enter o Espacio lo eligen.
+    - Alt+←/→ lo mueven un cuadro, y con Shift un segundo. Si el clip está en lo elegido, se mueve todo lo elegido; una rampa de velocidad se mueve entera.
+    - Alt+↑/↓ lo pasan a la pista de arriba o de abajo de su tipo.
+    - `[` y `]` recortan el inicio o el final hasta el cabezal. También funcionan con AltGr, que Windows manda como Ctrl+Alt en teclados como el español.
+    - Shift+F10 abre su menú (ya lo hacía, F4.9.2).
+    - S y Supr actúan sobre el clip enfocado: si no estaba elegido, pasa a ser lo elegido.
+    - Si el clip enfocado se borra, el foco va al más cercano de su pista, o al primero que quede.
+    - Cada movimiento es un paso de deshacer.
+  - **Paso 4:** se anuncia con `announce`: "Movido a 00:03,03", "Pasado a la pista V2", "Inicio recortado a 00:04", "Final recortado a 00:05", "Elegido: …", "Dividido en 00:02", "Clips borrados: 1", "Marcador en …", y cuando no se puede ("No cabe ahí…", "La pista está bloqueada.", "No hay más clips en esa dirección"). Los tiempos se dicen como minutos:segundos, con hasta dos decimales (`spokenTime`).
+  - **Paso 5:** el cabezal es un `role="slider"` ("Cabezal de reproducción", con `aria-valuetext` en tiempo dicho): las flechas lo mueven un cuadro, con Shift un segundo, Re Pág/Av Pág un segundo, e Inicio y Fin van a los extremos. Si está fuera de la vista sigue en el orden de Tab y, al recibir el foco, la línea de tiempo se desplaza hasta él. Los marcadores son botones de 24 px de ancho ("Marcador 1, 00:02"): Enter va a él, Supr lo quita y F2 lo renombra; el ratón hace lo mismo que antes.
+  - **Paso 6:** las 13 teclas de clip y M (marcador) son atajos locales de Video Studio en `localShortcuts.ts`, con el nombre "Video Studio, clip: …", así que se cambian en Ajustes → Atajos. `localCommandFor` acepta un filtro: las teclas de clip solo cuentan con un clip enfocado, y fuera de él ← y → siguen moviendo el cabezal y Espacio sigue reproduciendo. El diálogo de atajos del estudio lista las teclas nuevas.
+    - **Cruce de teclas:** con un clip enfocado, Alt+←/→ mueve el clip. "Deslizar el contenido" (Fase 12) sigue en Alt+←/→ fuera de los clips, con el clip elegido.
+  - **Paso 7:** el cambio pasa de 300 líneas, pero va en un solo commit. Lo nuevo vive en `timelineKeys.ts`, aparte de `Timeline.tsx`: la parte "a" (foco y elección) y la "b" (mover y recortar) están en el mismo módulo.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **`test/ui/videoTimelineKeys.test.tsx`** (12 pruebas, nuevo): tiempos dichos, vecinos, tab stop, filtro de atajos, nombre y ayuda de la zona, flechas que mueven el foco (también a un clip fuera de la vista), elegir, mover por cuadro y por segundo (con "No cabe" y deshacer), cambiar de pista, `[`, `]` y AltGr+`[`, el foco al borrar, el cabezal como slider y el marcador como botón.
+    - **Pruebas viejas puestas al día:** `videoMenus.test.tsx` (nombre nuevo del clip; el único clip es tab stop sin estar elegido) y `singleKeys.test.tsx` (Video Studio tiene ahora 19 atajos en Ajustes).
+    - **vitest entero:** pasan 4466 y fallan 9. Son las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet) y 6 de `editorTabs.test.tsx`, que vienen de `EditorDictation.tsx`, un cambio sin commit de otra sesión (`ed.addAction is not a function`).
+    - **`ui-audit` en oscuro:** las 11 pantallas de Video Studio dan 0 sin nombre, 0 de contraste y 0 objetivos pequeños. La primera vuelta se repitió porque otra sesión recompiló la app a mitad.
+  - **Sin ratón y `smoke:video`:** el paso 5e nuevo hace todo con el teclado sobre la app compilada (15 comprobaciones):
+    - Tab entra en el clip después de 15 pulsaciones, con su nombre, y la siguiente pulsación sale.
+    - El cabezal se mueve con su slider y Shift+Tab vuelve al clip.
+    - Enter lo elige, S lo divide y → va a la otra mitad.
+    - Alt+→ y Alt+Shift+→ la mueven (se anuncia "Movido a 00:03,03") y Alt+↑ la pasa a V2 sin perder el foco.
+    - `]` y `[` la recortan a 00:05 y a 00:04, y Shift+F10 abre el menú.
+    - Supr la borra y el foco pasa al otro clip; Ctrl+Z deshace los 7 pasos.
+    - En total pasan 50 de 50.
+  - **Quedan:** falta que una persona lo recorra con NVDA o Narrador: cómo se lee `role="application"`, el nombre del clip y los anuncios.
 
 ---
 
@@ -3752,7 +3786,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.4.3 — Línea de tiempo por teclado
 
-- [ ] Hecha
+- [x] Hecha (ae0bdc4) — verificado con VB, sin ratón en la app compilada y `smoke:video` (50 de 50; ver E)
 - **Agente:** A11Y (nivel Potente)
 - **Depende de:** F4.9.3, F6.1.4, F6.2.1
 - **Archivos:** `components/video/Timeline.tsx` (462, 703, 713–738, 768–776, 813–819, 873–874), `components/video/VideoStudio.tsx` (`useStudioKeys`), `components/video/strings.ts`
@@ -3765,8 +3799,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   6. Estas teclas se registran en `commands.ts` (zona "Video") para que se puedan cambiar.
   7. Si pasa de 300 líneas, parte en `a` (foco y selección) y `b` (mover y recortar).
 - **Aceptación:**
-  - [ ] Sin ratón se puede: elegir un clip, moverlo, cambiarlo de pista, recortarlo, dividirlo y borrarlo (problema A-08).
-  - [ ] El orden de Tab entra una sola vez en la línea de tiempo y sale.
+  - [x] Sin ratón se puede: elegir un clip, moverlo, cambiarlo de pista, recortarlo, dividirlo y borrarlo (problema A-08).
+  - [x] El orden de Tab entra una sola vez en la línea de tiempo y sale.
 - **Prueba:** VB; a mano sin ratón; `smoke:video`.
 - **Paralelo con:** F6.4.1, F6.4.2, F6.4.4.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
