@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 10      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 11      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **143** |
+|      | **Total**                                              | **167** | **144** |
 
 ---
 
@@ -1470,7 +1470,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
     - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
-  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`).
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`) y "Registro" con F7.4.3 (`8c1c98a`).
 
 - **2026-11-30 · F7.4.2 (`0fa63a3`):** el inspector de estado, la vista "Estado" del panel de desarrollador.
   - **`components/dev/sanitize.ts`:** `sanitize(valor)` hace una copia profunda que (a) cambia por `"•••"` el valor de toda clave cuyo nombre contenga `key`, `token`, `secret`, `password`, `auth`, `cookie`, `credential` o `license` (regla 4); (b) corta los textos de más de 500 caracteres y (c) las listas de más de 100, dejando `… (+N)`; (d) resume desde el 6.º nivel como `[Object(n)]` / `[Array(n)]`; (e) cambia funciones, `Map`, `Set`, instancias de clase, nodos del DOM y referencias circulares por su tipo. Además pasa cada texto **y cada nombre de clave** por `redact` (regla 2), así que una llave pegada en un campo normal sale como `[REDACTADO]`. `hideChatText()` deja los turnos y la cola de cada chat como conteo y los textos a medio enviar como su largo.
@@ -1492,6 +1492,29 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Actualizar:** sin "En vivo", un cambio del store (`view.chat`) no aparece solo; "Actualizar" lo trae y anuncia "Estado actualizado"; con "En vivo" aparece solo en menos de 2,5 s y cambia la hora.
     - **Chats:** "0 turnos" como conteo y la lista con el interruptor, que sigue encendido al volver de "Registro" y vuelve apagado al cerrar y reabrir el panel.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó `null` como texto roto; se resolvió con `<code>` y el cambio de `badText`. Sin errores de página.
+
+- **2026-11-30 · F7.4.3 (`8c1c98a`):** el registro en vivo, la vista "Registro" del panel de desarrollador.
+  - **`main/log.ts`:** `onLogLine(fn)` avisa de cada línea **tal como la recibe el archivo**, ya redactada: `createLogger` de `@omni/security` tiene la opción nueva `onLine`, así la línea del panel y la del archivo son la misma (con la misma hora, lo que permite quitar duplicados). Una línea que un oyente registra mientras se avisa no se vuelve a avisar (sin bucle) y un oyente que falla no para a los demás. También `logTailLines(n)` (las últimas `n` líneas JSON, máximo 2000) y `logDir()`.
+  - **`main/devTools.ts`:** `dev:logTail(n)` usa `logTailLines`; `dev:logFollow(true)` suscribe la ventana una sola vez y envía eventos `dev:log`; para con `false`, al cerrar la ventana (`forget`), al apagar el modo (`disabled`) y si al llegar una línea encuentra el modo apagado.
+  - **Canal nuevo `dev:openLogFolder`:** "Abrir carpeta de registros" necesitaba abrir una carpeta del sistema y ningún canal lo hacía. Va en `main.ts` (con `devGuard()` primero, como los demás, y `shell.openPath` como dependencia de `DevTools`), `shared/api.ts` y `preload.ts`. Es la única excepción a la regla de F7.3.3 de no tocar esos tres archivos en 7.4.
+  - **`components/dev/LogViewer.tsx` y `logLine.ts`:** lista con ventana (`virtualList.ts`) con columnas hora, nivel (icono y palabra) y origen, más el mensaje; filtro por nivel (Info, Aviso, Error, como botones con `aria-pressed`) y por texto; "Pausar" (las líneas esperan y se cuentan) y "Reanudar"; "Limpiar vista" (el archivo no cambia); "Copiar selección"; "Abrir carpeta de registros"; y el detalle de la línea elegida con su pila entera. La lista es un `listbox` de selección múltiple con un solo punto de Tab: ↑ ↓ RePág AvPág Inicio Fin, Mayús para extender, Ctrl para moverse sin elegir, Espacio, Ctrl+A, Ctrl+C y Esc; clic, Ctrl+clic y Mayús+clic. Sigue el final solo si estás al final (y lo dice). Máximo 5000 líneas en memoria; las que llegan se muestran en tandas cada 100 ms. Se sigue el registro solo mientras la vista está montada (una vez por ventana aunque haya dos vistas). Los errores del renderer llegan solos por `reportError` → `app:logError`.
+  - **Vista estrecha:** con el chat abierto o al 200 %, las columnas dejaban el mensaje fuera de la fila (la revisión de `ui-audit` no lo marca). Con una consulta de contenedor, por debajo de 44em el mensaje pasa a una segunda línea a todo el ancho; la altura de fila se mide sola y la lista se vuelve a llevar al final al medirla.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila. El commit, solo sobre HEAD (worktree), pasa typecheck y 141 de 143 pruebas de lo tocado (las 2 de `uiTokens` de siempre).
+    - **`test/devLog.test.ts`** (9 pruebas, nuevo): una llave `sk-proj-…` en el mensaje y una `sk-ant-…` en los datos y en un error llegan al panel como `[REDACTADO]`, la línea es la misma que la del archivo y `logTail` también va redactado; `logTail` da como mucho `n` y corta a 2000; seguir una vez por ventana y parar con `false`, `forget` y `disabled`; con el modo encontrado apagado no envía más; sin bucle y con un oyente roto; "Abrir carpeta de registros" y su fallo; y `parseLine`, `appendCapped` (5000) y `filterEntries`.
+    - **`test/ui/logViewer.test.tsx`** (10 pruebas, nuevo): el final del registro con hora, nivel y origen; una línea nueva en menos de 1 s; sin duplicados entre la lectura y lo que llega; filtros; pausa; limpiar; teclado y Ctrl+C; clic y Ctrl+clic con "Copiar selección"; abrir carpeta; error con "Reintentar" y deja de seguir al desmontarse.
+    - **`test/devMode.test.ts`** cubre `openLogFolder`; **`redact.test.ts`** cubre `onLine`; **`devPanel.test.tsx`** comprueba que "Registro" ya tiene contenido y "Rendimiento" aún no.
+    - **vitest entero:** pasan 4722 y fallan 3, las de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet).
+  - **VA (app compilada, `%TEMP%\zs-f743\va.mjs`, 35 de 35):**
+    - **Modo apagado:** `logTail` y `openLogFolder` rechazan con "dev mode is off".
+    - **Abrir:** "Registro" muestra el final del registro, con hora, nivel y origen; es un `listbox` de selección múltiple.
+    - **Error en vivo:** un error lanzado en la ventana (por `reportError`, porque F7.4.8 aún no existe) aparece como "Error · renderer:window" en 71–79 ms.
+    - **Llaves:** una llave falsa `sk-ant-…` en ese error y en `app.logError` sale como `[REDACTADO]`; no está en ninguna parte de la pantalla, del portapapeles ni del archivo `main.log`.
+    - **Teclado y copia:** el clic elige la línea y el detalle muestra su pila; Fin y Mayús+↑ eligen dos, `aria-activedescendant` apunta a una fila montada, Ctrl+C copia las dos (sin la llave) y se anuncia, Esc quita la selección.
+    - **Filtros, pausa y final:** ocultar "Error" quita esas líneas; el texto deja solo la que coincide, y sin coincidencias sale el aviso; en pausa la línea nueva no entra y se cuenta, y al reanudar entra; con 80 líneas seguidas la lista sigue el final, y arriba del todo una línea nueva no la mueve y lo dice.
+    - **Limpiar y carpeta:** "Limpiar vista" la vacía, las líneas nuevas siguen llegando y el archivo no cambia; "Abrir carpeta de registros" abre la carpeta `logs` (con `shell.openPath` simulado).
+    - **Dejar de seguir:** fuera de "Registro" no llegan eventos `dev:log`, y al volver la línea está (leída del final); con el modo apagado no llegan más.
+    - **Medición:** con el `inspect()` de `ui-audit.mjs`, 0 en los 10 temas al 100 % y al 200 % (1280×800), y el mensaje se ve (120 px o más) en todos. Sin errores de página.
 
 ---
 
@@ -4276,7 +4299,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.3 — Registro en vivo
 
-- [ ] Hecha
+- [x] Hecha (8c1c98a) — verificada en la app compilada (35 de 35; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.4.1
 - **Archivos:** `components/dev/LogViewer.tsx` (NUEVO), `main/devTools.ts`, `main/log.ts`
@@ -4287,8 +4310,8 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   4. Sigue al final solo si el usuario está al final. Máximo 5000 líneas en memoria.
   5. Incluye también los errores del renderer que ya pasan por `reportError`.
 - **Aceptación:**
-  - [ ] Provocar un error (con `F7.4.8`) lo muestra en menos de 1 s.
-  - [ ] Ninguna línea contiene una llave: prueba que escribe en el log una cadena con forma de llave (`sk-…`) y comprueba que llega redactada.
+  - [x] Provocar un error (con `F7.4.8`) lo muestra en menos de 1 s. (Comprobado con un error lanzado en la ventana: 71–79 ms. Con `F7.4.8` falta repetirlo cuando exista.)
+  - [x] Ninguna línea contiene una llave: prueba que escribe en el log una cadena con forma de llave (`sk-…`) y comprueba que llega redactada.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F7.4.2, F7.4.4–F7.4.9.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
