@@ -692,6 +692,18 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Pruebas:** la nueva `test/ui/extNotebookPlayground.test.tsx` (5 casos) pasa; `notebook.test.ts`, `playground.test.ts` y `extContrib.test.ts` pasan. Typecheck, eslint y prettier pasan en lo tocado. vitest entero: 3086 bien y 2 en rojo, las conocidas de `optional-integrations.css`.
   - **Tamaño:** unas 2300 líneas cambiadas (la mitad de `Playground.tsx` es sangría por el panel nuevo de las pestañas), muy por encima del límite de 300. La entregué entera porque quedó verificada.
 
+- **2026-11-29 · F4.13.6a (F.5, `2e3a522`):** CAD, revisando lo que ya entró en `e46695f`.
+  - **Lo que ya estaba:** el `grep` RM, los `title=` y los espaciados en px de `cad.css` ya daban 0, y el anillo de foco de `.cad-canvas` estaba puesto.
+  - **Estados que faltaban:** la vista 3D del `.scad`, el visor de mallas y el de G-code tenían el error sin "Reintentar" y la carga como texto suelto; ahora el error lleva "Reintentar" y la carga un `Spinner` (con `role="status"` en los visores). "Sin carpeta" y "sin modelos" son `PanelState` vacío.
+  - **Fallos que se veían como vacíos:** si no se podía leer la lista de impresoras, el panel decía "Agrega tu impresora…" (y el visor de G-code "Agrega una impresora…"); si fallaba la búsqueda de PrusaSlicer, la sección de rebanar se quedaba en blanco para siempre. Los dos son ahora error con "Reintentar", y hay carga mientras leen.
+  - **Fallo que encontré y arreglé:** al pulsar "Detener" en la vista 3D, la respuesta cancelada se ignoraba sin quitar la carga y la vista se quedaba en "Generando…" para siempre. Ahora vuelve a "Actualizar" y deja el último modelo.
+  - **Fallo que encontré y arreglé:** la regla `.btn.cad-show` no se aplicaba desde que el botón "Vista 3D" es `ui/Button` (ya no lleva `.btn`), así que perdía su posición encima del editor. Ahora es `.cad-show`.
+  - **Teclado:** el separador de la vista 3D es `layout/Sash` con nombre ("Ancho de la vista 3D"), recibe foco y se mueve con las flechas (antes solo con el ratón). El avance de la impresión es `ProgressBar` con nombre; "ECHO" y "…" pasan a los textos.
+  - **CSS:** fuera `.cad-bar` y `.btn.cad-small`, sin uso.
+  - **VA:** app compilada con el OpenSCAD 2026.11.20 y el PrusaSlicer 2.9.7 portables (`ZINARIX_OPENSCAD`, `ZINARIX_PRUSASLICER`); fallos y lentitudes simulados envolviendo los canales, y las impresoras simuladas enteras (sin llavero ni red). 145 de 145 en los cuatro temas sin errores de página: los estados de arriba, render real, error real de OpenSCAD con "Reintentar", "Detener" con un modelo de unos 30 s, separador con flechas, PrusaSlicer encontrado tras "Reintentar", malla y G-code tras un fallo, ningún control suelto ni desbordamiento. Audit en 17 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `test/ui/cadPanel.test.tsx` suma 2 casos (5 en total); `cad.test.ts` (con el OpenSCAD portable) y `cad-tools.test.ts` pasan. Typecheck sin errores en `cad/`, eslint y prettier pasan en lo tocado.
+  - **Fuera de esta tarea:** el typecheck del proyecto falla en `Editor.tsx`, `EditorSplit.tsx`, `store.ts` y `tabSession.test.ts`, que otra sesión está cambiando sin commit.
+
 ---
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
@@ -2378,7 +2390,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.6 — CAD, juegos, hardware, móvil, SketchUp y gráficos
 
-- [ ] Hecha — a, b, c y e en `e46695f`, d en `128e223`; falta f (ver E)
+- [ ] Hecha — a, b, c y e en `e46695f`, d en `128e223`; a terminada y verificada en la app (`2e3a522`, F.5); b, c y e esperan su VA y falta f (ver E)
 - **Agente:** COMP (nivel Económico tras la primera)
 - **Depende de:** F2.2.3, F2.2.5
 - **Archivos:** `components/cad/*.tsx` y `cad.css`; `components/games/*.tsx` y `games.css`; `components/hardware/*.tsx` y `hardware.css`; `components/mobile/*.tsx` y `mobile.css`; `components/sketchup/SketchupPanel.tsx` y `sketchup.css`; `components/graphics/GraphicsPanel.tsx` y `graphics.css`
