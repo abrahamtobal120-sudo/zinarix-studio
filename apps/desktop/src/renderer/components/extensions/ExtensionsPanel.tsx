@@ -6,6 +6,8 @@ import { errText } from '../../errText';
 import {
   activeExtTheme,
   clearExtTheme,
+  extensionsListError,
+  extensionsLoaded,
   extensionsVersion,
   installedExtensions,
   loadExtensions,
@@ -13,6 +15,7 @@ import {
   showExtTheme,
 } from '../../extensions';
 import { api, toast } from '../../store';
+import { Button, IconButton, Input, PanelState, Tooltip } from '../../ui';
 import { Icon } from '../Icon';
 import { tx } from './extStrings';
 import './extensions.css';
@@ -106,14 +109,18 @@ function InstalledCard({
             return (
               <li key={id}>
                 <span className="ext-theme-name">{th.label}</span>
-                <button
-                  className={`btn ext-small${on ? ' on' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => (on ? clearExtTheme() : void showExtTheme(id))}
-                  title={on ? tx('leaveTheme') : undefined}
-                >
-                  {on ? tx('inUse') : tx('useTheme')}
-                </button>
+                <Tooltip content={on ? tx('leaveTheme') : undefined}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="ext-small"
+                    pressed={on}
+                    aria-label={`${on ? tx('inUse') : tx('useTheme')}: ${th.label}`}
+                    onClick={() => (on ? clearExtTheme() : void showExtTheme(id))}
+                  >
+                    {on ? tx('inUse') : tx('useTheme')}
+                  </Button>
+                </Tooltip>
               </li>
             );
           })}
@@ -133,15 +140,19 @@ function InstalledCard({
         )
       )}
       <div className="ext-btns">
-        <button
-          className="btn ghost ext-small"
+        <Button
+          size="sm"
+          variant="ghost"
+          className="ext-small"
           disabled={busy}
           onClick={() => void run(() => api().extensions.setEnabled(ext.id, !ext.enabled))}
         >
           {ext.enabled ? tx('disable') : tx('enable')}
-        </button>
-        <button
-          className="btn ghost ext-small"
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="ext-small"
           disabled={busy}
           onClick={() =>
             void (async () => {
@@ -151,7 +162,7 @@ function InstalledCard({
           }
         >
           {tx('uninstall')}
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -188,8 +199,11 @@ function ResultCard({
             {item.publisher} · {item.version} · {tx('downloads', { n: compact(item.downloads) })}
           </span>
         </div>
-        <button
-          className={`btn ext-small${installed && same ? ' ghost' : ' primary'}`}
+        <Button
+          size="sm"
+          variant={installed && same ? 'ghost' : 'primary'}
+          className="ext-small"
+          loading={busy}
           disabled={busy || (!!installed && same)}
           onClick={() => void install()}
         >
@@ -200,7 +214,7 @@ function ResultCard({
                 ? tx('already')
                 : tx('update', { v: item.version })
               : tx('install')}
-        </button>
+        </Button>
       </div>
       {item.description && <p className="ext-desc">{item.description}</p>}
     </li>
@@ -214,7 +228,10 @@ export function ExtensionsPanel() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<ExtensionSearchItem[] | null>(null);
   const [state, setState] = useState<'idle' | 'busy' | { error: string }>('idle');
+  const [retry, setRetry] = useState(0);
   const seq = useRef(0);
+  const loaded = extensionsLoaded();
+  const listError = extensionsListError();
 
   useEffect(() => {
     void loadExtensions();
@@ -245,7 +262,7 @@ export function ExtensionsPanel() {
         });
     }, 350);
     return () => clearTimeout(timer);
-  }, [query]);
+  }, [query, retry]);
 
   const byId = new Map(installed.map((e) => [e.id.toLowerCase(), e]));
   return (
@@ -253,16 +270,14 @@ export function ExtensionsPanel() {
       <div className="sidebar-title">
         <span className="panel-title">{tx('title')}</span>
         <span className="sidebar-actions">
-          <button
-            title={tx('refresh')}
-            aria-label={tx('refresh')}
+          <IconButton
+            label={tx('refresh')}
+            icon={<Icon name="refresh" size={15} />}
             onClick={() => void loadExtensions()}
-          >
-            <Icon name="refresh" size={14} />
-          </button>
+          />
         </span>
       </div>
-      <input
+      <Input
         className="ext-search"
         type="search"
         aria-label={tx('search')}
@@ -280,14 +295,26 @@ export function ExtensionsPanel() {
         {query.trim() ? (
           <>
             <h3 className="ext-h">{tx('results')}</h3>
-            {state === 'busy' && <p className="ext-info">{tx('searching')}</p>}
+            {state === 'busy' && <PanelState kind="loading" rows={2} label={tx('searching')} />}
             {typeof state === 'object' && (
-              <p className="ext-info warn" role="alert">
-                {tx('searchFail', { err: state.error })}
-              </p>
+              <PanelState
+                kind="error"
+                message={tx('searchFailShort')}
+                detail={state.error}
+                onRetry={() => setRetry((n) => n + 1)}
+              />
             )}
             {state === 'idle' && results?.length === 0 && (
-              <p className="ext-info">{tx('noResults', { q: query.trim() })}</p>
+              <PanelState
+                kind="empty"
+                icon={<Icon name="search" size={20} />}
+                title={tx('noResults', { q: query.trim() })}
+                action={
+                  <Button variant="secondary" onClick={() => setQuery('')}>
+                    {tx('clearSearch')}
+                  </Button>
+                }
+              />
             )}
             <ul className="ext-list">
               {(results ?? []).map((it) => (
@@ -298,16 +325,39 @@ export function ExtensionsPanel() {
         ) : (
           <>
             <h3 className="ext-h">{tx('installed')}</h3>
-            {installed.length === 0 && <p className="ext-info">{tx('none')}</p>}
+            {!loaded ? (
+              <PanelState kind="loading" rows={2} label={tx('loading')} />
+            ) : listError !== null ? (
+              <PanelState
+                kind="error"
+                message={tx('listFail')}
+                detail={listError}
+                onRetry={() => void loadExtensions()}
+              />
+            ) : (
+              installed.length === 0 && (
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="package" size={20} />}
+                  title={tx('noneTitle')}
+                  hint={tx('none')}
+                />
+              )
+            )}
             <ul className="ext-list">
               {installed.map((ext) => (
                 <InstalledCard key={ext.id} ext={ext} activeTheme={activeTheme} />
               ))}
             </ul>
             {activeTheme && (
-              <button className="btn ghost ext-small ext-leave" onClick={() => clearExtTheme()}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ext-small ext-leave"
+                onClick={() => clearExtTheme()}
+              >
                 {tx('leaveTheme')}
-              </button>
+              </Button>
             )}
           </>
         )}

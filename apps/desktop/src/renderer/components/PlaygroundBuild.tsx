@@ -9,6 +9,7 @@ import { errText } from '../errText';
 import { tp } from '../i18nPlayground';
 import { openLink } from '../links';
 import { api, dirtyCount, newChat, setState, switchWorkspace, toast, useStore } from '../store';
+import { Button, Field, PanelState, Select, Textarea } from '../ui';
 import { Icon } from './Icon';
 
 const DONE = new Set(['READY', 'ERROR', 'CANCELED']);
@@ -19,7 +20,9 @@ export function BuildView({ models }: { models: string[] }) {
   const [parent, setParent] = useState('');
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
-  const [current, setCurrent] = useState<BuildInfoView | null>(null);
+  /** undefined while the first read runs; null = the open folder is not a Build app. */
+  const [current, setCurrent] = useState<BuildInfoView | null | undefined>(undefined);
+  const [infoError, setInfoError] = useState<string | null>(null);
   const [recent, setRecent] = useState<BuildInfoView[]>([]);
   const [vercel, setVercel] = useState<VercelStatus | null>(null);
   const [team, setTeam] = useState<string>('');
@@ -44,14 +47,23 @@ export function BuildView({ models }: { models: string[] }) {
     poll.current = null;
   };
 
+  const loadInfo = () => {
+    setInfoError(null);
+    setCurrent(undefined);
+    void api()
+      .build.info()
+      .then(setCurrent)
+      .catch((e: unknown) => {
+        setCurrent(null);
+        setInfoError(errText(e));
+      });
+  };
+
   useEffect(() => {
     // Another app: forget the deploy being watched (its state would show on this one).
     stopPoll();
     setDeploy(null);
-    void api()
-      .build.info()
-      .then(setCurrent)
-      .catch(() => setCurrent(null));
+    loadInfo();
     void api()
       .build.recent()
       .then(setRecent)
@@ -139,7 +151,7 @@ export function BuildView({ models }: { models: string[] }) {
       <section className="pg-build-new">
         <h3>{tp('bdTitle')}</h3>
         <p className="pg-hint">{tp('bdHint')}</p>
-        <textarea
+        <Textarea
           rows={5}
           value={desc}
           placeholder={tp('bdPh')}
@@ -157,50 +169,73 @@ export function BuildView({ models }: { models: string[] }) {
           <code className="pg-path" title={parent}>
             {parent}
           </code>
-          <button
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={`${tp('bdChange')}: ${tp('bdFolder')}`}
             onClick={() =>
               void api()
                 .build.pickParent()
                 .then((p) => p && setParent(p))
+                .catch((e: unknown) => toast(errText(e)))
             }
           >
             {tp('bdChange')}
-          </button>
+          </Button>
         </div>
-        <label className="pg-row">
-          <span>{tp('bdModel')}</span>
-          <select value={model} onChange={(e) => setModel(e.target.value)}>
+        <Field label={tp('bdModel')}>
+          <Select value={model} onChange={(e) => setModel(e.target.value)}>
             <option value="">{tp('bdModelDefault')}</option>
             {models.map((m) => (
               <option key={m} value={m}>
                 {m}
               </option>
             ))}
-          </select>
-        </label>
+          </Select>
+        </Field>
         <div className="pg-row end">
-          <button
-            className="primary"
+          <Button
+            variant="primary"
+            start={<Icon name="plus" size={13} />}
+            loading={busy}
             disabled={busy || desc.trim().length < 4 || !parent}
             onClick={() => void create()}
           >
-            <Icon name="plus" size={13} /> {busy ? tp('bdCreating') : tp('bdCreate')}
-          </button>
+            {busy ? tp('bdCreating') : tp('bdCreate')}
+          </Button>
         </div>
       </section>
 
       <section className="pg-build-current">
         <h3>{tp('bdCurrent')}</h3>
-        {!current ? (
-          <p className="pg-muted">{tp('bdNotBuild')}</p>
+        {infoError !== null ? (
+          <PanelState
+            kind="error"
+            message={tp('bdInfoFail')}
+            detail={infoError}
+            onRetry={loadInfo}
+          />
+        ) : current === undefined ? (
+          <PanelState kind="loading" rows={2} label={tp('bdLoading')} />
+        ) : current === null ? (
+          <PanelState
+            kind="empty"
+            icon={<Icon name="package" size={20} />}
+            title={tp('bdNotBuild')}
+          />
         ) : (
           <>
             <p className="pg-desc">{current.description}</p>
             <code className="pg-path">{current.root}</code>
             <div className="pg-row">
-              <button onClick={() => setState({ sidebar: 'design', maximized: null })}>
-                <Icon name="eye" size={13} /> {tp('bdPreview')}
-              </button>
+              <Button
+                size="sm"
+                variant="secondary"
+                start={<Icon name="eye" size={13} />}
+                onClick={() => setState({ sidebar: 'design', maximized: null })}
+              >
+                {tp('bdPreview')}
+              </Button>
             </div>
             <h4>
               <Icon name="vercel" size={13} /> {tp('bdDeploy')}
@@ -208,62 +243,85 @@ export function BuildView({ models }: { models: string[] }) {
             {!vercel?.connected ? (
               <div className="pg-row">
                 <span className="pg-muted">{tp('bdConnect')}</span>
-                <button onClick={() => setState({ sidebar: 'vercel' })}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setState({ sidebar: 'vercel' })}
+                >
                   {tp('bdOpenVercel')}
-                </button>
+                </Button>
               </div>
             ) : (
               <>
                 {vercel.teams.length > 0 && (
-                  <label className="pg-row">
-                    <span>{tp('bdTeam')}</span>
-                    <select value={team} onChange={(e) => setTeam(e.target.value)}>
+                  <Field label={tp('bdTeam')}>
+                    <Select value={team} onChange={(e) => setTeam(e.target.value)}>
                       <option value="">{tp('bdPersonal')}</option>
                       {vercel.teams.map((tm) => (
                         <option key={tm.id} value={tm.id}>
                           {tm.name}
                         </option>
                       ))}
-                    </select>
-                  </label>
+                    </Select>
+                  </Field>
                 )}
                 <div className="pg-row">
-                  <button
+                  <Button
+                    size="sm"
+                    variant="secondary"
                     disabled={Boolean(deploy?.busy) || (deploy !== null && !DONE.has(deploy.state))}
                     onClick={() => void publish(false)}
                   >
                     {tp('bdDeployPreview')}
-                  </button>
-                  <button
-                    className="primary"
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    start={<Icon name="cloud" size={13} />}
                     disabled={Boolean(deploy?.busy) || (deploy !== null && !DONE.has(deploy.state))}
                     onClick={() => void publish(true)}
                   >
-                    <Icon name="cloud" size={13} /> {tp('bdDeployProd')}
-                  </button>
+                    {tp('bdDeployProd')}
+                  </Button>
                 </div>
               </>
             )}
             {deploy && (
-              <p className={`pg-hint ${deploy.state === 'ERROR' ? 'err' : ''}`} aria-live="polite">
+              <p
+                className={`pg-hint ${deploy.state === 'ERROR' ? 'err' : ''}`}
+                role={deploy.state === 'ERROR' ? 'alert' : 'status'}
+              >
+                {deploy.state === 'ERROR' && <Icon name="warning" size={13} />}
                 {deploy.busy
                   ? tp('bdDeploying')
                   : deploy.state === 'READY'
                     ? tp('bdReady', { url: deploy.url })
                     : tp('bdState', { state: deploy.state })}{' '}
                 {deploy.url && (
-                  <button className="link" onClick={() => openLink(deploy.url)}>
-                    <Icon name="external" size={12} /> {deploy.url}
-                  </button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="pg-link"
+                    start={<Icon name="external" size={12} />}
+                    onClick={() => openLink(deploy.url)}
+                  >
+                    {deploy.url}
+                  </Button>
                 )}
               </p>
             )}
             {!deploy && current.lastDeploy && (
               <p className="pg-hint">
                 {tp('bdLast')}: {new Date(current.lastDeploy.at).toLocaleString()} ·{' '}
-                <button className="link" onClick={() => openLink(current.lastDeploy!.url)}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="pg-link"
+                  start={<Icon name="external" size={12} />}
+                  onClick={() => openLink(current.lastDeploy!.url)}
+                >
                   {current.lastDeploy.url}
-                </button>
+                </Button>
               </p>
             )}
           </>
@@ -277,7 +335,14 @@ export function BuildView({ models }: { models: string[] }) {
                 .map((b) => (
                   <li key={b.root}>
                     <span title={b.root}>{b.description.split('\n')[0]}</span>
-                    <button onClick={() => void openApp(b.root)}>{tp('bdOpen')}</button>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      aria-label={`${tp('bdOpen')}: ${b.description.split('\n')[0]}`}
+                      onClick={() => void openApp(b.root)}
+                    >
+                      {tp('bdOpen')}
+                    </Button>
                   </li>
                 ))}
             </ul>

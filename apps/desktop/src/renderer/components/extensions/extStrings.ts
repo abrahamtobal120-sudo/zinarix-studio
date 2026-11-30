@@ -10,7 +10,6 @@ const es = {
   none: 'Todavía no hay extensiones instaladas. Busca un tema arriba, por ejemplo "dracula".',
   noResults: 'Sin resultados para "{q}".',
   searching: 'Buscando…',
-  searchFail: 'No se pudo consultar Open VSX: {err}',
   install: 'Instalar',
   installing: 'Instalando…',
   installedOk: 'Se instaló {name}.',
@@ -36,6 +35,11 @@ const es = {
   unCode: 'código',
   unGrammars: 'coloreado de sintaxis',
   refresh: 'Actualizar',
+  noneTitle: 'No hay extensiones instaladas',
+  clearSearch: 'Quitar la búsqueda',
+  loading: 'Leyendo las extensiones instaladas…',
+  listFail: 'No se pudo leer la lista de extensiones instaladas.',
+  searchFailShort: 'No se pudo consultar Open VSX.',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -47,7 +51,6 @@ const en: Record<keyof typeof es, string> = {
   none: 'No extensions installed yet. Search for a theme above, for example "dracula".',
   noResults: 'No results for "{q}".',
   searching: 'Searching…',
-  searchFail: 'Could not reach Open VSX: {err}',
   install: 'Install',
   installing: 'Installing…',
   installedOk: '{name} was installed.',
@@ -73,6 +76,11 @@ const en: Record<keyof typeof es, string> = {
   unCode: 'code',
   unGrammars: 'syntax coloring',
   refresh: 'Refresh',
+  noneTitle: 'No extensions installed',
+  clearSearch: 'Clear the search',
+  loading: 'Reading the installed extensions…',
+  listFail: 'Could not read the list of installed extensions.',
+  searchFailShort: 'Could not reach Open VSX.',
 };
 
 export type KeyExt = keyof typeof es;

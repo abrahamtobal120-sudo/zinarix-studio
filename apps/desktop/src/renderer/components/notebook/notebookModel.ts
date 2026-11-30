@@ -1,4 +1,5 @@
 import { monaco } from '../../monaco';
+import { errText } from '../../errText';
 import {
   api,
   getState,
@@ -70,6 +71,10 @@ export interface NbDoc {
   /** Variables of the kernel (null = not asked yet / no kernel). */
   variables: NbVariable[] | null;
   variablesLoading: boolean;
+  /** Why the last read of the variables failed (null = it worked or was not asked). */
+  variablesError?: string | null;
+  /** Failure of the last save or export, shown in the toolbar until the next one works. */
+  barError?: string | null;
 }
 
 const docs = new Map<string, NbDoc>();
@@ -257,10 +262,32 @@ export async function saveNotebook(path: string): Promise<void> {
   const version = d.version;
   try {
     await api().workspace.writeFile(path, serializeNotebook(snapshot(d)));
-    patch(path, (x) => (x.saved = version), false);
+    patch(
+      path,
+      (x) => {
+        x.saved = version;
+        x.barError = null;
+      },
+      false,
+    );
   } catch (e) {
-    toast(tn('saveFailed', { err: (e as Error).message }));
+    const msg = tn('saveFailed', { err: errText(e) });
+    patch(path, (x) => (x.barError = msg), false);
+    toast(msg);
   }
+}
+
+/** Shows (or clears, with null) a failure in the toolbar of the notebook. */
+export function setBarError(path: string, msg: string | null): void {
+  patch(path, (x) => (x.barError = msg), false);
+}
+
+/** Opens again a notebook that could not be read (the "Retry" of its error). */
+export async function reopenNotebook(path: string): Promise<void> {
+  const d = docs.get(path);
+  if (d && !d.error) return;
+  docs.delete(path);
+  await openNotebook(path);
 }
 
 /** The file changed on disk (the agent wrote it): reload unless the user has changes. */
@@ -605,15 +632,27 @@ function scheduleVariables(path: string): void {
 export async function loadVariables(path: string): Promise<void> {
   const d = docs.get(path);
   if (!d || d.kernel === 'off' || d.kernel === 'dead' || d.kernel === 'starting') return;
-  patch(path, (x) => (x.variablesLoading = true), false);
+  patch(
+    path,
+    (x) => {
+      x.variablesLoading = true;
+      x.variablesError = null;
+    },
+    false,
+  );
+  let error: string | null = null;
   const vars = await api()
     .notebook.variables(path)
-    .catch(() => null);
+    .catch((e: unknown) => {
+      error = errText(e);
+      return null;
+    });
   patch(
     path,
     (x) => {
       x.variablesLoading = false;
       x.variables = vars;
+      x.variablesError = error;
     },
     false,
   );

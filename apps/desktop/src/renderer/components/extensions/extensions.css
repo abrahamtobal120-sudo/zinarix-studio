@@ -5,18 +5,9 @@
     flex-direction: column;
     min-height: 0;
   }
+  /* The look comes from ui/Input; only the place in the panel is set here. */
   .ext-search {
     margin: 0 var(--space-2) var(--space-2);
-    padding: var(--space-1) var(--space-2);
-    background: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    font: inherit;
-    font-size: var(--text-sm);
-  }
-  .ext-search:focus {
-    outline: 1px solid var(--focus);
   }
   .ext-body {
     flex: 1;
@@ -133,15 +124,8 @@
     flex-wrap: wrap;
     gap: var(--space-1);
   }
-  .btn.ext-small {
+  .ext-small {
     flex: none;
-    min-height: 24px;
-    padding: 2px var(--space-2);
-    font-size: var(--text-xs);
-  }
-  .btn.ext-small.on {
-    border-color: var(--ok);
-    color: var(--ok);
   }
   .ext-leave {
     align-self: flex-start;
