@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 34     |
+| 4    | Rediseño panel por panel                               | 41      | 35     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **98** |
+|      | **Total**                                              | **167** | **99** |
 
 ---
 
@@ -630,6 +630,18 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Zoom (paso 6):** el deslizador se llama "Zoom de la línea de tiempo" (antes "Acercar", igual que el botón de al lado).
   - **VA:** app compilada con un video de prueba; 89 de 89 en los cuatro temas, sin errores de página: 3 separadores `Sash` con nombre y tabulables; → dos veces ensancha el panel 32 px sin mover el cabezal y ← lo devuelve; ← en el del inspector lo ensancha 16 px; ↑/↓ en el de la línea de tiempo; arrastre real con el ratón de 40 px que queda guardado; deslizador de zoom con su nombre; filtros con un solo `aria-pressed`; la onda tiene el color de `--vs-wave`; `z-index` calculados iguales a los de antes (cabezal 8, regla 6, esquina 7, cabecera 4, nombre del clip 1); al borrar todos los clips sale el aviso con "Importar" y deja pasar el soltar, y Ctrl+Z lo quita. Audit con el foco en un separador, en los filtros, en la línea de tiempo vacía y en el estudio: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** `smoke:video` pasa entero (25 de 25). La nueva `test/ui/videoTimeline.test.tsx` (5 casos) pasa. typecheck, eslint y prettier bien en lo tocado; `grep -nE "z-index:\s*[0-9]" components/video/video.css` vacío; vitest 2978 bien y 6 en rojo, los mismos de E.3.
+
+- **2026-11-29 · F4.14.1 (E.5, `b5726b5`):** Proveedores, modelos y diálogos comunes.
+  - **Modal:** acepta `role` (`alertdialog`), `onEscape` (Esc distinto del ×: el selector vuelve de un proveedor a la cuadrícula con Esc, pero el × cierra) y `onKeyDown` en la caja. Su comprobación de "hay una confirmación encima" ya no se bloquea a sí misma cuando la confirmación es ese mismo modal. Nuevo `ModalCloseButton`: el × de `Modal`, con `corner` para los modales que dibujan su propio marco.
+  - **Fuera `.modal-x` (paso 1, B-05):** el selector, Proveedores, Ctrl+K, la caja de texto, Licencias y la confirmación usan la cabecera y el × de `Modal`. En los otros 9 sitios que lo tenían (`Plan.tsx` ×3, `Settings`, `Usage`, `Scanner`, `SecurityCenter` y `GitModals` ×2) el botón propio pasa a `ModalCloseButton corner` (mismo lugar; `.modal-x` → `.ui-modal-corner-close`), así que el `grep` de aceptación da 0 en todo `renderer`. Los scripts que lo buscaban (`e2e.mjs`, `marketing-shots.mjs`, `site-shots.mjs`, `website-shots.mjs`) buscan ahora `[data-modal-close]`.
+  - **Confirmación (paso 2):** `ConfirmDialog` es `Modal` con `role="alertdialog"`, título "Confirmar" (o `title` nuevo y opcional de `confirmDialog`) en `aria-labelledby` y la pregunta en `aria-describedby`. Mantiene Enter, Esc, Tab dentro, el foco en Cancelar si es peligrosa y la clase `.confirm-dialog`. Cambio: un Esc con el foco fuera de la confirmación ahora la cancela (antes no hacía nada); el modal de debajo sigue sin cerrarse.
+  - **Selector de modelo (paso 3):** la búsqueda es un `combobox` con `aria-controls` y `aria-activedescendant`; la lista es un `listbox` de opciones con tabindex móvil: ↑/↓/Inicio/Fin y Enter en la fila eligen el modelo (M-12), y la estrella y "Usar" solo entran en el Tab en la fila activa. Los roles son `SegmentedControl` (rol y modelo en dos líneas), los filtros `Button` con `pressed`, el orden `Select`, actualizar `IconButton` con `loading`, y las tarjetas `Button`. Esqueleto mientras carga en lugar de "…", vacío "Sin coincidencias" y fallo de la lista con "Reintentar". Las capacidades de cada fila tienen texto para el lector. CSS del selector pasado a tokens y sin el bloque duplicado de la cuadrícula; `grid-auto-rows: max-content`, porque con el `min-height` de `ui/Button` las filas se encogían y las tarjetas se montaban.
+  - **Proveedores (paso 4):** "Conectado…" y los errores van en regiones `role="status"` y `role="alert"` que están siempre en la página, así que el lector oye cada resultado. Lista con `List`/`ListRow` (flechas), filtros `Button` con `pressed`, formulario de añadir con `SegmentedControl`, `Field`, `Input`, `Select` y `Switch`, y esqueleto, error con "Reintentar" y vacío con "Quitar filtros".
+  - **Ctrl+K, caja de texto y Licencias:** `Modal` con título (Ctrl+K con el modelo y las líneas como descripción); los campos son `Input`. Licencias de terceros: `PanelState` para cargando, fallo con "Reintentar" y sin coincidencias. Fuera `.shortcuts`, `.input-label`, `.field`, `.field select`, `.prov-chip`, `.confirm-actions` y las filas viejas de Proveedores.
+  - **Botón `danger`:** en los temas oscuros `--danger` es un rojo claro y el texto blanco de `ui-btn-danger` quedaba en 2.5:1 (lo vio el audit en la confirmación y en Desconectar). Nuevo token `--danger-solid` (#b42323; #ffa3a3 en alto contraste oscuro, donde `--on-color` es negro) para el relleno; afecta a todos los `Button variant="danger"`. En alto contraste oscuro, `--success-solid` también pasa a claro (la etiqueta "Local" quedaba en 4.39:1), las iniciales de los logos de proveedor van siempre en blanco (su fondo es el color del proveedor, no del tema; estaban en 3.3–4.2:1, también en la barra del chat) y "Conectado" de Proveedores es `Badge` (la vieja `.badge.ok` daba 2.07:1 en alto contraste claro).
+  - **`picker-shot.mjs`:** esperaba filas de modelos al abrir, pero el selector abre en la cuadrícula de proveedores; ahora abre el proveedor antes. Pasa.
+  - **VA:** app compilada con un proveedor local de prueba; 155 de 155 en los cuatro temas sin errores de página: selector con nombre, sin `.modal-x` y con "Cerrar"; foco inicial en el `combobox`; roles con flechas; escribir + Enter elige el modelo (cambia `defaultModel`); en un proveedor, ↓ sobre una fila y Enter eligen; 30 Tab sin salir; Esc vuelve a la cuadrícula y el segundo cierra; esqueleto con la lectura retrasada y error forzado con "Reintentar" que carga. Proveedores: esqueleto, fallo forzado con `role="alert"` y "Reintentar", cabecera y × de `Modal`, flechas en la lista, "Guardar y probar" en `role="status"` y un fallo simulado en `role="alert"` (el `status` se vacía). Confirmación de borrar: `alertdialog` con "Confirmar" y la pregunta en ids distintos, foco en Cancelar, Tab dentro y Esc que la cancela sin cerrar Proveedores. Formulario de añadir con `radiogroup` y `switch`. Caja de texto, Ctrl+K y Licencias con su título, foco en el campo y Esc. `node apps/desktop/scripts/picker-shot.mjs` pasa. Audit en 12 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** la nueva `test/ui/providerDialogs.test.tsx` (7 casos) pasa; `test/ui/modal.test.tsx` cambia el caso del Esc fuera de la confirmación y suma uno del `alertdialog`. typecheck, eslint y prettier bien en lo tocado; lista base de `uiTokens` regenerada (salió la transición duplicada de `.mp-card`); vitest 2986 bien y 6 en rojo, los mismos de E.3 (en la corrida completa fallaron además 5 pruebas de tiempos de `packages/providers`, que pasan solas: carga del equipo).
 
 ---
 
@@ -2337,7 +2349,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.14.1 — Proveedores, modelos y diálogos comunes
 
-- [ ] Hecha
+- [x] Hecha (b5726b5) — verificado en la app (E.5)
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.10
 - **Archivos:** `components/Modals.tsx` (`Providers` 449, `AiEdit` 841, `InputBox` 891), `components/ModelPicker.tsx`, `components/ConfirmDialog.tsx`, `components/Licenses.tsx`, `components/ThirdPartyNotices.tsx`, `styles/07-modals.css`, `components/modal-shell.css`
@@ -2347,9 +2359,9 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   3. Selector de modelo: la lista es un `listbox` con flechas; las filas (`ModelPicker.tsx:560-565`) responden a Enter (problema M-12); esqueleto mientras carga en lugar de "…".
   4. Proveedores: los mensajes de "conectado" y de error van en `role="status"` y `role="alert"`.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] `grep -rn "modal-x" --include=*.tsx apps/desktop/src/renderer` no devuelve nada.
-  - [ ] Elegir un modelo se puede hacer solo con teclado.
+  - [x] Criterios comunes de RM. (`grep` en 0 en los cinco `.tsx`. Estados forzados en la app: selector cargando con esqueleto y con fallo con "Reintentar"; Proveedores cargando, con fallo y "Reintentar", y sin coincidencias con "Quitar filtros"; licencias de terceros cargando y con fallo. Audit en 4 temas: 0 sin nombre y 0 de contraste.)
+  - [x] `grep -rn "modal-x" --include=*.tsx apps/desktop/src/renderer` no devuelve nada.
+  - [x] Elegir un modelo se puede hacer solo con teclado.
 - **Prueba:** VB y VA; `node apps/desktop/scripts/picker-shot.mjs`.
 - **Paralelo con:** resto de subfases. **No** con F3.2.2 (`Modals.tsx`).
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
