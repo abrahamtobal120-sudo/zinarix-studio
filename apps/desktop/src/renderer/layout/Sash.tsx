@@ -59,6 +59,7 @@ export function Sash({
           last.current = now;
         };
         const up = () => {
+          el.classList.remove('is-dragging');
           el.removeEventListener('pointermove', move);
           el.removeEventListener('pointerup', up);
           el.removeEventListener('pointercancel', up);
@@ -66,6 +67,8 @@ export function Sash({
           document.body.classList.remove(cls);
         };
         document.body.classList.add(cls);
+        // The line stays wide and accent-coloured while it is held (styles/20-a11y.css).
+        el.classList.add('is-dragging');
         el.addEventListener('pointermove', move);
         el.addEventListener('pointerup', up);
         el.addEventListener('pointercancel', up);

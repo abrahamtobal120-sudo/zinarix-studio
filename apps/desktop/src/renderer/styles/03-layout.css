@@ -25,9 +25,6 @@
     background: transparent;
     z-index: 5;
   }
-  .sash:hover {
-    background: var(--focus);
-  }
   .sash-x {
     width: 4px;
     margin: 0 -2px;

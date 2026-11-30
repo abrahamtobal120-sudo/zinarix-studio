@@ -22,6 +22,35 @@
     border-color: color-mix(in srgb, var(--focus) 60%, var(--border));
     box-shadow: none;
   }
+  /* F5.4.2: a picture dragged over the box. Not only colour: the border turns dashed and a soft
+     veil with "Drop to attach the image" covers the box. */
+  .chat-input.is-drop-target {
+    border-style: dashed;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+  }
+  .chat-input.is-drop-target::after {
+    content: attr(data-drop-label);
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: var(--scrim-soft);
+    color: var(--fg-strong);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    pointer-events: none;
+    animation: m-fade-in var(--motion-short) var(--ease-enter) both;
+  }
+  /* The thumbnail of a picture just added (dropped, pasted or picked) pops in. */
+  .chat-input .chat-image {
+    animation: m-pop var(--motion-short) var(--ease-spring);
+  }
+  html[data-motion='reduce'] .chat-input .chat-image {
+    animation: m-fade-in var(--motion-micro) var(--ease-enter) !important;
+  }
   .chat-wide .chat-input {
     margin-inline: max(var(--space-2), calc((100% - 780px) / 2));
   }

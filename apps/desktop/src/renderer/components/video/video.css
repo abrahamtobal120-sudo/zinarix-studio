@@ -370,9 +370,9 @@
     background: transparent;
     z-index: var(--z-vs-handle);
   }
-  .vs-sash.sash:hover,
-  .vs-sash.sash:focus-visible {
-    background: var(--focus);
+  /* The accent line (::after, styles/20-a11y.css) is 4 px wide over the 1 px column line. */
+  .vs-sash.sash-x::after {
+    inset: 0 -1.5px;
   }
   .vs-sash.sash:focus-visible {
     outline: none;

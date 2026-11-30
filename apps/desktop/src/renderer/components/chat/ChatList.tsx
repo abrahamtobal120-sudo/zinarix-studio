@@ -22,6 +22,7 @@ import { Icon } from '../Icon';
 import { ProviderLogo } from '../ProviderLogo';
 import { when } from '../ChatHistory';
 import { DeleteSavedChat, LimitedList, RecentChats, SavedLoadError } from '../ChatListParts';
+import { useDragHover } from './dragHover';
 import { requestCloseChat } from './handles';
 
 export const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
@@ -78,6 +79,10 @@ export const CHAT_DRAG = 'application/x-zinarix-chat';
 export function startChatDrag(e: DragEvent, drag: ChatDrag): void {
   e.dataTransfer.setData(CHAT_DRAG, JSON.stringify(drag));
   e.dataTransfer.effectAllowed = 'move';
+  // The row being dragged lifts (shadow and 1.02 scale, styles/16-cloud.css) until the drag ends.
+  const row = e.currentTarget as HTMLElement;
+  row.classList.add('is-dragged');
+  row.addEventListener('dragend', () => row.classList.remove('is-dragged'), { once: true });
 }
 
 export function readChatDrag(e: DragEvent): ChatDrag | null {
@@ -298,7 +303,7 @@ export function ChatProject({
   const [saved, setSaved] = useState<ConversationView[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const [dropHere, setDropHere] = useState(false);
+  const dropHere = useDragHover((e) => e.dataTransfer.types.includes(CHAT_DRAG));
   const own = folder !== windowRoot ? folder : undefined;
   // Reloaded when a chat of the project ends (its conversation was just saved).
   const running = items.filter((x) => x.c.busy).length;
@@ -321,16 +326,13 @@ export function ChatProject({
   // A chat of another project dropped here moves to this folder.
   const dropProps = {
     onDragOver: (e: DragEvent) => {
-      if (!e.dataTransfer.types.includes(CHAT_DRAG)) return;
+      if (!dropHere.onOver(e)) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
-      setDropHere(true);
     },
-    onDragLeave: (e: DragEvent) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHere(false);
-    },
+    onDragLeave: dropHere.onLeave,
     onDrop: (e: DragEvent) => {
-      setDropHere(false);
+      dropHere.end();
       const drag = readChatDrag(e);
       if (!drag) return;
       e.preventDefault();
@@ -340,7 +342,7 @@ export function ChatProject({
 
   return (
     <div
-      className={`chat-list-group ${open ? 'open' : ''} ${dropHere ? 'drop' : ''}`}
+      className={`chat-list-group ${open ? 'open' : ''} ${dropHere.over ? 'drop' : ''}`}
       {...dropProps}
     >
       <div

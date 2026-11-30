@@ -317,11 +317,32 @@
   .chat-list-item[draggable='true'] {
     cursor: grab;
   }
-  .chat-list-group.drop {
+  /* F5.4.2: the folder a chat can be dropped on. Not only colour: a dashed outline and a
+     thicker accent bar on its left edge; both fade in. */
+  .chat-list-group {
     border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
-    outline: 1px dashed var(--accent);
+    outline: 1px dashed transparent;
     outline-offset: -1px;
+    transition:
+      background-color var(--motion-micro) var(--ease-standard),
+      outline-color var(--motion-micro) var(--ease-standard),
+      box-shadow var(--motion-micro) var(--ease-standard);
+  }
+  .chat-list-group.drop {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    outline-color: var(--accent);
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  /* The chat being dragged lifts: a shadow and a 1.02 scale (transform only). [draggable] beats
+     the focused row's `box-shadow: none` (chat-list.css comes later). */
+  .chat-list .chat-list-item.is-dragged[draggable] {
+    transform: scale(1.02);
+    background: var(--bg-3);
+    box-shadow: var(--elevation-2);
+    transition:
+      background var(--motion-micro) var(--ease-standard),
+      transform var(--motion-short) var(--ease-spring),
+      box-shadow var(--motion-short) var(--ease-standard);
   }
 
   /* ---------- side chat list: two-line cards like the history ---------- */

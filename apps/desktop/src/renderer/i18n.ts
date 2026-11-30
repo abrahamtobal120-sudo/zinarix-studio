@@ -241,6 +241,7 @@ const es = {
   mcpSecretsNote:
     'Se guarda en la carpeta de datos de Zinarix (mcp.json). Los tokens que pongas en "env" o "headers" se ocultan en el chat y los registros, pero el archivo es texto plano: no lo compartas.',
   chatAttachImage: 'Adjuntar imagen (también puedes pegarla con Ctrl+V o arrastrarla)',
+  chatDropImage: 'Suelta para adjuntar la imagen',
   chatImagesMax: 'Máximo {n} imágenes por mensaje',
   chatImageTooBig: 'Imagen demasiado grande (máx. 5 MB)',
   chatStopHint: 'Detener (Esc)',
@@ -3061,6 +3062,7 @@ const en: Record<Key, string> = {
   mcpSecretsNote:
     'Saved in Zinarix’s data folder (mcp.json). Tokens in "env" or "headers" are masked in the chat and logs, but the file is plain text: do not share it.',
   chatAttachImage: 'Attach an image (you can also paste it with Ctrl+V or drag it here)',
+  chatDropImage: 'Drop to attach the image',
   chatImagesMax: 'At most {n} images per message',
   chatImageTooBig: 'Image too large (max 5 MB)',
   chatStopHint: 'Stop (Esc)',

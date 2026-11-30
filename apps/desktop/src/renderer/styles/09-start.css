@@ -13,8 +13,11 @@
     display: grid;
     place-items: center;
     pointer-events: none;
+    /* F5.4.2: the veil fades in; the box scales in and then "breathes" while the drag is over. */
+    animation: m-fade-in var(--motion-short) var(--ease-enter) both;
   }
   .drop-box {
+    position: relative;
     padding: 40px 70px;
     border: 3px dashed var(--focus);
     border-radius: var(--radius-lg);
@@ -23,6 +26,44 @@
     color: var(--fg-strong);
     text-align: center;
     box-shadow: var(--elevation-4);
+    animation: m-scale-in var(--motion-medium) var(--ease-enter) both;
+  }
+  /* The breath: a ring just outside the dashed border pulses, so the text never dims. */
+  .drop-overlay.is-over .drop-box::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border: 2px solid var(--focus);
+    border-radius: calc(var(--radius-lg) + 7px);
+    pointer-events: none;
+    animation: m-pulse calc(var(--motion-long) * 4) var(--ease-standard) var(--motion-medium)
+      infinite both;
+  }
+  /* Dropped: the box pops, then the veil fades out. */
+  .drop-overlay.is-dropped {
+    animation: m-fade-out calc(var(--motion-short) * 0.7) var(--ease-exit) var(--motion-short) both;
+  }
+  .drop-overlay.is-dropped .drop-box {
+    animation: m-pop var(--motion-short) var(--ease-spring);
+  }
+  /* Left without dropping: only the fade out. */
+  .drop-overlay.is-leaving {
+    animation: m-fade-out calc(var(--motion-short) * 0.7) var(--ease-exit) both;
+  }
+  .drop-overlay.is-leaving .drop-box {
+    animation: none;
+  }
+  /* Reduced motion: fades only (no scale, no pop, no breath) and nothing waits. */
+  html[data-motion='reduce'] .drop-box,
+  html[data-motion='reduce'] .drop-overlay.is-dropped .drop-box {
+    animation: none;
+  }
+  html[data-motion='reduce'] .drop-overlay.is-over .drop-box::after {
+    animation: none;
+  }
+  html[data-motion='reduce'] .drop-overlay[data-phase] {
+    animation-duration: var(--motion-micro) !important;
+    animation-delay: 0s;
   }
   button.link {
     background: transparent;

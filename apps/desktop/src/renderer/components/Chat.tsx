@@ -116,6 +116,7 @@ import { Button, IconButton, Menu, PanelState, Tabs, Tooltip, type TabItem } fro
 import { currentFileContext, mentionContext, suggestFor } from './chat/context';
 import { applyUpdates, batcher, chatHistory, eventUpdate, nearEnd } from './chat/stream';
 import { runSlashCommand } from './chat/slash';
+import { dragHasImage, useDragHover } from './chat/dragHover';
 
 export { closeChatFromTab, focusedChatTab } from './chat/handles';
 export { askAgent, askInChat, runPhoneAction, setPhoneTarget } from './chat/phone';
@@ -233,6 +234,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   const [compacting, setCompacting] = useState(false);
   const [showCompacted, setShowCompacted] = useState(false);
   const [images, setImages] = useState<PendingImage[]>([]);
+  // A picture dragged over the message box: the box is highlighted as a drop target (F5.4.2).
+  const imageDrag = useDragHover(dragHasImage);
   const imagesNow = useRef<PendingImage[]>([]);
   imagesNow.current = images;
   const imagePicker = useRef<HTMLInputElement>(null);
@@ -1699,13 +1702,17 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         </div>
       )}
       <div
-        className="chat-input"
+        className={`chat-input${imageDrag.over ? ' is-drop-target' : ''}`}
+        data-drop-label={t('chatDropImage')}
         onDragOver={(e) => {
+          imageDrag.onOver(e);
           if (!e.dataTransfer.types.includes('Files')) return;
           e.preventDefault();
           e.dataTransfer.dropEffect = 'copy';
         }}
+        onDragLeave={imageDrag.onLeave}
         onDrop={(e) => {
+          imageDrag.end();
           const files = [...e.dataTransfer.files];
           if (!files.some((f) => IMAGE_MIME.includes(f.type))) return;
           e.preventDefault();

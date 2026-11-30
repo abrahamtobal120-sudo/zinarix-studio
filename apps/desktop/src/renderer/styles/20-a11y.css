@@ -23,8 +23,35 @@
     top: -3px;
     bottom: -3px;
   }
-  .sash:focus-visible {
+  /* F5.4.2: the line itself is ::after. At rest it is hidden and half wide; on hover or focus
+     it takes the accent colour at full width, and while it is held it widens to 1.5×
+     (transform only: the separator's box never changes). */
+  .sash::after {
+    content: '';
+    position: absolute;
+    inset: 0;
     background: var(--focus);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-micro) var(--ease-standard),
+      transform var(--motion-short) var(--ease-standard);
+  }
+  .sash-x::after {
+    transform: scaleX(0.5);
+  }
+  .sash-y::after {
+    transform: scaleY(0.5);
+  }
+  .sash:is(:hover, :focus-visible, .is-dragging)::after {
+    opacity: 1;
+    transform: none;
+  }
+  .sash-x.is-dragging::after {
+    transform: scaleX(1.5);
+  }
+  .sash-y.is-dragging::after {
+    transform: scaleY(1.5);
   }
   body.dragging-y,
   body.dragging-y * {
