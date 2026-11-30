@@ -16,6 +16,16 @@ import { Readable } from 'node:stream';
 import type { ExportOptions, MediaItem, VideoProject } from '../../shared/video.js';
 import { mediaKindOf, uid } from '../../shared/video.js';
 import { buildRender, parseLoudnorm } from '../../shared/videoRender.js';
+import { toSrt, toVtt } from '../../shared/videoAi.js';
+import {
+  captionLanguage,
+  descriptionCues,
+  exportCaptionCues,
+  sidePath,
+  toDescriptionTxt,
+  toDescriptionVtt,
+  withoutCaptions,
+} from '../../shared/videoCaptions.js';
 import type { LoudnessMeasure } from '../../shared/videoRender.js';
 import {
   LUT_MAX_BYTES,
@@ -43,6 +53,10 @@ export interface VideoJob {
   /** Seconds left (estimated), null until known. */
   eta: number | null;
   error?: string;
+  /** F6.4.2: the video is there, but an optional step failed (e.g. the subtitle stream). */
+  warning?: string;
+  /** F6.4.2: files written next to the video (captions, descriptions). */
+  files?: string[];
   startedAt?: number;
 }
 
@@ -487,6 +501,10 @@ export class VideoService {
       return this.update(job, { state: 'error', error: (e as Error).message });
     }
     const tmpOut = `${job.out}.part${extname(job.out)}`;
+    // F6.4.2: captions that leave as text are not drawn into the picture.
+    const mode = opts.captions ?? 'burn';
+    const source = project;
+    project = mode === 'burn' ? project : withoutCaptions(project);
     // Titles: one PNG each in the temp folder (only clips that are titles, ids as file names).
     const textImages: Record<string, string> = {};
     for (const [id, png] of Object.entries(textPngs)) {
@@ -558,11 +576,16 @@ export class VideoService {
     for (const f of Object.values(textImages)) await unlink(f).catch(() => undefined);
     if (result.ok) {
       try {
+        const extra = await this.accessibleOutputs(job, ffmpeg, source, opts, tmpOut);
         await rm(job.out);
         await rename(tmpOut, job.out);
-        this.update(job, { state: 'done', progress: 1, eta: 0 });
+        this.update(job, { state: 'done', progress: 1, eta: 0, ...extra });
       } catch (e) {
-        this.update(job, { state: 'error', error: (e as Error).message });
+        const msg = (e as Error).message;
+        if (msg === 'canceled') {
+          await unlink(tmpOut).catch(() => undefined);
+          this.update(job, { state: 'canceled' });
+        } else this.update(job, { state: 'error', error: msg });
       }
     } else {
       await unlink(tmpOut).catch(() => undefined);
@@ -573,6 +596,98 @@ export class VideoService {
           : { state: 'error', error: result.error },
       );
     }
+  }
+
+  /**
+   * F6.4.2, after the render and before the file takes its name: the subtitle stream (copied
+   * streams plus `mov_text`, the video is not encoded again), the .srt / .vtt files and the
+   * description files. A failed stream is not an error: the MP4 stays as it is, the .srt is
+   * written next to it instead and the job carries a warning.
+   */
+  private async accessibleOutputs(
+    job: VideoJob,
+    ffmpeg: string,
+    project: VideoProject,
+    opts: ExportOptions,
+    tmpOut: string,
+  ): Promise<Pick<VideoJob, 'warning' | 'files'>> {
+    const mode = opts.captions ?? 'burn';
+    const files: string[] = [];
+    const warnings: string[] = [];
+    const write = async (path: string, text: string) => {
+      await writeFile(path, text, 'utf8');
+      files.push(path);
+    };
+    if (mode === 'track' || mode === 'file') {
+      const cues = exportCaptionCues(project, opts.start, opts.end);
+      if (!cues.length) warnings.push('No hay subtítulos que exportar: transcribe la voz primero.');
+      else if (mode === 'file') {
+        await write(sidePath(job.out, '.srt'), toSrt(cues));
+        await write(sidePath(job.out, '.vtt'), toVtt(cues));
+      } else {
+        const work = await mkdtemp(join(tmpdir(), `zinarix-${job.id}-subs-`));
+        const srt = join(work, 'subs.srt');
+        const muxed = join(work, `muxed${extname(job.out) || '.mp4'}`);
+        await writeFile(srt, toSrt(cues), 'utf8');
+        const r = await this.ffmpegRun(job, ffmpeg, work, [
+          '-hide_banner',
+          '-v',
+          'error',
+          '-y',
+          '-i',
+          tmpOut,
+          '-i',
+          srt,
+          '-map',
+          '0',
+          '-map',
+          '1:0',
+          '-c',
+          'copy',
+          '-c:s',
+          'mov_text',
+          '-metadata:s:s:0',
+          'title=Subtítulos',
+          '-metadata:s:s:0',
+          `language=${captionLanguage(project)}`,
+          '-disposition:s:0',
+          'default',
+          muxed,
+        ]);
+        if (r.error === 'canceled') {
+          rmSync(work, { recursive: true, force: true });
+          throw new Error('canceled');
+        }
+        if (r.ok) {
+          await rm(tmpOut);
+          await rename(muxed, tmpOut).catch(async () => {
+            // Another drive: copy through.
+            await writeFile(tmpOut, await readFile(muxed));
+          });
+        } else {
+          await write(sidePath(job.out, '.srt'), toSrt(cues));
+          warnings.push(
+            `No se pudo añadir la pista de subtítulos (${r.error ?? 'FFmpeg'}). El video se guardó sin ella y los subtítulos quedaron en un .srt al lado.`,
+          );
+        }
+        rmSync(work, { recursive: true, force: true });
+      }
+    }
+    if (opts.descriptions) {
+      const cues = descriptionCues(project, opts.start, opts.end);
+      if (!cues.length) warnings.push('Ningún medio tiene descripción: no se escribieron.');
+      else {
+        await write(sidePath(job.out, '.descripciones.vtt'), toDescriptionVtt(cues));
+        await write(
+          sidePath(job.out, '.descripciones.txt'),
+          toDescriptionTxt(cues, `Descripciones de ${project.name}`),
+        );
+      }
+    }
+    return {
+      ...(warnings.length ? { warning: warnings.join(' ') } : {}),
+      ...(files.length ? { files } : {}),
+    };
   }
 
   /**

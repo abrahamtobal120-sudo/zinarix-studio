@@ -3085,6 +3085,10 @@ export interface VideoJobView {
   progress: number;
   eta: number | null;
   error?: string;
+  /** F6.4.2: the video is there, but an optional step failed (e.g. the subtitle stream). */
+  warning?: string;
+  /** F6.4.2: files written next to the video (captions, descriptions). */
+  files?: string[];
 }
 
 export const CHANNELS = [

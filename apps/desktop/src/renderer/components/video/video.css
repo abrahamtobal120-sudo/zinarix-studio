@@ -1204,6 +1204,35 @@
     min-width: 0;
     align-self: center;
   }
+  /* F6.4.2: the Accessibility part of Export (captions, descriptions, what is missing). */
+  .vs-export-a11y {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+  }
+  .vs-export-h {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+  .vs-export-gap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--warn);
+    font-size: var(--text-xs);
+  }
+  .vs-export-gap > span {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+  .vs-job-files {
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+  }
   .vs-presets,
   .vs-formats {
     display: flex;

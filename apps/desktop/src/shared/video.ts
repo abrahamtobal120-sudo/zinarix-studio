@@ -1612,6 +1612,13 @@ export interface ExportOptions {
   end: number;
   /** Fase 12: normalise the mix to this integrated loudness (LUFS), measured in a first pass. */
   loudness?: number | null;
+  /**
+   * F6.4.2: the captions drawn into the picture ('burn', also when missing), a subtitle stream
+   * that can be turned off, .srt and .vtt files next to the video, or none.
+   */
+  captions?: 'burn' | 'track' | 'file' | 'none';
+  /** F6.4.2: also write the media descriptions (.txt and a WebVTT of kind descriptions). */
+  descriptions?: boolean;
 }
 
 /** Loudness targets offered at export (LUFS): streaming platforms, broadcast, podcasts. */

@@ -2,7 +2,15 @@
 // `node scripts/video-e2e.mjs [screenshot folder]` from apps/desktop (DBG=1 prints the timeline).
 import { _electron as electron } from 'playwright';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -407,6 +415,92 @@ check(
   String(await cardName()),
 );
 await shot('10-reopened-project');
+
+// 11. F6.4.2: a copy of the project with a transcript and no alternative text. Export shows
+// the Accessibility part (captions start "burned" with prefs.captionsDefault off), warns about
+// the missing text with a button that leads to the field, and "Pista que se puede apagar" gives
+// an MP4 with a mov_text stream plus the description files.
+await win.keyboard.press('Escape');
+await win.waitForTimeout(400);
+const capsPath = join(ws, 'caps.zvproj');
+{
+  const p = JSON.parse(readFileSync(projPath, 'utf8'));
+  const m = p.media[0];
+  delete m.alt;
+  p.transcripts = {
+    [m.id]: {
+      engine: 'test',
+      lang: 'es',
+      at: 0,
+      words: [
+        { s: 0.5, e: 0.9, w: 'Hola' },
+        { s: 1.0, e: 1.2, w: 'a' },
+        { s: 1.3, e: 1.9, w: 'todos.' },
+        { s: 3.0, e: 3.4, w: 'Esto' },
+        { s: 3.5, e: 3.7, w: 'es' },
+        { s: 3.8, e: 4.0, w: 'una' },
+        { s: 4.1, e: 4.8, w: 'prueba' },
+      ],
+    },
+  };
+  writeFileSync(capsPath, JSON.stringify(p));
+}
+await win.waitForSelector('.tree-row:has-text("caps.zvproj")', { timeout: 8000 });
+await win.locator('.tree-row', { hasText: 'caps.zvproj' }).first().dblclick();
+await win.waitForSelector('.vs-root.vs-in', { timeout: 8000 });
+await win.waitForSelector('.vs-clip', { timeout: 8000 });
+await win.waitForTimeout(500);
+await win.evaluate(() => document.activeElement?.blur());
+await win.keyboard.press('Control+e');
+await win.waitForSelector(`${DIALOG} .vs-export-a11y`, { timeout: 3000 });
+const capSelect = win.locator(`${DIALOG} .vs-export-a11y select`);
+check(
+  'export has an Accessibility part, captions start burned',
+  (await capSelect.inputValue()) === 'burn' &&
+    (await capSelect.locator('option').count()) === 4 &&
+    (await win.locator(`${DIALOG} .vs-export-a11y input[type="checkbox"]`).isChecked()),
+);
+const altGap = win.locator(`${DIALOG} .vs-export-gap`, { hasText: 'sin texto alternativo' });
+check('export warns about media without alternative text', (await altGap.count()) === 1);
+await shot('11-export-a11y');
+await altGap.locator('button').click();
+await win.waitForTimeout(500);
+check(
+  'the warning button closes Export and focuses the alt field',
+  !(await win.locator(DIALOG).count()) &&
+    (await win.evaluate(() => document.activeElement?.id)) === 'vs-alt',
+);
+await win.evaluate(() => document.activeElement?.blur());
+await win.keyboard.press('Control+e');
+await win.waitForSelector(`${DIALOG} .vs-export-a11y`, { timeout: 3000 });
+await win.locator(`${DIALOG} .vs-export-a11y select`).selectOption('track');
+for (const f of [exportPath, exportPath.replace(/\.mp4$/, '.descripciones.vtt')])
+  if (existsSync(f)) unlinkSync(f);
+await win.locator(`${DIALOG} .ui-modal-foot .ui-btn-primary`).click();
+// The queue still lists the export of step 6 (with its files): wait for the new MP4 itself.
+for (let i = 0; i < 120 && !existsSync(exportPath); i++) await win.waitForTimeout(500);
+await win.waitForTimeout(500);
+await shot('11b-exported-track');
+let subs = null;
+if (existsSync(exportPath)) {
+  const j = JSON.parse(
+    execFileSync(ffprobe, ['-v', 'error', '-show_streams', '-of', 'json', exportPath]).toString(),
+  );
+  subs = j.streams.find((s) => s.codec_type === 'subtitle') ?? null;
+}
+check(
+  'ffprobe: the exported MP4 has a subtitle stream (mov_text)',
+  subs?.codec_name === 'mov_text' && subs?.tags?.language === 'spa',
+  JSON.stringify(subs?.codec_name ?? null),
+);
+const descVtt = exportPath.replace(/\.mp4$/, '.descripciones.vtt');
+check(
+  'descriptions .vtt written next to the video',
+  existsSync(descVtt) &&
+    /NOTE kind=descriptions/.test(readFileSync(descVtt, 'utf8')) &&
+    readFileSync(descVtt, 'utf8').includes('Barras de colores, un reloj') &&
+    existsSync(exportPath.replace(/\.mp4$/, '.descripciones.txt')),
+);
 
 console.log(logs.filter((l) => !/Autofill|DevTools|Electron Security/.test(l)).join('\n'));
 await app.close();

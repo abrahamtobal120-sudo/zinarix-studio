@@ -629,6 +629,8 @@ export const CAPTION_STYLES: readonly CaptionStyle[] = [
       bold: false,
       italic: false,
       align: 'center',
+      // F6.4.2: a thin outline keeps 4.5:1 over any picture (the shadow alone did not).
+      stroke: { color: '#000000', width: 0.1 },
       shadow: true,
     },
     y: 0.42,

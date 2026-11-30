@@ -6,14 +6,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { SttEngineId, SttEngineView } from '../../../shared/api';
 import type { Clip, MediaItem, VideoProject } from '../../../shared/video';
-import { isText, mediaOf, speedOf, trackOf } from '../../../shared/video';
+import { isText, mediaOf, projectDuration, speedOf, trackOf } from '../../../shared/video';
 import type { Range } from '../../../shared/videoAi';
 import {
   CAPTION_STYLES,
   SILENCE_DEFAULTS,
   TRANSCRIBE_LANGS,
   captionTrack,
-  cuesOfTrack,
   cutMediaRanges,
   fillerIndexes,
   placeCaptions,
@@ -26,6 +25,7 @@ import {
   usedSourceRanges,
   wordCuts,
 } from '../../../shared/videoAi';
+import { descriptionCues, toDescriptionVtt, trackCues } from '../../../shared/videoCaptions';
 import { confirmDialog } from '../../confirm';
 import { lang as uiLang } from '../../i18n';
 import { api, toast } from '../../store';
@@ -525,12 +525,24 @@ function CaptionSection() {
   };
   const save = async (ext: 'srt' | 'vtt') => {
     const p = getV().project;
-    const cues = has ? cuesOfTrack(p) : projectCues(p, style);
+    // F6.4.2: karaoke pieces fold back into one cue each (the same cues the export writes).
+    const cues = has ? trackCues(p) : projectCues(p, style);
     if (!cues.length) return toast(ta('capNone'));
     const out = await api().video.saveCaptions(
       p.name,
       ext === 'srt' ? toSrt(cues) : toVtt(cues),
       ext,
+    );
+    if (out) toast(ta('saved', { path: out }));
+  };
+  const saveDescriptions = async () => {
+    const p = getV().project;
+    const cues = descriptionCues(p, 0, projectDuration(p));
+    if (!cues.length) return toast(ta('descNone'));
+    const out = await api().video.saveCaptions(
+      `${p.name}.descripciones`,
+      toDescriptionVtt(cues),
+      'vtt',
     );
     if (out) toast(ta('saved', { path: out }));
   };
@@ -558,6 +570,7 @@ function CaptionSection() {
         <button disabled={!any && !has} onClick={() => void save('vtt')}>
           {ta('saveVtt')}
         </button>
+        <button onClick={() => void saveDescriptions()}>{ta('saveDesc')}</button>
       </div>
     </section>
   );

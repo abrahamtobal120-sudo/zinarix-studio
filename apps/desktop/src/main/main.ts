@@ -1596,6 +1596,8 @@ function registerIpc(): void {
     start: z.number().min(0),
     end: z.number().min(0),
     loudness: z.number().min(-40).max(-5).nullable().optional(),
+    captions: z.enum(['burn', 'track', 'file', 'none']).optional(),
+    descriptions: z.boolean().optional(),
   });
   const mediaFilters = [
     {

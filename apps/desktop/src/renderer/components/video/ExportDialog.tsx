@@ -12,11 +12,13 @@ import {
   projectDuration,
   sizeFor,
 } from '../../../shared/video';
-import { api, toast } from '../../store';
-import { Button, IconButton, Modal, ProgressBar, Spinner } from '../../ui';
+import type { CaptionMode } from '../../../shared/videoCaptions';
+import { CAPTION_MODES, exportGaps, initialCaptionMode } from '../../../shared/videoCaptions';
+import { api, toast, useStore } from '../../store';
+import { Button, Checkbox, IconButton, Modal, ProgressBar, Spinner } from '../../ui';
 import { Icon } from '../Icon';
 import { type ProKey, tp } from './proStrings';
-import { fmtBytes, fmtDuration, presetLabel, tv } from './strings';
+import { type VideoKey, fmtBytes, fmtDuration, presetLabel, tv } from './strings';
 import { textPngs } from './textDraw';
 import { getV, setV, useV } from './videoStore';
 
@@ -31,10 +33,18 @@ export function ExportDialog() {
   const [busy, setBusy] = useState(false);
   // Fase 12: kept across preset changes (a preset is about the picture).
   const [loudness, setLoudness] = useState<number | null>(null);
+  // F6.4.2: captions as picture, stream, files or nothing; descriptions next to the video.
+  const captionsDefault = useStore((s) => s.prefs.captionsDefault);
+  const [captions, setCaptions] = useState<CaptionMode>(() => initialCaptionMode(captionsDefault));
+  const [descriptions, setDescriptions] = useState(() =>
+    project.media.some((m) => !!m.description?.trim()),
+  );
 
   const final: ExportOptions = {
     ...opts,
     loudness,
+    captions,
+    descriptions,
     start: range === 'io' ? (project.inPoint ?? 0) : 0,
     end: range === 'io' ? (project.outPoint ?? total) : total,
   };
@@ -219,8 +229,109 @@ export function ExportDialog() {
             </select>
           </label>
         </div>
+        <ExportA11y
+          start={final.start}
+          end={final.end}
+          captions={captions}
+          setCaptions={setCaptions}
+          descriptions={descriptions}
+          setDescriptions={setDescriptions}
+        />
       </div>
     </Modal>
+  );
+}
+
+const MODE_KEY: Record<CaptionMode, VideoKey> = {
+  burn: 'capBurn',
+  track: 'capTrack',
+  file: 'capFile',
+  none: 'capNoneOpt',
+};
+
+/**
+ * F6.4.2: the "Accesibilidad" part of the Export dialog. The warnings never block the export;
+ * their buttons close the dialog and take the user to the fix (focus included).
+ */
+function ExportA11y(props: {
+  start: number;
+  end: number;
+  captions: CaptionMode;
+  setCaptions: (m: CaptionMode) => void;
+  descriptions: boolean;
+  setDescriptions: (on: boolean) => void;
+}) {
+  const project = useV((s) => s.project);
+  const gaps = exportGaps(project, props.start, props.end);
+  const focusLater = (sel: string) =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(sel)?.focus()),
+    );
+  const fixVoice = () => {
+    const m = gaps.untranscribed[0]!;
+    const clip = [...getV().project.clips]
+      .sort((a, b) => a.start - b.start)
+      .find((c) => c.mediaId === m.id);
+    setV({ dialog: null, tab: 'ai', mediaSel: null, selection: clip ? [clip.id] : [] });
+    focusLater('#vs-tab-ai');
+  };
+  const fixAlt = () => {
+    setV({ dialog: null, tab: 'media', selection: [], mediaSel: gaps.noAlt[0]!.id });
+    focusLater('#vs-alt');
+  };
+  return (
+    <section className="vs-export-a11y" aria-labelledby="vs-export-a11y-h">
+      <h3 id="vs-export-a11y-h" className="vs-export-h">
+        {tv('expA11y')}
+      </h3>
+      <div className="vs-form">
+        <label>
+          <span>{tv('expCaptions')}</span>
+          <select
+            className="vs-select"
+            value={props.captions}
+            aria-describedby="vs-cap-mode-hint"
+            onChange={(e) => props.setCaptions(e.target.value as CaptionMode)}
+          >
+            {CAPTION_MODES.map((m) => (
+              <option key={m} value={m}>
+                {tv(MODE_KEY[m])}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p id="vs-cap-mode-hint" className="vs-dim vs-note">
+        {tv('capModeHint')}
+      </p>
+      <Checkbox
+        label={tv('expDescriptions')}
+        checked={props.descriptions}
+        aria-describedby="vs-desc-exp-hint"
+        onCheckedChange={props.setDescriptions}
+      />
+      <p id="vs-desc-exp-hint" className="vs-dim vs-note">
+        {tv('expDescHint')}
+      </p>
+      {gaps.untranscribed.length > 0 && (
+        <div className="vs-export-gap">
+          <Icon name="warning" size={14} />
+          <span>{tv('gapVoice', { n: gaps.untranscribed.length })}</span>
+          <Button size="sm" onClick={fixVoice}>
+            {tv('gapFixVoice')}
+          </Button>
+        </div>
+      )}
+      {gaps.noAlt.length > 0 && (
+        <div className="vs-export-gap">
+          <Icon name="warning" size={14} />
+          <span>{tv('gapAlt', { n: gaps.noAlt.length })}</span>
+          <Button size="sm" onClick={fixAlt}>
+            {tv('gapFixAlt')}
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -324,6 +435,16 @@ function JobRow({ job }: { job: VideoJobView }) {
       {job.state === 'error' && (
         <div className="vs-warn vs-job-err" role="alert">
           {job.error}
+        </div>
+      )}
+      {job.state === 'done' && job.warning && (
+        <div className="vs-warn vs-job-err" role="status">
+          {job.warning}
+        </div>
+      )}
+      {job.state === 'done' && !!job.files?.length && (
+        <div className="vs-dim vs-job-files">
+          {tv('jobFiles', { names: job.files.map((f) => f.split(/[\\/]/).pop()).join(', ') })}
         </div>
       )}
       <div className="vs-job-actions">
