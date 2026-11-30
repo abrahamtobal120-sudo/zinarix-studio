@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24      |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
-| 4    | Rediseño panel por panel                               | 41      | 38      |
+| 4    | Rediseño panel por panel                               | 41      | 39      |
 | 5    | Animaciones y microinteracciones                       | 20      | 8       |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **102** |
+|      | **Total**                                              | **167** | **103** |
 
 ---
 
@@ -673,6 +673,12 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **VA:** app compilada con Docker y Automatizar simulados desde el proceso principal (el Docker real del equipo no se toca); 189 de 189 en los cuatro temas sin errores de página: los estados de arriba, flechas en las pestañas, Tab hasta "Crear contenedor" de una imagen, formulario de contenedor con todos los campos etiquetados y el aviso de carpetas bajo su campo, detalles con `Badge`, cada campo del horario con su etiqueta, el número de "Cada" a ~80 px, ningún formulario se desborda, todas las pestañas enteras y ningún control suelto. Audit en 22 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** la nueva `test/ui/dockerAutomations.test.tsx` (8 casos) pasa; `docker.test.ts` y `automations.test.ts` pasan. Typecheck, eslint y prettier pasan en lo tocado. vitest entero: 3051 bien y 5 en rojo: las dos conocidas de `optional-integrations.css`, una de tokens (`--radius-sm` en `docker.css`, ya corregida) y `agent.test.ts` y `toolGroups.test.ts`, que prueban `main/agent.ts` y `main/toolGroups.ts`, cambiados sin commit por otra sesión.
   - **Tamaño:** unas 1800 líneas cambiadas, muy por encima del límite de 300 (dos paneles de más de 1200 líneas cada uno). Lo entregué entero porque quedó verificado.
+
+- **2026-11-29 · F4.13.4 (F.3, `f184fe5`):** Ejecutar, depurar y pruebas, sobre lo que dejó `e46695f`.
+  - **Lo que faltaba:** `debug.css` pasa sus 9 espaciados en px a tokens (con `calc()` de tokens donde no hay uno exacto: 10, 14 y 28 px) y pierde `.dbg-status` y `.panel-other-actions`, que no usaba nadie.
+  - **Fallos que encontré y arreglé:** el botón "Pedir a la IA que explique dónde está pausado" no cabía y se salía de la barra lateral (ahora se parte en dos líneas); el fallo de una variable, el de arrancar un objetivo y el de buscar pruebas mostraban el prefijo "Error invoking remote method '…': Error:" de Electron (ahora solo el motivo, como en los demás paneles).
+  - **VA:** app compilada con el arranque, la búsqueda de pruebas y el depurador simulados desde el proceso principal; 93 de 93 en los cuatro temas sin errores de página: Ejecutar revisando, con error y "Reintentar" (no el vacío), y el fallo al arrancar en la tarjeta con icono; Pruebas buscando, con error y "Reintentar" (no "No encontré pruebas"), pasó/falló/omitida con su marca y nombre, y vacía; Depurador sin sesión, en pausa con variables, `Spinner` y `aria-busy` en la fila al abrir una variable y el fallo en su fila (con Enter); ningún control suelto ni desbordamiento. Audit en 12 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `testExplorer.test.ts`, `testTree.test.ts` y `logpoints.test.ts` pasan. Typecheck, eslint y prettier pasan en lo tocado. vitest entero: 3069 bien y 3 en rojo: las dos conocidas de `optional-integrations.css` y `packages/providers/test/cli-agent.test.ts`, de `packages/providers`, cambiado sin commit por otra sesión.
 
 ---
 
@@ -2324,7 +2330,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.4 — Ejecutar, depurar y pruebas
 
-- [ ] Hecha — parcial en `e46695f` (ver E)
+- [x] Hecha (e46695f, f184fe5) — verificado en la app (F.3)
 - **Agente:** COMP
 - **Depende de:** F3.2.2, F1.4.8
 - **Archivos:** `components/RunPanel.tsx`, `components/run.css`, `components/DebugPanel.tsx`, `components/debug.css`, `components/TestExplorer.tsx`, `components/test-explorer.css`
@@ -2335,8 +2341,8 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   4. Ejecutar: un fallo al arrancar se muestra en la tarjeta del objetivo, además del aviso.
   5. El resultado de cada prueba (pasó, falló, saltada) lleva icono además de color.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] `test/testExplorer.test.ts`, `test/testTree.test.ts` y `test/logpoints.test.ts` pasan.
+  - [x] Criterios comunes de RM. (`grep` en 0 en los tres `.tsx`; los `title=` que quedan son pistas que no repiten el texto visible, rutas y comandos. `run.css`, `debug.css` y `test-explorer.css` sin espaciados en px. Estados forzados en la app: Ejecutar revisando, con error y "Reintentar", y fallo al arrancar en la tarjeta; Pruebas buscando, con error y "Reintentar", y vacía; Depurador sin sesión, en pausa, variable cargando y variable con fallo. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.)
+  - [x] `test/testExplorer.test.ts`, `test/testTree.test.ts` y `test/logpoints.test.ts` pasan.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
