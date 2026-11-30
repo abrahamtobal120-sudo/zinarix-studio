@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import type { CaptureSourceView } from '../../../shared/api';
 import { confirmDialog } from '../../confirm';
 import { api } from '../../store';
+import { Button, Modal, PanelState } from '../../ui';
 import { Icon } from '../Icon';
 import { t4 } from './fase4Strings';
 import {
@@ -84,15 +85,6 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
         setCams(d.filter((x) => x.kind === 'videoinput'));
       })
       .catch(() => undefined);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const patch = (p: Partial<Saved>) => setOpts((o) => ({ ...o, ...p }));
   const shown = (sources ?? []).filter((s) => s.kind === tab);
@@ -108,24 +100,33 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
   };
   const devLabel = (d: MediaDeviceInfo, i: number, base: string) => d.label || `${base} ${i + 1}`;
   return (
-    <div className="vs-dialog-bg" onMouseDown={onClose}>
-      <div
-        className="vs-dialog vs-rec-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t4('recTitle')}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="vs-dialog-head">
-          <h2>{t4('recTitle')}</h2>
-          <button className="vs-icon-btn" aria-label="✕" onClick={onClose}>
-            <Icon name="x" size={16} />
-          </button>
-        </div>
+    <Modal
+      layer="studio"
+      size="lg"
+      className="vs-rec-dialog"
+      title={t4('recTitle')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>{t4('recCancel')}</Button>
+          <Button
+            variant="primary"
+            className="vs-rec-go"
+            disabled={!opts.sourceId}
+            start={<span className="vs-rec-dot" aria-hidden="true" />}
+            onClick={start}
+          >
+            {t4('recStart')}
+          </Button>
+        </>
+      }
+    >
+      <div className="vs-modal-body">
         <div className="vs-rec-tabs" role="tablist">
           {(['screen', 'window'] as const).map((k) => (
             <button
               key={k}
+              type="button"
               role="tab"
               aria-selected={tab === k}
               className={tab === k ? 'on' : ''}
@@ -134,21 +135,28 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
               {t4(k === 'screen' ? 'recScreens' : 'recWindows')}
             </button>
           ))}
-          <button className="vs-rec-refresh" onClick={load} title={t4('recRefresh')}>
-            <Icon name="refresh" size={13} /> {t4('recRefresh')}
-          </button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="vs-rec-refresh"
+            start={<Icon name="refresh" size={13} />}
+            onClick={load}
+          >
+            {t4('recRefresh')}
+          </Button>
         </div>
         {sources === null ? (
-          <p className="vs-dim vs-pad">
-            <span className="vs-spinner" /> {t4('recLoading')}
-          </p>
+          <PanelState kind="loading" rows={2} label={t4('recLoading')} />
+        ) : err ? (
+          <PanelState kind="error" message={t4('recLoadFailed')} detail={err} onRetry={load} />
         ) : !shown.length ? (
-          <p className="vs-dim vs-pad">{err || t4('recNoSources')}</p>
+          <PanelState kind="empty" title={t4('recNoSources')} hint={t4('recNoSourcesHint')} />
         ) : (
           <div className="vs-rec-sources" role="radiogroup" aria-label={t4('recTitle')}>
             {shown.map((s) => (
               <button
                 key={s.id}
+                type="button"
                 role="radio"
                 aria-checked={opts.sourceId === s.id}
                 className={`vs-rec-source ${opts.sourceId === s.id ? 'on' : ''}`}
@@ -260,14 +268,8 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
             </label>
           </fieldset>
         </div>
-        <div className="vs-dialog-foot">
-          <button onClick={onClose}>{t4('recCancel')}</button>
-          <button className="primary vs-rec-go" disabled={!opts.sourceId} onClick={start}>
-            <span className="vs-rec-dot" /> {t4('recStart')}
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 

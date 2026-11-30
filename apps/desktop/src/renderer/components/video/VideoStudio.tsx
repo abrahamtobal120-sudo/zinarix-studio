@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   FORMAT_PRESETS,
   FPS_CHOICES,
@@ -8,8 +8,9 @@ import {
   sizeFor,
 } from '../../../shared/video';
 import { api, toast } from '../../store';
+import { Button, Input, Modal, modalOpen } from '../../ui';
 import { Icon, type IconName } from '../Icon';
-import { ExportDialog, RenderQueue } from './ExportDialog';
+import { ExportDialog, RenderQueue, RenderQueueDialog } from './ExportDialog';
 import { Inspector } from './Inspector';
 import { AiPanel } from './AiPanel';
 import { Panel3D } from '../three/Panel3D';
@@ -301,6 +302,7 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
       {dialog === 'export' && <ExportDialog />}
       {dialog === 'new' && <NewProjectDialog />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
+      {dialog === 'queue' && <RenderQueueDialog />}
       {prompt && <PromptBox key={prompt.label} />}
     </div>
   );
@@ -316,6 +318,7 @@ function TopBar() {
   const undoLabel = useV((s) => s.past.at(-1)?.label);
   const [menu, setMenu] = useState(false);
   const menuBox = useRef<HTMLDivElement>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!menu) return;
     const away = (e: MouseEvent) => {
@@ -351,6 +354,7 @@ function TopBar() {
       <span className="vs-top-sep" aria-hidden="true" />
       <div className="vs-filemenu" ref={menuBox}>
         <button
+          ref={menuBtn}
           className="vs-icon-btn"
           title={tv('fileMenu')}
           aria-label={tv('fileMenu')}
@@ -377,6 +381,8 @@ function TopBar() {
                 role="menuitem"
                 onClick={() => {
                   setMenu(false);
+                  // Back on the menu button first: a dialog opened from here returns the focus to it.
+                  menuBtn.current?.focus();
                   run();
                 }}
               >
@@ -463,7 +469,7 @@ function TopBar() {
   );
 }
 
-/** Floating pill while the studio is minimized (or closed with an export running). */
+/** "New project": format, resolution and frame rate. */
 function NewProjectDialog() {
   const [aspect, setAspect] = useState(FORMAT_PRESETS[0]!.id);
   const [short, setShort] = useState(1080);
@@ -474,25 +480,30 @@ function NewProjectDialog() {
   const custom = { width: even(customText.width), height: even(customText.height) };
   const preset = FORMAT_PRESETS.find((p) => p.id === aspect);
   const size = preset ? sizeFor(preset.width, preset.height, short) : custom;
+  const close = () => setV({ dialog: null });
   return (
-    <div className="vs-dialog-bg" onMouseDown={() => setV({ dialog: null })}>
-      <div
-        className="vs-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={tv('newTitle')}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="vs-dialog-head">
-          <h2>{tv('newTitle')}</h2>
-          <button
-            className="vs-icon-btn"
-            aria-label={tv('close')}
-            onClick={() => setV({ dialog: null })}
+    <Modal
+      layer="studio"
+      title={tv('newTitle')}
+      onClose={close}
+      footer={
+        <>
+          <Button onClick={close}>{tv('cancel')}</Button>
+          <Button
+            variant="primary"
+            onClick={async () => {
+              const w = Math.min(8192, Math.max(16, size.width));
+              const h = Math.min(8192, Math.max(16, size.height));
+              close();
+              await newProjectWith({ width: w, height: h, fps });
+            }}
           >
-            <Icon name="x" size={16} />
-          </button>
-        </div>
+            {tv('create')}
+          </Button>
+        </>
+      }
+    >
+      <div className="vs-modal-body">
         <div className="vs-formats" role="radiogroup" aria-label={tv('format')}>
           {[
             ...FORMAT_PRESETS,
@@ -502,6 +513,7 @@ function NewProjectDialog() {
             return (
               <button
                 key={f.id}
+                type="button"
                 role="radio"
                 aria-checked={aspect === f.id}
                 className={aspect === f.id ? 'on' : ''}
@@ -583,23 +595,8 @@ function NewProjectDialog() {
             </select>
           </label>
         </div>
-        <div className="vs-dialog-foot">
-          <div className="spacer" />
-          <button onClick={() => setV({ dialog: null })}>{tv('cancel')}</button>
-          <button
-            className="primary"
-            onClick={async () => {
-              const w = Math.min(8192, Math.max(16, size.width));
-              const h = Math.min(8192, Math.max(16, size.height));
-              setV({ dialog: null });
-              await newProjectWith({ width: w, height: h, fps });
-            }}
-          >
-            {tv('create')}
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -630,90 +627,71 @@ const PRO_SHORTCUTS: [() => string, string][] = [
 
 function ShortcutsDialog() {
   return (
-    <div className="vs-dialog-bg" onMouseDown={() => setV({ dialog: null })}>
-      <div
-        className="vs-dialog vs-dialog-sm"
-        role="dialog"
-        aria-modal="true"
-        aria-label={tv('shortcuts')}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="vs-dialog-head">
-          <h2>{tv('shortcuts')}</h2>
-          <button
-            className="vs-icon-btn"
-            aria-label={tv('close')}
-            onClick={() => setV({ dialog: null })}
-          >
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-        <table className="vs-keys">
-          <tbody>
-            {SHORTCUTS.map(([k, combo]) => (
-              <tr key={k}>
-                <td>{tv(k)}</td>
-                <td>
-                  <kbd>{combo}</kbd>
-                </td>
-              </tr>
-            ))}
-            {PRO_SHORTCUTS.map(([label, combo]) => (
-              <tr key={combo}>
-                <td>{label()}</td>
-                <td>
-                  <kbd>{combo}</kbd>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <Modal layer="studio" size="sm" title={tv('shortcuts')} onClose={() => setV({ dialog: null })}>
+      <table className="vs-shortcuts">
+        <tbody>
+          {SHORTCUTS.map(([k, combo]) => (
+            <tr key={k}>
+              <td>{tv(k)}</td>
+              <td>
+                <kbd>{combo}</kbd>
+              </td>
+            </tr>
+          ))}
+          {PRO_SHORTCUTS.map(([label, combo]) => (
+            <tr key={combo}>
+              <td>{label()}</td>
+              <td>
+                <kbd>{combo}</kbd>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Modal>
   );
 }
 
+/** vPrompt(): one line of text (a marker name, a title…). Esc and the veil answer null. */
 function PromptBox() {
   const prompt = useV((s) => s.prompt)!;
   const [value, setValue] = useState(prompt.value);
+  const formId = useId();
   const done = (v: string | null) => {
     setV({ prompt: null });
     prompt.resolve(v);
   };
   return (
-    <div className="vs-dialog-bg" onMouseDown={() => done(null)}>
+    <Modal
+      layer="studio"
+      size="sm"
+      title={prompt.label}
+      onClose={() => done(null)}
+      footer={
+        <>
+          <Button onClick={() => done(null)}>{tv('cancel')}</Button>
+          <Button variant="primary" type="submit" form={formId}>
+            OK
+          </Button>
+        </>
+      }
+    >
       <form
-        className="vs-dialog vs-dialog-sm"
-        role="dialog"
-        aria-modal="true"
-        aria-label={prompt.label}
-        onMouseDown={(e) => e.stopPropagation()}
+        id={formId}
         onSubmit={(e) => {
           e.preventDefault();
           done(value);
         }}
       >
-        <label className="vs-prompt">
-          <span>{prompt.label}</span>
-          <input
-            autoFocus
-            value={value}
-            maxLength={200}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), done(null))}
-          />
-        </label>
-        <div className="vs-dialog-foot">
-          <div className="spacer" />
-          <button type="button" onClick={() => done(null)}>
-            {tv('cancel')}
-          </button>
-          <button className="primary" type="submit">
-            OK
-          </button>
-        </div>
+        <Input
+          aria-label={prompt.label}
+          autoFocus
+          value={value}
+          maxLength={200}
+          onChange={(e) => setValue(e.target.value)}
+        />
       </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -735,11 +713,19 @@ function useStudioKeys(active: boolean): void {
     const onKey = (e: KeyboardEvent) => {
       const s = getV();
       if (!s.open || s.minimized) return;
+      // A dialog is open (ui/Modal): Esc, Tab and every other key belong to it. Only Ctrl+S
+      // still saves the project (e.g. with the render queue open while an export runs).
+      if (modalOpen()) {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          e.stopPropagation();
+          void saveProject(e.shiftKey);
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (s.prompt) return;
         if (closeTopPopover()) return;
-        if (s.dialog) return setV({ dialog: null });
         if (s.selection.length) return setV({ selection: [] });
         return void closeStudio(true);
       }

@@ -1222,47 +1222,17 @@
   .vs-menu-item:hover {
     background: var(--sel-soft);
   }
-  .vs-dialog-bg {
-    position: fixed;
-    inset: var(--safe-top) 0 0 0;
-    z-index: var(--z-vs-dialog);
-    background: color-mix(in srgb, var(--black) 45%, transparent);
-    display: grid;
-    place-items: center;
-  }
-  .vs-dialog {
-    width: min(620px, 92vw);
-    max-height: 88vh;
-    overflow: auto;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--elevation-4);
-    padding: 16px 18px;
+  /* Body of the studio's dialogs (ui/Modal with layer="studio"). */
+  .vs-modal-body {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: var(--space-4);
   }
-  .vs-dialog-sm {
-    width: min(440px, 92vw);
-  }
-  .vs-dialog-foot > .vs-dim {
+  /* Export: the estimate sits on the left of the footer, the buttons on the right. */
+  .vs-export-estimate {
+    margin-right: auto;
     min-width: 0;
-  }
-  .vs-dialog-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .vs-dialog-head h2 {
-    margin: 0;
-    font-size: var(--text-lg);
-    color: var(--fg-strong);
-  }
-  .vs-dialog-foot {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    align-self: center;
   }
   .vs-presets,
   .vs-formats {
@@ -1337,23 +1307,18 @@
       grid-template-columns: 1fr;
     }
   }
-  .vs-prompt {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .vs-keys {
+  .vs-shortcuts {
     width: 100%;
     border-collapse: collapse;
   }
-  .vs-keys td {
+  .vs-shortcuts td {
     padding: 5px 4px;
     border-bottom: 1px solid var(--border);
   }
-  .vs-keys td:last-child {
+  .vs-shortcuts td:last-child {
     text-align: right;
   }
-  .vs-keys kbd {
+  .vs-shortcuts kbd {
     font-family: var(--font-mono);
     background: var(--bg-4);
     border-radius: var(--radius-xs);
@@ -1361,7 +1326,7 @@
     font-size: var(--text-xs);
   }
 
-  /* ---------- render queue (top bar drop-down), pill ---------- */
+  /* ---------- render queue (button in the top bar and its dialog), pill ---------- */
   .vs-queue-wrap {
     position: relative;
   }
@@ -1381,31 +1346,6 @@
     font-size: var(--text-2xs);
     font-weight: 700;
   }
-  .vs-queue {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 8px);
-    z-index: var(--z-vs-queue);
-    width: min(340px, calc(100vw - 24px));
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--elevation-4);
-    overflow: hidden;
-  }
-  .vs-queue-head {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 4px 4px 10px;
-    background: var(--bg-3);
-    font-weight: 600;
-    color: var(--fg-strong);
-  }
-  .vs-queue-list {
-    max-height: min(360px, 60vh);
-    overflow: auto;
-  }
   .vs-job {
     padding: 8px 10px;
     border-top: 1px solid var(--border);
@@ -1413,6 +1353,9 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
+  }
+  .vs-job:first-child {
+    border-top: 0;
   }
   .vs-job-top {
     display: flex;
@@ -1439,17 +1382,6 @@
     display: flex;
     gap: 4px;
     justify-content: flex-end;
-  }
-  .vs-progress {
-    height: 5px;
-    background: var(--bg-4);
-    border-radius: var(--radius-xs);
-    overflow: hidden;
-  }
-  .vs-progress div {
-    height: 100%;
-    background: var(--accent);
-    transition: width 0.25s ease;
   }
   .vs-pill {
     position: fixed;

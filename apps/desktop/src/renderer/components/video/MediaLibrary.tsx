@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MediaItem, MediaKind } from '../../../shared/video';
 import { api } from '../../store';
 import { Icon, type IconName } from '../Icon';
@@ -44,6 +44,13 @@ export function MediaLibrary() {
   const [over, setOver] = useState(false);
   const [gen, setGen] = useState(false);
   const [rec, setRec] = useState(false);
+  // Minimized or closed: its dialogs close too (a hidden Modal would keep the keyboard).
+  const hidden = useV((s) => s.minimized || !s.open);
+  useEffect(() => {
+    if (!hidden) return;
+    setGen(false);
+    setRec(false);
+  }, [hidden]);
   const recPhase = useRec((r) => r.phase);
 
   const shown = media.filter(
@@ -86,14 +93,15 @@ export function MediaLibrary() {
         <button
           className={`vs-import ${gen ? 'on' : ''}`}
           title={tg('openHint')}
-          aria-expanded={gen}
-          onClick={() => setGen((v) => !v)}
+          aria-haspopup="dialog"
+          onClick={() => setGen(true)}
         >
           <Icon name="sparkle" size={14} /> {tg('open')}
         </button>
         <button
           className="vs-import"
           title={t4('recOpenHint')}
+          aria-haspopup="dialog"
           disabled={recPhase !== 'idle'}
           onClick={() => setRec(true)}
         >

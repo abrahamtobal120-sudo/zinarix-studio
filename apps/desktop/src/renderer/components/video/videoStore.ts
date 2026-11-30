@@ -66,7 +66,7 @@ export interface VState {
   tab: StudioTab;
   quality: 1 | 0.5 | 0.25;
   jobs: VideoJobView[];
-  dialog: null | 'new' | 'export' | 'shortcuts';
+  dialog: null | 'new' | 'export' | 'shortcuts' | 'queue';
   tools: { ffmpeg: boolean; version: string | null } | null;
   clipboard: Clip[];
   /** The studio's own text prompt (the app's modals sit below the studio). */
@@ -266,7 +266,8 @@ export async function openStudio(file?: string): Promise<void> {
 /** "Back to chat": hides the studio; the project stays as it is. */
 export async function closeStudio(ask = false): Promise<void> {
   if (ask && state.dirty && !(await confirmDialog(tv('backConfirm')))) return;
-  setV({ open: false, playing: false, dialog: null });
+  state.prompt?.resolve(null);
+  setV({ open: false, playing: false, dialog: null, prompt: null });
   document.body.classList.remove('vs-open');
 }
 
@@ -281,7 +282,9 @@ export function toggleStudio(): void {
 }
 
 export function minimizeStudio(): void {
-  setV({ minimized: true, playing: false });
+  // A dialog left open would hide with the studio and keep the keyboard (ui/Modal traps Tab).
+  state.prompt?.resolve(null);
+  setV({ minimized: true, playing: false, dialog: null, prompt: null });
   document.body.classList.remove('vs-open');
 }
 

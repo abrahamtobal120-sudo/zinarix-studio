@@ -9,6 +9,7 @@ import type {
   GenRequest,
 } from '../../../shared/mediaGen';
 import { api, setState } from '../../store';
+import { Modal, Spinner } from '../../ui';
 import { Icon } from '../Icon';
 import { genLang, tg } from './generateStrings';
 import { addToTimeline, importPaths, minimizeStudio } from './videoStore';
@@ -150,213 +151,219 @@ export function GeneratePanel({ onClose }: { onClose: () => void }) {
   const cost = estimate ? formatEstimate(estimate, genLang) : '';
 
   return (
-    <div className="vs-gen" role="dialog" aria-label={tg('title')}>
-      <div className="vs-gen-head">
-        <strong>
-          <Icon name="sparkle" size={14} /> {tg('title')}
-        </strong>
-        <button className="ghost" title={tg('close')} aria-label={tg('close')} onClick={onClose}>
-          <Icon name="close" size={14} />
-        </button>
-      </div>
-
-      <div className="vs-seg vs-gen-kinds" role="tablist">
-        {KINDS.map((k) => (
-          <button
-            key={k.kind}
-            role="tab"
-            aria-selected={kind === k.kind}
-            className={kind === k.kind ? 'on' : ''}
-            onClick={() => setKind(k.kind)}
-            disabled={!!requestId}
-          >
-            <Icon name={k.icon} size={13} /> {tg(k.kind as 'image' | 'video' | 'speech')}
-          </button>
-        ))}
-      </div>
-
-      {!ofKind.length ? (
-        <p className="vs-dim">{tg('noModels')}</p>
-      ) : (
-        <>
-          <label className="vs-gen-field">
-            <span>{tg('model')}</span>
-            <select
-              value={modelKey}
-              onChange={(e) => setModelKey(e.target.value)}
+    <Modal
+      layer="studio"
+      title={tg('title')}
+      onClose={onClose}
+      // While it generates a stray click on the veil does not close it (Esc and × still do).
+      onBackdrop={requestId ? null : undefined}
+    >
+      <div className="vs-gen">
+        <div className="vs-seg vs-gen-kinds" role="tablist">
+          {KINDS.map((k) => (
+            <button
+              key={k.kind}
+              role="tab"
+              aria-selected={kind === k.kind}
+              className={kind === k.kind ? 'on' : ''}
+              onClick={() => setKind(k.kind)}
               disabled={!!requestId}
             >
-              {ofKind.map((m) => (
-                <option key={keyOf(m)} value={keyOf(m)}>
-                  {m.providerName} · {m.label} {m.connected ? '' : tg('notConnected')}
-                </option>
-              ))}
-            </select>
-          </label>
-          {model?.note && <p className="vs-gen-note">{model.note}</p>}
-          {!model?.connected && missing.length > 0 && (
-            <div className="vs-gen-warn">
-              <p>{tg('connectHint', { providers: missing.join(', ') })}</p>
-              <button
-                onClick={() => {
-                  // The app's modals sit below the studio: step out of it first.
-                  minimizeStudio();
-                  setState({ modal: { kind: 'providers' } });
-                }}
+              <Icon name={k.icon} size={13} /> {tg(k.kind as 'image' | 'video' | 'speech')}
+            </button>
+          ))}
+        </div>
+
+        {!ofKind.length ? (
+          <p className="vs-dim">{tg('noModels')}</p>
+        ) : (
+          <>
+            <label className="vs-gen-field">
+              <span>{tg('model')}</span>
+              <select
+                value={modelKey}
+                onChange={(e) => setModelKey(e.target.value)}
+                disabled={!!requestId}
               >
-                {tg('connectBtn')}
-              </button>
-              {kind !== 'speech' && <p className="vs-gen-note">{tg('freeVoiceHint')}</p>}
+                {ofKind.map((m) => (
+                  <option key={keyOf(m)} value={keyOf(m)}>
+                    {m.providerName} · {m.label} {m.connected ? '' : tg('notConnected')}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {model?.note && <p className="vs-gen-note">{model.note}</p>}
+            {!model?.connected && missing.length > 0 && (
+              <div className="vs-gen-warn">
+                <p>{tg('connectHint', { providers: missing.join(', ') })}</p>
+                <button
+                  onClick={() => {
+                    // The app's modals sit below the studio: step out of it first.
+                    onClose();
+                    minimizeStudio();
+                    setState({ modal: { kind: 'providers' } });
+                  }}
+                >
+                  {tg('connectBtn')}
+                </button>
+                {kind !== 'speech' && <p className="vs-gen-note">{tg('freeVoiceHint')}</p>}
+              </div>
+            )}
+
+            <label className="vs-gen-field">
+              <span>{kind === 'speech' ? tg('textToRead') : tg('prompt')}</span>
+              <textarea
+                rows={kind === 'speech' ? 5 : 3}
+                value={prompt}
+                placeholder={kind === 'speech' ? tg('textPh') : tg('promptPh')}
+                onChange={(e) => setPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void run();
+                }}
+              />
+            </label>
+            <label className="vs-gen-field">
+              <span>{tg('style')}</span>
+              <input
+                value={style}
+                placeholder={kind === 'speech' ? tg('voiceStylePh') : tg('stylePh')}
+                onChange={(e) => setStyle(e.target.value)}
+              />
+            </label>
+
+            <div className="vs-gen-row">
+              {kind !== 'speech' && model?.aspects && (
+                <label className="vs-gen-field">
+                  <span>{tg('aspect')}</span>
+                  <select value={aspect} onChange={(e) => setAspect(e.target.value as GenAspect)}>
+                    {model.aspects.map((a) => (
+                      <option key={a}>{a}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {kind === 'video' && model?.duration && (
+                <label className="vs-gen-field">
+                  <span>{tg('duration')}</span>
+                  <input
+                    type="number"
+                    min={model.duration.min}
+                    max={model.duration.max}
+                    value={duration}
+                    onChange={(e) => setDuration(Number(e.target.value) || model.duration!.default)}
+                  />
+                </label>
+              )}
+              {kind === 'image' && (model?.maxCount ?? 1) > 1 && (
+                <label className="vs-gen-field">
+                  <span>{tg('count')}</span>
+                  <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
+                    {Array.from({ length: model!.maxCount! }, (_, i) => i + 1).map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {kind === 'image' && model?.qualities && (
+                <label className="vs-gen-field">
+                  <span>{tg('quality')}</span>
+                  <select
+                    value={quality}
+                    onChange={(e) => setQuality(e.target.value as GenQuality)}
+                  >
+                    {model.qualities.map((q) => (
+                      <option key={q} value={q}>
+                        {tg(q)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {kind === 'speech' && model?.voices && (
+                <label className="vs-gen-field">
+                  <span>{tg('voice')}</span>
+                  <select
+                    value={voice || model.voices[0]}
+                    onChange={(e) => setVoice(e.target.value)}
+                  >
+                    {model.voices.map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {kind !== 'speech' && (
+                <label className="vs-gen-field">
+                  <span>{tg('seed')}</span>
+                  <input
+                    inputMode="numeric"
+                    value={seed}
+                    placeholder={tg('seedPh')}
+                    onChange={(e) => setSeed(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  />
+                </label>
+              )}
             </div>
-          )}
-
-          <label className="vs-gen-field">
-            <span>{kind === 'speech' ? tg('textToRead') : tg('prompt')}</span>
-            <textarea
-              rows={kind === 'speech' ? 5 : 3}
-              value={prompt}
-              placeholder={kind === 'speech' ? tg('textPh') : tg('promptPh')}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void run();
-              }}
-            />
-          </label>
-          <label className="vs-gen-field">
-            <span>{tg('style')}</span>
-            <input
-              value={style}
-              placeholder={kind === 'speech' ? tg('voiceStylePh') : tg('stylePh')}
-              onChange={(e) => setStyle(e.target.value)}
-            />
-          </label>
-
-          <div className="vs-gen-row">
-            {kind !== 'speech' && model?.aspects && (
-              <label className="vs-gen-field">
-                <span>{tg('aspect')}</span>
-                <select value={aspect} onChange={(e) => setAspect(e.target.value as GenAspect)}>
-                  {model.aspects.map((a) => (
-                    <option key={a}>{a}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {kind === 'video' && model?.duration && (
-              <label className="vs-gen-field">
-                <span>{tg('duration')}</span>
+            {kind === 'image' && model?.transparent && (
+              <label className="vs-gen-check">
                 <input
-                  type="number"
-                  min={model.duration.min}
-                  max={model.duration.max}
-                  value={duration}
-                  onChange={(e) => setDuration(Number(e.target.value) || model.duration!.default)}
+                  type="checkbox"
+                  checked={transparent}
+                  onChange={(e) => setTransparent(e.target.checked)}
                 />
+                {tg('transparent')}
               </label>
             )}
-            {kind === 'image' && (model?.maxCount ?? 1) > 1 && (
-              <label className="vs-gen-field">
-                <span>{tg('count')}</span>
-                <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
-                  {Array.from({ length: model!.maxCount! }, (_, i) => i + 1).map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {kind === 'image' && model?.qualities && (
-              <label className="vs-gen-field">
-                <span>{tg('quality')}</span>
-                <select value={quality} onChange={(e) => setQuality(e.target.value as GenQuality)}>
-                  {model.qualities.map((q) => (
-                    <option key={q} value={q}>
-                      {tg(q)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {kind === 'speech' && model?.voices && (
-              <label className="vs-gen-field">
-                <span>{tg('voice')}</span>
-                <select value={voice || model.voices[0]} onChange={(e) => setVoice(e.target.value)}>
-                  {model.voices.map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {kind !== 'speech' && (
-              <label className="vs-gen-field">
-                <span>{tg('seed')}</span>
-                <input
-                  inputMode="numeric"
-                  value={seed}
-                  placeholder={tg('seedPh')}
-                  onChange={(e) => setSeed(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                />
-              </label>
-            )}
-          </div>
-          {kind === 'image' && model?.transparent && (
             <label className="vs-gen-check">
               <input
                 type="checkbox"
-                checked={transparent}
-                onChange={(e) => setTransparent(e.target.checked)}
+                checked={toTimeline}
+                onChange={(e) => setToTimeline(e.target.checked)}
               />
-              {tg('transparent')}
+              {tg('addToTimeline')}
             </label>
-          )}
-          <label className="vs-gen-check">
-            <input
-              type="checkbox"
-              checked={toTimeline}
-              onChange={(e) => setToTimeline(e.target.checked)}
-            />
-            {tg('addToTimeline')}
-          </label>
 
-          <p
-            className="vs-gen-cost"
-            title={
-              model
-                ? `${tg('priceSource', { date: model.verifiedAt })} · ${model.source}`
-                : undefined
-            }
-          >
-            {estimate && estimate.usd !== null
-              ? `${tg('cost', { cost })} · ${estimate.detail}`
-              : model
-                ? tg('costUnknown', { provider: model.providerName })
-                : ''}
-          </p>
-
-          <div className="vs-gen-actions">
-            {requestId ? (
-              <>
-                <span className="vs-importing">
-                  <span className="vs-spinner" /> {stage ? tg(stage) : tg('sending')}
-                </span>
-                <button onClick={() => void api().media.abort(requestId)}>{tg('cancel')}</button>
-              </>
-            ) : (
-              <button className="primary" disabled={!canRun} onClick={() => void run()}>
-                {estimate && estimate.usd !== null
-                  ? tg('generate', { cost })
-                  : tg('generateNoPrice')}
-              </button>
-            )}
-          </div>
-          {message && <p className={message.ok ? 'vs-gen-ok' : 'vs-gen-warn'}>{message.text}</p>}
-          {warnings.map((w) => (
-            <p key={w} className="vs-gen-note">
-              {w}
+            <p
+              className="vs-gen-cost"
+              title={
+                model
+                  ? `${tg('priceSource', { date: model.verifiedAt })} · ${model.source}`
+                  : undefined
+              }
+            >
+              {estimate && estimate.usd !== null
+                ? `${tg('cost', { cost })} · ${estimate.detail}`
+                : model
+                  ? tg('costUnknown', { provider: model.providerName })
+                  : ''}
             </p>
-          ))}
-          {outDir && <p className="vs-gen-note vs-dim">{tg('savedIn', { dir: outDir })}</p>}
-        </>
-      )}
-    </div>
+
+            <div className="vs-gen-actions">
+              {requestId ? (
+                <>
+                  <span className="vs-importing">
+                    <Spinner size="sm" /> {stage ? tg(stage) : tg('sending')}
+                  </span>
+                  <button onClick={() => void api().media.abort(requestId)}>{tg('cancel')}</button>
+                </>
+              ) : (
+                <button className="primary" disabled={!canRun} onClick={() => void run()}>
+                  {estimate && estimate.usd !== null
+                    ? tg('generate', { cost })
+                    : tg('generateNoPrice')}
+                </button>
+              )}
+            </div>
+            {message && <p className={message.ok ? 'vs-gen-ok' : 'vs-gen-warn'}>{message.text}</p>}
+            {warnings.map((w) => (
+              <p key={w} className="vs-gen-note">
+                {w}
+              </p>
+            ))}
+            {outDir && <p className="vs-gen-note vs-dim">{tg('savedIn', { dir: outDir })}</p>}
+          </>
+        )}
+      </div>
+    </Modal>
   );
 }

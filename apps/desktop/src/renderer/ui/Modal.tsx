@@ -28,7 +28,14 @@ export function focusables(root: HTMLElement | null): HTMLElement[] {
 // Open modals, innermost last: only the top one answers Esc and traps Tab.
 const stack: object[] = [];
 
+/** True while a Modal is open: a window-level shortcut handler leaves the keys to it. */
+export function modalOpen(): boolean {
+  return stack.length > 0;
+}
+
 export type ModalSize = 'sm' | 'md' | 'lg' | 'full';
+/** `studio`: a dialog of Video Studio, above the studio (--z-vs-dialog) and mounted inside it. */
+export type ModalLayer = 'app' | 'studio';
 
 /** How long the way out lasts: 70 % of the box' entry, or a short fade with reduced motion. */
 export function modalExitMs(): number {
@@ -82,7 +89,12 @@ export type ModalProps = {
    * children. This is what ModalShell uses, so each old modal keeps its own markup and CSS.
    */
   bare?: boolean;
-  /** Mount in the shared #ui-portal (default) or in place (`false`). */
+  /**
+   * `studio` puts the veil on --z-vs-dialog, above Video Studio and under its confirmations and
+   * toasts. It also mounts in place by default, so the dialog hides with the studio.
+   */
+  layer?: ModalLayer;
+  /** Mount in the shared #ui-portal (default; in place with `layer="studio"`) or in place (`false`). */
   portal?: boolean;
   /**
    * Default true. A caller that keeps the Modal mounted and passes `false` gets the way out
@@ -124,7 +136,8 @@ export function Modal({
   describedBy,
   style,
   bare = false,
-  portal = true,
+  layer = 'app',
+  portal = layer !== 'studio',
   open = true,
   children,
 }: ModalProps) {
@@ -249,6 +262,7 @@ export function Modal({
     // A caller with its own backdrop class also decides where the box sits.
     !backdropClassName && 'ui-modal-backdrop-top',
     !bare && size === 'full' && 'ui-modal-backdrop-full',
+    layer === 'studio' && 'ui-modal-backdrop-studio',
     backdropClassName,
   ]
     .filter(Boolean)

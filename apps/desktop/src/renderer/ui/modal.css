@@ -9,6 +9,10 @@
     align-items: stretch;
     padding: var(--space-4);
   }
+  /* layer="studio": above Video Studio (--z-studio), under its confirmations and toasts. */
+  .modal-backdrop.ui-modal-backdrop-studio {
+    z-index: var(--z-vs-dialog);
+  }
   /* F5.2.3: the veil fades in; the box comes in on its own (below). Two classes so it wins over
    * the old animation of `.modal-backdrop` (07-modals.css) whatever the load order. */
   .ui-modal-backdrop.modal-backdrop {

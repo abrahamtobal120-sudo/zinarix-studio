@@ -257,10 +257,12 @@ check('esc clears the selection first', (await win.locator('.vs-clip.selected').
 
 // 6. Export (dialog mocked) and wait for the job.
 await win.keyboard.press('Control+e');
-await win.waitForSelector('.vs-dialog', { timeout: 3000 });
+// The studio's dialogs are ui/Modal (layer="studio"), mounted inside .vs-root.
+const DIALOG = '.vs-root [role="dialog"]';
+await win.waitForSelector(DIALOG, { timeout: 3000 });
 await shot('4-export-dialog');
 await win.locator('.vs-presets button', { hasText: 'Web' }).click();
-await win.locator('.vs-dialog .primary').click();
+await win.locator(`${DIALOG} .ui-modal-foot .ui-btn-primary`).click();
 await win.waitForSelector('.vs-job', { timeout: 5000 });
 await win.waitForTimeout(800);
 await shot('5-rendering');
@@ -293,12 +295,14 @@ if (process.env.DBG)
   console.log('   toast after ctrl+s:', await win.locator('.ui-toast-text').allTextContents());
 check('project saved', existsSync(projPath));
 
-// 8. Esc first closes the open render-queue drop-down, then the studio; Ctrl+Shift+V reopens.
-const queueOpen = (await win.locator('.vs-queue').count()) > 0;
+// 8. Starting the export opened the render queue (a dialog). Esc closes it first, then the
+// studio; Ctrl+Shift+V reopens.
+const queueOpen = (await win.locator(DIALOG).count()) > 0;
+check('starting the export opens the render queue', queueOpen);
 if (queueOpen) {
   await win.keyboard.press('Escape');
-  await win.waitForTimeout(200);
-  check('esc closes the render queue first', !(await win.locator('.vs-queue').count()));
+  await win.waitForTimeout(400);
+  check('esc closes the render queue first', !(await win.locator(DIALOG).count()));
   check('studio still open after that', (await win.locator('.vs-root.vs-in').count()) === 1);
 }
 await win.keyboard.press('Escape');
