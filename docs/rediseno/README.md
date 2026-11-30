@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 9       |
+| 6    | Accesibilidad extra                                    | 22      | 10      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **125** |
+|      | **Total**                                              | **167** | **126** |
 
 ---
 
@@ -1052,6 +1052,17 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - vitest entero: pasan 3595 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
   - **Archivos compartidos:** `ToolCard.tsx`, `TasksPanel.tsx`, `Chat.tsx`, `shared/api.ts` y `main.ts` tienen cambios sin commit de otra sesión. En el commit solo entraron las líneas de F6.2.3. El campo `risk` de las aprobaciones de tareas es de esa sesión: el anuncio lo usa si viene, pero el commit no depende de él.
   - **Queda para una persona:** con Narrador o NVDA, oír qué se pide aprobar y su riesgo, y oír los pasos de la barra con Zinarix minimizado (un lector puede no leer regiones de una ventana sin foco).
+- **2026-11-30 · F6.2.4 (`8728a91`):** barrido de nombres accesibles.
+  - **Punto de partida:** `ui-audit.mjs` ya daba "unnamed 0" y "titleOnly 0" en sus 59 pantallas, pero miraba pocos roles y no entraba en varias vistas.
+  - **`ui-audit.mjs` ampliado:** visita también el editor de imagen y Pintura (desde `foto.png`; el editor se cierra con su botón, Esc no lo cierra), el editor vectorial (`logo.svg`), el notebook (`demo.ipynb`) y las 13 secciones de Ajustes: 76 pantallas en dark (Video Studio con sus 10 pestañas y el Estudio 3D ya estaban). La comprobación de nombres cuenta también `checkbox`, `radio`, `switch`, `slider`, `spinbutton`, `combobox`, `textbox`, `searchbox`, `option`, `treeitem`, `link`, `img`, `dialog`, `alertdialog` y los `menuitem` con marca; lee `aria-labelledby` con varios ids, las `<label>` del control y el texto sin las partes `aria-hidden` (un botón con solo un icono oculto ya no cuenta como nombrado). Cuenta como "unnamed" un `<img>` sin `alt` y tiene una cuenta nueva, "svg": un `<svg>` visible que no es `aria-hidden` ni `role="img"` con nombre, salvo que esté dentro de un control con nombre.
+  - **Lo que salió y se corrigió:** la capa de selección del editor vectorial (`vd-overlay`) y la de Pintura (`pv-overlay`): solo pintan guías y tiradores con `pointer-events: none`, y el lienzo ya tiene nombre, así que son `aria-hidden`. Además la gráfica de puntuación de Seguridad (`sv-spark`, que la auditoría no ve sin historial) es `role="img"` con "Puntaje: 60, 72, 85".
+  - **Íconos e imágenes:** `Icon.tsx` ya es `aria-hidden`; los `<img>` del renderer tienen `alt` (vacío los decorativos).
+  - **VA:** `node apps/desktop/scripts/ui-audit.mjs <salida> dark` sobre la app compilada: 76 pantallas, unnamed 0, titleOnly 0, svg 0, imágenes rotas 0, sin errores del script ni de página. Capturas de editor de imagen, Pintura y notebook revisadas.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado.
+    - `test/ui/a11yNames.test.ts` nueva (3 pruebas): todo `<svg>` de un `.tsx` del renderer es `aria-hidden` o `role="img"`/`"group"` con nombre, todo `<img>` lleva `alt`, y las dos capas de los lienzos son `aria-hidden`.
+    - vitest entero: pasan 3606 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
+  - **Queda:** el dibujo del editor vectorial vive en un shadow root que el script no recorre. Los temas claro y de alto contraste no cambian los nombres; no se corrió la auditoría en ellos.
 
 ---
 
@@ -3349,7 +3360,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.2.4 — Barrido de nombres accesibles
 
-- [ ] Hecha
+- [x] Hecha (8728a91) — verificado con `ui-audit.mjs` en la app compilada (76 pantallas en dark)
 - **Agente:** A11Y (nivel Económico)
 - **Depende de:** toda la Fase 4
 - **Archivos:** los que queden en el informe de `ui-audit.mjs`; `apps/desktop/scripts/ui-audit.mjs`
@@ -3358,7 +3369,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. Corre el script y corrige cada elemento de "unnamed" y "titleOnly" (problemas A-10 y A-11).
   3. Comprueba además: todo `<img>` de contenido tiene `alt` con texto; todo `<svg>` informativo tiene `role="img"` y nombre; todo icono decorativo tiene `aria-hidden`.
 - **Aceptación:**
-  - [ ] `ui-audit.mjs` da "unnamed 0" y "titleOnly 0" en todas las pantallas.
+  - [x] `ui-audit.mjs` da "unnamed 0" y "titleOnly 0" en todas las pantallas. (Y "svg 0": la cuenta nueva de `<svg>` sin nombre ni `aria-hidden`.)
 - **Prueba:** `node apps/desktop/scripts/ui-audit.mjs <salida> dark`.
 - **Paralelo con:** F6.2.5, F6.2.6.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
