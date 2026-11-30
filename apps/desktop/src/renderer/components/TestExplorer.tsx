@@ -559,7 +559,7 @@ export function TestExplorer() {
           <PanelState
             kind="error"
             message={t('teDiscoverFailed')}
-            detail={failure}
+            detail={failure.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')}
             onRetry={() => void discover()}
           />
         )}

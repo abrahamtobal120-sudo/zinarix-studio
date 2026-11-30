@@ -250,7 +250,12 @@ async function askAiWherePaused(): Promise<void> {
   toast(td('dbgAiAttached'));
 }
 
-const errMessage = (e: unknown) => String((e as Error)?.message ?? e);
+/** The message of a failure, without Electron's "Error invoking remote method" prefix. */
+const errMessage = (e: unknown) =>
+  String((e as Error)?.message ?? e).replace(
+    /^Error invoking remote method '[^']+': (?:\w*Error: )?/,
+    '',
+  );
 
 /**
  * The children of a variable or scope, loaded on demand: `busy` while they load, `error` when

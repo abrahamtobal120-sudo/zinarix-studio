@@ -351,6 +351,13 @@ function rememberConfirmed(root: string): void {
 // ---------------- runs: started from here, followed in their own terminal ----------------
 
 /** How a run is going. 'sent': typed into a terminal we cannot follow (no exit code). */
+/** The message of a failure, without Electron's "Error invoking remote method" prefix. */
+const errMessage = (e: unknown) =>
+  String((e as Error)?.message ?? e).replace(
+    /^Error invoking remote method '[^']+': (?:\w*Error: )?/,
+    '',
+  );
+
 export type RunStatus = 'starting' | 'running' | 'ok' | 'failed' | 'stopped' | 'sent';
 
 export interface RunRecord {
@@ -578,7 +585,7 @@ async function startRun(task: RunTask, reuse?: number): Promise<void> {
   try {
     await api().terminal.write(id, wrapCommand(task.command, kind) + '\r');
   } catch (e) {
-    const error = String((e as Error).message ?? e);
+    const error = errMessage(e);
     patchRun(rec.id, { status: 'failed', endedAt: Date.now(), error });
     toast(error);
     return;
@@ -880,7 +887,7 @@ export function RunPanel() {
       // A failure is never drawn as "nothing to run".
       if (!quiet) {
         setDetection(null);
-        setFailure(String((e as Error)?.message ?? e));
+        setFailure(errMessage(e));
       }
       return null;
     } finally {

@@ -77,9 +77,6 @@
   .dbg-target {
     margin: 0;
   }
-  .dbg-status {
-    margin: var(--space-1-5) 0 0;
-  }
 
   /* state header: Sin sesión / En ejecución / Pausado en archivo:línea */
   .dbg-head {
@@ -250,6 +247,11 @@
     gap: var(--space-1-5);
     width: 100%;
     min-height: 30px;
+    /* A long label wraps instead of pushing the button past the side bar. */
+    height: auto;
+    padding-block: var(--space-1);
+    white-space: normal;
+    text-align: center;
     background: var(--bg-3);
     border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--border));
     color: var(--fg-strong);
@@ -261,7 +263,7 @@
 
   /* section help + count */
   .dbg-help {
-    margin: -2px var(--space-3) var(--space-1) var(--space-6);
+    margin: calc(-1 * var(--space-0-5)) var(--space-3) var(--space-1) var(--space-6);
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
@@ -434,10 +436,6 @@
   }
 
   /* ---------- bottom panel: the view tabs are ui/Tabs (styles in 03-layout.css) ---------- */
-  .panel-other-actions {
-    margin-left: auto;
-  }
-
   /* ---------- problems ---------- */
   .prob-view,
   .dbg-console {
@@ -488,14 +486,14 @@
   .prob-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     min-height: 22px;
-    padding: 0 10px;
+    padding: 0 calc(var(--space-2) + var(--space-0-5));
     white-space: nowrap;
     cursor: pointer;
   }
   .prob-row {
-    padding-left: 28px;
+    padding-left: calc(var(--space-6) + var(--space-1));
   }
   .prob-file:hover,
   .prob-row:hover {
@@ -509,9 +507,9 @@
     text-overflow: ellipsis;
   }
   .prob-badge {
-    margin-left: 4px;
+    margin-left: var(--space-1);
     min-width: 16px;
-    padding: 0 5px;
+    padding: 0 var(--space-1);
     border-radius: var(--radius-md);
     background: var(--bg-4);
     font-size: var(--text-2xs);
@@ -557,7 +555,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 4px 14px;
+    padding: var(--space-1) calc(var(--space-3) + var(--space-0-5));
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     white-space: pre-wrap;
@@ -579,8 +577,9 @@
   .dbg-console-in {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 10px 5px 14px;
+    gap: var(--space-1-5);
+    padding: var(--space-0-5) calc(var(--space-2) + var(--space-0-5)) var(--space-1)
+      calc(var(--space-3) + var(--space-0-5));
     border-top: 1px solid var(--border);
   }
   .dbg-console-in .dbg-console-input {
