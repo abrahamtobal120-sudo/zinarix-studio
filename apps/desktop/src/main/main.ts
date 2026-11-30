@@ -2833,6 +2833,7 @@ function registerIpc(): void {
   handle('browser:forward', z.tuple([tabId]), (w, t) => w.browser.forward(t));
   handle('browser:reload', z.tuple([tabId]), (w, t) => w.browser.reload(t));
   handle('browser:stop', z.tuple([tabId]), (w, t) => w.browser.stop(t));
+  handle('browser:openExternal', z.tuple([tabId]), (w, t) => w.browser.openExternal(t));
   // History and bookmarks are shared by every window (one file in userData).
   const withIcons = (entries: { url: string }[]) => ({
     entries,

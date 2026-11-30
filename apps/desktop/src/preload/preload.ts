@@ -257,6 +257,7 @@ const api: OmniApi = {
     forward: call('browser:forward') as OmniApi['browser']['forward'],
     reload: call('browser:reload') as OmniApi['browser']['reload'],
     stop: call('browser:stop') as OmniApi['browser']['stop'],
+    openExternal: call('browser:openExternal') as OmniApi['browser']['openExternal'],
     history: call('browser:history') as OmniApi['browser']['history'],
     suggest: call('browser:suggest') as OmniApi['browser']['suggest'],
     forget: call('browser:forget') as OmniApi['browser']['forget'],

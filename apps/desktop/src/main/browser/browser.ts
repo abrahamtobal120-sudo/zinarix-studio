@@ -14,6 +14,16 @@ export interface BrowserState {
   icon?: string;
   /** Something the page tried that the built-in browser sent elsewhere ("googleSignIn"). */
   notice?: 'googleSignIn';
+  /** The last load of the page failed (network error, bad certificate…): what and where. */
+  error?: BrowserLoadError;
+}
+
+/** A page that did not load: Chromium's net error code and name, and the address it tried. */
+export interface BrowserLoadError {
+  code: number;
+  /** Chromium's name for it, such as ERR_CONNECTION_REFUSED. */
+  reason: string;
+  url: string;
 }
 
 export interface PageElement {
@@ -262,6 +272,8 @@ export class BrowserTab {
   private guard: ((site: string) => boolean) | null = null;
   private blockedUrl: string | null = null;
   private notice: BrowserState['notice'] = undefined;
+  /** The last main-frame load failed (cleared when the next load starts). */
+  private failed: BrowserLoadError | undefined = undefined;
 
   constructor(
     readonly id: string,
@@ -350,7 +362,17 @@ export class BrowserTab {
     wc.on('did-navigate', () => {
       this.notice = undefined;
     });
+    // A new load clears the last failure (before `emit` below sends the state).
+    wc.on('did-start-loading', () => {
+      this.failed = undefined;
+    });
     const emit = () => this.host.changed(this);
+    // ERR_ABORTED (-3) is a load replaced by another one (a redirect, the user typing again).
+    wc.on('did-fail-load', (_e, code, reason, url, isMainFrame) => {
+      if (!isMainFrame || code === -3) return;
+      this.failed = { code, reason, url };
+      emit();
+    });
     for (const ev of [
       'did-start-loading',
       'did-stop-loading',
@@ -389,7 +411,9 @@ export class BrowserTab {
     const wc = this.view?.webContents;
     if (!wc || wc.isDestroyed())
       return { url: '', title: '', loading: false, canGoBack: false, canGoForward: false };
-    const url = wc.getURL();
+    // A failed load may leave the previous address (or Chromium's error page) behind: the
+    // address bar shows the one that failed, so "Reload" and the eye agree.
+    const url = this.failed?.url ?? wc.getURL();
     const data = browserData();
     return {
       url: url === 'about:blank' ? '' : url,
@@ -400,7 +424,14 @@ export class BrowserTab {
       bookmarked: data.isBookmarked(url),
       icon: data.icon(url),
       notice: this.notice,
+      error: this.failed,
     };
+  }
+
+  /** Opens the page (or the one that failed to load) in the system browser; web pages only. */
+  openExternal(): void {
+    const url = this.failed?.url ?? this.view?.webContents.getURL() ?? '';
+    if (/^https?:\/\//i.test(url)) void shell.openExternal(url).catch(() => {});
   }
 
   async navigate(input: string): Promise<BrowserState> {
@@ -829,6 +860,10 @@ export class BrowserController {
 
   stop(tabId: string | null = null): void {
     this.userTarget(tabId).stop();
+  }
+
+  openExternal(tabId: string | null = null): void {
+    this.userTarget(tabId).openExternal();
   }
 
   /** The bookmark star or the history panel changed something shown in the address bar. */

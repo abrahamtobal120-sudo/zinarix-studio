@@ -246,26 +246,26 @@
     background: var(--bg-2);
     color: var(--fg-dim);
   }
+  /* The box draws the border and the focus ring; the ui/Input inside is bare. */
   .browser-panel-search:focus-within {
-    border-color: var(--brand);
+    border-color: var(--focus);
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -1px;
   }
-  .browser-panel-search input {
+  .browser-panel-search .ui-input[data-ui] {
     flex: 1;
     min-width: 0;
+    height: 100%;
     border: 0;
     padding: 0;
     background: transparent;
     color: var(--fg-strong);
     font-size: var(--text-base);
   }
-  .browser-panel-search input:focus {
+  .browser-panel-search .ui-input[data-ui]:focus-visible {
     outline: none;
-    box-shadow: none;
   }
   .browser-panel-clear {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1-5);
     flex-shrink: 0;
     font-size: var(--text-base);
     color: var(--danger);
@@ -283,13 +283,6 @@
     text-transform: capitalize;
     color: var(--fg-dim);
   }
-  .browser-panel-empty {
-    margin: calc(var(--space-8) + var(--space-2)) auto;
-    max-width: 360px;
-    text-align: center;
-    color: var(--fg-dim);
-    font-size: var(--text-base);
-  }
   .browser-row {
     display: flex;
     align-items: center;
@@ -303,13 +296,22 @@
     flex: 1;
     min-width: 0;
     display: flex;
+    justify-content: flex-start;
     align-items: center;
     gap: var(--browser-x);
+    height: auto;
     padding: calc(var(--space-1-5) + 1px) var(--space-2);
     background: transparent;
     text-align: left;
     font-size: var(--text-base);
     border-radius: var(--radius-md);
+  }
+  /* The ui/Button label holds the row's columns: they lay out in the row itself. */
+  .browser-row-main > .ui-btn-label {
+    display: contents;
+  }
+  .browser-row-main:hover:not(:disabled) {
+    background: transparent;
   }
   .browser-row-time {
     flex-shrink: 0;
@@ -330,6 +332,40 @@
 
   .browser-marks {
     margin-bottom: var(--space-1);
+  }
+
+  /* ---- a page that did not load (drawn where the page goes) */
+  .browser-error {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    padding: var(--space-6);
+    background: var(--bg);
+  }
+  .browser-error .ui-panel-error {
+    padding-bottom: 0;
+  }
+  .browser-error .ui-panel-error-message {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    max-width: 480px;
+    font-size: var(--text-base);
+  }
+  .browser-error .ui-panel-error-message strong {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  .browser-error-url {
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+    overflow-wrap: anywhere;
   }
 
   /* A narrow pane: the less important buttons go first, nothing overlaps. */

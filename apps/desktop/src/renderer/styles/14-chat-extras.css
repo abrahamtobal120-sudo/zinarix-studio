@@ -194,8 +194,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .browser-omni input:focus,
-  .browser-start-search input:focus {
+  .browser-omni input:focus {
     box-shadow: none;
   }
 

@@ -50,6 +50,8 @@ const h = vi.hoisted(() => {
     forward: vi.fn(() => Promise.resolve()),
     reload: vi.fn(() => Promise.resolve()),
     stop: vi.fn(() => Promise.resolve()),
+    openExternal: vi.fn((_id: string | null) => Promise.resolve()),
+    forget: vi.fn(() => Promise.resolve()),
     home: vi.fn(() => Promise.resolve()),
     toggleBookmark: vi.fn(() => Promise.resolve()),
     cookieInfo: vi.fn(() => Promise.resolve({ count: 0, importedAt: 1 })),
@@ -219,5 +221,70 @@ describe('address bar (combobox)', () => {
     const first = screen.getAllByRole('option')[0]!;
     expect(first.getAttribute('aria-selected')).toBe('true');
     expect(box.getAttribute('aria-activedescendant')).toBe(first.id);
+  });
+});
+
+// Rediseño F4.5.2: a page that did not load shows why in the tab (with Retry and the system
+// browser); the history panel is a named region with a skeleton, an error state and Esc.
+describe('page that did not load', () => {
+  const error = { code: -102, reason: 'ERR_CONNECTION_REFUSED', url: 'http://127.0.0.1:1/' };
+
+  it('draws the error view with the reason, the address and both ways out', async () => {
+    await mount({ url: error.url, error });
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('The page could not be opened.');
+    expect(alert.textContent).toContain('refused the connection');
+    expect(alert.textContent).toContain('http://127.0.0.1:1/');
+    expect(alert.textContent).toContain('ERR_CONNECTION_REFUSED');
+    // The native page stays hidden (it would cover the view).
+    expect(h.browser.setBounds).toHaveBeenLastCalledWith(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(h.browser.navigate).toHaveBeenCalledWith(error.url, 'u1'));
+    fireEvent.click(screen.getByRole('button', { name: 'Open in the system browser' }));
+    expect(h.browser.openExternal).toHaveBeenCalledWith('u1');
+  });
+
+  it('is not drawn while the page loads again', async () => {
+    await mount({ url: error.url, error, loading: true });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('history panel', () => {
+  it('is a named region: skeleton first, then the list; Esc closes it and gives the focus back', async () => {
+    let answer: (v: unknown) => void = () => {};
+    h.browser.history.mockImplementationOnce(() => new Promise((r) => (answer = r)) as never);
+    await mount({ url: 'https://example.com/', title: 'Example' });
+    const btn = screen.getByRole('button', { name: 'History' });
+    fireEvent.click(btn);
+    const region = await screen.findByRole('region', { name: 'History' });
+    expect(region.querySelector('[data-ui="panel-state"][role="status"]')).toBeTruthy();
+    await act(async () =>
+      answer({
+        entries: [{ url: 'https://example.com/a', title: 'A page', at: Date.now() }],
+        icons: {},
+      }),
+    );
+    expect(await screen.findByRole('button', { name: /^A page/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Remove from history: A page' })).toBeTruthy();
+    // The search box has the focus; Esc closes the panel and the History button gets it back.
+    const search = screen.getByRole('searchbox', { name: 'Search history' });
+    expect(document.activeElement).toBe(search);
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(screen.queryByRole('region', { name: 'History' })).toBeNull();
+    // The toolbar is drawn anew (title instead of tooltips): the new History button has it.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'History' }));
+  });
+
+  it('a failure to read the list is an error with Retry, not "no history"', async () => {
+    h.browser.history.mockImplementationOnce(() => Promise.reject(new Error('disk full')) as never);
+    await mount({ url: 'https://example.com/', title: 'Example' });
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('The list could not be read.');
+    expect(alert.textContent).toContain('disk full');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(h.browser.history).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('No pages in the history yet.')).toBeTruthy();
   });
 });

@@ -206,14 +206,18 @@
       0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent),
       0 6px 24px color-mix(in srgb, var(--black) 25%, transparent);
   }
-  .browser-start-search input {
+  /* The box draws the border and the focus ring; the ui/Input inside is bare. */
+  .browser-start-search .ui-input[data-ui] {
     flex: 1;
+    min-width: 0;
+    height: 100%;
     border: 0;
+    padding: 0;
     background: transparent;
     color: var(--fg-strong);
     font-size: var(--text-lg);
   }
-  .browser-start-search input:focus {
+  .browser-start-search .ui-input[data-ui]:focus-visible {
     outline: none;
   }
   .browser-quick {
@@ -224,6 +228,8 @@
     margin-top: calc(var(--space-6) + var(--space-0-5));
   }
   .browser-tile {
+    height: auto;
+    white-space: normal;
     display: grid;
     grid-template-columns: auto 1fr;
     grid-template-rows: auto auto;
@@ -239,6 +245,10 @@
       transform 0.15s,
       border-color 0.15s,
       background 0.15s;
+  }
+  /* The ui/Button label holds the tile's three parts: they go in the tile's own grid. */
+  .browser-tile > .ui-btn-label {
+    display: contents;
   }
   .browser-tile:hover {
     border-color: var(--focus);
@@ -273,20 +283,6 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .browser-chip {
-    text-align: left;
-    padding: calc(var(--space-2) + 1px) calc(var(--space-3) + var(--space-0-5));
-    border-radius: var(--radius-lg);
-    background: transparent;
-    border: 1px solid var(--border);
-    color: var(--fg);
-    font-size: var(--text-base);
-  }
-  .browser-chip:hover {
-    border-color: color-mix(in srgb, var(--fg-dim) 40%, var(--border));
-    color: var(--fg-strong);
-    background: var(--hover);
-  }
   .browser-cookies-card {
     display: flex;
     flex-wrap: wrap;
@@ -304,8 +300,20 @@
   .browser-cookies-card > span {
     flex: 1 1 260px;
   }
-  .browser-cookies-card .browser-chip {
-    padding: var(--space-1-5) var(--space-3);
+  /* Settings → Navegador: what the last import or deletion did, next to its buttons. */
+  .browser-settings-result {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .browser-settings-result:empty {
+    display: none;
+  }
+  .browser-settings-result.is-error {
+    color: var(--danger);
   }
   .browser-safety {
     max-width: 560px;

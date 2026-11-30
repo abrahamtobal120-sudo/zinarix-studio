@@ -1189,6 +1189,8 @@ export interface BrowserStateView {
   icon?: string;
   /** Something the page tried that the built-in browser sent elsewhere. */
   notice?: 'googleSignIn';
+  /** The last load failed: Chromium's error code and name, and the address it tried. */
+  error?: { code: number; reason: string; url: string };
 }
 
 /** A page of the browser history (its latest visit) or a bookmark. */
@@ -2270,6 +2272,8 @@ export interface OmniApi {
     forward(tabId: string | null): Promise<void>;
     reload(tabId: string | null): Promise<void>;
     stop(tabId: string | null): Promise<void>;
+    /** Opens the tab's page (or the one that failed to load) in the system browser. */
+    openExternal(tabId: string | null): Promise<void>;
     /** History of the user's own tabs, newest first; query filters by title or address. */
     history(query: string, limit?: number): Promise<BrowserHistoryView>;
     /** Address bar suggestions from the bookmarks and the history. */
@@ -3283,6 +3287,7 @@ export const CHANNELS = [
   'browser:forward',
   'browser:reload',
   'browser:stop',
+  'browser:openExternal',
   'browser:history',
   'browser:suggest',
   'browser:forget',
