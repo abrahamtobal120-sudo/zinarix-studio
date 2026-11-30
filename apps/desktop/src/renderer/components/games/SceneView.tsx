@@ -40,7 +40,8 @@ import {
   scriptRenames,
   type NodeRename,
 } from '../../../shared/tscnEdit';
-import { runGame } from './GamesPanel';
+import { errText, runGame } from './GamesPanel';
+import { t as ti } from '../../i18n';
 import { tgm } from './gamesStrings';
 import './games.css';
 
@@ -145,6 +146,9 @@ export function SceneView({ path }: { path: string }) {
   const [filter, setFilter] = useState('');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [projectDir, setProjectDir] = useState<string | null | undefined>(undefined);
+  // A failed scan is an error with "Retry", not "this scene is not in a project".
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [scanTry, setScanTry] = useState(0);
 
   // The Godot project this scene belongs to (the deepest one that contains it).
   useEffect(() => {
@@ -155,13 +159,19 @@ export function SceneView({ path }: { path: string }) {
         const p = s.godot
           .filter((g) => !g.dir || path.startsWith(`${g.dir}/`))
           .sort((a, b) => b.dir.length - a.dir.length)[0];
-        if (alive) setProjectDir(p ? p.dir : null);
+        if (!alive) return;
+        setScanError(null);
+        setProjectDir(p ? p.dir : null);
       })
-      .catch(() => alive && setProjectDir(null));
+      .catch((e) => {
+        if (!alive) return;
+        setScanError(errText(e));
+        setProjectDir(null);
+      });
     return () => {
       alive = false;
     };
-  }, [path]);
+  }, [path, scanTry]);
 
   const node = scene.nodes.find((n) => n.path === selected) ?? scene.nodes[0];
   const rel = (res: string | undefined) =>
@@ -314,7 +324,12 @@ export function SceneView({ path }: { path: string }) {
       .then(() => true)
       .catch(() => false);
     if (!exists) {
-      await api().workspace.writeFile(file, scriptTemplate(n.type || 'Node'));
+      try {
+        await api().workspace.writeFile(file, scriptTemplate(n.type || 'Node'));
+      } catch (e) {
+        toast(tgm('error', { err: errText(e) }));
+        return;
+      }
       toast(tgm('scriptCreated', { file }));
     }
     if (edit((t) => attachScript(t, n.path, res))) void openFile(file);
@@ -394,7 +409,7 @@ export function SceneView({ path }: { path: string }) {
               onClick={() =>
                 void api()
                   .games.openEditor(projectDir, path)
-                  .catch((e: Error) => toast(tgm('error', { err: e.message })))
+                  .catch((e) => toast(tgm('error', { err: errText(e) })))
               }
             >
               {tgm('editor')}
@@ -410,7 +425,19 @@ export function SceneView({ path }: { path: string }) {
           {'</>'} {tgm('text')}
         </Button>
       </div>
-      {projectDir === null && <div className="gm-scene-note">{tgm('notInProject')}</div>}
+      {scanError !== null ? (
+        <div className="gm-scene-note bad" role="alert">
+          <Icon name="warning" size={12} />
+          <span>
+            {tgm('scanFail')} <span className="gm-dim">{scanError}</span>
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => setScanTry((n) => n + 1)}>
+            {ti('panelRetry')}
+          </Button>
+        </div>
+      ) : (
+        projectDir === null && <div className="gm-scene-note">{tgm('notInProject')}</div>
+      )}
       {!scene.nodes.length ? (
         <PanelState kind="empty" title={tgm('noScene')} />
       ) : (
@@ -431,7 +458,7 @@ export function SceneView({ path }: { path: string }) {
                 aria-expanded={children ? !collapsed.has(n.path) : undefined}
                 tabIndex={0}
                 className={`gm-tnode ${n.path === node?.path ? 'on' : ''}`}
-                style={{ paddingLeft: 6 + (filter ? 0 : depth) * 14 }}
+                style={{ '--gm-depth': filter ? 0 : depth } as React.CSSProperties}
                 onClick={() => setSelected(n.path)}
                 onDoubleClick={() => showInText(n.line)}
                 onKeyDown={(e) => {
@@ -469,11 +496,15 @@ export function SceneView({ path }: { path: string }) {
                 {n.script && (
                   <span className="gm-badge" title={n.script}>
                     <Icon name="code" size={11} />
+                    <span className="ui-sr-only">{tgm('script')}</span>
                   </span>
                 )}
                 {n.groups.length > 0 && (
                   <span className="gm-badge" title={n.groups.join(', ')}>
-                    #
+                    <span aria-hidden>#</span>
+                    <span className="ui-sr-only">
+                      {tgm('groups')}: {n.groups.join(', ')}
+                    </span>
                   </span>
                 )}
               </div>

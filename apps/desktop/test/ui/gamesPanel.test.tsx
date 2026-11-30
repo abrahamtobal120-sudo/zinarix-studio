@@ -56,4 +56,45 @@ describe('F4.13.6b Games panel', () => {
       expect(src.match(/<(button|input|select|textarea)\b/g), f).toBeNull();
     }
   });
+  it('a failed script check is an alert with "Retry", not a clean result', async () => {
+    const project = {
+      dir: '',
+      info: {
+        name: 'Juego',
+        mainScene: '',
+        version: '4.3',
+        renderer: '',
+        icon: '',
+        autoloads: [],
+        actions: [],
+        width: null,
+        height: null,
+      },
+      scenes: [],
+      scripts: 2,
+      presets: [],
+    };
+    const check = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Error invoking remote method 'games:check': Error: boom"))
+      .mockResolvedValueOnce({ checked: 2, problems: [] });
+    setOmni({
+      on: () => () => undefined,
+      games: {
+        status: vi.fn().mockResolvedValue({ state: 'ready', exe: 'godot', version: '4.3' }),
+        scan: vi.fn().mockResolvedValue({ godot: [project], others: [], web: [] }),
+        check,
+      },
+    });
+    render(<GamesPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: /revisar scripts|check scripts/i }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toMatch(/boom/);
+    expect(alert.textContent).not.toMatch(/invoking remote method/);
+    expect(alert.className).not.toMatch(/\bok\b/);
+    fireEvent.click(screen.getByRole('button', { name: /reintentar|retry/i }));
+    const ok = await screen.findByRole('status');
+    expect(ok.textContent).toMatch(/2 scripts/);
+    expect(check).toHaveBeenCalledTimes(2);
+  });
 });

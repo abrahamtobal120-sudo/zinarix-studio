@@ -31,7 +31,7 @@ const MAX_OUT = 400_000;
 
 type Problem = GodotProblem & { count: number };
 
-const errText = (e: unknown) =>
+export const errText = (e: unknown) =>
   String((e as Error)?.message ?? e).replace(
     /^Error invoking remote method '[^']+': (Error: )?/,
     '',
@@ -314,7 +314,10 @@ function GodotBox({
   const setOut = (text: string) => setRun({ out: text, dir: project.dir });
   const [collisions, setCollisions] = useState(false);
   const [busy, setBusy] = useState<'check' | 'shot' | 'export' | null>(null);
-  const [checkMsg, setCheckMsg] = useState('');
+  // The result of "Check scripts": a failure is not drawn like a clean check.
+  const [checkMsg, setCheckMsg] = useState<{ text: string; kind: 'ok' | 'bad' | 'error' } | null>(
+    null,
+  );
   const [checkProblems, setCheckProblems] = useState<Problem[]>([]);
   const [shot, setShot] = useState<string | null>(null);
   const [preset, setPreset] = useState(project.presets[0]?.name ?? '');
@@ -341,18 +344,18 @@ function GodotBox({
 
   const check = async () => {
     setBusy('check');
-    setCheckMsg('');
+    setCheckMsg(null);
     try {
       const r = await api().games.check(project.dir);
       setCheckProblems(r.problems);
       const files = new Set(r.problems.map((p) => p.file)).size;
       setCheckMsg(
         r.problems.length
-          ? tgm('checkBad', { n: r.checked, e: files })
-          : tgm('checkOk', { n: r.checked }),
+          ? { kind: 'bad', text: tgm('checkBad', { n: r.checked, e: files }) }
+          : { kind: 'ok', text: tgm('checkOk', { n: r.checked }) },
       );
     } catch (e) {
-      setCheckMsg(tgm('error', { err: errText(e) }));
+      setCheckMsg({ kind: 'error', text: tgm('checkFail', { err: errText(e) }) });
     } finally {
       setBusy(null);
     }
@@ -478,7 +481,18 @@ function GodotBox({
         onChange={(e) => setCollisions(e.target.checked)}
       />
       {checkMsg && (
-        <div className={`gm-status ${checkProblems.length ? 'bad' : 'ok'}`}>{checkMsg}</div>
+        <div
+          className={`gm-status gm-check-msg ${checkMsg.kind === 'ok' ? 'ok' : 'bad'}`}
+          role={checkMsg.kind === 'error' ? 'alert' : 'status'}
+        >
+          <Icon name={checkMsg.kind === 'ok' ? 'check' : 'warning'} size={12} />
+          <span>{checkMsg.text}</span>
+          {checkMsg.kind === 'error' && (
+            <Button variant="ghost" size="sm" onClick={() => void check()}>
+              {ti('panelRetry')}
+            </Button>
+          )}
+        </div>
       )}
       {shot && (
         <Button
@@ -551,7 +565,7 @@ function GodotBox({
             onClick={() => {
               setRun({ out: '', code: undefined, dir: project.dir });
               setCheckProblems([]);
-              setCheckMsg('');
+              setCheckMsg(null);
             }}
           >
             {tgm('clear')}
@@ -641,6 +655,7 @@ function NewGame({
   const [name, setName] = useState('');
   const [folder, setFolder] = useState('');
   const [busy, setBusy] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const autoFolder =
     (name || 'mi-juego')
       .normalize('NFD')
@@ -669,6 +684,7 @@ function NewGame({
 
   const create = async () => {
     setBusy(true);
+    setCreateError(null);
     try {
       const files = await api().games.create(target, template, name || target);
       toast(tgm('created', { dir: target }));
@@ -676,6 +692,8 @@ function NewGame({
       if (entry) void openFile(entry);
       onCreated(target);
     } catch (e) {
+      // Next to the button that failed, and as a toast.
+      setCreateError(tgm('createFail', { err: errText(e) }));
       toast(tgm('error', { err: errText(e) }));
     } finally {
       setBusy(false);
@@ -726,6 +744,12 @@ function NewGame({
           {tgm('cancel')}
         </Button>
       </div>
+      {createError && (
+        <div className="gm-status gm-check-msg bad" role="alert">
+          <Icon name="warning" size={12} />
+          <span>{createError}</span>
+        </div>
+      )}
     </div>
   );
 }

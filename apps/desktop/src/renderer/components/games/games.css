@@ -153,6 +153,12 @@
   .gm-status.bad {
     color: var(--danger);
   }
+  .gm-check-msg {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
   .gm-status.busy {
     color: var(--fg-dim);
   }
@@ -301,6 +307,12 @@
     color: var(--fg-dim);
     border-bottom: 1px solid var(--border);
   }
+  .gm-scene-note.bad {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--danger);
+  }
   .gm-scene-main {
     flex: 1;
     min-height: 0;
@@ -340,6 +352,8 @@
     padding-top: var(--space-0-5);
     padding-bottom: var(--space-0-5);
     padding-right: var(--space-2);
+    /* One step per level of the tree (--gm-depth comes from SceneView). */
+    padding-left: calc(var(--space-1-5) + var(--gm-depth, 0) * (var(--space-3) + var(--space-0-5)));
     cursor: pointer;
     white-space: nowrap;
     outline: none;
