@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 20      |
+| 6    | Accesibilidad extra                                    | 22      | 21      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **136** |
+|      | **Total**                                              | **167** | **137** |
 
 ---
 
@@ -1328,6 +1328,31 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - Las imágenes de `generate_image` hechas sin carpeta abierta (guardadas en los datos de la app) no se muestran en la tarjeta; siguen sus rutas.
     - La descripción de una imagen adjunta solo nombra la imagen en la pantalla: no se manda al modelo ni se guarda en el historial (tampoco las imágenes).
     - Falta que una persona lo oiga con NVDA o Narrador.
+
+- **2026-11-30 · F6.5.1 (`019a0b0`):** sección de Accesibilidad en Ajustes.
+  - **Pasos 1 y 2:** `settings/AccessibilitySection.tsx` (nueva) va justo después de Apariencia en `sections.ts`, con las 9 claves de la tabla 0.7 en cinco grupos:
+    - **Ver:** tamaño del texto (deslizador 80–200 % de 10 en 10, con su valor en `aria-valuetext` y una línea de vista previa; toda la app crece al momento), una fila que lleva al "Tamaño de la interfaz" de Apariencia (con el valor actual), alto contraste (seguir al sistema / tema oscuro de alto contraste / tema claro de alto contraste / no, que se traduce en `followSystemContrast` y el tema guardado; salir de un tema de alto contraste vuelve al normal del mismo brillo), visión del color con una muestra de los colores de estado (cada uno con su palabra), anillo de foco grueso y objetivos grandes.
+    - **Movimiento:** reducir animaciones (seguir al sistema / siempre / nunca) y efectos de ventana (el mismo ajuste de Apariencia).
+    - **Teclado:** atajos de una sola tecla, enlace a Atajos y la lista de teclas para moverse (F6 / Shift+F6, Alt+↑ / Alt+↓, Alt+End, Alt+A), tomadas de `shortcutMap`, así que muestran el atajo cambiado si el usuario lo cambió.
+    - **Lector de pantalla:** "Anuncios al lector de pantalla" (ninguno, breves, completos) y "Probar anuncio", que manda un anuncio por `announce.ts` o dice en pantalla que están apagados.
+    - **Video:** "Subtítulos activados al exportar" (`captionsDefault`).
+  - **Paso 3:** "Restablecer accesibilidad" pide confirmación y vuelve las 9 claves a `DEFAULT_PREFS` (el tema no cambia); si no hay nada que restablecer, lo dice sin preguntar.
+  - **Paso 4:** cada opción está en el buscador (`accessibilityRows` en `a11ySettings.ts`, con palabras en los dos idiomas). La opción de anuncios se llama "Anuncios al lector de pantalla" para que "lector" la encuentre primero.
+  - **Paso 5:** `a11yCommands.ts` añade "Accesibilidad…" (`app.accessibility`), "Aumentar tamaño del texto", "Reducir tamaño del texto" (`a11y.textBigger` / `a11y.textSmaller`, de 10 en 10, con aviso en los extremos), "Alternar alto contraste" (sobre lo que se ve, también cuando lo pone el sistema) y "Alternar reducir animaciones" (sobre lo que hace la app ahora). Todos se pueden atajar en Atajos.
+  - **Otros cambios:**
+    - `settings/settingsNav.ts` permite ir a una sección (y a una fila) con Ajustes ya abierto, que antes no seguía a `modal.section`. Lo usan los enlaces de la sección, el comando y un enlace nuevo en Apariencia ("… están en Accesibilidad"). El foco pasa a la fila nombrada o al botón de la sección, no se pierde.
+    - El deslizador escribe de a una: con la flecha pulsada, cada respuesta de `setPrefs` traía el valor de un paso anterior y se perdían pasos (5 flechas daban 130 % en vez de 150 %, encontrado en la VA).
+    - Las teclas de la lista se ven al tamaño del texto que las rodea (la cara de `Kbd` es de 10 px y `ui-audit` la contaba como "tiny").
+    - Los textos están en `settings/a11yStrings.ts` (es/en) y no en `i18n.ts`, como los de Atajos y Modelo Auto.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **`test/settingsSearch.test.ts`** (+7): "contraste", "daltón", "daltonismo", "animac", "lector", "subtítulos" y "foco" llevan a su opción; las 9 claves y sus valores por defecto; el paso del tamaño del texto (también fuera de la cuadrícula); las cuatro opciones de contraste; y los dos comandos de alternar.
+    - **`test/ui/accessibilitySection.test.tsx`** (8 pruebas, nuevo): orden en la navegación; los cinco grupos y un control con nombre para cada preferencia; cada control cambia `<html>` al momento; alto contraste propio y siguiendo al sistema; "Probar anuncio"; restablecer con confirmación; los enlaces (Atajos, Apariencia y vuelta) y el comando con Ajustes abierto; y los comandos de paleta.
+    - **vitest entero:** pasan 4530 y fallan solo las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet).
+  - **VA (app compilada, `%TEMP%\zs-f651\va.mjs`):**
+    - **Medición:** con el `inspect()` de `ui-audit.mjs`, recorriendo la sección pantalla por pantalla, da 0 en todo (cortes, desbordes, solapes, sin nombre, contraste, objetivos, texto pequeño) en los 10 temas al 100 % y al 200 % (1280×800; 7:1 en los de alto contraste).
+    - **Funciones (29 de 29 en la vuelta final, con oscuro y alto contraste claro):** el deslizador con 5 flechas deja `--font-scale` en 1.5 y dice "150 %"; visión del color, anillo, objetivos grandes, reducir animaciones y alto contraste claro cambian `<html>` al momento; "Probar anuncio" llega a la región viva; todo queda guardado y sigue igual tras cerrar y abrir la app; los enlaces llevan a Atajos y a "Tamaño de la interfaz" sin perder el foco; restablecer pregunta y vuelve las 9 claves; buscar "contraste", "daltón", "animac" y "lector" lleva a la opción; y los cuatro comandos funcionan.
+  - **Quedan:** falta que una persona la recorra con NVDA o Narrador (F6.5.2 y M.7).
 
 ---
 
@@ -3844,7 +3869,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.5.1 — Sección de Accesibilidad
 
-- [ ] Hecha
+- [x] Hecha (019a0b0) — verificado con VB y en la app compilada (29 de 29; 0 en la sección en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** A11Y
 - **Depende de:** F4.11.2, F5.1.3, F6.1.1, F6.1.4, F6.2.1, F6.3.1, F6.3.3, F6.3.4, F1.3.1
 - **Archivos:** `components/settings/AccessibilitySection.tsx` (NUEVO), `components/settings/sections.ts`, `components/settings/AppearanceSection.tsx`, `settingsSearch.ts`, `i18n.ts`, `commands.ts`
@@ -3860,9 +3885,9 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   4. Añade cada opción a `settingEntries` para que el buscador de Ajustes la encuentre.
   5. Comando de paleta "Accesibilidad" (`app.accessibility`) que abre la sección, y comandos rápidos: "Aumentar tamaño del texto", "Reducir tamaño del texto", "Alternar alto contraste" y "Alternar reducir animaciones".
 - **Aceptación:**
-  - [ ] Cada control cambia la app al instante y sobrevive a reiniciar.
-  - [ ] Buscar "contraste", "daltón", "animac" o "lector" en Ajustes lleva a la opción.
-  - [ ] La propia sección pasa `ui-audit.mjs` con 0 en todo, en los 10 temas y al 200 %.
+  - [x] Cada control cambia la app al instante y sobrevive a reiniciar.
+  - [x] Buscar "contraste", "daltón", "animac" o "lector" en Ajustes lleva a la opción.
+  - [x] La propia sección pasa `ui-audit.mjs` con 0 en todo, en los 10 temas y al 200 %. (Medida con su `inspect()`, pantalla por pantalla.)
 - **Prueba:** VB y VA; `test/settingsSearch.test.ts` pasa.
 - **Paralelo con:** subfase 6.4, Fase 7 (salvo las que toquen `settings/sections.ts`).
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
