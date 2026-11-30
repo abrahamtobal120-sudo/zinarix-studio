@@ -48,6 +48,7 @@ import { focusRegionById, trackRegionFocus, type RegionId } from './layout/regio
 import './layout/titlebar.css';
 import { lazyNamed } from './lazy';
 import { startExtensions } from './extensions';
+import { PerfOverlay } from './components/dev/PerfOverlay';
 
 // C2: loaded the first time it is shown (see lazy.tsx).
 const DesignPanel = lazyNamed(() => import('./components/DesignPanel'), 'DesignPanel');
@@ -443,6 +444,8 @@ export function App() {
         <UpdateBanner />
       </div>
       <ToastViewport closeLabel={t('close')} label={t('toastRegion')} />
+      {/* F7.4.6: the fps counter of the flag perfOverlay (nothing unless it is on). */}
+      <PerfOverlay />
       <AnnounceRegions mode={announceMode} />
       <DropOverlay />
       <GitBadgeWatcher />

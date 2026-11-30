@@ -4,6 +4,7 @@
 // Only `transform` and `opacity` are meant to be animated through them.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
+import { flagOn } from './flagSource';
 
 export type MotionDuration = 'micro' | 'short' | 'medium' | 'long';
 export type MotionEase = 'standard' | 'enter' | 'exit' | 'spring';
@@ -167,13 +168,15 @@ type ViewTransitionDoc = Document & {
 };
 
 /**
- * Runs `update` inside a View Transition when the browser has them and motion is not reduced;
- * otherwise runs it right away. The promise resolves once the change is on screen. Inside the
- * transition React renders the change at once (flushSync), so the new picture is the new state.
+ * Runs `update` inside a View Transition when the browser has them, motion is not reduced and the
+ * flag viewTransitions is on; otherwise runs it right away. The promise resolves once the change
+ * is on screen. Inside the transition React renders the change at once (flushSync), so the new
+ * picture is the new state.
  */
 export function withViewTransition(update: () => void): Promise<void> {
   const doc = typeof document === 'undefined' ? undefined : (document as ViewTransitionDoc);
-  if (!doc?.startViewTransition || reducedMotion()) {
+  // F7.4.6: the developer panel can turn them off (flag viewTransitions).
+  if (!doc?.startViewTransition || reducedMotion() || !flagOn('viewTransitions')) {
     update();
     return Promise.resolve();
   }

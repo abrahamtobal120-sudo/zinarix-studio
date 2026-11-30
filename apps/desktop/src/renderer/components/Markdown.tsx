@@ -9,6 +9,7 @@ import { fileIcon } from './icons';
 import { Icon } from './Icon';
 import { runInTerminal } from './Terminal';
 import { CopyButton } from '../ui/Feedback';
+import { flagOn } from '../flagSource';
 
 /**
  * Minimal, injection-safe Markdown: builds React elements (no innerHTML), so model output
@@ -179,7 +180,8 @@ function useBlockEntrance(root: { current: HTMLDivElement | null }, streaming?: 
     for (const child of el.children) {
       if (set.has(child)) continue;
       set.add(child);
-      if (streaming) child.classList.add('md-in');
+      // F7.4.6: the developer panel can turn the fade off (flag chatBlockFade).
+      if (streaming && flagOn('chatBlockFade')) child.classList.add('md-in');
     }
   });
 }

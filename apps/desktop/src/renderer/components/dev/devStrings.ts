@@ -205,6 +205,24 @@ const es = {
   rqNo: 'No',
   rqNone: '—',
   rqRowName: '{time}, {provider} {model}, {status}, {duration}',
+  fgIntro:
+    'Funciones a prueba. Solo se aplican con el modo desarrollador activo: al apagarlo vuelven a su valor por defecto, y tus cambios se guardan para la próxima vez.',
+  fgList: 'Flags experimentales',
+  fgOn: 'Encendido',
+  fgOff: 'Apagado',
+  fgDefault: 'Por defecto: {value}',
+  fgChanged: 'Cambiado',
+  fgNeedsReload: 'Necesita recargar',
+  fgCount: '{n} de {total} cambiados',
+  fgCountNone: 'Todos en su valor por defecto',
+  fgResetAll: 'Restablecer todos',
+  fgResetDone: 'Flags restablecidos a su valor por defecto',
+  fgSet: '{flag}: {value}',
+  fgSaveError: 'No se pudo guardar el flag.',
+  fgReloadHint: 'Hay cambios que se verán al recargar la ventana.',
+  fgReload: 'Recargar ventana',
+  ovFps: 'fps',
+  ovLongest: 'máx. {ms} ms',
 };
 
 const en: typeof es = {
@@ -410,6 +428,24 @@ const en: typeof es = {
   rqNo: 'No',
   rqNone: '—',
   rqRowName: '{time}, {provider} {model}, {status}, {duration}',
+  fgIntro:
+    'Features on trial. They only apply while developer mode is on: turning it off puts them back to their defaults, and your changes are kept for next time.',
+  fgList: 'Experimental flags',
+  fgOn: 'On',
+  fgOff: 'Off',
+  fgDefault: 'Default: {value}',
+  fgChanged: 'Changed',
+  fgNeedsReload: 'Needs reload',
+  fgCount: '{n} of {total} changed',
+  fgCountNone: 'All at their defaults',
+  fgResetAll: 'Reset all',
+  fgResetDone: 'Flags reset to their defaults',
+  fgSet: '{flag}: {value}',
+  fgSaveError: 'The flag could not be saved.',
+  fgReloadHint: 'Some changes will show after reloading the window.',
+  fgReload: 'Reload window',
+  ovFps: 'fps',
+  ovLongest: 'max {ms} ms',
 };
 
 export type KeyDev = keyof typeof es;

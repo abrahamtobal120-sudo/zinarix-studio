@@ -536,4 +536,70 @@
     color: var(--fg-dim);
     font-size: var(--text-sm);
   }
+
+  /* F7.4.6: Flags. */
+  .dev-flags {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .dev-flags-intro,
+  .dev-flag-desc {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-flags-bar,
+  .dev-flags-reload,
+  .dev-flags-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .dev-flags-count {
+    flex: 1 1 auto;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-flags-error {
+    color: var(--danger);
+  }
+  .dev-flag-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .dev-flag {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    min-width: 0;
+  }
+  .dev-flag-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dev-flag-id {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    overflow-wrap: anywhere;
+  }
+  .dev-flag-mark {
+    font-size: var(--text-sm);
+  }
+  .dev-flag-default {
+    white-space: nowrap;
+  }
 }

@@ -1,6 +1,7 @@
 import { Profiler, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Badge, Button, PanelState, Tabs } from '../../ui';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { FlagsPanel } from './FlagsPanel';
 import { Icon, type IconName } from '../Icon';
 import { disableDevMode } from './devMode';
 import { tdev, type KeyDev } from './devStrings';
@@ -109,6 +110,8 @@ export function DevPanel() {
                     <PerfMonitor />
                   ) : v.id === 'requests' ? (
                     <RequestsViewer />
+                  ) : v.id === 'flags' ? (
+                    <FlagsPanel />
                   ) : (
                     <NotReady view={v} />
                   )}
