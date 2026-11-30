@@ -6,7 +6,6 @@
   "components/chat/turns.css|animation: reasoning-pulse 1.6s ease-in-out infinite": 1,
   "components/chat/turns.css|transition: opacity 0.15s": 1,
   "components/debug.css|animation: dbg-pulse 1.4s ease-in-out infinite": 1,
-  "components/design/design.css|animation: dz-spin 0.8s linear infinite": 1,
   "components/design/design.css|transition: transform 0.12s ease": 1,
   "components/helper/helper.css|transition: opacity 0.15s, transform 0.15s": 1,
   "components/helper/helper.css|transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s, filter 0.18s": 1,
