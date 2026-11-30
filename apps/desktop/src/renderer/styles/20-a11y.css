@@ -50,7 +50,6 @@
   }
 
   /* Visible focus on controls drawn by a sibling or without a native ring. */
-  .wa-switch input:focus-visible + span,
   .offline-game-canvas:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;

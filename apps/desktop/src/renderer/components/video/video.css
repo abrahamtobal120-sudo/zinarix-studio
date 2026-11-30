@@ -47,7 +47,7 @@
     animation-duration: var(--motion-micro);
   }
   /* The studio's own questions and notices stay above it. */
-  body.vs-open .confirm-backdrop {
+  body.vs-open .modal-backdrop.confirm-backdrop {
     z-index: var(--z-studio-confirm);
   }
   body.vs-open .ui-toasts {

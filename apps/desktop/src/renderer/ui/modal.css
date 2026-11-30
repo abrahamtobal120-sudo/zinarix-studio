@@ -26,6 +26,37 @@
   html[data-motion='reduce'] .quick-pick.palette {
     animation: m-fade-in var(--motion-micro) linear;
   }
+
+  /* In-app confirmation (confirmDialog): above any other modal. Two classes, so it wins
+   * over `.modal-backdrop` (07-modals.css) whatever the load order. (Moved here from
+   * styles/19-whatsapp.css in F4.12.5.) */
+  .modal-backdrop.confirm-backdrop {
+    z-index: var(--z-confirm);
+    align-items: center;
+    padding-top: 0;
+  }
+  .ui-modal.confirm-dialog {
+    width: min(440px, 90vw);
+  }
+  /* The rewind dialog of DiffReview still draws its own box with this class. */
+  .confirm-dialog:where(:not(.ui-modal)) {
+    width: min(440px, 90vw);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    box-shadow: var(--elevation-4);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--space-3) + var(--space-0-5));
+  }
+  .confirm-message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+    max-height: 50vh;
+    overflow-y: auto;
+  }
 }
 
 @layer components {

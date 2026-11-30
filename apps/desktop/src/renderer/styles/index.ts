@@ -21,6 +21,7 @@ import './16-cloud.css';
 import './17-polish.css';
 import './18-mail.css';
 import './19-whatsapp.css';
+import './19-tools.css';
 import './20-a11y.css';
 import './21-side-panel.css';
 import './22-security-tab.css';

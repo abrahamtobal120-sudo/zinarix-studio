@@ -14,6 +14,7 @@ import { confirmDialog } from '../confirm';
 import { pressable } from '../a11y';
 import { t } from '../i18n';
 import { api, toast } from '../store';
+import { Button, IconButton, Input, PanelState, Textarea } from '../ui';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(
@@ -133,20 +134,33 @@ function MailBody({ reset }: { reset: () => void }) {
   const [page, setPage] = useState(0);
   const [msg, setMsg] = useState<MailMessageView | null>(null);
   const [draft, setDraft] = useState<MailDraft | null>(null);
+  const [statusErr, setStatusErr] = useState<string | null>(null);
+  /** The last failed action and what it said: shown next to the controls that started it. */
+  const [actErr, setActErr] = useState<{ name: string; msg: string } | null>(null);
 
   const act = async (label: string, fn: () => Promise<unknown>) => {
     setBusy(label);
+    setActErr(null);
     try {
       await fn();
     } catch (e) {
-      toast(errText(e));
+      const msg = errText(e);
+      setActErr({ name: label.split(':')[0]!, msg });
+      toast(msg);
     } finally {
       setBusy(null);
     }
   };
 
-  useEffect(() => {
-    void api().mail.googleReady().then(setGReady);
+  const errFor = (...names: string[]) =>
+    actErr && names.includes(actErr.name) ? (
+      <div className="sb-act-err" role="alert">
+        <Icon name="warning" size={13} /> {actErr.msg}
+      </div>
+    ) : null;
+
+  const loadStatus = useCallback(() => {
+    setStatusErr(null);
     void api()
       .mail.status()
       .then((s) => {
@@ -156,8 +170,18 @@ function MailBody({ reset }: { reset: () => void }) {
           setForm({ ...EMPTY_ACCOUNT, ...s.account });
           setGuessed(s.account.email.split('@')[1] ?? '');
         }
-      });
+      })
+      .catch((e: unknown) => setStatusErr(errText(e)));
   }, []);
+
+  useEffect(() => {
+    void api()
+      .mail.googleReady()
+      .then(setGReady)
+      // Not known: the "Sign in with Google" buttons stay hidden, the password form still works.
+      .catch(() => {});
+    loadStatus();
+  }, [loadStatus]);
 
   const loadFolders = useCallback(() => {
     void api()
@@ -400,78 +424,89 @@ function MailBody({ reset }: { reset: () => void }) {
       <span className="sidebar-actions">
         {st?.connected && !draft && (
           <>
-            <button
-              title={t('mlCompose')}
+            <IconButton
               aria-label={t('mlCompose')}
+              icon={<Icon name="edit" size={15} />}
               onClick={() => setDraft({ to: '', cc: '', subject: '', text: '' })}
-            >
-              <Icon name="edit" size={15} />
-            </button>
-            <button
-              title={t('gitRefresh')}
+            />
+            <IconButton
               aria-label={t('gitRefresh')}
+              icon={<Icon name="refresh" size={15} />}
               onClick={() => {
                 loadFolders();
                 void loadList();
               }}
-            >
-              <Icon name="refresh" size={15} />
-            </button>
+            />
           </>
         )}
       </span>
     </div>
   );
 
+  if (!st && statusErr) {
+    return (
+      <div className="explorer">
+        {title}
+        <PanelState
+          kind="error"
+          message={t('mlStatusFailed')}
+          detail={statusErr}
+          onRetry={loadStatus}
+        />
+      </div>
+    );
+  }
+
   if (!st) {
     return (
       <div className="explorer">
         {title}
-        <div className="git-clean">
-          <Icon name="clock" size={13} className="spin-slow" /> {t('mlLoading')}
-        </div>
+        <PanelState kind="loading" label={t('mlLoading')} />
       </div>
     );
   }
 
   const account = (
-    <AccountSwitch
-      icon={<Icon name="mail" size={12} />}
-      label={st.account?.email ?? ''}
-      title={st.account?.user}
-      accounts={st.accounts.map((a) => ({ id: a.email, label: a.email }))}
-      active={st.account?.email ?? null}
-      busy={busy !== null}
-      onUse={(email) =>
-        void act('use', async () => {
-          await api().mail.useAccount(email);
-          reset();
-        })
-      }
-      onAdd={() => {
-        setForm(EMPTY_ACCOUNT);
-        setPass('');
-        setGuessed('');
-        setServers(false);
-        setAdding(true);
-      }}
-      onLogout={async () => {
-        if (
-          await confirmDialog(t('mlLogoutConfirm', { email: st.account?.email ?? '' }), {
-            danger: true,
-          })
-        )
-          void act('logout', async () => {
-            await api().mail.logout();
+    <>
+      <AccountSwitch
+        icon={<Icon name="mail" size={12} />}
+        label={st.account?.email ?? ''}
+        title={st.account?.user}
+        accounts={st.accounts.map((a) => ({ id: a.email, label: a.email }))}
+        active={st.account?.email ?? null}
+        busy={busy !== null}
+        onUse={(email) =>
+          void act('use', async () => {
+            await api().mail.useAccount(email);
             reset();
-          });
-      }}
-    />
+          })
+        }
+        onAdd={() => {
+          setForm(EMPTY_ACCOUNT);
+          setPass('');
+          setGuessed('');
+          setServers(false);
+          setAdding(true);
+        }}
+        onLogout={async () => {
+          if (
+            await confirmDialog(t('mlLogoutConfirm', { email: st.account?.email ?? '' }), {
+              danger: true,
+            })
+          )
+            void act('logout', async () => {
+              await api().mail.logout();
+              reset();
+            });
+        }}
+      />
+      {errFor('use', 'logout')}
+    </>
   );
 
   if (!st.connected || adding) {
     const field = (key: keyof MailAccount, ph: string, type = 'text', label = ph) => (
-      <input
+      <Input
         type={type}
         value={String(form[key] ?? '')}
         placeholder={ph}
@@ -502,30 +537,38 @@ function MailBody({ reset }: { reset: () => void }) {
                   : t('mlIntro')}
           </p>
           {gReady && !gSetup && (
-            <button className="primary" disabled={busy !== null} onClick={googleLogin}>
+            <Button
+              variant="primary"
+              loading={busy === 'google'}
+              disabled={busy !== null && busy !== 'google'}
+              onClick={googleLogin}
+            >
               {busy === 'google' ? t('mlGoogleWaiting') : t('mlGoogle')}
-            </button>
+            </Button>
           )}
           {gReady === false && !gSetup && (
-            <button onClick={() => setGSetup(true)}>{t('mlGoogleSetup')}</button>
+            <Button onClick={() => setGSetup(true)}>{t('mlGoogleSetup')}</Button>
           )}
+          {errFor('google')}
           {gSetup && (
             <div className="ml-servers">
               <p className="vc-hint">{t('mlGoogleSetupHint')}</p>
-              <button
-                className="link"
+              <Button
+                variant="ghost"
+                className="ml-link"
+                start={<Icon name="external" size={13} />}
                 onClick={() => open('https://console.cloud.google.com/apis/credentials')}
               >
                 {t('mlGoogleConsole')}
-              </button>
-              <input
+              </Button>
+              <Input
                 value={gClient.id}
                 aria-label={t('mlClientIdPh')}
                 placeholder={t('mlClientIdPh')}
                 spellCheck={false}
                 onChange={(e) => setGClient({ ...gClient, id: e.target.value })}
               />
-              <input
+              <Input
                 type="password"
                 value={gClient.secret}
                 aria-label={t('mlClientSecretPh')}
@@ -533,24 +576,28 @@ function MailBody({ reset }: { reset: () => void }) {
                 onChange={(e) => setGClient({ ...gClient, secret: e.target.value })}
               />
               <div className="git-connect-actions">
-                <button
-                  className="primary"
-                  disabled={gClient.id.trim().length < 10 || busy !== null}
+                <Button
+                  variant="primary"
+                  loading={busy === 'gclient'}
+                  disabled={gClient.id.trim().length < 10 || (busy !== null && busy !== 'gclient')}
                   onClick={saveGoogleClient}
                 >
-                  {busy === 'gclient' ? '…' : t('mlGoogleSave')}
-                </button>
-                <button onClick={() => setGSetup(false)}>{t('mlCancel')}</button>
+                  {t('mlGoogleSave')}
+                </Button>
+                <Button variant="ghost" onClick={() => setGSetup(false)}>
+                  {t('mlCancel')}
+                </Button>
               </div>
+              {errFor('gclient')}
             </div>
           )}
           {gReady && !gSetup && (
-            <button className="link" onClick={() => setGSetup(true)}>
+            <Button variant="ghost" className="ml-link" onClick={() => setGSetup(true)}>
               {t('mlGoogleChange')}
-            </button>
+            </Button>
           )}
           <p className="vc-hint">{t('mlOrPassword')}</p>
-          <input
+          <Input
             type="email"
             value={form.email}
             aria-label={t('mlEmail')}
@@ -566,7 +613,7 @@ function MailBody({ reset }: { reset: () => void }) {
             }
             onBlur={(e) => void fillPreset(e.target.value)}
           />
-          <input
+          <Input
             type="password"
             value={pass}
             aria-label={t('mlPassword')}
@@ -577,10 +624,16 @@ function MailBody({ reset }: { reset: () => void }) {
             }}
           />
           {field('name', t('mlName'))}
-          <button className="link" onClick={() => setServers(!servers)}>
-            {servers ? '▾' : '▸'} {t('mlServers')}
+          <Button
+            variant="ghost"
+            className="ml-link"
+            aria-expanded={servers}
+            start={<Icon name={servers ? 'chevronDown' : 'chevron'} size={13} />}
+            onClick={() => setServers(!servers)}
+          >
+            {t('mlServers')}
             {!servers && form.imapHost ? ` · ${form.imapHost}` : ''}
-          </button>
+          </Button>
           {servers && (
             <div className="ml-servers">
               {field('user', t('mlUser'))}
@@ -594,21 +647,29 @@ function MailBody({ reset }: { reset: () => void }) {
               </div>
             </div>
           )}
-          <button className="primary" disabled={!ready || busy !== null} onClick={connect}>
-            {busy === 'connect' ? '…' : t('mlConnect')}
-          </button>
+          <Button
+            variant="primary"
+            loading={busy === 'connect'}
+            disabled={!ready || (busy !== null && busy !== 'connect')}
+            onClick={connect}
+          >
+            {t('mlConnect')}
+          </Button>
+          {errFor('connect')}
           {adding && (
-            <button className="link" onClick={() => setAdding(false)}>
+            <Button variant="ghost" className="ml-link" onClick={() => setAdding(false)}>
               {t('acctCancel')}
-            </button>
+            </Button>
           )}
           <p className="vc-hint">{t('mlAppPassHint')}</p>
-          <button
-            className="link"
+          <Button
+            variant="ghost"
+            className="ml-link"
+            start={<Icon name="external" size={13} />}
             onClick={() => open('https://myaccount.google.com/apppasswords')}
           >
             {t('mlGmailPass')}
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -621,7 +682,7 @@ function MailBody({ reset }: { reset: () => void }) {
         {title}
         {account}
         <div className="vc-form ml-compose">
-          <input
+          <Input
             value={draft.to}
             aria-label={t('mlTo')}
             placeholder={t('mlTo')}
@@ -629,20 +690,20 @@ function MailBody({ reset }: { reset: () => void }) {
             autoFocus={!draft.to}
             onChange={(e) => set({ to: e.target.value })}
           />
-          <input
+          <Input
             value={draft.cc ?? ''}
             aria-label={t('mlCc')}
             placeholder={t('mlCc')}
             spellCheck={false}
             onChange={(e) => set({ cc: e.target.value })}
           />
-          <input
+          <Input
             value={draft.subject}
             aria-label={t('mlSubject')}
             placeholder={t('mlSubject')}
             onChange={(e) => set({ subject: e.target.value })}
           />
-          <textarea
+          <Textarea
             value={draft.text}
             aria-label={t('mlBody')}
             placeholder={t('mlBody')}
@@ -653,28 +714,36 @@ function MailBody({ reset }: { reset: () => void }) {
             }}
           />
           <div className="git-connect-actions">
-            <button
-              className="primary"
-              disabled={!addresses(draft.to).length || busy !== null}
+            <Button
+              variant="primary"
+              loading={busy === 'send'}
+              start={<Icon name="send" size={14} />}
+              disabled={!addresses(draft.to).length || (busy !== null && busy !== 'send')}
               onClick={send}
             >
-              <Icon name="send" size={14} /> {busy === 'send' ? '…' : t('mlSend')}
-            </button>
-            <button disabled={busy !== null} onClick={saveDraft}>
-              {busy === 'draft' ? '…' : t('mlSaveDraft')}
-            </button>
-            <button onClick={closeDraft}>{draft.draftUid ? t('mlClose') : t('mlCancel')}</button>
+              {t('mlSend')}
+            </Button>
+            <Button
+              loading={busy === 'draft'}
+              disabled={busy !== null && busy !== 'draft'}
+              onClick={saveDraft}
+            >
+              {t('mlSaveDraft')}
+            </Button>
+            <Button variant="ghost" onClick={closeDraft}>
+              {draft.draftUid ? t('mlClose') : t('mlCancel')}
+            </Button>
             {draft.draftUid && (
-              <button
-                title={t('mlDraftDelete')}
+              <IconButton
                 aria-label={t('mlDraftDelete')}
+                variant="danger"
+                icon={<Icon name="trash" size={14} />}
                 disabled={busy !== null}
                 onClick={deleteDraft}
-              >
-                <Icon name="trash" size={14} />
-              </button>
+              />
             )}
           </div>
+          {errFor('send', 'draft')}
         </div>
       </div>
     );
@@ -683,37 +752,38 @@ function MailBody({ reset }: { reset: () => void }) {
   if (msg) {
     const role = current?.specialUse ?? null;
     const flagged = list?.messages.find((m) => m.uid === msg.uid)?.flagged ?? false;
+    const glyph = (g: string) => (
+      <span className="ml-glyph" aria-hidden="true">
+        {g}
+      </span>
+    );
     return (
       <div className="explorer">
         {title}
         <div className="git-branchbar ml-actions">
-          <button title={t('mlBack')} aria-label={t('mlBack')} onClick={() => setMsg(null)}>
-            <Icon name="back" size={14} />
-          </button>
+          <IconButton
+            aria-label={t('mlBack')}
+            icon={<Icon name="back" size={14} />}
+            onClick={() => setMsg(null)}
+          />
           <span className="spacer" />
-          <button title={t('mlReply')} onClick={() => reply(false)}>
-            ↩
-          </button>
-          <button title={t('mlReplyAll')} onClick={() => reply(true)}>
-            ↩↩
-          </button>
-          <button title={t('mlForward')} onClick={forward}>
-            ↪
-          </button>
-          <button
-            title={flagged ? t('mlUnstar') : t('mlStar')}
+          <IconButton aria-label={t('mlReply')} icon={glyph('↩')} onClick={() => reply(false)} />
+          <IconButton aria-label={t('mlReplyAll')} icon={glyph('↩↩')} onClick={() => reply(true)} />
+          <IconButton aria-label={t('mlForward')} icon={glyph('↪')} onClick={forward} />
+          <IconButton
+            aria-label={flagged ? t('mlUnstar') : t('mlStar')}
+            pressed={flagged}
+            icon={<Icon name={flagged ? 'starFilled' : 'star'} size={14} />}
             onClick={() =>
               void act('flag', async () => {
                 await api().mail.setFlag(folder, msg.uid, 'flagged', !flagged);
                 patchRow(msg.uid, { flagged: !flagged });
               })
             }
-          >
-            {flagged ? '★' : '☆'}
-          </button>
-          <button
-            title={t('mlUnread')}
+          />
+          <IconButton
             aria-label={t('mlUnread')}
+            icon={<Icon name="mail" size={14} />}
             onClick={() =>
               void act('unread', async () => {
                 await api().mail.setFlag(folder, msg.uid, 'seen', false);
@@ -722,48 +792,44 @@ function MailBody({ reset }: { reset: () => void }) {
                 loadFolders();
               })
             }
-          >
-            <Icon name="mail" size={14} />
-          </button>
+          />
           {role === '\\Junk' ? (
-            <button
-              title={t('mlNotSpam')}
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => moveMsg(msg.uid, 'inbox', t('mlMovedInbox'))}
             >
               {t('mlNotSpam')}
-            </button>
+            </Button>
           ) : role === '\\Trash' ? (
-            <button
-              title={t('mlRestore')}
+            <Button
+              size="sm"
+              variant="ghost"
               onClick={() => moveMsg(msg.uid, 'inbox', t('mlMovedInbox'))}
             >
               {t('mlRestore')}
-            </button>
+            </Button>
           ) : (
             <>
               {role !== '\\All' && role !== '\\Archive' && (
-                <button
-                  title={t('mlArchive')}
+                <IconButton
                   aria-label={t('mlArchive')}
+                  icon={<Icon name="archive" size={14} />}
                   onClick={() => moveMsg(msg.uid, 'archive', t('mlArchived'))}
-                >
-                  <Icon name="archive" size={14} />
-                </button>
+                />
               )}
               {role !== '\\Sent' && role !== '\\Drafts' && (
-                <button
-                  title={t('mlSpam')}
+                <IconButton
                   aria-label={t('mlSpam')}
+                  icon={<Icon name="warning" size={14} />}
                   onClick={() => moveMsg(msg.uid, 'junk', t('mlSpammed'))}
-                >
-                  <Icon name="warning" size={14} />
-                </button>
+                />
               )}
             </>
           )}
-          <button
-            title={role === '\\Trash' ? t('mlDeleteForever') : t('mlTrash')}
+          <IconButton
             aria-label={role === '\\Trash' ? t('mlDeleteForever') : t('mlTrash')}
+            icon={<Icon name="trash" size={14} />}
             onClick={async () => {
               if (
                 !(await confirmDialog(
@@ -786,10 +852,9 @@ function MailBody({ reset }: { reset: () => void }) {
                 loadFolders();
               });
             }}
-          >
-            <Icon name="trash" size={14} />
-          </button>
+          />
         </div>
+        {errFor('flag', 'unread', 'move', 'trash')}
         <div className="ml-head">
           <div className="ml-subject">{msg.subject || t('mlNoSubject')}</div>
           <div className="ml-meta">
@@ -803,9 +868,11 @@ function MailBody({ reset }: { reset: () => void }) {
           {msg.attachments.length > 0 && (
             <div className="ml-attachments">
               {msg.attachments.map((a) => (
-                <button
+                <Button
                   key={a.index}
+                  size="sm"
                   title={`${a.contentType} · ${Math.ceil(a.size / 1024)} KB`}
+                  start={<Icon name="paperclip" size={12} />}
                   onClick={() =>
                     void act('save', async () => {
                       const p = await api().mail.saveAttachment(folder, msg.uid, a.index);
@@ -813,11 +880,12 @@ function MailBody({ reset }: { reset: () => void }) {
                     })
                   }
                 >
-                  <Icon name="paperclip" size={12} /> {a.filename}
-                </button>
+                  {a.filename}
+                </Button>
               ))}
             </div>
           )}
+          {errFor('save')}
         </div>
         {msg.html ? (
           <>
@@ -841,35 +909,39 @@ function MailBody({ reset }: { reset: () => void }) {
     <div className="explorer">
       {title}
       {account}
-      <div className="ml-folders">
+      <div className="ml-folders" role="group" aria-label={t('mlFolders')}>
         {(folders.length
           ? folders
           : [{ path: folder, name: folder, specialUse: null, unseen: 0, messages: 0 }]
         ).map((f) => {
           // Drafts show how many there are; the rest, how many are unread.
           const count = f.specialUse === '\\Drafts' ? f.messages : f.unseen;
+          const name = folderName(f);
           return (
-            <button
+            <Button
               key={f.path}
-              className={`ml-folder${f.path === folder ? ' active' : ''}`}
-              title={f.path}
+              size="sm"
+              variant="ghost"
+              className="ml-folder"
+              pressed={f.path === folder}
+              // The full path only when it says more than the name on the button.
+              title={f.path !== name ? f.path : undefined}
+              start={<Icon name={FOLDER_ICON[f.specialUse ?? ''] ?? 'tag'} size={12} />}
               onClick={() => {
                 setFolder(f.path);
                 setMsg(null);
                 localStorage.setItem(FOLDER_KEY, f.path);
               }}
             >
-              <span className="ml-folder-icon">
-                <Icon name={FOLDER_ICON[f.specialUse ?? ''] ?? 'tag'} size={12} />
-              </span>
-              <span className="ml-folder-name">{folderName(f)}</span>
+              <span className="ml-folder-name">{name}</span>
               {count > 0 && <span className="ml-folder-count">{count}</span>}
-            </button>
+            </Button>
           );
         })}
       </div>
       <div className="vc-toolbar">
-        <input
+        <Input
+          type="search"
           value={query}
           aria-label={t('mlSearch')}
           placeholder={t('mlSearch')}
@@ -890,21 +962,34 @@ function MailBody({ reset }: { reset: () => void }) {
             <span className="git-count">{list ? list.total : '…'}</span>
           </span>
         </div>
-        {!list && (
-          <div className="git-clean">
-            <Icon name="clock" size={13} className="spin-slow" /> {t('mlLoading')}
-          </div>
-        )}
+        {!list && <PanelState kind="loading" label={t('mlLoading')} />}
         {listError && (
-          <div className="git-clean" role="alert">
-            {t('mlListError', { error: listError })}{' '}
-            <button className="link" onClick={() => void loadList()}>
-              {t('svcRetry')}
-            </button>
-          </div>
+          <PanelState
+            kind="error"
+            message={t('mlListFailed')}
+            detail={listError}
+            onRetry={() => void loadList()}
+          />
         )}
         {!listError && list?.messages.length === 0 && (
-          <div className="git-clean">{t('mlEmpty')}</div>
+          <PanelState
+            kind="empty"
+            icon={<Icon name={search ? 'search' : 'inbox'} size={20} />}
+            title={search ? t('mlNoResults') : t('mlEmpty')}
+            action={
+              search ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setQuery('');
+                    setSearch('');
+                  }}
+                >
+                  {t('mlClearSearch')}
+                </Button>
+              ) : undefined
+            }
+          />
         )}
         {list?.messages.map((m) => (
           <div
@@ -919,18 +1004,23 @@ function MailBody({ reset }: { reset: () => void }) {
                   ? shortName(m.to) || t('mlNoRecipient')
                   : shortName(m.from)}
               </span>
-              {m.flagged && <span className="ml-star">★</span>}
+              {m.flagged && (
+                <span className="ml-star" role="img" aria-label={t('mlStarred')}>
+                  ★
+                </span>
+              )}
               {m.attachments && <Icon name="paperclip" size={11} />}
               <span className="ml-date">{when(m.date)}</span>
             </div>
             <div className="ml-subj">{m.subject || t('mlNoSubject')}</div>
           </div>
         ))}
+        {errFor('open')}
         {list && list.messages.length < list.total && (
           <div className="sb-pager">
-            <button className="link" onClick={() => void loadList(true)}>
+            <Button variant="ghost" size="sm" onClick={() => void loadList(true)}>
               {t('mlMore')}
-            </button>
+            </Button>
           </div>
         )}
       </div>

@@ -1,59 +1,54 @@
 /* Part of the old styles.css, cut without reordering a rule. Layer `features`; the order of
  * the layers is declared once, at the top of ui/tokens.css. */
 @layer features {
-  /* Mail panel */
-  .ml-connect input {
+  /* Mail panel (F4.12.5: controls from ui/, spacing in tokens) */
+  .ml-connect .ui-input {
+    text-align: left;
+  }
+  /* Link-like buttons of the connect screen sit on the left, like the text around them. */
+  .ml-connect .ml-link {
+    align-self: flex-start;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
     text-align: left;
   }
   .ml-servers {
     display: flex;
     flex-direction: column;
+    gap: var(--space-1-5);
   }
   .ml-hostport {
     display: flex;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
-  .ml-hostport input:first-child {
+  .ml-hostport .ui-input:first-child {
     flex: 1;
     min-width: 0;
   }
-  .ml-hostport input:last-child {
+  .ml-hostport .ui-input:last-child {
     width: 70px;
     flex: 0 0 auto;
   }
   .ml-open-inbox {
-    padding: 6px 10px 2px 12px;
+    padding: var(--space-1-5) calc(var(--space-2) + var(--space-0-5)) var(--space-0-5)
+      var(--space-3);
   }
   .ml-folders {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    padding: 0 10px 8px 12px;
+    gap: var(--space-1);
+    padding: 0 calc(var(--space-2) + var(--space-0-5)) var(--space-2) var(--space-3);
   }
+  /* Each folder is a ui/Button (ghost, aria-pressed on the open one): only the width is set here. */
   .ml-folder {
+    max-width: 100%;
+  }
+  .ml-folder .ui-btn-label {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    max-width: 100%;
-    padding: 3px 8px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: transparent;
-    color: var(--fg-dim);
-    font-size: var(--text-sm);
-    cursor: pointer;
-  }
-  .ml-folder:hover {
-    background: var(--hover);
-    color: var(--fg-strong);
-  }
-  .ml-folder.active {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--accent-fg);
-  }
-  .ml-folder-icon {
-    display: inline-flex;
+    gap: var(--space-1);
+    min-width: 0;
   }
   .ml-folder-name {
     overflow: hidden;
@@ -61,19 +56,16 @@
     white-space: nowrap;
   }
   .ml-folder-count {
-    padding: 0 5px;
+    padding: 0 var(--space-1);
     border-radius: var(--radius-md);
     background: var(--hover);
     color: var(--fg-strong);
     font-size: var(--text-xs);
     font-weight: 600;
   }
-  .ml-folder.active .ml-folder-count {
-    background: color-mix(in srgb, var(--white) 25%, transparent);
-    color: inherit;
-  }
   .ml-row {
-    padding: 5px 10px 5px 14px;
+    padding: var(--space-1) calc(var(--space-2) + var(--space-0-5)) var(--space-1)
+      calc(var(--space-3) + var(--space-0-5));
     cursor: pointer;
     border-bottom: 1px solid var(--border);
   }
@@ -86,7 +78,7 @@
   .ml-line {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     min-width: 0;
   }
   .ml-from {
@@ -101,8 +93,9 @@
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
+  /* --star (a fixed amber) falls to 1.7:1 on the light themes: --warn is the text-safe amber. */
   .ml-star {
-    color: var(--star);
+    color: var(--warn);
   }
   .ml-subj {
     font-size: var(--text-sm);
@@ -121,7 +114,7 @@
     display: inline-block;
     width: 7px;
     height: 7px;
-    margin-right: 6px;
+    margin-right: var(--space-1-5);
     border-radius: 50%;
     background: var(--accent);
     vertical-align: middle;
@@ -130,20 +123,23 @@
     flex-wrap: nowrap;
     gap: 0;
   }
-  .ml-actions button {
-    background: transparent;
-    padding: 2px 5px;
+  .ml-actions > * {
     flex: 0 0 auto;
   }
+  /* The reply and forward arrows are text glyphs drawn at the size of the icons. */
+  .ml-glyph {
+    font-size: var(--text-md);
+    line-height: 1;
+  }
   .ml-head {
-    padding: 6px 12px 8px;
+    padding: var(--space-1-5) var(--space-3) var(--space-2);
     border-bottom: 1px solid var(--border);
   }
   .ml-subject {
     font-size: var(--text-md);
     font-weight: 600;
     color: var(--fg-strong);
-    margin-bottom: 4px;
+    margin-bottom: var(--space-1);
     word-break: break-word;
   }
   .ml-meta {
@@ -157,13 +153,13 @@
   .ml-attachments {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 6px;
+    gap: var(--space-1);
+    margin-top: var(--space-1-5);
   }
-  .ml-attachments button {
-    font-size: var(--text-xs);
-    padding: 2px 6px;
+  .ml-attachments .ui-btn {
     max-width: 100%;
+  }
+  .ml-attachments .ui-btn-label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -178,7 +174,7 @@
   .ml-text {
     background: transparent;
     margin: 0;
-    padding: 10px 12px;
+    padding: calc(var(--space-2) + var(--space-0-5)) var(--space-3);
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-word;
@@ -188,14 +184,14 @@
   .ml-note {
     font-size: var(--text-xs);
     color: var(--fg-dim);
-    padding: 3px 12px;
+    padding: var(--space-1) var(--space-3);
     border-top: 1px solid var(--border);
   }
   .ml-compose {
     flex: 1;
     min-height: 0;
   }
-  .ml-compose textarea {
+  .ml-compose .ui-textarea {
     flex: 1;
     min-height: 160px;
     font-family: inherit;
