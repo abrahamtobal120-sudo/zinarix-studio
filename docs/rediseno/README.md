@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 4       |
+| 6    | Accesibilidad extra                                    | 22      | 5       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **120** |
+|      | **Total**                                              | **167** | **121** |
 
 ---
 
@@ -964,6 +964,34 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **`pnpm lint` entero no está en 0**, por trabajo ajeno a esta tarea: 3 `any` en `test/integrations-api.test.ts` y `test/integrations-bambu.test.ts` (ya en el repo, `daa0f1a`) y 3 colores hex en `src/nbframe/frame.css` (archivo nuevo de otra sesión, sin commit).
   - `Outline.tsx` tiene un cambio sin commit de otra sesión; en el commit solo entró la línea de F6.1.3.
   - **Queda para una persona:** recorrer con un lector de pantalla la búsqueda (que lea la opción activa) y los deslizadores de curvas, rampa y visor.
+
+- **2026-11-30 · F6.1.4 (`d1a3b4c`):** atajos configurables y teclas sueltas.
+  - **`localShortcuts.ts` (nuevo):** 8 atajos de zona en la tabla de comandos con `when`:
+    - chat: enviar en paralelo (Ctrl+Enter), cambiar de modo (Mayús+Tab) y detener (Esc);
+    - Video Studio: reproducir (Espacio), dividir (S y Ctrl+B), borrar (Supr y Retroceso), deshacer (Ctrl+Z) y exportar (Ctrl+E).
+    - Cada zona pregunta con `localCommandFor()` qué comando es la tecla. El manejador global de `App.tsx` y `onAltKey` los saltan; si no, un atajo cambiado se correría dos veces y Ctrl+B dividiría el clip en toda la app. La paleta no los muestra, y la lista de atajos los pone en "En cada panel" con las teclas que tengan.
+  - **Teclas sueltas (criterio 2.1.4, problema M-18):** `isSingleKeyCombo()` (en `keys.ts`) reconoce una letra, un dígito o un símbolo, con o sin Mayús. `singleKeyAllowed()` solo los deja actuar con `prefs.singleKeyShortcuts` encendido y el foco dentro del editor; en Video Studio también vale el foco en `body`, porque el estudio ocupa la ventana. Así están Video Studio, Pintura, Vector y 3D. Espacio, Supr, flechas, Inicio/Fin y las combinaciones siguen igual.
+  - **Ajustes → Atajos:**
+    - interruptor "Atajos de una sola tecla", con una nota debajo cuando están apagados; los atajos de una tecla se ven tachados. La sección de Accesibilidad (F6.5.1) puede mostrar el mismo interruptor;
+    - filtro por zona (Todos, En toda la ventana, Chat, Video Studio) y columna "Dónde";
+    - Exportar (JSON `{ zinarix, version, keybindings }`, con el diálogo de guardar de Electron), Importar (un archivo mal hecho no cambia nada; los comandos que no existen se ignoran y se dice cuántos) y Restablecer todos, con confirmación;
+    - el grabador dice "Esc cancela"; al cancelar lo anuncia en un `role="status"` y devuelve el foco al botón del atajo. Para un atajo de zona acepta una tecla sola (S); para uno de toda la ventana sigue pidiendo una combinación;
+    - el aviso de choque solo compara atajos de la misma zona, así que poner F9 a "Iniciar" desde Ajustes sí avisa que ya es "Alternar punto de interrupción" (la nota de B.3). Importar no avisa de choques.
+  - Los textos nuevos están en `components/settings/keysStrings.ts`, porque `i18n.ts` tiene cambios sin commit de otra sesión.
+  - **VA (32 de 32, tres vueltas, app compilada a 1440×900):**
+    - Atajos: el filtro deja los 5 del estudio y los 3 del chat; el grabador dice "Esc cancela", Esc lo anuncia, devuelve el foco y no cierra Ajustes; Dividir clip queda en Ctrl+Shift+S.
+    - Exportar escribe el JSON; Restablecer todos vacía los atajos; Importar devuelve exactamente la misma tabla y lo anuncia.
+    - Video Studio: con Dividir clip cambiado, S ya no divide y Ctrl+Shift+S sí (sin abrir otro diálogo); Ctrl+Z deshace. Con las teclas sueltas apagadas, S no divide y M no pone marcador, pero Ctrl+B divide y Espacio reproduce. Encendidas, S divide y M pone marcador.
+    - Chat: Mayús+Tab cambia el modo; con el atajo en Alt+M, Mayús+Tab ya no lo cambia y Alt+M sí.
+    - Pintura: apagadas, E no cambia de herramienta; encendidas, E elige el borrador.
+    - Sin errores de página. Capturas revisadas: Atajos con las teclas sueltas apagadas.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado.
+    - `test/ui/singleKeys.test.tsx` nueva (13 pruebas): qué es una tecla suelta, `singleKeyAllowed` según preferencia y foco, `localCommandFor` (con la preferencia apagada, con atajos cambiados y con una tecla quitada a otro comando de la zona), exportar → importar, archivos malos, y la pantalla de Atajos (filtro, Esc, grabar una tecla sola, exportar / restablecer / importar, interruptor).
+    - Lo que entró en el commit pasa solo, en un worktree de HEAD: typecheck, eslint, prettier y 50 pruebas relacionadas.
+    - vitest entero: pasan 3484 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
+  - **Archivos compartidos:** `keys.ts`, `commands.ts`, `App.tsx`, `Chat.tsx`, `KeysSection.tsx` y `13-settings.css` tienen cambios sin commit de otra sesión (`keybindings.json`). En el commit solo entraron las líneas de F6.1.4, más el parámetro `plain` de `comboFromEvent`, que las dos usan y es idéntico. Lo suyo sigue en la copia de trabajo.
+  - **Queda:** los textos de ayuda de Video Studio ("Dividir en el cabezal (S)", "Reproducir (Espacio)") siguen diciendo la tecla original aunque se cambie. Falta que una persona pruebe con un lector de pantalla y con entrada por voz que una letra suelta no dispara nada.
 
 ---
 
@@ -3168,7 +3196,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.1.4 — Atajos configurables y teclas sueltas
 
-- [ ] Hecha
+- [x] Hecha (d1a3b4c) — verificado
 - **Agente:** A11Y
 - **Depende de:** F1.5.1, F3.2.2, F4.11.1
 - **Archivos:** `commands.ts`, `keys.ts`, `components/settings/KeysSection.tsx`, `components/video/VideoStudio.tsx` (`useStudioKeys`, 732–836), `components/paint/PaintView.tsx` (1371–1388), `components/vector/VectorEditor.tsx` (59–67, 156–207), `components/three/Studio3D.tsx` (161–197)
@@ -3178,9 +3206,9 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   3. Ajustes → Atajos: filtro por zona, botones "Exportar" e "Importar" (un JSON con `prefs.keybindings`) y "Restablecer todos".
   4. El grabador de teclas se puede cancelar con Esc y lo dice.
 - **Aceptación:**
-  - [ ] Con `singleKeyShortcuts` en falso, pulsar S en Video Studio no divide el clip.
-  - [ ] Cambiar "Dividir clip" a Ctrl+Shift+S funciona en Video Studio.
-  - [ ] Exportar e importar atajos reproduce la misma tabla.
+  - [x] Con `singleKeyShortcuts` en falso, pulsar S en Video Studio no divide el clip.
+  - [x] Cambiar "Dividir clip" a Ctrl+Shift+S funciona en Video Studio.
+  - [x] Exportar e importar atajos reproduce la misma tabla.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F6.1.1–F6.1.3, F6.1.5.
 - **Riesgo y reversa:** medio (los editores creativos dependen de sus teclas). Reversa: `git revert`.
