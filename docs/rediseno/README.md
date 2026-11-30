@@ -2,7 +2,7 @@
 
 Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Zinarix Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
 
-**Estado general:** Fases 1 a 4 terminadas y verificadas en la app (lo que queda para una persona está en E); 5, 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
+**Estado general:** Fases 1 a 5 terminadas y verificadas en la app (lo que queda para una persona está en E); 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
 | Fase | Nombre                                                 | Tareas  | Hechas  |
 | ---- | ------------------------------------------------------ | ------- | ------- |
@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 19      |
+| 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **116** |
+|      | **Total**                                              | **167** | **117** |
 
 ---
 
@@ -859,6 +859,11 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **VA (21 de 21 dos veces, 19 de 19 con `reduce`):** respuesta simulada con un bloque de código en la app compilada: el portapapeles recibe el código y la respuesta; texto, `title` y nombre pasan a "Copiado"; la marca corre `m-pop` con `cubic-bezier(0.34, 1.4, 0.64, 1)` y 0,22 s y el trazo `ui-check-draw`; la región dice "Copiado"; vuelve a "Copiar" con el icono a los 1220–1237 ms del clic; con Enter el foco sigue en el botón antes y después; no sale toast; un fallo del portapapeles muestra "No se pudo copiar", `m-shake` y se anuncia; dos copias seguidas vuelven a lanzar la marca. El alto del botón no cambia (el ancho sí, de 64 a 73 px, por el texto). Sin errores de página.
   - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. Nueva `test/ui/copyFeedback.test.tsx` (7 pruebas, en lugar de ampliar `primitives.test.tsx`); `feedback` y `gallery` pasan. vitest entero: 3362 pasan y 4 en rojo ajenos a este cambio (las 2 conocidas de `optional-integrations.css`, la búsqueda real de PlatformIO en internet e `ipc-contract` por el canal `agents:list` sin commit de otra sesión); los otros 2 que salieron (`feedback` y `gallery`) eran de este cambio y se arreglaron.
   - `i18n.ts` y `chat/types.ts` tienen cambios sin commit de otra sesión; en el commit solo entraron los de F5.4.3.
+- **2026-11-30 · F5.5.2 (`f83aa31`):** `apps/desktop/scripts/perf-anim.mjs` (nuevo) abre la app compilada con `OMNI_HOME` temporal y un proyecto de muestra (dos archivos abiertos, chat abierto con dos chats, IA simulada) a 1440×900 y recorre 8 escenarios: abrir y cerrar barra lateral, panel y chat; Ajustes; paleta; pestañas del editor; cambio de chat; 3 avisos (`ai.toggleInline`); menú "+"; y una respuesta simulada de 3000 palabras.
+  - **Cómo mide:** cada cuadro con `requestAnimationFrame` dentro de la página; por escenario da fps medio, % de cuadros de más de 20 ms, p95 y cuadro más largo, y sale con código 1 si alguno pasa del 5 %. Cada acción se hace una vez sin medir antes (montar xterm o Ajustes por primera vez no es animación) y se espera 450 ms tras cada una. Para cada cuadro de más de 50 ms anota la acción anterior y cuánto fue script y estilo/layout según `long-animation-frame`. `--reduce` repite todo con "Reducir animaciones" como base de comparación. Escribe `docs/rediseno/base/perf-anim.json` (y `perf-anim-reduce.json`).
+  - **Resultado (Core Ultra 7 265, gráficos Intel, pantalla a 60 Hz):** los 8 escenarios dentro del umbral en las 5 vueltas completas con animaciones y en las 3 con `reduce`. Peor caso: Ajustes 4,5 % y paleta 4,9 % en una vuelta cada uno; el resto entre 0 y 3 %. Avisos, menú "+" y la respuesta de 3000 palabras quedan entre 0 y 0,7 % (p95 ~18,5 ms, 55–57 fps).
+  - **Pausas de 200–450 ms:** en algunas vueltas, tras abrir o cerrar paneles, Ajustes, la paleta o cambiar de pestaña sale un cuadro de 200–450 ms (por eso el fps medio de esos escenarios baja a 38–50). Esos cuadros tienen 0 ms de script y 0–3 ms de estilo y layout, y salen igual con "Reducir animaciones" (también en el menú "+" y en los avisos), así que no son coste de las animaciones: el tiempo se va fuera del script y del layout (pintar y presentar el cuadro). Hay vueltas sin ninguna. Queda anotado para `F8.2.1`; con ellas el margen hasta el 5 % es corto en Ajustes y en la paleta.
+  - **VB:** eslint y prettier bien en el script. Sin errores de página en ninguna vuelta.
 
 ---
 
@@ -2981,7 +2986,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.5.2 — Medir los cuadros por segundo
 
-- [ ] Hecha
+- [x] Hecha (f83aa31) — verificado
 - **Agente:** ANIM
 - **Depende de:** subfases 5.2–5.4
 - **Archivos:** `apps/desktop/scripts/perf-anim.mjs` (NUEVO)
@@ -2990,7 +2995,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   2. Durante cada uno, registra la duración de cada cuadro con `requestAnimationFrame` dentro de la página y calcula: fps medio, porcentaje de cuadros de más de 20 ms y cuadro más largo.
   3. Escribe `docs/rediseno/base/perf-anim.json` y devuelve código de salida distinto de 0 si algún escenario tiene más del 5 % de cuadros de más de 20 ms.
 - **Aceptación:**
-  - [ ] El script corre y los 8 escenarios cumplen el umbral en la PC de desarrollo.
+  - [x] El script corre y los 8 escenarios cumplen el umbral en la PC de desarrollo.
 - **Prueba:** `node apps/desktop/scripts/perf-anim.mjs`.
 - **Paralelo con:** F5.5.1.
 - **Riesgo y reversa:** bajo (solo añade un script). Reversa: borrar el archivo.
