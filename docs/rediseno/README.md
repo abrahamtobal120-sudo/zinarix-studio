@@ -704,6 +704,15 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Pruebas:** `test/ui/cadPanel.test.tsx` suma 2 casos (5 en total); `cad.test.ts` (con el OpenSCAD portable) y `cad-tools.test.ts` pasan. Typecheck sin errores en `cad/`, eslint y prettier pasan en lo tocado.
   - **Fuera de esta tarea:** el typecheck del proyecto falla en `Editor.tsx`, `EditorSplit.tsx`, `store.ts` y `tabSession.test.ts`, que otra sesión está cambiando sin commit.
 
+- **2026-11-29 · F4.13.6b y F4.13.6c (F.6, `b23b2a2` juegos y `67d8f36` hardware):** revisando lo que ya entró en `e46695f`.
+  - **Lo que ya estaba:** el `grep` RM daba 0 en las dos carpetas y los `title=` que quedan son rutas o pistas que no repiten el texto. Faltaba 1 espaciado en px en `hardware.css` (ahora `--hw-label-w`, hecho de tokens).
+  - **Fallos que se veían como vacíos o como éxito:** un fallo de "Revisar scripts" se pintaba en verde, como una revisión limpia; la vista de escena decía "no está dentro de un proyecto de Godot" si no podía leer la carpeta; los puertos decían "No hay puertos serie", las placas "No se encontraron placas" y las librerías se quedaban en "Cargando…" para siempre. Todos son ahora error con "Reintentar" (y `role="alert"`). Sin el resultado de una compilación, ya no se da por buena.
+  - **Resto de RM:** sin carpeta y sin proyectos de hardware son `PanelState` vacío; "HARDWARE" sale de los textos; la búsqueda de placas y de librerías se ve con `Spinner`; los fallos al crear un juego o un proyecto y al buscar librerías quedan junto a su botón (además del aviso); "Nuevo script" atrapa el fallo al escribir; los errores ya no muestran el prefijo de Electron.
+  - **Teclado y lectores:** la lista de placas es una sola parada de Tab y se mueve con flechas, Inicio y Fin; RAM y Flash son `role="meter"` con nombre y valor; las marcas de script y grupos del árbol de escena tienen texto para lectores. La sangría del árbol pasa de px en línea a tokens (`--gm-depth`).
+  - **Fallo que encontré y arreglé:** las etiquetas de Entorno y Puerto salían centradas encima de su campo: `.hw-field` no decía `flex-direction` y heredaba la columna de `.ui-field`. Vuelven a la izquierda.
+  - **VA:** app compilada con el Godot 4.7.2 portable (`ZINARIX_GODOT`; el estado y "Revisar scripts" corren de verdad) y el PlatformIO real para su estado; puertos, placas, librerías, trabajos y fallos simulados desde el proceso principal (sin placa ni red ni compilar). 145 de 145 en los cuatro temas sin errores de página: los estados de arriba, revisión real tras "Reintentar", sangría del árbol, flechas en las placas, etiquetas a la izquierda, medidores, ningún control suelto ni desbordamiento. Audit en 18 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `test/ui/gamesPanel.test.tsx` suma 1 caso y `test/ui/hardwarePanel.test.tsx` 2 (8 en total); `games.test.ts`, `gamesPlay.test.ts`, `tscnRename.test.ts` y `platformio.test.ts` pasan. Typecheck sin errores, eslint y prettier pasan en lo tocado. vitest entero: 3138 bien y 2 en rojo, las conocidas de `optional-integrations.css`.
+
 ---
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
@@ -2390,7 +2399,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.6 — CAD, juegos, hardware, móvil, SketchUp y gráficos
 
-- [ ] Hecha — a, b, c y e en `e46695f`, d en `128e223`; a terminada y verificada en la app (`2e3a522`, F.5); b, c y e esperan su VA y falta f (ver E)
+- [ ] Hecha — a, b, c y e en `e46695f`, d en `128e223`; a terminada y verificada en la app (`2e3a522`, F.5); b y c terminadas y verificadas en la app (`b23b2a2`, `67d8f36`, F.6); e espera su VA y falta f (ver E)
 - **Agente:** COMP (nivel Económico tras la primera)
 - **Depende de:** F2.2.3, F2.2.5
 - **Archivos:** `components/cad/*.tsx` y `cad.css`; `components/games/*.tsx` y `games.css`; `components/hardware/*.tsx` y `hardware.css`; `components/mobile/*.tsx` y `mobile.css`; `components/sketchup/SketchupPanel.tsx` y `sketchup.css`; `components/graphics/GraphicsPanel.tsx` y `graphics.css`
