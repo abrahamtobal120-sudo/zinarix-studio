@@ -18,6 +18,8 @@ import { Icon } from '../Icon';
 import { tl } from '../../layout/i18nLayout';
 import { Button, Input, Select } from '../../ui';
 import { SettingRow, Toggle } from './Toggle';
+import { tax } from './a11yStrings';
+import { goToSetting } from './settingsNav';
 
 const FONTS = [
   "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Menlo, Consolas, monospace",
@@ -209,6 +211,17 @@ export function AppearanceSection() {
           </span>
         )}
       </SettingRow>
+      {/* F6.5.1: text size, contrast, color vision and the rest live in Accessibility. */}
+      <div className="settings-quiz">
+        <span className="dim small">{tax('fromAppearance')}</span>
+        <Button
+          size="sm"
+          start={<Icon name="eye" size={13} />}
+          onClick={() => goToSetting('accessibility')}
+        >
+          {tax('title')}
+        </Button>
+      </div>
       <Toggle
         label={tl('lyWindowEffects')}
         hint={tl('lyWindowEffectsHint')}

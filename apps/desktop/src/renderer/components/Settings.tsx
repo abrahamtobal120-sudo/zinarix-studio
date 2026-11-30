@@ -13,6 +13,7 @@ import {
   type SectionId,
   type SettingsSection,
 } from './settings/sections';
+import { onGoToSetting } from './settings/settingsNav';
 
 const close = () => setState({ modal: null });
 
@@ -80,6 +81,34 @@ export function SettingsPanel() {
     );
     return () => timers.forEach(clearTimeout);
   }, [reveal]);
+  // F6.5.1: links between sections (Accessibility → Shortcuts…) and commands while it is open.
+  useEffect(
+    () =>
+      onGoToSetting((id, label) => {
+        setQuery('');
+        setSection(id);
+        if (label) setReveal({ label, n: Date.now() });
+        else
+          requestAnimationFrame(() => {
+            if (bodyRef.current) bodyRef.current.scrollTop = 0;
+          });
+        // The link that was clicked is gone: the focus goes to the row it named (once the
+        // section has loaded and drawn it), else to the button of the section.
+        for (const ms of [50, 300, 800, 1200]) {
+          setTimeout(() => {
+            const body = bodyRef.current;
+            if (!body || (body.contains(document.activeElement) && document.activeElement !== body))
+              return;
+            const row = label ? body.querySelector('.settings-hit') : null;
+            const target =
+              row?.querySelector<HTMLElement>('input, select, button') ??
+              document.querySelector<HTMLElement>('.settings-nav-item.on');
+            target?.focus();
+          }, ms);
+        }
+      }),
+    [],
+  );
   const active = shown.find((x) => x.id === section);
 
   return (

@@ -8,6 +8,8 @@ import type { SettingEntry } from '../../settingsSearch';
 import type { State } from '../../store';
 // Not deferred: its name in the navigation comes from its own strings.
 import { AccountSection, ta } from '../AccountSection';
+import { accessibilityRows } from '../../a11ySettings';
+import { tax } from './a11yStrings';
 import type { IconName } from '../Icon';
 
 /**
@@ -17,6 +19,8 @@ import type { IconName } from '../Icon';
 
 export type SectionId =
   | 'appearance'
+  /** Rediseño F6.5.1: every accessibility preference of table 0.7. */
+  | 'accessibility'
   | 'editor'
   | 'ai'
   | 'memories'
@@ -72,6 +76,13 @@ export const SECTIONS: readonly SettingsSection[] = [
       [t('setFontSize'), undefined, 'font size fuente letra tamaño'],
       [t('setFontFamily'), undefined, 'font family fuente letra tipografía'],
     ],
+  },
+  {
+    id: 'accessibility',
+    label: () => tax('title'),
+    icon: 'eye',
+    Component: lazyNamed(() => import('./AccessibilitySection'), 'AccessibilitySection'),
+    search: () => accessibilityRows(),
   },
   {
     id: 'editor',

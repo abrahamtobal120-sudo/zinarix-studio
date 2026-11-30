@@ -24,6 +24,7 @@ import { toggle3d } from './components/three/store3d';
 import { t3 } from './components/three/strings3d';
 import { ta } from './components/automations/automationsStrings';
 import { layoutCommands } from './layout/layoutCommands';
+import { a11yCommands } from './a11yCommands';
 import { focusRegion } from './layout/regions';
 import { comboFromEvent } from './keys';
 import { localShortcuts, runLocal, type KeyZone } from './localShortcuts';
@@ -551,6 +552,8 @@ function baseCommands(): Command[] {
       run: () => toggleTheme(),
     },
     ...layoutCommands(),
+    // Rediseño F6.5.1: open Accessibility, text size, high contrast and reduce motion.
+    ...a11yCommands(),
     {
       id: 'ai.edit',
       label: t('aiEdit'),
