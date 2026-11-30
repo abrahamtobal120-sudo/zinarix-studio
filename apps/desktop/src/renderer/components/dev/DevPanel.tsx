@@ -7,6 +7,7 @@ import { tdev, type KeyDev } from './devStrings';
 import { LogViewer } from './LogViewer';
 import { onZoneRender, startProfiling } from './perf';
 import { PerfMonitor } from './PerfMonitor';
+import { RequestsViewer } from './RequestsViewer';
 import { StateInspector } from './StateInspector';
 import './dev.css';
 
@@ -106,6 +107,8 @@ export function DevPanel() {
                     <LogViewer />
                   ) : v.id === 'perf' ? (
                     <PerfMonitor />
+                  ) : v.id === 'requests' ? (
+                    <RequestsViewer />
                   ) : (
                     <NotReady view={v} />
                   )}

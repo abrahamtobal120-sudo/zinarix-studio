@@ -382,4 +382,158 @@
     font-variant-numeric: tabular-nums;
     text-align: end;
   }
+
+  /* Rediseño F7.4.5: "Peticiones de IA" (RequestsViewer.tsx). */
+  .dev-req {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+    container: dev-req / inline-size;
+  }
+  .dev-req-privacy {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-req-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dev-req-select {
+    min-width: 11em;
+  }
+  .dev-req-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+  }
+  .dev-req-totals > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 7em;
+  }
+  .dev-req-totals dt {
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-req-totals dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .dev-req-head,
+  .dev-req-row {
+    display: grid;
+    grid-template-columns:
+      5.5em minmax(4em, 9em) minmax(0, 1fr) 6.5em 5.5em 6.5em minmax(6em, 9em)
+      6em;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .dev-req-head {
+    color: var(--fg-dim);
+  }
+  /* Narrow (an editor beside the chat, or 200 % text): the figures go on a second line. */
+  @container dev-req (max-width: 56em) {
+    .dev-req-head,
+    .dev-req-row {
+      grid-template-columns: 5.5em minmax(0, 1fr) minmax(0, 1fr) 6.5em;
+      row-gap: 0;
+    }
+    .dev-req-row {
+      padding-block: 2px;
+    }
+  }
+  .dev-req-list {
+    height: clamp(10em, 40vh, 40em);
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .dev-req-row {
+    min-height: var(--target-min);
+    cursor: default;
+    font-family: var(--font-mono);
+  }
+  .dev-req-row:hover {
+    background: var(--hover);
+  }
+  .dev-req-row[aria-selected='true'] {
+    background: var(--sel-soft);
+  }
+  .dev-req-list:focus-visible .dev-req-row.is-active {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .dev-req-head > span,
+  .dev-req-row > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dev-req-time {
+    color: var(--fg-dim);
+  }
+  .dev-req-row .dev-req-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--ok);
+  }
+  .dev-req-row.is-error .dev-req-status {
+    color: var(--danger);
+  }
+  .dev-req-num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .dev-req-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .dev-req-detail-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .dev-req-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(14em, 100%), 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .dev-req-fields > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .dev-req-fields dt {
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-req-fields dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .dev-req-detail-empty {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
 }

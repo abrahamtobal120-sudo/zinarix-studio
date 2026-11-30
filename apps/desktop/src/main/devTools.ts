@@ -12,6 +12,7 @@ import type {
 } from '../shared/api.js';
 import { mkdirSync } from 'node:fs';
 import { logDir, logTailLines, onLogLine } from './log.js';
+import { clear as clearRequests, list as listRequests, setRequestsGate } from './devRequests.js';
 
 /**
  * What the `dev:*` channels do (developer mode, Fase 7 of the redesign). main.ts registers each
@@ -87,7 +88,10 @@ export function summarizeMetrics(list: readonly AppProcessMetric[]): DevProcessM
 }
 
 export class DevTools<W> {
-  constructor(private readonly deps: DevToolsDeps<W>) {}
+  constructor(private readonly deps: DevToolsDeps<W>) {
+    // F7.4.5: the requests queue keeps entries only while this says developer mode is on.
+    setRequestsGate(() => deps.devMode());
+  }
 
   /** Windows following the log, with the function that stops each one (F7.4.3). */
   private readonly follows = new Map<W, () => void>();
@@ -152,14 +156,18 @@ export class DevTools<W> {
     };
   }
 
-  /** Requests to AI providers kept in memory (F7.4.5). */
+  /**
+   * Requests to AI providers kept in memory (F7.4.5), oldest first: only the closed list of
+   * fields of devRequests.ts (no headers, bodies, messages, keys or URLs).
+   */
   async requests(_w: W): Promise<DevRequestView[]> {
     this.guard();
-    return [];
+    return listRequests();
   }
 
   async requestsClear(_w: W): Promise<void> {
     this.guard();
+    clearRequests();
   }
 
   /** DevTools of the calling window, detached (F7.4.7). */
@@ -197,5 +205,6 @@ export class DevTools<W> {
    */
   disabled(): void {
     for (const w of [...this.follows.keys()]) this.unfollow(w);
+    clearRequests();
   }
 }

@@ -20,6 +20,7 @@ import { Agent, IDENTITY_PROMPT, cliIdentityBlock, type TaskScope } from './agen
 import { withProtocol } from './textTools.js';
 import { MAX_IMAGES, addImageParts, imagesAsFiles, visionMode } from './chatImages.js';
 import { RunJournal } from './runJournal.js';
+import { recordedStream } from './devRequests.js';
 import { SuggestionMetrics, predictNextEdit } from './nextEdit.js';
 import type { NextEditRequestView, NextEditResultView } from '../shared/lsp.js';
 import type { SuggestionKind, SuggestionOutcome, SuggestionStatsRow } from '../shared/nextEdit.js';
@@ -304,6 +305,9 @@ export class AiService {
   ) {
     this.scope = { workspace, browser };
     this.core = OmniCore.open({ home, askPassword: vaultPassword(home) });
+    // Rediseño F7.4.5: the one place every provider request passes (chat, agent, edit) is
+    // recorded for the developer panel; with developer mode off it is the plain stream.
+    this.core.stream = recordedStream(this.core);
     this.agent = new Agent(this.core, workspace, browser);
     this.journal = new RunJournal(join(this.core.paths.home, 'runs-in-progress.json'));
     this.metrics = new SuggestionMetrics(join(this.core.paths.home, 'suggestion-metrics.json'));
