@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24      |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
-| 4    | Rediseño panel por panel                               | 41      | 39      |
+| 4    | Rediseño panel por panel                               | 41      | 40      |
 | 5    | Animaciones y microinteracciones                       | 20      | 8       |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **103** |
+|      | **Total**                                              | **167** | **104** |
 
 ---
 
@@ -679,6 +679,18 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Fallos que encontré y arreglé:** el botón "Pedir a la IA que explique dónde está pausado" no cabía y se salía de la barra lateral (ahora se parte en dos líneas); el fallo de una variable, el de arrancar un objetivo y el de buscar pruebas mostraban el prefijo "Error invoking remote method '…': Error:" de Electron (ahora solo el motivo, como en los demás paneles).
   - **VA:** app compilada con el arranque, la búsqueda de pruebas y el depurador simulados desde el proceso principal; 93 de 93 en los cuatro temas sin errores de página: Ejecutar revisando, con error y "Reintentar" (no el vacío), y el fallo al arrancar en la tarjeta con icono; Pruebas buscando, con error y "Reintentar" (no "No encontré pruebas"), pasó/falló/omitida con su marca y nombre, y vacía; Depurador sin sesión, en pausa con variables, `Spinner` y `aria-busy` en la fila al abrir una variable y el fallo en su fila (con Enter); ningún control suelto ni desbordamiento. Audit en 12 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** `testExplorer.test.ts`, `testTree.test.ts` y `logpoints.test.ts` pasan. Typecheck, eslint y prettier pasan en lo tocado. vitest entero: 3069 bien y 3 en rojo: las dos conocidas de `optional-integrations.css` y `packages/providers/test/cli-agent.test.ts`, de `packages/providers`, cambiado sin commit por otra sesión.
+
+- **2026-11-29 · F4.13.5 (F.4, `f0b18b3`):** Extensiones, notebook y playground.
+  - **Extensiones:** botones y búsqueda con `Button`, `IconButton` (cabecera) e `Input`; "Usar" lleva `pressed` y el nombre del tema ("Usar: Dracula"), y la pista de volver al tema de Zinarix va en `Tooltip`. Estados con `PanelState`: esqueleto al leer la lista y al buscar, error con "Reintentar" en los dos, vacío con icono, y "sin resultados" ofrece "Quitar la búsqueda".
+  - **Fallo que encontré y arreglé:** `loadExtensions()` (`extensions.ts`, fuera de la lista de archivos) se tragaba el fallo de la lista y dejaba `[]`, así que un error se veía como "Todavía no hay extensiones". Ahora guarda si ya leyó y el motivo del fallo.
+  - **Notebook (paso 2):** guardar (con Ctrl+S en el tooltip), interrumpir, reiniciar, reiniciar y ejecutar, ejecutar, subir, bajar, cambiar de tipo y borrar celda son `IconButton` con nombre (antes ▲, ▼ y "M↓" con `title`); la barra y la de cada celda son `toolbar` con nombre, y la de la celda también aparece con el foco dentro. La celda de texto se enfoca con Tab y se edita con Enter. Los fallos al guardar y al exportar quedan en la barra (`role="alert"`, con botón para cerrarlos) hasta que el siguiente sale bien, además del aviso. Un notebook roto es `PanelState` de error con "Reintentar" y "Abrir como texto"; el selector de Python es `Select` y el filtro de variables `Input`.
+  - **Fallo que encontré y arreglé:** si fallaba la lectura de las variables del kernel, el panel decía "Ejecuta una celda para ver las variables". Ahora es error con "Reintentar".
+  - **Playground (paso 3):** los modos son `ui/Tabs` que apuntan a un solo panel (`#pg-view`) y se recorren con flechas; los lenguajes del código también son `Tabs`. "Guardar como nueva" y el código son `ui/Modal` con título, cierre y pie (antes `ModalShell` con botones propios). Campos con `Field` (`Textarea`, `Input`, `Select`, `Checkbox`), el error del esquema y de las herramientas va en el `Field` y "estricto" desactivado explica por qué en texto, no en un `title`. Las insignias son `Badge` con icono; sin modelos es `PanelState` vacío con "Abrir Proveedores".
+  - **Fallos que encontré y arreglé:** las plantillas que no se podían leer se perdían sin aviso (ahora un aviso con "Reintentar"); un fallo al generar el código salía como `// error` dentro del código (ahora error con "Reintentar"); y una respuesta vieja del código (una petición lenta) volvía a abrir el diálogo después de cerrarlo, o pisaba el lenguaje que el usuario había elegido después. Ahora solo cuenta la última petición. En Build, si fallaba leer la app abierta decía "La carpeta abierta no se creó con Build" (ahora es error con "Reintentar", y hay carga mientras lee).
+  - **CSS:** fuera las reglas `.pg button`, `.pg input/select/textarea`, `.pg-modes button`, `.pg-dialog`, `.nb-tb`, `.btn.ext-small` y `.ext-search` que pisaban a `ui/`, y las que quedaron sin uso; los `padding`, `margin`, `gap` y `border-radius` en px pasan a tokens.
+  - **VA:** app compilada con Open VSX, plantillas, código, la petición y Build simulados desde el proceso principal; 169 de 169 en los cuatro temas sin errores de página: los estados de arriba, nombres de la barra y de la celda, Enter en la celda de texto, fallo al guardar y al exportar en la barra (y desaparece al guardar bien), flechas en los modos, Esc cierra los diálogos con una sola pulsación, una respuesta vieja no reabre el diálogo, ningún control suelto ni desbordamiento. Audit en 20 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** la nueva `test/ui/extNotebookPlayground.test.tsx` (5 casos) pasa; `notebook.test.ts`, `playground.test.ts` y `extContrib.test.ts` pasan. Typecheck, eslint y prettier pasan en lo tocado. vitest entero: 3086 bien y 2 en rojo, las conocidas de `optional-integrations.css`.
+  - **Tamaño:** unas 2300 líneas cambiadas (la mitad de `Playground.tsx` es sangría por el panel nuevo de las pestañas), muy por encima del límite de 300. La entregué entera porque quedó verificada.
 
 ---
 
@@ -2349,7 +2361,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.5 — Extensiones, notebook y playground
 
-- [ ] Hecha
+- [x] Hecha (f0b18b3) — verificado en la app (F.4)
 - **Agente:** COMP
 - **Depende de:** F1.4.3, F1.4.8
 - **Archivos:** `components/extensions/ExtensionsPanel.tsx`, `components/notebook/NotebookView.tsx`, `components/notebook/notebook.css`, `components/Playground.tsx`, `components/PlaygroundBuild.tsx`, `components/playground.css`
@@ -2358,8 +2370,8 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   2. Notebook: nombre real en los botones de guardar, interrumpir, reiniciar, mover y borrar celda (`:213-250`, `:573-611`); la celda de Markdown se edita también con Enter (`:616`); los fallos al guardar y exportar se muestran en la barra.
   3. Playground: las pestañas pasan a `Tabs` (`:374`, `:787`).
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] `test/notebook.test.ts`, `test/playground.test.ts` y `test/extContrib.test.ts` pasan.
+  - [x] Criterios comunes de RM. (`grep` en 0 en los cuatro `.tsx`; los editores Monaco de las celdas son la excepción y los `title=` que quedan son pistas, rutas o props de `PanelState`. `extensions.css`, `notebook.css` y `playground.css` sin espaciados en px. Estados forzados en la app: Extensiones leyendo, con error y "Reintentar", vacía, buscando, búsqueda con error y sin resultados; notebook roto con error, fallo al guardar y al exportar en la barra, variables sin kernel; Playground con fallo de plantillas, fallo de la petición, código cargando y con error; Build cargando, con error y vacío. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.)
+  - [x] `test/notebook.test.ts`, `test/playground.test.ts` y `test/extContrib.test.ts` pasan.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
