@@ -25,6 +25,7 @@ import {
 import {
   focusRegion,
   focusRegionById,
+  focusStudioRegion,
   regionOf,
   trackRegionFocus,
 } from '../src/renderer/layout/regions';
@@ -266,6 +267,49 @@ describe('regions', () => {
     expect(at()).toBe('editor');
     document.getElementById('term')!.focus();
     expect(at()).toBe('panel');
+  });
+
+  it('the chat starts at its message box, not at its tabs (F6.5.2)', () => {
+    shell();
+    const chat = document.querySelector('[data-region="chat"]')!;
+    chat.insertAdjacentHTML('afterbegin', '<button id="chatTab">Chat 1</button>');
+    document.getElementById('msg')!.setAttribute('data-chat-input', '');
+    expect(focusRegionById('chat')).toBe(true);
+    expect(document.activeElement?.id).toBe('msg');
+    // Once the focus was elsewhere in the chat, F6 goes back there.
+    document.getElementById('chatTab')!.focus();
+    document.getElementById('act')!.focus();
+    focusRegionById('chat');
+    expect(document.activeElement?.id).toBe('chatTab');
+  });
+
+  it('with Video Studio open, F6 goes through its areas and starts the timeline at its clips (F6.5.2)', () => {
+    shell();
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      `<div class="vs-root vs-in">
+        <header class="vs-top"><button id="file">Archivo</button></header>
+        <div class="vs-main"><div class="vs-left"><button id="import">Importar</button></div>
+          <section class="vs-center"><button id="play">Reproducir</button></section>
+          <section class="vs-right"><input id="vol" /></section></div>
+        <section class="vs-bottom"><button id="split">Dividir</button>
+          <div class="vs-clip" tabindex="-1" id="c0"></div><div class="vs-clip" tabindex="0" id="c1"></div></section>
+      </div>`,
+    );
+    const seen = [1, 2, 3, 4, 5, 6].map(() => {
+      focusRegion(1);
+      return document.activeElement?.id;
+    });
+    expect(seen).toEqual(['file', 'import', 'play', 'vol', 'c1', 'file']);
+    focusRegion(-1);
+    expect(document.activeElement?.id).toBe('c1');
+    // Back in an area, the focus returns where it was.
+    document.getElementById('split')!.focus();
+    focusRegion(1);
+    focusRegion(-1);
+    expect(document.activeElement?.id).toBe('split');
+    document.querySelector('.vs-root')!.classList.remove('vs-in');
+    expect(focusStudioRegion(1)).toBe(false);
   });
 
   it('an area without controls gets the focus itself', () => {

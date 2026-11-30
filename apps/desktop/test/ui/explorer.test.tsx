@@ -25,12 +25,16 @@ const h = vi.hoisted(() => {
   return {
     state,
     workspace,
+    studio: [] as string[],
     askText: (_l: string, _v?: string) => Promise.resolve<string | null>(null),
   };
 });
 
 vi.mock('../../src/renderer/store', () => ({
-  api: () => ({ workspace: h.workspace, video: { workspacePath: () => Promise.resolve(null) } }),
+  api: () => ({
+    workspace: h.workspace,
+    video: { workspacePath: (p: string) => Promise.resolve(`/proj/${p}`) },
+  }),
   askText: (l: string, v?: string) => h.askText(l, v),
   closeTab: () => Promise.resolve(),
   getState: () => h.state,
@@ -43,8 +47,12 @@ vi.mock('../../src/renderer/store', () => ({
 vi.mock('../../src/renderer/confirm', () => ({ confirmDialog: () => Promise.resolve(true) }));
 vi.mock('../../src/renderer/components/Outline', () => ({ Outline: () => null }));
 vi.mock('../../src/renderer/components/Search', () => ({ SearchView: () => null }));
-vi.mock('../../src/renderer/components/video/videoCommands', () => ({ isStudioFile: () => false }));
-vi.mock('../../src/renderer/components/video/videoStore', () => ({ openStudio: () => undefined }));
+vi.mock('../../src/renderer/components/video/videoCommands', () => ({
+  isStudioFile: (p: string) => p.endsWith('.mp4'),
+}));
+vi.mock('../../src/renderer/components/video/videoStore', () => ({
+  openStudio: (abs: string) => void h.studio.push(abs),
+}));
 
 import { Explorer } from '../../src/renderer/components/Explorer';
 
@@ -210,5 +218,20 @@ describe('Explorer (F4.3.2)', () => {
     render(<Explorer />);
     expect(document.querySelector('.tree')).toBeNull();
     expect(screen.getByRole('button', { name: /open folder|abrir carpeta/i })).toBeTruthy();
+  });
+
+  // F6.5.2: what the double-click does, Enter does too (keyboard and screen reader users).
+  it('Enter on a video opens it in Video Studio, like the double-click', async () => {
+    h.workspace.readDir = () => Promise.resolve([...ROOT, entry('clip.mp4')]);
+    h.studio.length = 0;
+    await mount();
+    row('clip.mp4').focus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    await waitFor(() => expect(h.studio).toEqual(['/proj/clip.mp4']));
+    // Any other file still opens in the editor, not in the studio.
+    row('app.ts').focus();
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' });
+    await act(async () => {});
+    expect(h.studio).toEqual(['/proj/clip.mp4']);
   });
 });

@@ -219,4 +219,22 @@ describe('Settings → Accessibility', () => {
     await run('a11y.toggleMotion');
     expect(getState().prefs.reduceMotion).toBe('off');
   });
+
+  // F6.5.2: a screen reader hears the result the arrows reach, and Enter takes the focus there.
+  it('the Settings search names its active result and Enter focuses the setting', async () => {
+    open('appearance');
+    render(<SettingsPanel />);
+    const box = screen.getByRole('combobox', { name: t('setSearch') });
+    fireEvent.change(box, { target: { value: tax('fontScale') } });
+    const active = () => document.getElementById(box.getAttribute('aria-activedescendant') ?? '');
+    expect(active()?.getAttribute('role')).toBe('option');
+    expect(active()?.textContent).toContain(tax('fontScale'));
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(active()?.getAttribute('aria-selected')).toBe('true');
+    expect(active()?.textContent).not.toBe(screen.getAllByRole('option')[0]!.textContent);
+    fireEvent.keyDown(box, { key: 'ArrowUp' });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    const slider = await screen.findByRole('slider', { name: tax('fontScale') });
+    await waitFor(() => expect(document.activeElement).toBe(slider));
+  });
 });

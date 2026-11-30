@@ -15,6 +15,7 @@ import type { ToolStep } from './types';
 import { ApprovalRow } from './ApprovalRow';
 import { GeneratedImages } from './GeneratedImages';
 import { announceApproval, announceQuestion, announceToolEnd, approvalText } from './agentA11y';
+import { nameDiffSides } from '../../readerTexts';
 
 export const TOOL_ICON: Record<string, IconName> = {
   list_dir: 'folder',
@@ -194,6 +195,7 @@ export function DiffView({ before, after, path }: { before: string; after: strin
       fontSize: 12,
     });
     diff.setModel({ original: a, modified: b });
+    nameDiffSides(diff, path);
     return () => {
       diff.dispose();
       a.dispose();

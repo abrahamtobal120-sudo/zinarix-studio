@@ -9,6 +9,7 @@ import { monacoTheme } from '../themes';
 import { Button, Field, IconButton, Input, PanelState, ProgressBar, SegmentedControl } from '../ui';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
+import { nameDiffSides } from '../readerTexts';
 import { ModalCloseButton } from '../ui/Modal';
 
 const close = () => setState({ modal: null });
@@ -65,6 +66,7 @@ export function GitDiff({ path, staged }: { path: string; staged: boolean }) {
       fontSize,
     });
     diff.setModel({ original: a, modified: b });
+    nameDiffSides(diff, path);
     return () => {
       diff.dispose();
       a.dispose();

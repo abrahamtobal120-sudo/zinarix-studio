@@ -40,6 +40,12 @@ const ROW_BASE = 24;
 /** Skeleton rows drawn while a folder is read for the first time (the root gets more). */
 const SKELETON_ROOT = 6;
 const SKELETON_DIR = 3;
+/** Opens a video, audio or .zvproj of the project in Video Studio. */
+const openInStudio = (path: string) =>
+  void api()
+    .video.workspacePath(path)
+    .then((abs) => (abs ? openStudio(abs) : undefined));
+
 /** Letters typed within this time form one search ("re" finds "readme.md"). */
 const TYPEAHEAD_MS = 700;
 
@@ -374,7 +380,9 @@ export function Explorer() {
         break;
       }
       case 'Enter':
-        activate(e);
+        // F6.5.2: like the double-click, a video, audio or .zvproj opens in Video Studio.
+        if (!e.dir && isStudioFile(e.path)) openInStudio(e.path);
+        else activate(e);
         break;
       case 'F2':
         void rename(e);
@@ -483,10 +491,7 @@ export function Explorer() {
           onClick={() => activate(e)}
           onDoubleClick={() => {
             // Video, audio and .zvproj files open in Video Studio.
-            if (e.dir || !isStudioFile(e.path)) return;
-            void api()
-              .video.workspacePath(e.path)
-              .then((abs) => (abs ? openStudio(abs) : undefined));
+            if (!e.dir && isStudioFile(e.path)) openInStudio(e.path);
           }}
           onKeyDown={(k) => onRowKey(k, e, i)}
         >

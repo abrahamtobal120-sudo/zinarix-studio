@@ -53,7 +53,7 @@ export function SettingsPanel() {
   const [picked, setPicked] = useState(0);
   const bodyRef = useRef<HTMLDivElement>(null);
   /** Label to scroll to once the section it lives in has rendered. */
-  const [reveal, setReveal] = useState<{ label: string; n: number } | null>(null);
+  const [reveal, setReveal] = useState<{ label: string; n: number; focus?: boolean } | null>(null);
   const searching = query.trim() !== '';
   // Built when the search starts; the labels do not change while the dialog is open.
   const entries = useMemo(
@@ -65,7 +65,8 @@ export function SettingsPanel() {
   const openHit = (hit: SettingHit) => {
     setSection(hit.section as SectionId);
     if (hit.command) setFilter(hit.label);
-    setReveal({ label: hit.label, n: Date.now() });
+    // F6.5.2: the focus follows to the setting found, so a screen reader hears where it went.
+    setReveal({ label: hit.label, n: Date.now(), focus: true });
   };
   useEffect(() => {
     if (!reveal) return;
@@ -76,7 +77,13 @@ export function SettingsPanel() {
       setTimeout(() => {
         if (done) return;
         revealSetting(bodyRef.current, reveal.label);
-        done = !!bodyRef.current?.querySelector('.settings-hit');
+        const row = bodyRef.current?.querySelector<HTMLElement>('.settings-hit');
+        done = !!row;
+        if (row && reveal.focus)
+          (
+            row.querySelector<HTMLElement>('input, select, button, [role="slider"], [tabindex]') ??
+            row
+          ).focus();
       }, ms),
     );
     return () => timers.forEach(clearTimeout);
@@ -123,6 +130,7 @@ export function SettingsPanel() {
           role="combobox"
           aria-expanded={searching}
           aria-controls="settings-hits"
+          aria-activedescendant={searching && hits[picked] ? `settings-hit-${picked}` : undefined}
           aria-label={t('setSearch')}
           placeholder={t('setSearch')}
           value={query}
@@ -154,6 +162,7 @@ export function SettingsPanel() {
                 key={`${hit.section}:${hit.command ?? hit.label}`}
                 variant="ghost"
                 role="option"
+                id={`settings-hit-${i}`}
                 aria-selected={i === picked}
                 className={i === picked ? 'settings-hit-item on' : 'settings-hit-item'}
                 onClick={() => {

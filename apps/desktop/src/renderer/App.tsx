@@ -32,7 +32,8 @@ import {
 } from './store';
 import { t } from './i18n';
 import { ToastViewport } from './ui';
-import { AnnounceRegions } from './announce';
+import { AnnounceRegions, announce } from './announce';
+import { folderOpenedText } from './readerTexts';
 import { captureNow, exitZen, presetsChanged, useLayout } from './layout/layoutStore';
 import { tl } from './layout/i18nLayout';
 import { useV } from './components/video/videoStore';
@@ -246,7 +247,19 @@ export function App() {
         introOnStart(s.settings.version, s.models.length > 0 || Boolean(s.settings.defaultModel));
     })();
     return api().on((ev) => {
-      if (ev.type === 'workspace') switchWorkspace(ev.workspace);
+      if (ev.type === 'workspace') {
+        const was = getState().workspace?.root;
+        switchWorkspace(ev.workspace);
+        // F6.5.2: a screen reader hears the folder that opened, and a focus left on nothing
+        // (the dialog closed) goes to the explorer.
+        if (ev.workspace && ev.workspace.root !== was) {
+          announce(folderOpenedText(ev.workspace.name));
+          setTimeout(() => {
+            const a = document.activeElement;
+            if (!a || a === document.body) focusRegionById('side');
+          }, 400);
+        }
+      }
       if (ev.type === 'fs:changed') {
         setState((s) => ({ fsVersion: s.fsVersion + 1 }));
         void syncOpenFiles(ev.paths);
