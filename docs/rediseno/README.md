@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 7       |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 8       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **140** |
+|      | **Total**                                              | **167** | **141** |
 
 ---
 
@@ -1433,6 +1433,26 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Barra de estado:** sin la preferencia no hay versión. Con el interruptor aparece "v0.6.6 •" (desde el código el canal es Desarrollo) como último elemento, con el nombre "Versión 0.6.6, canal Desarrollo (desde el código). Abrir Acerca de". Un clic y Enter sobre ella abren "Acerca de". Tras reiniciar sigue ahí y el interruptor sigue encendido; al apagarlo desaparece y, tras otro reinicio, sigue sin estar.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, "Acerca de" (con el interruptor) y el elemento de la barra dan 0 en los 10 temas al 100 % y al 200 % (1280×800). El elemento cabe en la barra y mide lo mismo que los demás (23 px en una barra de 24 al 100 %, como los otros; `ui-audit` lo acepta por la excepción de espaciado). Sin errores de página.
   - **Quedan:** el caso sin ventanas (diálogo nativo) solo se comprueba en la prueba, porque en Windows la app se cierra al cerrar su última ventana. En alto contraste claro, el `ui/Switch` encendido se ve como una media luna (es de `ui/Switch`, compartido por todas las secciones; no se tocó aquí).
+
+- **2026-11-30 · F7.3.2 (`7e4ef38`):** el desbloqueo del modo desarrollador en "Acerca de", con su animación.
+  - **La versión** (`AboutSection.tsx`) se llama "Versión 0.7.0" y ya no copia el número (la fila "Versión" de la tabla sigue copiándolo). Cada clic, Enter o Espacio es un `tap()` de `shared/devUnlock.ts`. Antes del 4.º no hay pista: el cursor es el normal y el fondo no cambia al pasar el ratón (se anula el hover común de los botones).
+  - **Toques 4 a 6:** una píldora bajo la versión dice "Te faltan 3 toques…", "2…" y "Te falta 1 toque…", con `m-pop` en cada toque, y `announce()` educado. No usa avisos ni es región viva (no se lee dos veces). Con el modo ya activo, un toque dice "El modo desarrollador ya está activo".
+  - **Toque 7:** `updatePrefs({ devMode: true })`, `announce('Modo desarrollador activado', { urgent: true })` y el aviso "¡Modo desarrollador activado!". La versión hace `m-pop`, un destello (`m-shimmer`, solo `transform`) cruza la tarjeta y entra la insignia "Desarrollador" (`ui/Badge` `info` con icono), todo con `--motion-long` y `--ease-spring`. Con movimiento reducido no hay pop ni destello y la insignia solo se funde (`m-fade-in`). El foco se queda en la versión.
+  - **Con el modo activo:** la insignia junto a la versión y la fila "Modo desarrollador: activado" con "Desactivar" (nombre "Desactivar el modo desarrollador", que anuncia "Modo desarrollador desactivado"). Al abrir la sección con el modo ya activo no hay animación.
+  - **"Abrir panel" y el botón del aviso:** solo aparecen si existe el comando `dev.open`, que llega con F7.4.1 (el panel aún no existe). Hasta entonces la fila solo tiene "Desactivar" y el aviso no tiene botón.
+  - **Textos:** en `aboutStrings.ts` (es/en), con las claves `devUnlockLeft`, `devUnlockLeftOne`, `devUnlockDone` y `devUnlockAlready` que pide `message()`, no en `i18n.ts` (como F7.2.1 y F7.2.2).
+  - **VB:**
+    - Typecheck limpio en lo tocado (los únicos errores son de `test/mcpAsk.test.ts`, sin seguimiento y de otra sesión), y eslint y prettier bien. La app compila.
+    - **`test/ui/aboutUnlock.test.tsx`** (12 pruebas, nuevo): el nombre del botón; 7 clics activan `devMode` con la cuenta "3, 2, 1" desde el 4.º, anunciada sin avisos; una pausa de 2 s reinicia la cuenta; el foco se queda en la versión; el aviso ofrece "Abrir panel de desarrollador" solo si existe `dev.open`; con el modo activo, la insignia, la fila, "ya está activo" y "Desactivar"; y el CSS (sin pista, animación con `--motion-long` y `--ease-spring`, y solo fundido con movimiento reducido). Con `aboutSection` y `aboutReach`, 36 de 36.
+    - **vitest entero:** pasan 4650 y fallan 6: las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet) y 3 de `providerDialogs`, que fallan en `McpAsk.tsx` (`api().on`), un archivo sin seguimiento de otra sesión.
+  - **VA (app compilada, `%TEMP%\zs-f732\va.mjs`, 26 de 26):**
+    - **Solo con teclado:** con el foco en la versión, Enter y Espacio. Los toques 1 a 3 no muestran nada; una pausa de 2 s tras el 5.º reinicia la cuenta; luego los toques 4, 5 y 6 muestran y anuncian (región educada) "Te faltan 3…", "2…" y "1…", sin avisos; el 7.º activa el modo.
+    - **Animación:** en el 7.º toque, `getAnimations()` da `m-pop` en la versión, `m-shimmer` en el destello y `m-pop` en la insignia, las tres de 360 ms (`--motion-long`). La región urgente dice "Modo desarrollador activado" y sale el aviso. El foco sigue en la versión.
+    - **Sin pista:** cursor `default` y el mismo fondo antes y durante el hover.
+    - **Reinicio:** tras cerrar y abrir la app el modo sigue activo, con la insignia y la fila, sin animación. "Desactivar" lo apaga, quita la insignia y la fila, y se anuncia.
+    - **Movimiento reducido** (`reduceMotion: 'on'`): al desbloquear con el ratón, la versión no tiene animación, el destello tiene `display: none` y la insignia solo `m-fade-in`; el modo se activa igual.
+    - **Medición:** con el `inspect()` de `ui-audit.mjs`, "Acerca de" con el modo activo y la píldora visible da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px (la de `ui/Badge`); se le dio `--text-sm` en `about.css`. Sin errores de página.
+  - **Quedan:** "Abrir panel" y el botón del aviso esperan al comando `dev.open` (F7.4.1).
 
 ---
 
@@ -4134,7 +4154,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.3.2 — Desbloqueo en "Acerca de", con su animación
 
-- [ ] Hecha
+- [x] Hecha (7e4ef38) — verificada en la app compilada (26 de 26; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E). "Abrir panel" espera a `dev.open` (F7.4.1)
 - **Agente:** DEV, con ANIM para el paso 3
 - **Depende de:** F7.3.1, F7.2.1, F1.5.2, F5.1.2, F6.2.1
 - **Archivos:** `components/settings/AboutSection.tsx`, `components/settings/about.css`, `i18n.ts`, `test/ui/aboutUnlock.test.tsx` (NUEVO)
@@ -4146,9 +4166,9 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
   5. Con el modo activo, la sección muestra la fila "Modo desarrollador: activado" con los botones "Abrir panel" y "Desactivar".
   6. Antes del toque 4 no hay ninguna pista visible de que la versión se puede tocar (el cursor sigue siendo el normal).
 - **Aceptación:**
-  - [ ] `test/ui/aboutUnlock.test.tsx`: 7 clics activan `devMode`; se ven los mensajes "Te faltan 3…", "2…", "1…"; con una pausa de 2 s entre clics no se activa.
-  - [ ] Se puede desbloquear solo con teclado.
-  - [ ] Tras reiniciar, el modo sigue activo.
+  - [x] `test/ui/aboutUnlock.test.tsx`: 7 clics activan `devMode`; se ven los mensajes "Te faltan 3…", "2…", "1…"; con una pausa de 2 s entre clics no se activa.
+  - [x] Se puede desbloquear solo con teclado.
+  - [x] Tras reiniciar, el modo sigue activo.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F7.3.3.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
