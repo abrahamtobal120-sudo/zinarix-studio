@@ -46,13 +46,15 @@
           "id": "2.2",
           "title": "B.2 Pasada de VA de Fases 1 y 2",
           "detail": "`pnpm --filter @omni/desktop build`, `pnpm e2e`, `ZINARIX_E2E_SIZE=1024x728 pnpm e2e` y `ui-audit.mjs <abs> dark light hc-dark hc-light`, desde apps/desktop. Revisar los criterios pendientes de F1.2.3–F1.5.1 y F2.x: escala de texto, temas de alto contraste, Modal y foco, avisos, tooltips y barreras de error. Marcar los criterios en el README o abrir notas en E.",
-          "status": "running"
+          "status": "done",
+          "summary": "Hice la pasada de VA de las Fases 1 y 2 (build, e2e en dos tamaños, ui-audit en 4 temas y pruebas en la app), marqué 24 criterios y 6 tareas como verificadas, corregí ui-audit.mjs para los temas de alto contraste y el cierre, y anoté lo pendiente en la sección E (febced0)."
         },
         {
           "id": "2.3",
           "title": "B.3 Pasada de VA de Fase 3 y ratón real",
           "detail": "Probar F3.1.1–F3.2.4 en la app: saltos entre regiones, barra de actividades, barra de estado, paleta, atajos, pestañas del editor y bienvenida. F3.1.4: centro de comandos y botones − □ × con el ratón real, porque Playwright no sirve en los 34 px de arriba. Marcar los criterios.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Hice la pasada de VA de la Fase 3 (38 de 38), marqué en el README los criterios de F3.1.1 a F3.2.4 y arreglé las pestañas duplicadas al restaurar (51b7034, README en cb5de00); la prueba con el ratón real de F3.1.4 sigue pendiente porque la PC estaba bloqueada."
         }
       ]
     },
@@ -65,37 +67,43 @@
           "id": "3.1",
           "title": "C.1 F4.1.3 Menús de la caja de mensaje",
           "detail": "Pasar a ui/Menu: AddMenu y RulesMenu de components/chat/Composer.tsx, AgentKitMenu.tsx, ChatSendMenu.tsx y ModeMenu de AgentPlan.tsx, con la apertura en Chat.tsx (archivo caliente). Se verifica con VB, flechas y Esc en cada menú, y `grep '<button'` en 0.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé los cinco menús de la caja de mensaje a ui/Menu, con reglas y kit como submenús de \"+\" y el razonamiento como submenú de opciones; se verificó en la app (22/22) y quedó marcado F4.1.3 en el README (aaa22bb, README en f35c5c7)."
         },
         {
           "id": "3.2",
           "title": "C.2 F4.1.4 Controles de la caja de mensaje",
           "detail": "Chat.tsx (1563–1858) y el resto de Composer.tsx con receta RM: Button/IconButton/Switch/Tooltip y textos en i18n; CSS en components/chat/composer.css. Se verifica con VB, criterios RM y ui-audit (unnamed 0).",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé los controles de la caja de mensaje a ui/ (píldoras como Badge con botón para quitarlas, selector de razonamiento con etiqueta, botones con tooltip y la caja de texto enlazada a la lista \"/\" y \"@\"), con la barra sin desbordarse a 280 px, verificado en la app y con ui-audit, y F4.1.4 marcada en el README (8970974, 7c45295, 0605dda)."
         },
         {
           "id": "3.3",
           "title": "C.3 F4.1.5 Estados del chat, del historial y de la lista",
           "detail": "Chat.tsx (apertura), ChatEmpty de Composer.tsx, ChatHistory.tsx, chat/ChatList.tsx y ChatListPanel con PanelState loading/empty/error y Reintentar. ChatList.tsx y chat-list.css tienen cambios ajenos sin confirmar: esperar o coordinar. Se verifica forzando los tres estados y con VB.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé los estados del chat, del historial y de la lista lateral a PanelState con \"Reintentar\", la marca \"Detenido\", avisos de error en las acciones del historial, SegmentedControl y una sola función de fechas, verificado en la app (24/24) y con F4.1.5 marcada en el README (d25410f, 151fa8e)."
         },
         {
           "id": "3.4",
           "title": "C.4 F4.1.6 Pestañas y cabecera del chat",
           "detail": "ChatPanel de Chat.tsx sobre ui/Tabs (closable, dirty, overflow=menu) y quitar las reglas .chat-tab* viejas. Se verifica con VB, Supr/Ctrl+W y foco a la vecina, y test/multi-ai.test.ts.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé las pestañas del chat a ui/Tabs (menú \"Más chats\", estado en el nombre, Supr y Ctrl+W con foco a la vecina, clic central) y la cabecera a IconButton con menú \"⋮\" bajo 360 px, quité las reglas .chat-tab viejas, lo verifiqué en la app (26/26) y marqué F4.1.6 en el README (2809afb, b9b3f4b)."
         },
         {
           "id": "3.5",
           "title": "C.5 F4.2.1 Tarjeta de herramienta",
           "detail": "components/chat/ToolCard.tsx con RM, extraer components/chat/ApprovalRow.tsx (NUEVO) y TasksPanel.tsx (437–446) a styles/08-agent.css. Se verifica con VB, aprobando o rechazando una herramienta en modo Agente con Ollama, y con ui-audit.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé la tarjeta de herramienta a ui/ (estado como Badge con icono y palabra, cabecera Button, detalle plegable) y creé ApprovalRow, compartida con TasksPanel, con el riesgo en texto e icono y Enter/Esc en la tarjeta enfocada; verificado con Ollama en la app (12/12) y con el audit en 4 temas, y F4.2.1 marcada en el README (1ce2d2d, 4024d3c)."
         },
         {
           "id": "3.6",
           "title": "C.6 F4.2.3 Plan, tareas y fases",
           "detail": "AgentPlan.tsx (TaskList, QuestionCard, PlanBar, PlanEditor), PhasesPanel.tsx y TasksPanel.tsx (698–731) con RM, y CSS en agent-plan.css, phases.css y tasks-panel.css. Se verifica con VB, VA y criterios RM.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé el plan, las tareas y el Modo Fases a ui/ (ProgressBar sin animar el ancho, estado de cada tarea y subfase con icono y palabra, una sola tarjeta de pregunta compartida con el panel de tareas, el selector de fases con la opción elegida marcada y acciones alcanzables con Tab), verificado en la app (22/22) y con el audit en 4 temas, y F4.2.3 marcada en el README (68176e9, 4e2f7b8)."
         }
       ]
     },
@@ -108,43 +116,50 @@
           "id": "4.1",
           "title": "D.1 F4.3.1 Marco del editor y visores",
           "detail": "Editor.tsx (212–320), FileViewers.tsx, SymbolCrumbs.tsx y styles/04-editor.css. Completar lo que dejó e46695f. Se verifica con VB, abriendo imagen, PDF y binario en VA, y con grep RM en 0.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Terminé F4.3.1: pasé 04-editor.css a tokens, quité las reglas que pisaban a ui/, puse las migas en una línea y el error de lectura de página como fila con \"Reintentar\", y arreglé viewer-shot.mjs; verificado en la app (24/24, imagen, PDF, binario y archivo grande) con el audit en 4 temas (76bb339, aff81e0)."
         },
         {
           "id": "4.2",
           "title": "D.2 F4.3.2 Explorador",
           "detail": "Explorer.tsx con ListRow y ContextMenu de ui/, y quitar .tree-* y .context-menu sin uso de styles/03-layout.css. Se verifica con VB, flechas en el árbol, Shift+F10 y ui-audit.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé el explorador a ui/ (menú contextual con Shift+F10, filas de esqueleto, error junto a la fila, salto por letras y estado vacío) sin perder la virtualización ni las teclas, lo verifiqué en la app (19/19) y con el audit en 4 temas, y marqué F4.3.2 en el README (598bb94, 39a50f1)."
         },
         {
           "id": "4.3",
           "title": "D.3 F4.3.3 Búsqueda, esquema y problemas",
           "detail": "Search.tsx, SemanticSearch.tsx, Outline.tsx y Problems.tsx con RM y PanelState: un fallo nunca se ve como vacío. Se verifica con VB y forzando un error de búsqueda.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé la búsqueda, Significado, el esquema y Problemas a ui/ y PanelState (un fallo de búsqueda es error con \"Reintentar\", carga del esquema, dos textos y filtros por gravedad en Problemas), arreglé search-shot.mjs y replace-smoke.mjs, lo verifiqué en la app (24/24, con error de búsqueda forzado) con el audit en 4 temas, y marqué F4.3.3 en el README (b10435e, 06757b1)."
         },
         {
           "id": "4.4",
           "title": "D.4 F4.4.1 Terminal",
           "detail": "Terminal.tsx y styles/05-terminal.css con RM, y los colores de xterm desde tokens en ui/tokens.css (archivo caliente). Se verifica con VB, VA en los 4 temas principales y abriendo y cerrando terminales.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé la terminal a ui/ (pestañas con teclado, menú de shells con spinner, pestaña que queda con \"Terminó (código N)\", Reiniciar y Cerrar) con sus colores en tokens --term- que siguen al tema, arreglé el panel vacío al reabrirlo, lo verifiqué en la app (18/18, audit en 4 temas) y marqué F4.4.1 en el README (18ef117, ffefb01)."
         },
         {
           "id": "4.5",
           "title": "D.5 F4.5.1 Barra y pestañas del navegador",
           "detail": "Browser.tsx (418–672), browser.css y styles/10-browser.css con ui/Tabs e IconButton+Tooltip. Se verifica con VB, VA y ui-audit.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé la barra y las pestañas del navegador a ui/ (pestañas con teclado y cierre, IconButton con tooltip hacia abajo solo sin página, combobox de la dirección sin onClick propio y ProgressBar), arreglé browser-shot.mjs, lo verifiqué en la app (24/24, audit en 4 temas) y marqué F4.5.1 en el README (92c0149, e29288c)."
         },
         {
           "id": "4.6",
           "title": "D.6 F4.5.2 Estados del navegador",
           "detail": "Browser.tsx (190–260, 382–387, 700–760) y BrowserSettings.tsx: carga, error de red con Reintentar y permiso de sitio con PanelState. Se verifica abriendo una URL inválida y con VB.",
-          "status": "pending"
+          "status": "done",
+          "summary": "La pestaña del navegador muestra una vista de error con motivo, dirección, \"Reintentar\" y \"Abrir en el navegador del sistema\", el panel de historial y favoritos tiene esqueleto, error y Esc con foco de vuelta, y Ajustes → Navegador muestra los resultados en línea y los fallos con \"Reintentar\"; verificado en la app (105/105 en 4 temas, 442d72f, 9fa8c28)."
         },
         {
           "id": "4.7",
           "title": "D.7 F4.6.1 Panel de Git",
           "detail": "GitPanel.tsx y styles/12-git.css con RM y SegmentedControl para las vistas. Se verifica con VB, VA en un repo con cambios (stage, commit, historial) y test/gitGutter.test.ts.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé el panel de Git a ui/ (cabecera de 4 botones con menú \"Más\", vistas en SegmentedControl, esqueleto, error con \"Reintentar\" y vacío en estado, historial, ramas y stash, y los fallos de GitHub y de la consulta al remoto en línea), lo verifiqué en la app sobre un repo real (35/35 en 4 temas) y marqué F4.6.1 en el README (ca9a652, 0bf8790)."
         }
       ]
     },
@@ -157,31 +172,35 @@
           "id": "5.1",
           "title": "E.1 F4.8.1 Panel de Edición",
           "detail": "DesignPanel.tsx y design/Properties.tsx, LiveProps.tsx, LiveSetup.tsx y design.css con RM. Se verifica con VB, test/design.test.ts y VA editando una página.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé el Panel de Edición a ui/ (cinta con pestañas y flechas, estados con PanelState y \"Reintentar\", guardado en role=\"status\", flecha y ojo de las capas como botones y propiedades con controles de ui/), arreglé el clic en \"Tamaño\" que bajaba la letra, lo verifiqué en la app (37/37 en 4 temas) y marqué F4.8.1 en el README (4d81750, 04e7bb8)."
         },
         {
           "id": "5.2",
           "title": "E.2 F4.9.1 Diálogos de Video Studio",
           "detail": "VideoStudio.tsx (467–730), ExportDialog.tsx, RecordDialog.tsx y GeneratePanel.tsx sobre ui/Modal, quitando .vs-dialog*. Se verifica con VB, smoke:video y Esc y foco en cada diálogo.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé los 7 diálogos de Video Studio a ui/Modal con layer=\"studio\" (Esc, foco atrapado y foco de vuelta), saqué los diálogos del Esc del estudio, separé en Grabar el error con \"Reintentar\" del \"no hay nada para grabar\" y quité .vs-dialog; verificado en la app (236/236 en 4 temas) y con smoke:video (93b06eb, b12affd)."
         },
         {
           "id": "5.3",
           "title": "E.3 F4.9.2 Menús, pestañas y textos de Video Studio",
           "detail": "VideoStudio.tsx, Timeline.tsx, Scopes.tsx y CurvesBlock.tsx con ui/Menu y Tabs, y los textos a video/strings.ts. Se verifica con VB y smoke:video.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé los menús de Video Studio a ui/Menu y ContextMenu (Shift+F10 sobre el clip elegido) y sus pestañas a ui/Tabs, moví los textos escritos a mano a video/strings.ts y pasé la barra superior a ui/; verificado en la app (158/158 en 4 temas y en inglés) y con smoke:video (fbca422, 6765c18)."
         },
         {
           "id": "5.4",
           "title": "E.4 F4.9.3 Línea de tiempo, separadores y capas",
           "detail": "VideoStudio.tsx, Timeline.tsx, MediaLibrary.tsx, video.css, fase4.css y z-index con nombre en ui/tokens.css. Se verifica con VB (uiTokens.test.ts) y smoke:video.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé los tres separadores de Video Studio a Sash (con flechas y nombre), añadí el aviso con Importar a la línea de tiempo vacía, cambié los z-index de video.css y el color de la forma de onda a tokens, convertí los filtros de la biblioteca en botones con pressed y le di su nombre al zoom; verificado en la app (89/89 en 4 temas) y con smoke:video (2369f86, 931ee83)."
         },
         {
           "id": "5.5",
           "title": "E.5 F4.14.1 Proveedores, modelos y diálogos comunes",
           "detail": "Modals.tsx (Providers, AiEdit, InputBox), ModelPicker.tsx, ConfirmDialog.tsx, Licenses.tsx, ThirdPartyNotices.tsx, styles/07-modals.css y modal-shell.css. Se verifica con VB, VA y `node apps/desktop/scripts/picker-shot.mjs`.",
-          "status": "pending"
+          "status": "running"
         },
         {
           "id": "5.6",

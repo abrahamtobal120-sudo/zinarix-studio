@@ -1,0 +1,966 @@
+{
+  "source": "docs/README-LO-QUE-FALTA.md",
+  "title": "Plan: lo que le falta a Zinarix Studio",
+  "phases": [
+    {
+      "id": "1",
+      "title": "Fase 0A: base del agente (lo ya planeado en README-ESTUDIO)",
+      "goal": "Dejar listas las piezas que usan las fases nuevas: repo map, embeddings, caché, herramientas LSP, apply_patch, un solo ciclo de agente y benchmark.",
+      "subphases": [
+        {
+          "id": "1.1",
+          "title": "0A.1 Repo map",
+          "detail": "Nuevo main/knowledge/repoMap.ts: saca los símbolos (exports, clases y funciones) por archivo con el LSP o con regex por lenguaje y lo agrega al contexto del agente con límite de tokens. Prueba test/repoMap.test.ts con un proyecto de ejemplo.",
+          "status": "running"
+        },
+        {
+          "id": "1.2",
+          "title": "0A.2 Indexado en segundo plano con embeddings locales incluidos",
+          "detail": "Extender main/knowledge.ts: indexado incremental con watcher y un modelo pequeño de embeddings que viene con la app (ONNX/transformers.js), sin Ollama. Prueba test/knowledgeIndex.test.ts (indexar, cambiar un archivo, reindexar solo ese). Se verifica en la app con semantic_search.",
+          "status": "pending"
+        },
+        {
+          "id": "1.3",
+          "title": "0A.3 Caché de prompts en OpenAI, Gemini, Bedrock y Vertex",
+          "detail": "packages/providers/src/adapters: marcar el prefijo estable (sistema y herramientas) y leer cached_tokens en el uso para calcular el costo. Pruebas de cada adaptador con fetch simulado que revisan el cuerpo enviado y el costo.",
+          "status": "pending"
+        },
+        {
+          "id": "1.4",
+          "title": "0A.4 Diagnósticos TS/JS y herramientas LSP para el agente",
+          "detail": "Herramientas go_to_definition, find_references, rename_symbol y get_diagnostics en main/agent.ts, sobre main/lsp/*. Prueba test/agentLspTools.test.ts con tsserver real sobre un fixture.",
+          "status": "pending"
+        },
+        {
+          "id": "1.5",
+          "title": "0A.5 apply_patch",
+          "detail": "Herramienta apply_patch (formato de diff unificado o el de Codex) en main/textTools.ts con vista de diff y punto de restauración. Prueba test/applyPatch.test.ts: varios hunks, contexto que no coincide y archivo nuevo o borrado.",
+          "status": "pending"
+        },
+        {
+          "id": "1.6",
+          "title": "0A.6 Un solo ciclo de agente para escritorio y CLI",
+          "detail": "Mover el bucle de main/agent.ts a packages/core (agentLoop.ts) con las herramientas inyectadas. apps/cli usa el mismo. Pasan test/agent-loop.test.ts y agent.test.ts, y una prueba nueva de la CLI ('omni agent' con un proveedor simulado).",
+          "status": "pending"
+        },
+        {
+          "id": "1.7",
+          "title": "0A.7 MCP: reanudar sesiones de agentes CLI",
+          "detail": "providers/adapters/cli-agent.ts guarda el id de sesión de Claude Code, Codex y Gemini CLI y lo reanuda (--resume). Prueba con un binario falso que revisa los argumentos.",
+          "status": "pending"
+        },
+        {
+          "id": "1.8",
+          "title": "0A.8 Benchmark de 30–50 tareas",
+          "detail": "Ampliar evals/ (evals/run.mjs): tareas con repo fixture y una verificación automática por tarea, más un reporte JSON de aciertos, costo y tiempo. Se verifica con 'pnpm evals:check' y una corrida con Ollama.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Fase 0B: base del editor",
+      "goal": "Terminar las piezas del editor clásico que piden README-ESTUDIO (B1, B5, B6, B7).",
+      "subphases": [
+        {
+          "id": "2.1",
+          "title": "0B.1 Más de 2 grupos de editor",
+          "detail": "renderer/editorSplit.ts y layout/*: N grupos en rejilla, arrastrar pestañas entre grupos y guardar la disposición en tabSession. Prueba test/editorSplit.test.ts y captura con Playwright de 3 grupos.",
+          "status": "pending"
+        },
+        {
+          "id": "2.2",
+          "title": "0B.2 settings.json editable",
+          "detail": "main/prefsSchema.ts expone un JSON schema. Abrir settings.json en Monaco con validación y autocompletado y sincronizarlo con la pantalla de Ajustes. Prueba: un cambio en el JSON se ve en las preferencias.",
+          "status": "pending"
+        },
+        {
+          "id": "2.3",
+          "title": "0B.3 Atajos con condición 'when'",
+          "detail": "renderer/keys.ts: keybindings.json con expresiones when (editorFocus, terminalFocus…), con su evaluador y su prueba test/keysWhen.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "2.4",
+          "title": "0B.4 Gramáticas TextMate",
+          "detail": "renderer/highlight.ts: vscode-textmate y oniguruma wasm para lenguajes sin Monarch, que también cargan las extensiones de Open VSX. Prueba de tokens de un archivo .vue o .toml.",
+          "status": "pending"
+        },
+        {
+          "id": "2.5",
+          "title": "0B.5 Multi-root",
+          "detail": "main/workspace.ts acepta varias carpetas (.code-workspace). El explorador, la búsqueda y el agente las ven todas. Prueba test/workspaceMultiRoot.test.ts y Playwright con 2 carpetas.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Fase 0C: pendientes de PLAN-FASES-FUNCIONES",
+      "goal": "Cerrar lo que quedó abierto en el otro plan.",
+      "subphases": [
+        {
+          "id": "3.1",
+          "title": "0C.1 Imagen 1B–1D",
+          "detail": "Terminar las subfases 1B–1D de imagen que marca Docs/PLAN-FASES-FUNCIONES.md (shared/imageEdit.ts, paint.ts y el estudio de imagen), con las pruebas que ese plan define.",
+          "status": "pending"
+        },
+        {
+          "id": "3.2",
+          "title": "0C.2 ipywidgets y Plotly en notebooks (2A)",
+          "detail": "main/notebook y renderer: mostrar la salida application/vnd.jupyter.widget-view+json y Plotly en un iframe aislado. Prueba con un .ipynb de ejemplo y kernel real.",
+          "status": "pending"
+        },
+        {
+          "id": "3.3",
+          "title": "0C.3 Avatares (4D)",
+          "detail": "Terminar 4D del plan de video (avatar que habla). Prueba con shared/video* y render de un clip corto.",
+          "status": "pending"
+        },
+        {
+          "id": "3.4",
+          "title": "0C.4 Pruebas en hardware real (5A–5B)",
+          "detail": "Guías y scripts para probar Arduino, PlatformIO e impresora con un dispositivo real. Marcar en el plan lo que se comprobó.",
+          "status": "pending"
+        },
+        {
+          "id": "3.5",
+          "title": "0C.5 Unity y Unreal (6)",
+          "detail": "Estudio de juegos: detectar Unity y Unreal, abrir el proyecto y compilar con su CLI (Unity -batchmode, UnrealBuildTool), como con Godot. Pruebas con binarios simulados.",
+          "status": "pending"
+        },
+        {
+          "id": "3.6",
+          "title": "0C.6 CadQuery y Bambu (7)",
+          "detail": "main/cad: motor CadQuery (python) junto a OpenSCAD, y envío a Bambu (LAN o Bambu Studio CLI) en el flujo del slicer. Pruebas test/cad-cadquery.test.ts.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Fase 1: orquestación de agentes",
+      "goal": "Ver y dirigir a todos los agentes desde un solo panel, como Cursor 3, Windsurf 2.0 o Antigravity.",
+      "subphases": [
+        {
+          "id": "4.1",
+          "title": "1.1a Modelo de datos del tablero",
+          "detail": "Nuevo shared/agentsBoard.ts: estados (en cola, trabajando, esperando permiso, listo para revisar, terminado, falló), transiciones y tarjeta (modelo, rama, tiempo, costo, último paso). Adaptadores desde tasks.ts, chats, subagentes y automatizaciones. Prueba test/agentsBoard.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "4.2",
+          "title": "1.1b IPC y fuente única en main",
+          "detail": "Nuevo main/agentsBoard.ts que junta los eventos de tasks.ts, agent.ts y automations.ts, más IPC en shared/api.ts (list, subscribe, pause, stop, approve). Prueba con eventos simulados.",
+          "status": "pending"
+        },
+        {
+          "id": "4.3",
+          "title": "1.1c Vista 'Agentes' (Ctrl+Shift+A)",
+          "detail": "renderer/components/AgentsBoard.tsx: columnas, tarjetas, filtro por proyecto o ventana, y botones Pausar, Detener, Abrir chat, Ver diff y Unir. Comando en commands.ts. Captura con Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "4.4",
+          "title": "1.1d Aprobar desde el tablero y contador",
+          "detail": "Aprobar o rechazar con la regla de shared/approvalPolicy.ts sin abrir el chat, y un contador de pendientes en la barra de estado. Prueba Playwright con 3 tareas a la vez (scripts/agents-board-smoke.mjs).",
+          "status": "pending"
+        },
+        {
+          "id": "4.5",
+          "title": "1.2a Herramienta agent_message y bandejas",
+          "detail": "main/agentInbox.ts: agent_message(to, text), una bandeja por sesión que se inyecta al siguiente turno, y límite de mensajes por minuto. Prueba test/agentInbox.test.ts (entrega, límite, bucle cortado).",
+          "status": "pending"
+        },
+        {
+          "id": "4.6",
+          "title": "1.2b Mención @agente en el chat",
+          "detail": "shared/mentions.ts: @nombre-de-sesión con autocompletado en la caja de mensaje y envío a la bandeja. Prueba en test/mentions.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "4.7",
+          "title": "1.3a Resolver con varios modelos",
+          "detail": "tasks.ts: 'bestOfN' lanza la misma tarea a 2–4 modelos, cada uno en su worktree, agrupados en una sola tarjeta. Prueba con un proveedor simulado y 3 worktrees.",
+          "status": "pending"
+        },
+        {
+          "id": "4.8",
+          "title": "1.3b Juez y comparación",
+          "detail": "main/judge.ts: corre las pruebas en cada worktree, compara diffs y costo con un modelo juez y propone ganador o mezcla. Vista BestOfN.tsx con diffs lado a lado y tabla. Prueba test/judge.test.ts y captura.",
+          "status": "pending"
+        },
+        {
+          "id": "4.9",
+          "title": "1.4 Agente crítico",
+          "detail": "agent.ts: antes de terminar, si está activo (siempre en acceso total, opcional en agente; ajuste en agentModes.ts), un segundo modelo revisa el plan y el diff. El agente corrige o explica. Prueba test/criticAgent.test.ts con proveedores simulados.",
+          "status": "pending"
+        },
+        {
+          "id": "4.10",
+          "title": "1.5a Modelo 'Auto' con reglas",
+          "detail": "packages/core/src/omni.ts: clasificar la tarea (pregunta corta, edición, refactor, visión) y elegir según presupuesto y proveedores conectados, con registro del porqué. Opción 'Auto' en el selector. Prueba packages/core autoRouter.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "4.11",
+          "title": "1.5b Reglas editables y calibración",
+          "detail": "Pantalla de reglas del modo Auto y script evals que compara Auto con un modelo fijo en el benchmark de 0A.8. Se verifica con el reporte de evals.",
+          "status": "pending"
+        },
+        {
+          "id": "4.12",
+          "title": "1.6a Clasificador de riesgo con reglas",
+          "detail": "Nuevo shared/riskClassifier.ts: patrones por herramienta y parámetros (npm test sí; rm -rf, push --force, red hacia fuera y rutas del sistema siempre preguntan), integrado en approvalPolicy.ts para el modo auto. Prueba test/riskClassifier.test.ts con muchos casos.",
+          "status": "pending"
+        },
+        {
+          "id": "4.13",
+          "title": "1.6b Clasificador con modelo local (opcional)",
+          "detail": "Usar un modelo local pequeño cuando las reglas no deciden, con 'preguntar' como respaldo. Ajuste apagado por defecto. Prueba con un modelo simulado.",
+          "status": "pending"
+        },
+        {
+          "id": "4.14",
+          "title": "1.7a Comando /meta",
+          "detail": "agent.ts y shared/agentKit.ts: /meta <condición> repite trabajo → verificación (comandos) → corrección, con límite de vueltas, costo y tiempo. Prueba test/goalMode.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "4.15",
+          "title": "1.7b Botón 'Hasta que pasen las pruebas'",
+          "detail": "Botón en el chat que usa main/testing.ts como verificación del modo /meta. Playwright con un proyecto que tiene una prueba rota.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Fase 2: contexto y conocimiento",
+      "goal": "Que el agente entienda proyectos grandes y que el usuario también.",
+      "subphases": [
+        {
+          "id": "5.1",
+          "title": "2.1a Mapa del proyecto",
+          "detail": "main/knowledge/projectMap.ts: módulos, grafo de imports, puntos de entrada y un resumen de la IA por carpeta (sobre el repo map de 0A.1). Prueba test/projectMap.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "5.2",
+          "title": "2.1b Wiki automática",
+          "detail": ".zinarix/wiki/*.md (una página por módulo), actualizada en segundo plano con un modelo barato o local cuando cambian los archivos. Prueba de que solo se regeneran las páginas afectadas.",
+          "status": "pending"
+        },
+        {
+          "id": "5.3",
+          "title": "2.1c @mapa, @wiki y vista de grafo",
+          "detail": "Menciones en shared/mentions.ts y un componente ProjectGraph.tsx (clic abre el archivo). Captura con Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "5.4",
+          "title": "2.2a Mermaid en el chat y en Markdown",
+          "detail": "Agregar mermaid (sin internet, carga diferida) y mostrar los bloques mermaid en el chat y en la vista previa de Markdown. Captura con Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "5.5",
+          "title": "2.2b Herramienta diagram y exportar",
+          "detail": "Herramienta diagram(type, source) para arquitectura, secuencia, ER y clases desde el código, con exportación a SVG o PNG reusando svg_export. Prueba test/diagramTool.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "5.6",
+          "title": "2.3 Colecciones de contexto y @carpeta/",
+          "detail": "main/collections.ts guarda en .zinarix/collections/*.json archivos, carpetas, @Docs, notas y enlaces. Menciones @colección:X y @carpeta/ con límite de tamaño, más un panel para editarlas. Prueba test/collections.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "5.7",
+          "title": "2.4a Memoria que se ordena sola",
+          "detail": "Tarea nocturna o al cerrar que junta memorias repetidas, quita las viejas o contradictorias y propone cambios en una lista que el usuario aprueba. Prueba con memorias de ejemplo.",
+          "status": "pending"
+        },
+        {
+          "id": "5.8",
+          "title": "2.4b Categorías y temas sensibles",
+          "detail": "Categorías (preferencias, proyecto, personas, herramientas), pantalla de edición y lista de temas que nunca se guardan (filtro antes de guardar). Prueba del filtro.",
+          "status": "pending"
+        },
+        {
+          "id": "5.9",
+          "title": "2.5a web_search con proveedores",
+          "detail": "main/webSearch.ts con Brave, Tavily, Exa, SearXNG y el buscador del proveedor de IA, registrados como integraciones opcionales en shared/integrations.ts. En modo 100 % local queda apagado o solo SearXNG. Pruebas con fetch simulado.",
+          "status": "pending"
+        },
+        {
+          "id": "5.10",
+          "title": "2.5b web_fetch",
+          "detail": "web_fetch(url) lee la página como texto sin abrir el navegador visible (navegador oculto aislado o fetch con readability), con permiso por sitio. Prueba con un servidor local.",
+          "status": "pending"
+        },
+        {
+          "id": "5.11",
+          "title": "2.6 Búsqueda en todo el historial",
+          "detail": "Índice de texto y embeddings de los chats pasados, filtros por proyecto, modelo y fecha, y 'Retomar desde aquí'. Prueba test/chatHistorySearch.test.ts y Playwright.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Fase 3: voz",
+      "goal": "Dictado y conversación por voz con el agente.",
+      "subphases": [
+        {
+          "id": "6.1",
+          "title": "3.1a Dictado en la caja de mensaje",
+          "detail": "Botón 🎤 y atajo (mantener Ctrl+Espacio). Graba en el renderer y transcribe con main/transcribe.ts (whisper local o el proveedor). Prueba con un wav fijo y Playwright con micrófono falso.",
+          "status": "pending"
+        },
+        {
+          "id": "6.2",
+          "title": "3.1b Dictado en el editor y pistas del proyecto",
+          "detail": "Dictado en comentarios y en Ctrl+K, con los nombres de funciones y archivos del repo map como prompt inicial de whisper. Prueba de que el prompt incluye los términos.",
+          "status": "pending"
+        },
+        {
+          "id": "6.3",
+          "title": "3.2a Conversación en tiempo real",
+          "detail": "main/voiceSession.ts: OpenAI Realtime y Gemini Live, con respaldo whisper local + modelo de texto + main/localVoice.ts. Indicador de micrófono abierto y nunca grabar sin el botón activo. Prueba de la máquina de estados.",
+          "status": "pending"
+        },
+        {
+          "id": "6.4",
+          "title": "3.2b Avance en voz alta, aprobar diciendo 'sí' e interrumpir",
+          "detail": "El agente narra los pasos, una aprobación por voz entra a approvalPolicy y hablar corta la voz. Prueba con transcripciones simuladas.",
+          "status": "pending"
+        },
+        {
+          "id": "6.5",
+          "title": "3.3 Resúmenes en audio",
+          "detail": "'Escuchar el resumen' de una tarea o del día, con generate_speech o la voz gratis del sistema. Prueba de que genera el archivo de audio.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Fase 4A: MCP completo y Zinarix como servidor MCP",
+      "goal": "Que funcionen los MCP de hoy (OAuth) y que otros agentes usen las herramientas de Zinarix.",
+      "subphases": [
+        {
+          "id": "7.1",
+          "title": "4.1a OAuth 2.1 con PKCE",
+          "detail": "main/mcpOAuth.ts: descubrimiento del servidor de autorización, registro dinámico de clientes, PKCE, renovación de tokens y tokens en el llavero (token-store.ts). Prueba con un servidor OAuth local de prueba.",
+          "status": "pending"
+        },
+        {
+          "id": "7.2",
+          "title": "4.1b Recursos, prompts y roots",
+          "detail": "main/mcp.ts: resources/list, read y subscribe (mencionables), prompts como comandos /, y roots = carpetas del proyecto. Prueba con un servidor MCP de prueba en stdio.",
+          "status": "pending"
+        },
+        {
+          "id": "7.3",
+          "title": "4.1c Elicitación y sampling",
+          "detail": "Formulario en el renderer cuando el servidor pide datos, y sampling con permiso y presupuesto. Prueba con servidor de prueba y Playwright del formulario.",
+          "status": "pending"
+        },
+        {
+          "id": "7.4",
+          "title": "4.1d MCP Apps, carga diferida y permiso por herramienta",
+          "detail": "Interfaces del servidor en un iframe aislado, buscar herramientas sin cargarlas todas (como use_tools en toolGroups.ts), y permitir, preguntar o bloquear por herramienta en McpSettings.tsx. Pruebas unitarias y captura.",
+          "status": "pending"
+        },
+        {
+          "id": "7.5",
+          "title": "4.2a Servidor MCP por stdio ('omni mcp')",
+          "detail": "apps/cli: 'omni mcp' expone una lista blanca de herramientas de Zinarix (navegador, video, CAD, Godot, Blender, Docker, búsqueda, correo) y la app hace de puente con aprobación por approvalPolicy. Prueba con un cliente MCP del SDK.",
+          "status": "pending"
+        },
+        {
+          "id": "7.6",
+          "title": "4.2b Servidor MCP por HTTP local con token",
+          "detail": "Ajuste 'Exponer Zinarix por MCP' (HTTP en localhost con token) y lista blanca editable. Prueba: sin token da 401 y con token lista las herramientas.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Fase 4B: plugins, tienda, ACP e importación",
+      "goal": "Ecosistema abierto y llegar desde otro editor sin perder nada.",
+      "subphases": [
+        {
+          "id": "8.1",
+          "title": "4.3a Formato de plugin",
+          "detail": "main/plugins.ts: carpeta o .zip con skills, comandos, hooks, subagentes y MCP, compatible con plugins de Claude Code y Powers de Kiro donde se pueda. Prueba de carga de un plugin de ejemplo.",
+          "status": "pending"
+        },
+        {
+          "id": "8.2",
+          "title": "4.3b Tienda con catálogo firmado",
+          "detail": "catalog/plugins.json firmado (scripts/sign-catalog.mjs): búsqueda, instalar con un clic, pedir claves al instalar y actualizar. Pantalla PluginStore.tsx. Pruebas de firma y captura.",
+          "status": "pending"
+        },
+        {
+          "id": "8.3",
+          "title": "4.3c Escaneo, costo de contexto y evaluación",
+          "detail": "Antes de instalar, revisar los permisos, comandos y red que pide el plugin; mostrar cuántos tokens agrega; y correr el benchmark con y sin él. Prueba con un plugin malicioso de ejemplo.",
+          "status": "pending"
+        },
+        {
+          "id": "8.4",
+          "title": "4.4a Cliente ACP",
+          "detail": "main/acp.ts con Agent Client Protocol (JSON-RPC por stdio): sesiones, diffs y permisos de Claude Code, Codex, Gemini CLI, Junie y OpenCode, conectados al tablero de la Fase 1. Prueba con un agente ACP falso.",
+          "status": "pending"
+        },
+        {
+          "id": "8.5",
+          "title": "4.4b Registro de agentes ACP en la tienda",
+          "detail": "Entradas ACP en el catálogo para instalar desde la tienda. Prueba de instalación simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "8.6",
+          "title": "4.5a Importar de VS Code, Cursor, Windsurf y JetBrains",
+          "detail": "main/importEditors.ts: ajustes, keymap, tema, fragmentos y extensiones (las que existan en Open VSX). Prueba con perfiles de ejemplo en fixtures.",
+          "status": "pending"
+        },
+        {
+          "id": "8.7",
+          "title": "4.5b Mapas de atajos y más reglas",
+          "detail": "Keymaps 'VS Code', 'JetBrains', 'Sublime' y 'Vim'. shared/rules.ts lee .windsurfrules, .kiro/steering/*.md, GEMINI.md y .github/instructions/*.instructions.md. Prueba en test/rules.test.ts.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Fase 5A: crear apps desde un prompt (plantillas y backend)",
+      "goal": "Competir con Lovable, Bolt, v0 y Replit: crear un proyecto completo con datos y login.",
+      "subphases": [
+        {
+          "id": "9.1",
+          "title": "5.1a Plantillas full-stack",
+          "detail": "Plantillas Next.js, Vite + React, Astro, SvelteKit, Expo y API, por tipo (página, tienda, panel, SaaS con login, móvil, API), en español e inglés, con caché de dependencias para compilar sin internet. Prueba: cada plantilla compila.",
+          "status": "pending"
+        },
+        {
+          "id": "9.2",
+          "title": "5.1b Herramienta app_new y asistente 'Nueva app'",
+          "detail": "app_new(template, folder, idea) como game_new, más el asistente en el renderer que abre la vista previa (design/live.ts). Playwright: crear una app y ver la vista previa.",
+          "status": "pending"
+        },
+        {
+          "id": "9.3",
+          "title": "5.2a Supabase de un clic",
+          "detail": "Crear proyecto, tablas desde el modelo de datos de la IA, RLS, login (correo, Google, GitHub) y almacenamiento con las integraciones de Supabase. Migraciones como archivos. Pruebas con la API simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "9.4",
+          "title": "5.2b Firebase como alternativa",
+          "detail": "Lo mismo con integrations/firebase.ts. Pruebas con la API simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "9.5",
+          "title": "5.2c Secretos y entornos",
+          "detail": ".env local y variables en Vercel o Netlify sin mostrar valores, con base de prueba y de producción separadas. Prueba de que los valores nunca salen en el log ni en el renderer.",
+          "status": "pending"
+        },
+        {
+          "id": "9.6",
+          "title": "5.2d Opción 100 % local",
+          "detail": "SQLite, o Postgres en Docker reusando el panel de Docker. Prueba con SQLite.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Fase 5B: pagos, edición sin código y publicar seguro",
+      "goal": "Llevar la app creada a producción con pagos y seguridad.",
+      "subphases": [
+        {
+          "id": "10.1",
+          "title": "5.3a Stripe de punta a punta",
+          "detail": "Productos y precios, checkout, webhooks y página de cuenta en la plantilla (integrations/stripe.ts, modo prueba). Prueba con la API simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "10.2",
+          "title": "5.3b Mercado Pago y PayPal",
+          "detail": "Integraciones opcionales nuevas (shared/integrations.ts) y su código en las plantillas. Pruebas con la API simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "10.3",
+          "title": "5.3c Correo, analítica y formularios",
+          "detail": "Resend o SMTP, Plausible o Umami, y formularios en las plantillas. Prueba de que se generan.",
+          "status": "pending"
+        },
+        {
+          "id": "10.4",
+          "title": "5.4a Comentarios pegados en la vista previa",
+          "detail": "main/design/*: clic en un elemento, escribir el cambio y mandar varios comentarios juntos al agente con el selector del elemento. Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "10.5",
+          "title": "5.4b Panel de sistema de diseño",
+          "detail": "Leer los tokens (colores, tipografías, componentes) del proyecto y que cambiar uno actualice toda la app. Más tamaños rápidos de teléfono y tableta en la vista previa. Captura.",
+          "status": "pending"
+        },
+        {
+          "id": "10.6",
+          "title": "5.5a Revisión de seguridad que bloquea la publicación",
+          "detail": "main/security.ts antes de publicar: secretos, RLS apagada, osv.dev y encabezados. Lo crítico bloquea hasta corregirlo o aceptarlo por escrito. Prueba test/publishGate.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "10.7",
+          "title": "5.5b SBOM",
+          "detail": "Generar CycloneDX o SPDX desde los lockfiles. Prueba de validación del esquema.",
+          "status": "pending"
+        },
+        {
+          "id": "10.8",
+          "title": "5.5c Fly.io, Render, Railway y dominio propio",
+          "detail": "Integraciones opcionales de despliegue en integrations/deploy.ts y verificación DNS guiada. Pruebas con las APIs simuladas.",
+          "status": "pending"
+        },
+        {
+          "id": "10.9",
+          "title": "5.5d Revisión después de publicar",
+          "detail": "Abrir la URL en el navegador integrado y avisar de errores de consola. Prueba con un servidor local con un error.",
+          "status": "pending"
+        },
+        {
+          "id": "10.10",
+          "title": "5.6 Vista móvil Expo",
+          "detail": "QR para Expo Go y vista en el emulador (main/mobile/*), enlazado con integrations/stores.ts. Prueba con el SDK Android portátil.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Fase 6: revisión, calidad y terminal",
+      "goal": "Bot de PR, IA en la terminal, pruebas generadas y profiler.",
+      "subphases": [
+        {
+          "id": "11.1",
+          "title": "6.1a Zinarix Review como GitHub App",
+          "detail": "Servicio en website/api (o packages/server) que recibe webhooks de PR, revisa con main/review.ts compartido y comenta en líneas con un resumen. Prueba con webhooks simulados.",
+          "status": "pending"
+        },
+        {
+          "id": "11.2",
+          "title": "6.1b Botón 'Arreglar' y comentarios resueltos",
+          "detail": "Lanzar un agente que sube el arreglo a la rama (local, o con agent-fix.yml) y marcar como resueltos los comentarios ya corregidos. Prueba con la API de GitHub simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "11.3",
+          "title": "6.1c Reglas del equipo, aprendizaje, GitLab y Bitbucket",
+          "detail": "Leer .zinarix/review.md, guardar qué comentarios se aceptan o rechazan, y adaptadores de GitLab y Bitbucket. Pruebas unitarias.",
+          "status": "pending"
+        },
+        {
+          "id": "11.4",
+          "title": "6.2a 'Explicar y arreglar' cuando falla un comando",
+          "detail": "main/terminal: detectar el código de salida distinto de 0 (shell integration) y mostrar un botón con la salida adjunta. Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "11.5",
+          "title": "6.2b Lenguaje normal y autocompletado",
+          "detail": "'# pedido' propone un comando que no se ejecuta sin Enter, y autocompletado con historial y la IA. Pruebas de que no se ejecuta solo.",
+          "status": "pending"
+        },
+        {
+          "id": "11.6",
+          "title": "6.2c Agente en programas interactivos",
+          "detail": "Herramienta para que el agente escriba y lea en una terminal real (pty) con REPL, npm init y prompts. Prueba con node REPL.",
+          "status": "pending"
+        },
+        {
+          "id": "11.7",
+          "title": "6.3a Generar pruebas",
+          "detail": "Detectar el framework (Vitest, Jest, pytest, Go, JUnit), escribir las pruebas y repetir con /meta hasta que pasen. Clic derecho en una función o desde el panel de pruebas. Prueba con un fixture.",
+          "status": "pending"
+        },
+        {
+          "id": "11.8",
+          "title": "6.3b Cobertura en el margen",
+          "detail": "Leer lcov o coverage.json y decorar el margen de Monaco. Prueba del parser.",
+          "status": "pending"
+        },
+        {
+          "id": "11.9",
+          "title": "6.3c Pruebas de punta a punta con el navegador",
+          "detail": "La IA prueba la app en el navegador integrado y guarda capturas o video como evidencia. Prueba con una página local.",
+          "status": "pending"
+        },
+        {
+          "id": "11.10",
+          "title": "6.4 Profiler",
+          "detail": "Perfil de CPU y memoria por CDP (main/debug/*) para Node y py-spy para Python, gráfica de llamas y '¿por qué es lento?'. Prueba con un script lento.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Fase 7: editor clásico",
+      "goal": "Lo que esperan quienes vienen de VS Code.",
+      "subphases": [
+        {
+          "id": "12.1",
+          "title": "7.1a Modo Vim",
+          "detail": "monaco-vim con un ajuste y la línea de estado de Vim. Playwright: escribir en modo normal e insertar.",
+          "status": "pending"
+        },
+        {
+          "id": "12.2",
+          "title": "7.1b Emmet",
+          "detail": "emmet-monaco-es para HTML, JSX y CSS. Prueba de expansión.",
+          "status": "pending"
+        },
+        {
+          "id": "12.3",
+          "title": "7.1c Visor de CSV y TSV",
+          "detail": "Vista de tabla para ordenar, filtrar y editar celdas. Excel y Parquet solo lectura. 'Preguntar a la IA sobre estos datos'. Prueba del parser y captura.",
+          "status": "pending"
+        },
+        {
+          "id": "12.4",
+          "title": "7.1d Markdown con Mermaid y desplazamiento sincronizado",
+          "detail": "Vista previa con Mermaid (de 2.2a) y desplazamiento sincronizado con el editor. Captura.",
+          "status": "pending"
+        },
+        {
+          "id": "12.5",
+          "title": "7.2a Historial local de archivos",
+          "detail": "Guardar una copia en cada guardado, con límite por tamaño y días, en la carpeta de datos de la app. Prueba test/localHistory.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "12.6",
+          "title": "7.2b Panel 'Historial' unificado",
+          "detail": "Comparar y restaurar, juntando el historial local, los puntos del agente y los commits de git en una línea de tiempo. Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "12.7",
+          "title": "7.3a Code actions del LSP",
+          "detail": "Bombilla con las acciones: extraer, ordenar imports, implementar interfaz y arreglos rápidos (main/lsp). Prueba con tsserver.",
+          "status": "pending"
+        },
+        {
+          "id": "12.8",
+          "title": "7.3b Refactors con IA en varios archivos",
+          "detail": "Mover a otro archivo, convertir a async y cambiar la firma con vista previa del diff de varios archivos. Prueba con un fixture.",
+          "status": "pending"
+        },
+        {
+          "id": "12.9",
+          "title": "7.4a Panel de bases de datos",
+          "detail": "Postgres, MySQL, SQLite, SQL Server, Mongo y Redis: tablas, ver y editar filas, SQL con autocompletado, exportar, contraseñas en el llavero y SQL desde lenguaje normal. Pruebas con SQLite y contenedores.",
+          "status": "pending"
+        },
+        {
+          "id": "12.10",
+          "title": "7.4b Cliente REST",
+          "detail": "Colecciones, entornos, historial, importar Postman, OpenAPI y .http, y generar código, sobre integrations/openapi.ts. Pruebas de importación y Playwright.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "Fase 8: desarrollo remoto",
+      "goal": "Trabajar en otra máquina, en contenedores o en WSL.",
+      "subphases": [
+        {
+          "id": "13.1",
+          "title": "8.0 Capa de sistema de archivos y procesos abstracta",
+          "detail": "Interfaz WorkspaceHost (fs, spawn, pty) que hoy implementa local. workspace.ts, terminal y herramientas del agente la usan. Pasan todas las pruebas sin cambio de comportamiento.",
+          "status": "pending"
+        },
+        {
+          "id": "13.2",
+          "title": "8.1a SSH: conexión y explorador",
+          "detail": "ssh2 con el agente SSH y ~/.ssh/config, y un WorkspaceHost remoto para fs y terminal. Prueba con un servidor SSH en Docker.",
+          "status": "pending"
+        },
+        {
+          "id": "13.3",
+          "title": "8.1b Servidor auxiliar remoto y LSP",
+          "detail": "Instalar un ayudante allá para que el agente, la búsqueda y el LSP corran en la máquina remota. Prueba de punta a punta en Docker.",
+          "status": "pending"
+        },
+        {
+          "id": "13.4",
+          "title": "8.1c Reenvío de puertos",
+          "detail": "Ver la app remota en el navegador integrado. Prueba con un servidor http remoto.",
+          "status": "pending"
+        },
+        {
+          "id": "13.5",
+          "title": "8.2a Leer y levantar un devcontainer",
+          "detail": "Leer .devcontainer/devcontainer.json y construir o levantar el contenedor con el panel de Docker, más un WorkspaceHost de contenedor. Prueba con un devcontainer simple.",
+          "status": "pending"
+        },
+        {
+          "id": "13.6",
+          "title": "8.2b 'Reabrir en contenedor', plantillas y acceso total aislado",
+          "detail": "Botón, plantillas por lenguaje, y el modo acceso total puede correr dentro del contenedor. Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "13.7",
+          "title": "8.3 WSL como carpeta de trabajo",
+          "detail": "WorkspaceHost de WSL (rutas \\\\wsl$, wsl.exe para procesos y LSP dentro de WSL). Prueba en Windows con WSL.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Fase 9: nube y 'siempre encendido'",
+      "goal": "Agentes que siguen trabajando sin la PC y se siguen desde cualquier lugar.",
+      "subphases": [
+        {
+          "id": "14.1",
+          "title": "9.1a Mandar una tarea a GitHub Actions",
+          "detail": "Crear el workflow zinarix-agent y dispararlo, seguirlo en vivo en el tablero y traer el PR. Prueba con la API de GitHub simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "14.2",
+          "title": "9.1b packages/server con una VM o contenedor por tarea",
+          "detail": "Servidor en Cloud Run, Fly.io o un VPS por SSH (Fase 8) con el ciclo de 0A.6 y navegador en la VM. Prueba local con Docker.",
+          "status": "pending"
+        },
+        {
+          "id": "14.3",
+          "title": "9.1c Pasar una sesión de la PC a la nube y de regreso",
+          "detail": "Serializar el contexto del chat, rama y diffs, y reanudar en el otro lado. Prueba de ida y vuelta.",
+          "status": "pending"
+        },
+        {
+          "id": "14.4",
+          "title": "9.2a Disparadores por eventos",
+          "detail": "main/automations.ts: issue nuevo o con etiqueta, PR o @zinarix, error en Sentry, despliegue fallido en Vercel, webhook genérico y correo con cierto asunto. Pruebas por disparador con eventos simulados.",
+          "status": "pending"
+        },
+        {
+          "id": "14.5",
+          "title": "9.2b Bandeja de resultados, límite de gasto y recordatorios",
+          "detail": "Resultados en el tablero, tope de costo por automatización y herramienta para que el agente se ponga recordatorios. Pruebas.",
+          "status": "pending"
+        },
+        {
+          "id": "14.6",
+          "title": "9.3a Tablero en la app del teléfono",
+          "detail": "apps/remote-android y main/phone/*: ver el tablero, aprobar, ver diffs y unir. Prueba en el emulador.",
+          "status": "pending"
+        },
+        {
+          "id": "14.7",
+          "title": "9.3b Notificaciones push",
+          "detail": "Avisar cuando termina, falla o pide permiso, también con la app cerrada (FCM o Web Push). Pendiente 5C del otro plan. Prueba con el emulador.",
+          "status": "pending"
+        },
+        {
+          "id": "14.8",
+          "title": "9.3c Panel web ligero por el túnel",
+          "detail": "Versión web del tablero servida por el túnel existente. Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "14.9",
+          "title": "9.4a Artefactos compartibles por enlace",
+          "detail": "Publicar HTML, gráfica o documento en Vercel, Netlify o Supabase del usuario, con caducidad y contraseña opcionales. Prueba con API simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "14.10",
+          "title": "9.4b Recorridos generados por el agente",
+          "detail": "Resumen, capturas y video de la prueba juntos en una página para mandar. Prueba de que se genera.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "Fase 10: chat y modelos locales",
+      "goal": "Pulir la parte de app de chat y el manejo de modelos locales.",
+      "subphases": [
+        {
+          "id": "15.1",
+          "title": "10.1a Ramas en el chat",
+          "detail": "Árbol de mensajes en el store: editar o regenerar crea una rama, con flechas ‹ 1/3 ›. Prueba test/chatBranches.test.ts y Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "15.2",
+          "title": "10.1b Artefactos en el chat",
+          "detail": "HTML, SVG, React y gráficas en un panel lateral aislado (iframe sandbox), con editar, abrir en el navegador y guardar en el proyecto. Captura.",
+          "status": "pending"
+        },
+        {
+          "id": "15.3",
+          "title": "10.1c Biblioteca de prompts y personas",
+          "detail": "Globales y por proyecto, con variables {{archivo}} y galería de ejemplos. Prueba de sustitución.",
+          "status": "pending"
+        },
+        {
+          "id": "15.4",
+          "title": "10.1d Medidor de contexto y costo en vivo",
+          "detail": "En la caja de mensaje, con el tokenizador y los precios del catálogo. Prueba del cálculo.",
+          "status": "pending"
+        },
+        {
+          "id": "15.5",
+          "title": "10.2a Pantalla 'Modelos locales'",
+          "detail": "Buscar en Ollama y Hugging Face (GGUF), descargar con progreso, y ver si cabe (RAM y VRAM detectadas, cuantización, velocidad estimada). Prueba de la estimación.",
+          "status": "pending"
+        },
+        {
+          "id": "15.6",
+          "title": "10.2b Gestionar y recomendar",
+          "detail": "Borrar, actualizar, fijar el modelo por defecto y 'Recomendado para tu PC' (chat, código, Tab, embeddings). Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "15.7",
+          "title": "10.2c Modelo de otra PC de la casa",
+          "detail": "Descubrir y conectar un Ollama o LM Studio de la red o el túnel como si fuera local. Prueba con un servidor simulado.",
+          "status": "pending"
+        },
+        {
+          "id": "15.8",
+          "title": "10.3 Flujos visuales",
+          "detail": "Editor de nodos (disparador → IA → herramienta → condición → acción) que se guarda como automatización de 9.2. Prueba de que el flujo se convierte y se ejecuta.",
+          "status": "pending"
+        },
+        {
+          "id": "15.9",
+          "title": "10.4 Ajustar un modelo con tus datos",
+          "detail": "LoRA local con Unsloth o MLX, o en la nube con OpenAI, Together o Vertex: preparar el dataset desde el proyecto o el chat, entrenar y registrar el modelo. Pruebas del dataset y de la API simulada.",
+          "status": "pending"
+        },
+        {
+          "id": "15.10",
+          "title": "10.5 Oficina",
+          "detail": "Leer, editar y generar Excel, Word y PowerPoint con la IA dentro de Zinarix (exceljs, docx, pptxgenjs). Los complementos de Office se dejan documentados para después. Pruebas de ida y vuelta de archivos.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "16",
+      "title": "Fase 11: equipos y empresa",
+      "goal": "Lo que paga el plan Pro de equipos: organizaciones, administración y colaboración.",
+      "subphases": [
+        {
+          "id": "16.1",
+          "title": "11.1a Organizaciones, roles e invitaciones",
+          "detail": "website/api y zinarixAccount.ts: dueño, admin y miembro, invitación por correo, verificación de correo y cambio de contraseña. Pruebas como account-server.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "16.2",
+          "title": "11.1b Recursos compartidos del equipo",
+          "detail": "Reglas, skills, plugins, colecciones y MCP del equipo que se sincronizan a la app. Prueba de sincronización.",
+          "status": "pending"
+        },
+        {
+          "id": "16.3",
+          "title": "11.1c Licencia de equipo por asientos",
+          "detail": "Extender main/license con asientos. Pruebas de firma y validación.",
+          "status": "pending"
+        },
+        {
+          "id": "16.4",
+          "title": "11.2a Panel web de gasto y límites",
+          "detail": "Gasto por persona y por proveedor, límites, y modelos y proveedores permitidos. Prueba de la API.",
+          "status": "pending"
+        },
+        {
+          "id": "16.5",
+          "title": "11.2b Políticas centrales en la app",
+          "detail": "100 % local obligatorio, plugins permitidos o bloqueados, nunca acceso total y archivos excluidos de la IA, aplicados en approvalPolicy y agentModes. Pruebas.",
+          "status": "pending"
+        },
+        {
+          "id": "16.6",
+          "title": "11.2c Auditoría y SSO",
+          "detail": "Registro de quién aprobó qué. SSO con Google Workspace, Entra, SAML y OIDC. SCIM queda anotado para después. Pruebas con un proveedor OIDC de prueba.",
+          "status": "pending"
+        },
+        {
+          "id": "16.7",
+          "title": "11.3a Compartir chat o sesión por enlace",
+          "detail": "Solo lectura o con permiso para continuar. Prueba de permisos.",
+          "status": "pending"
+        },
+        {
+          "id": "16.8",
+          "title": "11.3b Edición en vivo entre varias personas",
+          "detail": "Yjs/CRDT sobre el túnel o el servidor, con cursores, seguir a otra persona y chat del equipo. Prueba con 2 clientes en Playwright.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "17",
+      "title": "Fase 12: idiomas, telemetría y lanzamiento",
+      "goal": "Crecer fuera de México, medir y quitar el bloqueo de Windows.",
+      "subphases": [
+        {
+          "id": "17.1",
+          "title": "12.1 Un solo t() (C9)",
+          "detail": "Juntar renderer/i18n*.ts en un solo sistema de claves. Prueba de que no quedan textos sin clave.",
+          "status": "pending"
+        },
+        {
+          "id": "17.2",
+          "title": "12.2 Portugués de Brasil y más idiomas",
+          "detail": "pt-BR primero, después francés, alemán, japonés, chino e hindi, con prueba de claves completas por idioma.",
+          "status": "pending"
+        },
+        {
+          "id": "17.3",
+          "title": "12.3 Telemetría opcional y anónima",
+          "detail": "Apagada por defecto y se pregunta al instalar: errores y uso de funciones, sin código ni texto. Prueba de que no se manda nada sin permiso y de que no hay datos personales.",
+          "status": "pending"
+        },
+        {
+          "id": "17.4",
+          "title": "12.4 Página de comparación",
+          "detail": "website: Zinarix frente a Cursor, Windsurf, Copilot, Lovable y LM Studio con la tabla del documento. Captura con scripts/site-shots.mjs.",
+          "status": "pending"
+        },
+        {
+          "id": "17.5",
+          "title": "12.5 Firma de binarios (D2)",
+          "detail": "Firma de código de Windows y notarización en macOS en el flujo de release. Se verifica instalando el build firmado sin bloqueo de Smart App Control.",
+          "status": "pending"
+        },
+        {
+          "id": "17.6",
+          "title": "12.6 Marcar el avance en el documento",
+          "detail": "En docs/README-LO-QUE-FALTA.md marcar [x] o [~] con la fecha, el código y la prueba de cada subfase terminada.",
+          "status": "pending"
+        }
+      ]
+    }
+  ],
+  "created": "2026-11-29T19:03:40.824Z"
+}
