@@ -3069,6 +3069,8 @@ export interface OmniApi {
     logTail(n: number): Promise<string[]>;
     /** Starts (true) or stops sending this window `dev:log` events. */
     logFollow(on: boolean): Promise<void>;
+    /** Opens the folder of the log files in the system's file manager. */
+    openLogFolder(): Promise<void>;
     metrics(): Promise<DevMetricsView>;
     /** Requests to AI providers kept in memory (newest last). */
     requests(): Promise<DevRequestView[]>;
@@ -3673,6 +3675,7 @@ export const CHANNELS = [
   'build:deployState',
   'dev:logTail',
   'dev:logFollow',
+  'dev:openLogFolder',
   'dev:metrics',
   'dev:requests',
   'dev:requestsClear',

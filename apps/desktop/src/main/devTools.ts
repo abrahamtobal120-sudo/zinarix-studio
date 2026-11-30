@@ -9,6 +9,8 @@ import type {
   DevSimulateKind,
   Prefs,
 } from '../shared/api.js';
+import { mkdirSync } from 'node:fs';
+import { logDir, logTailLines, onLogLine } from './log.js';
 
 /**
  * What the `dev:*` channels do (developer mode, Fase 7 of the redesign). main.ts registers each
@@ -38,24 +40,55 @@ export interface DevToolsDeps<W> {
   about(): AboutInfo;
   /** Sends an event to that window's renderer (ignored once it is closed). */
   send(w: W, ev: AppEvent): void;
+  /** Opens a folder in the system's file manager; resolves with an error text ('' when fine). */
+  openFolder?(path: string): Promise<string>;
 }
 
 export class DevTools<W> {
   constructor(private readonly deps: DevToolsDeps<W>) {}
+
+  /** Windows following the log, with the function that stops each one (F7.4.3). */
+  private readonly follows = new Map<W, () => void>();
 
   private guard(): void {
     assertDevMode(this.deps.devMode());
   }
 
   /** The last `n` lines of the log, redacted (F7.4.3). */
-  async logTail(_w: W, _n: number): Promise<string[]> {
+  async logTail(_w: W, n: number): Promise<string[]> {
     this.guard();
-    return [];
+    return logTailLines(n);
   }
 
-  /** Starts or stops sending `dev:log` events to the window (F7.4.3). */
-  async logFollow(_w: W, _on: boolean): Promise<void> {
+  /**
+   * Starts or stops sending `dev:log` events to the window (F7.4.3). Each event carries one
+   * line as log.ts wrote it, after the redactor. Calling it twice with true follows once.
+   */
+  async logFollow(w: W, on: boolean): Promise<void> {
     this.guard();
+    if (!on) return this.unfollow(w);
+    if (this.follows.has(w)) return;
+    const stop = onLogLine((line) => {
+      // Belt and braces: the mode went off without disabled() (it should not happen).
+      if (!this.deps.devMode()) return this.unfollow(w);
+      this.deps.send(w, { type: 'dev:log', line });
+    });
+    this.follows.set(w, stop);
+  }
+
+  private unfollow(w: W): void {
+    this.follows.get(w)?.();
+    this.follows.delete(w);
+  }
+
+  /** Opens the folder of the log files (F7.4.3, "Abrir carpeta de registros"). */
+  async openLogFolder(_w: W): Promise<void> {
+    this.guard();
+    const dir = logDir();
+    if (!dir) throw new Error('the log is not started');
+    mkdirSync(dir, { recursive: true });
+    const err = (await this.deps.openFolder?.(dir)) ?? '';
+    if (err) throw new Error(err);
   }
 
   /** Memory and CPU of the app's processes (F7.4.4). */
@@ -102,11 +135,15 @@ export class DevTools<W> {
    * The window closed: drop what it had (log follow…). Works with the mode off too, so
    * nothing stays behind.
    */
-  forget(_w: W): void {}
+  forget(w: W): void {
+    this.unfollow(w);
+  }
 
   /**
    * Developer mode was just turned off: stop every log follow and forget the requests kept
    * in memory (rule 1 of Fase 7: nothing stays around). Not guarded: it runs with the mode off.
    */
-  disabled(): void {}
+  disabled(): void {
+    for (const w of [...this.follows.keys()]) this.unfollow(w);
+  }
 }

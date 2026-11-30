@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_PREFS, type AppEvent, type Prefs } from '../src/shared/api.js';
 import { DEV_MODE_OFF, DevTools, assertDevMode } from '../src/main/devTools.js';
+import { initLog } from '../src/main/log.js';
+
+// An empty log of its own, so logTail and openLogFolder have a folder (main.ts starts it).
+beforeAll(() => initLog(join(mkdtempSync(join(tmpdir(), 'zs-devmode-')), 'logs')));
 
 /** A window record of the test (main.ts uses its own `Win`). */
 interface FakeWin {
@@ -26,6 +33,7 @@ const w: FakeWin = { id: 1 };
 const calls: [string, (d: DevTools<FakeWin>) => Promise<unknown>][] = [
   ['logTail', (d) => d.logTail(w, 10)],
   ['logFollow', (d) => d.logFollow(w, true)],
+  ['openLogFolder', (d) => d.openLogFolder(w)],
   ['metrics', (d) => d.metrics(w)],
   ['requests', (d) => d.requests(w)],
   ['requestsClear', (d) => d.requestsClear(w)],
@@ -43,7 +51,7 @@ describe('developer mode in the main process', () => {
 
   it('covers every method of DevTools', () => {
     const methods = Object.getOwnPropertyNames(DevTools.prototype).filter(
-      (m) => !['constructor', 'guard', 'forget', 'disabled'].includes(m),
+      (m) => !['constructor', 'guard', 'unfollow', 'forget', 'disabled'].includes(m),
     );
     expect(methods.sort()).toEqual(calls.map(([m]) => m).sort());
   });

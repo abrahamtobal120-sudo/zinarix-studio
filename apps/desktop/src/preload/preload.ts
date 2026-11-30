@@ -684,6 +684,7 @@ const api: OmniApi = {
   dev: {
     logTail: call('dev:logTail') as OmniApi['dev']['logTail'],
     logFollow: call('dev:logFollow') as OmniApi['dev']['logFollow'],
+    openLogFolder: call('dev:openLogFolder') as OmniApi['dev']['openLogFolder'],
     metrics: call('dev:metrics') as OmniApi['dev']['metrics'],
     requests: call('dev:requests') as OmniApi['dev']['requests'],
     requestsClear: call('dev:requestsClear') as OmniApi['dev']['requestsClear'],

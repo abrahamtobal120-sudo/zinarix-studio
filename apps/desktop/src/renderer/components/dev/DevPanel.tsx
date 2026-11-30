@@ -4,6 +4,7 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { Icon, type IconName } from '../Icon';
 import { disableDevMode } from './devMode';
 import { tdev, type KeyDev } from './devStrings';
+import { LogViewer } from './LogViewer';
 import { StateInspector } from './StateInspector';
 import './dev.css';
 
@@ -88,6 +89,8 @@ export function DevPanel() {
               <ErrorBoundary scope={`editor:dev-${v.id}`} label={tdev(v.label)}>
                 {v.id === 'state' ? (
                   <StateInspector showChats={showChats} onShowChats={setShowChats} />
+                ) : v.id === 'log' ? (
+                  <LogViewer />
                 ) : (
                   <NotReady view={v} />
                 )}

@@ -118,6 +118,23 @@ describe('logger', () => {
     expect(text).not.toContain('plain');
     expect(JSON.parse(text).data.apiKey).toBe(REDACTED);
   });
+
+  it('hands onLine the very line the file got, and ignores a throwing onLine', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'omni-log-')), 'x.log');
+    const seen: string[] = [];
+    createLogger({ file, onLine: (l) => seen.push(l) }).warn(
+      'with ' + 'sk-ant' + '-api03-cccccccccccccccccccccccccc',
+    );
+    expect(seen).toHaveLength(1);
+    expect(readFileSync(file, 'utf8')).toBe(seen[0] + '\n');
+    expect(seen[0]).not.toContain('sk-ant-api03');
+    const broken = createLogger({
+      onLine: () => {
+        throw new Error('broken');
+      },
+    });
+    expect(() => broken.info('x')).not.toThrow();
+  });
 });
 
 describe('provider key formats', () => {

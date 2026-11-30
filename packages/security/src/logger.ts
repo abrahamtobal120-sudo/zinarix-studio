@@ -18,6 +18,11 @@ export interface LoggerOptions {
   level?: Level;
   /** Mirror to stderr (OMNI_DEBUG=1). */
   stderr?: boolean;
+  /**
+   * Called with every line written, exactly as it goes to the file (already redacted), e.g. for
+   * a live log view. A throwing callback is ignored.
+   */
+  onLine?: (line: string) => void;
 }
 
 /**
@@ -59,6 +64,13 @@ export function createLogger(opts: LoggerOptions = {}): Logger {
       }
     }
     if (opts.stderr) process.stderr.write(line + '\n');
+    if (opts.onLine) {
+      try {
+        opts.onLine(line);
+      } catch {
+        // a listener must never crash the caller
+      }
+    }
   };
 
   return {

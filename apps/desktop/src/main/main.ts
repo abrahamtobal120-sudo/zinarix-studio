@@ -1359,6 +1359,7 @@ const dev = new DevTools<Win>({
   prefs,
   about: () => aboutInfo(),
   send,
+  openFolder: (path) => shell.openPath(path),
 });
 /** First line of every `dev:*` handler: the mode is checked here, in main, on every call. */
 const devGuard = () => assertDevMode(prefs().devMode);
@@ -3026,6 +3027,10 @@ function registerIpc(): void {
   handle('dev:logFollow', z.tuple([z.boolean()]), (w, on) => {
     devGuard();
     return dev.logFollow(w, on);
+  });
+  handle('dev:openLogFolder', z.tuple([]), (w) => {
+    devGuard();
+    return dev.openLogFolder(w);
   });
   handle('dev:metrics', z.tuple([]), (w) => {
     devGuard();

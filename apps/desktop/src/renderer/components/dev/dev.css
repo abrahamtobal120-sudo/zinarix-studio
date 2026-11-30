@@ -152,4 +152,144 @@
     gap: var(--space-1);
     color: var(--fg-dim);
   }
+
+  /* F7.4.3: "Registro", the live log (LogViewer.tsx). */
+  .dev-log {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+    /* The row layout follows the width the view gets (the chat and the sidebar take theirs). */
+    container: dev-log / inline-size;
+  }
+  .dev-log-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dev-log-levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .dev-log-filter {
+    flex: 1 1 12em;
+    min-width: 10em;
+    max-width: 22em;
+  }
+  .dev-log-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-log-paused {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--warn);
+  }
+  .dev-log-head,
+  .dev-log-row {
+    display: grid;
+    grid-template-columns: 8.5em 6.5em minmax(5em, 11em) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .dev-log-head {
+    color: var(--fg-dim);
+    font-family: inherit;
+  }
+  /* Narrow (an editor beside the chat, or 200 % text): the message goes on a second line, full
+     width, instead of being squeezed out. The windowed list measures the taller row by itself. */
+  @container dev-log (max-width: 44em) {
+    .dev-log-head,
+    .dev-log-row {
+      grid-template-columns: 8.5em 6.5em minmax(0, 1fr);
+      row-gap: 0;
+    }
+    .dev-log-head .dev-log-msg,
+    .dev-log-row .dev-log-msg {
+      grid-column: 1 / -1;
+    }
+    .dev-log-row {
+      padding-block: 2px;
+    }
+  }
+  .dev-log-list {
+    height: clamp(12em, 50vh, 48em);
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .dev-log-row {
+    min-height: var(--target-min);
+    cursor: default;
+  }
+  .dev-log-row:hover {
+    background: var(--hover);
+  }
+  .dev-log-row[aria-selected='true'] {
+    background: var(--sel-soft);
+  }
+  /* The keyboard's row (aria-activedescendant): the list has the focus, the row shows where. */
+  .dev-log-list:focus-visible .dev-log-row.is-active {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .dev-log-row > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dev-log-time,
+  .dev-log-scope,
+  .dev-log-data {
+    color: var(--fg-dim);
+  }
+  .dev-log-row .dev-log-level {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .dev-log-row.is-warn .dev-log-level {
+    color: var(--warn);
+  }
+  .dev-log-row.is-error .dev-log-level {
+    color: var(--danger);
+  }
+  .dev-log-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .dev-log-detail-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .dev-log-detail-text {
+    margin: 0;
+    max-height: 12em;
+    overflow: auto;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .dev-log-detail-empty {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
 }
