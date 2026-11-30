@@ -20,7 +20,18 @@ const app = await electron.launch({
 });
 const win = await app.firstWindow();
 await win.waitForSelector('.tree-row');
-await win.locator('.activity[title="Navegador"]').click();
+// A fresh profile opens the onboarding questionnaire over everything.
+await win.waitForTimeout(1200);
+if (await win.locator('.onboarding-backdrop').count()) await win.keyboard.press('Escape');
+await win.evaluate(() => document.querySelector('.onboarding-backdrop')?.remove());
+// The activity bar has no "Navegador" button any more: open it with its command.
+await app.evaluate(({ BrowserWindow }) =>
+  BrowserWindow.getAllWindows()[0].webContents.send('omni:event', {
+    type: 'command',
+    command: 'view.browser',
+  }),
+);
+await win.waitForSelector('.browser-start-search input');
 await win.waitForTimeout(600);
 await win.screenshot({ path: join(out, 'browser-empty.png') });
 
@@ -37,7 +48,7 @@ async function composite(name) {
   if (!v) return;
   const page = join(out, `${name}-page.png`);
   writeFileSync(page, Buffer.from(v.png, 'base64'));
-  execFileSync('python3', [
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3', [
     '-c',
     `from PIL import Image;a=Image.open(${JSON.stringify(ui)});b=Image.open(${JSON.stringify(page)}).resize((${v.b.width},${v.b.height}));a.paste(b,(${v.b.x},${v.b.y}));a.save(${JSON.stringify(join(out, `${name}.png`))})`,
   ]);

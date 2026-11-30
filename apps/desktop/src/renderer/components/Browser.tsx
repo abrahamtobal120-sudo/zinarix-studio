@@ -6,12 +6,13 @@ import type {
   BrowserTabsView,
 } from '../../shared/api';
 import { BROWSER_TAB, api, setState, toast, useStore } from '../store';
-import { tabKeyDown } from '../a11y';
 import { confirmDialog } from '../confirm';
 import { lang, t } from '../i18n';
 import { Icon as UiIcon } from './Icon';
 import { ProviderLogo } from './ProviderLogo';
 import { importCookies, useCookieInfo } from './BrowserSettings';
+import { IconButton, Input, ProgressBar, Spinner, Tabs } from '../ui';
+import type { TabItem } from '../ui';
 import './browser.css';
 
 const EMPTY: BrowserStateView = {
@@ -23,6 +24,18 @@ const EMPTY: BrowserStateView = {
 };
 
 const NO_LIST: BrowserHistoryView = { entries: [], icons: {} };
+
+/** Ids that tie the tabs to the page, and the address bar to its suggestions. */
+const PAGE_ID = 'browser-page';
+const TAB_ID = 'browser-tab-';
+const OMNI_ID = 'browser-omni-input';
+const SUGGEST_ID = 'browser-suggest';
+
+/** The browser tab a pointer event landed on, from the id of its role="tab" element. */
+function tabOf(target: EventTarget): string | null {
+  const id = (target as Element).closest?.('[role="tab"]')?.id ?? '';
+  return id.startsWith(TAB_ID) ? id.slice(TAB_ID.length) : null;
+}
 
 /** Shown for a few seconds after each agent action, so the user sees who is driving. */
 const AI_ACTIVE_MS = 4000;
@@ -411,130 +424,120 @@ export function BrowserPane({ visible }: { visible: boolean }) {
 
   const parts = splitUrl(st.url);
   const site = st.url ? parts.host : '';
+  // The page is a native view drawn over everything under the bar: a tooltip that opens
+  // downwards would hide behind it. While the page is on screen the bar uses `title` (the
+  // system draws that over the page); otherwise the tooltips open downwards.
+  const tip = (name: string) =>
+    show ? { tooltip: false as const, title: name } : { tooltipSide: 'bottom' as const };
   // Tabs: one per AI conversation that used the browser (two agents never share a page),
   // plus the user's own. Always shown, so the user can open more tabs with "+".
+  const tabItems: TabItem[] = tabs.tabs.map((x) => {
+    const title = x.title || (x.url ? splitUrl(x.url).host : t('browserNewTab'));
+    const who = x.ai ? x.label : t('browserYou');
+    return {
+      value: x.id,
+      id: `${TAB_ID}${x.id}`,
+      label: title,
+      icon: x.loading ? (
+        <Spinner size="sm" />
+      ) : x.ai ? (
+        <ProviderLogo id={x.label.replace(/^🤝\s*/, '').split('/')[0]!} size={12} />
+      ) : (
+        <Favicon src={x.icon} size={12} />
+      ),
+      badge: x.ai ? who.split('/').pop() : undefined,
+      status: x.loading ? t('browserTabLoading') : undefined,
+      title: `${title}\n${who}${x.url ? `\n${x.url}` : ''}`,
+      controls: PAGE_ID,
+      closable: true,
+    };
+  });
+  const activeTab = tabs.active ?? tabs.tabs[0]?.id ?? '';
   return (
     <div className="browser-pane" style={{ display: visible ? 'flex' : 'none' }}>
-      <div className="browser-tabs" role="tablist">
-        {tabs.tabs.map((x) => {
-          const title = x.title || (x.url ? splitUrl(x.url).host : t('browserNewTab'));
-          const who = x.ai ? x.label : t('browserYou');
-          return (
-            <div
-              key={x.id}
-              role="tab"
-              aria-selected={x.id === tabs.active}
-              tabIndex={x.id === tabs.active || (!tabs.active && x === tabs.tabs[0]) ? 0 : -1}
-              className={`browser-tab ${x.id === tabs.active ? 'on' : ''} ${x.ai ? 'ai' : ''}`}
-              title={`${title}\n${who}${x.url ? `\n${x.url}` : ''}`}
-              onClick={() => {
-                setPanel(null);
-                void api().browser.selectTab(x.id);
-              }}
-              onKeyDown={(e) =>
-                tabKeyDown(
-                  e,
-                  () => void api().browser.selectTab(x.id),
-                  () => void api().browser.closeTab(x.id),
-                )
-              }
-              onAuxClick={(e) => {
-                if (e.button === 1) void api().browser.closeTab(x.id);
-              }}
-            >
-              <span className={`browser-tab-who ${x.loading ? 'loading' : ''}`}>
-                {x.ai ? (
-                  <ProviderLogo id={x.label.replace(/^🤝\s*/, '').split('/')[0]!} size={12} />
-                ) : (
-                  <Favicon src={x.icon} size={12} />
-                )}
-              </span>
-              <span className="browser-tab-title">{title}</span>
-              {x.ai && <span className="browser-tab-owner">{who.split('/').pop()}</span>}
-              <button
-                className="browser-tab-x"
-                title={t('browserCloseTab')}
-                aria-label={t('browserCloseTab')}
-                tabIndex={-1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void api().browser.closeTab(x.id);
-                }}
-              >
-                <Icon d={ICON.stop} size={10} />
-              </button>
-            </div>
-          );
-        })}
-        <button
-          className="bicon browser-tab-new"
-          title={t('browserNewTab')}
+      <div
+        className="browser-tabs"
+        // Middle click closes a tab; a click on a tab (even the one in front) closes the
+        // history or bookmarks, so the page shows again.
+        onMouseDown={(e) => {
+          const id = e.button === 1 ? tabOf(e.target) : null;
+          if (id === null) return;
+          e.preventDefault();
+          void api().browser.closeTab(id);
+        }}
+        onClick={(e) => {
+          if (tabOf(e.target) !== null) setPanel(null);
+        }}
+      >
+        <Tabs
+          label={t('browserTabs')}
+          items={tabItems}
+          value={activeTab}
+          onValueChange={(id) => {
+            setPanel(null);
+            void api().browser.selectTab(id);
+          }}
+          onClose={(id) => void api().browser.closeTab(id)}
+          overflow="menu"
+          closeLabel={t('browserCloseTab')}
+          moreLabel={t('browserMoreTabs')}
+        />
+        <IconButton
+          size="sm"
+          className="browser-tab-new"
           aria-label={t('browserNewTab')}
+          tooltipSide="bottom"
+          icon={<UiIcon name="plus" size={14} />}
           onClick={() => {
             setPanel(null);
             void api().browser.newTab();
           }}
-        >
-          <UiIcon name="plus" size={14} />
-        </button>
+        />
       </div>
       <div className="browser-bar">
         <div className="browser-nav">
-          <button
-            className="bicon"
-            disabled={!st.canGoBack}
-            onClick={() => void api().browser.back(tabs.active)}
-            title={t('navBack')}
+          <IconButton
             aria-label={t('navBack')}
-          >
-            <Icon d={ICON.back} />
-          </button>
-          <button
-            className="bicon"
-            disabled={!st.canGoForward}
-            onClick={() => void api().browser.forward(tabs.active)}
-            title={t('navForward')}
+            {...tip(t('navBack'))}
+            disabled={!st.canGoBack}
+            icon={<Icon d={ICON.back} />}
+            onClick={() => void api().browser.back(tabs.active)}
+          />
+          <IconButton
             aria-label={t('navForward')}
-          >
-            <Icon d={ICON.forward} />
-          </button>
+            {...tip(t('navForward'))}
+            disabled={!st.canGoForward}
+            icon={<Icon d={ICON.forward} />}
+            onClick={() => void api().browser.forward(tabs.active)}
+          />
           {st.loading ? (
-            <button
-              className="bicon"
-              onClick={() => void api().browser.stop(tabs.active)}
-              title={t('navStop')}
+            <IconButton
               aria-label={t('navStop')}
-            >
-              <Icon d={ICON.stop} />
-            </button>
+              {...tip(t('navStop'))}
+              icon={<Icon d={ICON.stop} />}
+              onClick={() => void api().browser.stop(tabs.active)}
+            />
           ) : (
-            <button
-              className="bicon"
-              disabled={!st.url}
-              onClick={() => void api().browser.reload(tabs.active)}
-              title={t('navReload')}
+            <IconButton
               aria-label={t('navReload')}
-            >
-              <Icon d={ICON.reload} />
-            </button>
+              {...tip(t('navReload'))}
+              disabled={!st.url}
+              icon={<Icon d={ICON.reload} />}
+              onClick={() => void api().browser.reload(tabs.active)}
+            />
           )}
-          <button
-            className="bicon"
+          <IconButton
+            aria-label={t('navHome')}
+            {...tip(t('navHome'))}
+            icon={<Icon d={ICON.home} />}
             onClick={() => {
               setPanel(null);
               void api().browser.home(tabs.active);
             }}
-            title={t('navHome')}
-            aria-label={t('navHome')}
-          >
-            <Icon d={ICON.home} />
-          </button>
+          />
         </div>
         <div className="browser-omni-wrap">
-          <div
-            className={`browser-omni ${editing ? 'editing' : ''} ${suggesting ? 'open' : ''}`}
-            onClick={() => input.current?.focus()}
-          >
+          <div className={`browser-omni ${editing ? 'editing' : ''} ${suggesting ? 'open' : ''}`}>
             <span className={`browser-sec ${st.url && !parts.secure ? 'insecure' : ''}`}>
               <Icon
                 d={!st.url || editing ? ICON.search : parts.secure ? ICON.lock : ICON.warn}
@@ -542,21 +545,26 @@ export function BrowserPane({ visible }: { visible: boolean }) {
               />
             </span>
             {!editing && st.url ? (
-              <span className="browser-url-view" title={st.url}>
+              // A label: a click on the address goes to the input, with no handler of its own.
+              <label className="browser-url-view" htmlFor={OMNI_ID} title={st.url}>
                 <b>{parts.host}</b>
                 <span>{parts.rest}</span>
-              </span>
+              </label>
             ) : null}
-            <input
+            <Input
               ref={input}
+              id={OMNI_ID}
+              className="browser-omni-input"
               value={url}
               placeholder={t('browserUrl')}
+              aria-label={t('browserUrl')}
               spellCheck={false}
+              role="combobox"
               aria-autocomplete="list"
               aria-expanded={suggesting}
-              style={
-                !editing && st.url ? { position: 'absolute', opacity: 0, width: 1 } : undefined
-              }
+              aria-controls={suggesting ? SUGGEST_ID : undefined}
+              aria-activedescendant={suggesting && pick >= 0 ? `${SUGGEST_ID}-${pick}` : undefined}
+              data-hidden={!editing && st.url ? '' : undefined}
               onFocus={(e) => {
                 editTab.current = tabs.active;
                 setEditing(true);
@@ -595,25 +603,28 @@ export function BrowserPane({ visible }: { visible: boolean }) {
               </span>
             )}
             {st.url && !editing && (
-              <button
-                className={`browser-star ${st.bookmarked ? 'on' : ''}`}
-                title={st.bookmarked ? t('browserBookmarkRemove') : t('browserBookmarkAdd')}
+              <IconButton
+                size="sm"
+                className="browser-star"
                 aria-label={st.bookmarked ? t('browserBookmarkRemove') : t('browserBookmarkAdd')}
-                aria-pressed={Boolean(st.bookmarked)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void toggleMark();
-                }}
-              >
-                <UiIcon name={st.bookmarked ? 'starFilled' : 'star'} size={15} />
-              </button>
+                {...tip(st.bookmarked ? t('browserBookmarkRemove') : t('browserBookmarkAdd'))}
+                pressed={Boolean(st.bookmarked)}
+                icon={<UiIcon name={st.bookmarked ? 'starFilled' : 'star'} size={15} />}
+                onClick={() => void toggleMark()}
+              />
             )}
           </div>
           {suggesting && (
-            <ul className="browser-suggest" role="listbox">
+            <ul
+              className="browser-suggest"
+              role="listbox"
+              id={SUGGEST_ID}
+              aria-label={t('browserUrl')}
+            >
               {suggest.entries.map((e, i) => (
                 <li
                   key={e.url}
+                  id={`${SUGGEST_ID}-${i}`}
                   role="option"
                   aria-selected={i === pick}
                   className={i === pick ? 'on' : ''}
@@ -642,42 +653,44 @@ export function BrowserPane({ visible }: { visible: boolean }) {
           )}
         </div>
         <div className="browser-actions">
-          <button
-            className={`bicon ${panel === 'bookmarks' ? 'on' : ''}`}
-            onClick={() => setPanel((p) => (p === 'bookmarks' ? null : 'bookmarks'))}
-            title={t('browserBookmarks')}
+          <IconButton
             aria-label={t('browserBookmarks')}
-            aria-pressed={panel === 'bookmarks'}
-          >
-            <UiIcon name="star" size={16} />
-          </button>
-          <button
-            className={`bicon ${panel === 'history' ? 'on' : ''}`}
-            onClick={() => setPanel((p) => (p === 'history' ? null : 'history'))}
-            title={t('browserHistory')}
+            {...tip(t('browserBookmarks'))}
+            pressed={panel === 'bookmarks'}
+            icon={<UiIcon name="star" size={16} />}
+            onClick={() => setPanel((p) => (p === 'bookmarks' ? null : 'bookmarks'))}
+          />
+          <IconButton
             aria-label={t('browserHistory')}
-            aria-pressed={panel === 'history'}
-          >
-            <UiIcon name="history" size={16} />
-          </button>
-          <button
-            className="bicon"
-            disabled={!/^https:/.test(st.url)}
-            onClick={() => void api().app.openExternal(st.url)}
-            title={t('browserExternal')}
+            {...tip(t('browserHistory'))}
+            pressed={panel === 'history'}
+            icon={<UiIcon name="history" size={16} />}
+            onClick={() => setPanel((p) => (p === 'history' ? null : 'history'))}
+          />
+          <IconButton
             aria-label={t('browserExternal')}
-          >
-            <Icon d={ICON.external} />
-          </button>
+            {...tip(t('browserExternal'))}
+            disabled={!/^https:/.test(st.url)}
+            icon={<Icon d={ICON.external} />}
+            onClick={() => void api().app.openExternal(st.url)}
+          />
         </div>
       </div>
-      <div className={`browser-progress ${st.loading ? 'on' : ''}`} />
+      {/* Always there (empty while idle), so the page below does not jump when it starts. */}
+      <div className="browser-progress">
+        {st.loading && <ProgressBar size="sm" label={t('browserLoadingPage')} />}
+      </div>
       {st.notice === 'googleSignIn' && (
         <div className="browser-notice" role="status">
           {t('browserGoogleSignIn')}
         </div>
       )}
-      <div className={`browser-frame ${aiActive ? 'ai' : ''}`}>
+      <div
+        className={`browser-frame ${aiActive ? 'ai' : ''}`}
+        id={PAGE_ID}
+        role="tabpanel"
+        aria-labelledby={activeTab ? `${TAB_ID}${activeTab}` : undefined}
+      >
         <div className="browser-host" ref={host}>
           {panel && (
             <ListPanel
