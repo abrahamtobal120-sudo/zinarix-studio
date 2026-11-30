@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 13      |
+| 5    | Animaciones y microinteracciones                       | 20      | 14      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **110** |
+|      | **Total**                                              | **167** | **111** |
 
 ---
 
@@ -787,6 +787,12 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **`@keyframes`:** se leen todos los del renderer (no solo los de `ui/motion.css`) contando llaves, y falla si alguno contiene esas propiedades. Hoy hay 30 y ninguno las toca. Los de `main/computer/computerMode.ts` y `main/phone/phonePage.ts` son de otras ventanas y quedan fuera. En TSX no hay transiciones en estilos en línea.
   - **Prueba a mano:** con un CSS temporal en `components/` con `transition: width 200ms`, una transición de dos líneas con `cubic-bezier` y `margin-left`, `transition-property: transform, padding-top` y un `@keyframes` con `height`, los dos casos fallaron y dieron archivo, línea y propiedad de cada uno. Una regla que solo anima `transform` no salió. Después borré el archivo.
   - **VB:** typecheck en 0 (cubre `test/`); eslint y prettier bien. `uiTokens.test.ts`: 22 pasan y 2 en rojo, las conocidas de `optional-integrations.css`. Solo cambia una prueba, así que no hace falta VA en la app.
+- **2026-11-30 · F5.3.1 (`c07741a`):** el "+" gira 45° (a "×") con `--motion-short` y ahora `--ease-spring`; el giro ya existía con `--ease-standard`. `@keyframes add-menu-in` ya no existía: se borró en F4.1.3, cuando el menú pasó a `ui/Menu`.
+  - **Menú:** con `data-side="top"` crece desde abajo a la izquierda (`transform-origin: bottom left`) y conserva el `m-scale-in` de `ui/menu.css`. Sus filas (hijos directos, también separadores y títulos) entran con `m-rise-in` de 4 px en `--motion-micro` y `--ease-enter`, cada 15 ms (`--add-menu-step`) hasta la 8.ª; el resto entra con la 8.ª. La última termina a los 7 × 15 + 80 = 185 ms. `backwards` deja ocultas las que esperan. Con 80 ms por fila en vez de `--motion-short` porque con 140 ms el escalonado pasaría de 200 ms.
+  - **Píldoras:** las de "Controlar la compu" y "Incluir archivo actual" llevan `m-pop` (`--motion-short`, `--ease-spring`). Viven en `Chat.tsx`, no en `Composer.tsx`, así que el cambio va ahí.
+  - **Reducir animaciones:** el "+" pasa a "×" sin transición y las filas no tienen animación (si no, la regla global las dejaba en 0,01 ms pero con su retraso). El menú solo se funde y las píldoras hacen el fundido de `m-pop` reducido.
+  - **VA (26 de 26):** curva y duración del giro, 0° y 45°, lado y origen del menú, retrasos de las 15 filas (0…105 ms), animación de cada fila, fin del escalonado (185 ms por tiempos, 199 ms medido cuadro a cuadro), filas opacas y en su sitio al terminar, flechas y Esc, 10 aperturas y cierres rápidos sin filas a medias, las dos píldoras con `m-pop` al encenderse, y con `data-motion="reduce"` sin giro, sin escalonado y con fundidos. Sin errores de página.
+  - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. vitest entero: 3256 pasan y 3 en rojo en la primera vuelta; en la segunda solo las 2 conocidas de `optional-integrations.css` (la tercera fue intermitente).
 
 ---
 
@@ -2740,7 +2746,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.3.1 — Menú "+" y menús de la caja de mensaje
 
-- [ ] Hecha
+- [x] Hecha (c07741a) — verificado
 - **Agente:** ANIM
 - **Depende de:** F5.2.3, F4.1.3
 - **Archivos:** `components/chat/composer.css`, `components/chat/Composer.tsx`
@@ -2750,8 +2756,8 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   3. Al activar "Controlar la compu" o "Incluir archivo", la píldora correspondiente aparece en la barra con `m-pop`.
   4. Borra `@keyframes add-menu-in`.
 - **Aceptación:**
-  - [ ] El escalonado completo dura menos de 200 ms.
-  - [ ] Con movimiento reducido no hay giro ni escalonado.
+  - [x] El escalonado completo dura menos de 200 ms. (185 ms por tiempos; 199 ms medido cuadro a cuadro.)
+  - [x] Con movimiento reducido no hay giro ni escalonado.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F5.3.2–F5.3.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
