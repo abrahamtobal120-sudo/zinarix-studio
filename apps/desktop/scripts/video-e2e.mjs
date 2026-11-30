@@ -306,6 +306,153 @@ check(
 await shot('3e-alt-card');
 await win.evaluate(() => document.activeElement?.blur());
 
+// 5e. F6.4.3: the timeline without a mouse. Tab enters the clips once and leaves; on a clip S
+// splits, the arrows go to the other half, Enter chooses it, Alt+arrows move it and change its
+// track, [ and ] trim it to the playhead (moved with its slider), Delete deletes it and the focus
+// goes to the clip left. Every step is announced; Ctrl+Z undoes them all.
+const said = async () => {
+  await win.waitForTimeout(650);
+  return win.locator('[data-announce="polite"]').textContent();
+};
+const active = () =>
+  win.evaluate(() => {
+    const a = document.activeElement;
+    return {
+      clip: !!a?.matches?.('.vs-clip'),
+      slider: a?.getAttribute?.('aria-label') ?? '',
+      name: a?.getAttribute?.('aria-label') ?? '',
+      left: a?.style?.left ?? '',
+      width: a?.style?.width ?? '',
+      track: a?.closest?.('.vs-lane')?.getAttribute('data-track') ?? '',
+    };
+  });
+/** Presses Tab (or Shift+Tab) until the focus is on what `test` wants; the number of presses, or -1. */
+const tabTo = async (test, back = false, max = 60) => {
+  for (let i = 1; i <= max; i++) {
+    await win.keyboard.press(back ? 'Shift+Tab' : 'Tab');
+    if (test(await active())) return i;
+  }
+  return -1;
+};
+const onPlayhead = (a) => a.slider === 'Cabezal de reproducción';
+// (No Esc here: with nothing chosen it closes the studio.)
+await win.evaluate(() => document.activeElement?.blur());
+check(
+  'kb: the timeline is a named application with key help',
+  (await win.locator('.vs-tl-scroll[role="application"]').getAttribute('aria-label')) ===
+    'Clips de la línea de tiempo' &&
+    /Alt\+/.test(
+      await win.evaluate(
+        () =>
+          document.getElementById(
+            document.querySelector('.vs-tl-scroll').getAttribute('aria-describedby'),
+          )?.textContent ?? '',
+      ),
+    ),
+);
+await win.locator('.vs-tools button').first().focus();
+const toClip = await tabTo((a) => a.clip);
+const clip0 = await active();
+check(
+  'kb: Tab reaches the clip, named with its track and times',
+  toClip > 0 && /^Clip sample\.mp4, pista V1, de 00:00 a 00:06$/.test(clip0.name),
+  `${toClip} tabs · ${clip0.name}`,
+);
+await win.keyboard.press('Tab');
+check('kb: the next Tab leaves the clips', !(await active()).clip);
+// The playhead slider: Home, then two seconds with Shift+→.
+const toPh = (await tabTo(onPlayhead, false)) > 0 || (await tabTo(onPlayhead, true)) > 0;
+await win.keyboard.press('Home');
+await win.keyboard.press('Shift+ArrowRight');
+await win.keyboard.press('Shift+ArrowRight');
+check(
+  'kb: the playhead slider moves by seconds',
+  toPh && (await win.locator('.vs-timecode b').textContent()) === '00:00:02:00',
+  await win.locator('.vs-timecode b').textContent(),
+);
+check('kb: Shift+Tab goes back to the clip', (await tabTo((a) => a.clip, true)) > 0);
+await win.keyboard.press('Enter');
+check('kb: Enter chooses the clip', (await win.locator('.vs-clip.selected').count()) === 1);
+await win.keyboard.press('s');
+await win.waitForTimeout(200);
+check(
+  'kb: S splits the focused clip',
+  (await win.locator('.vs-clip').count()) === 2 && /Dividido en 00:02/.test(await said()),
+);
+await win.keyboard.press('ArrowRight');
+const right = await active();
+check('kb: → goes to the next clip', right.clip && /de 00:02 a 00:06/.test(right.name), right.name);
+await win.keyboard.press('Enter');
+await win.keyboard.press('Alt+ArrowRight');
+await win.keyboard.press('Alt+Shift+ArrowRight');
+const moved = await active();
+check(
+  'kb: Alt+→ moves it a frame, Alt+Shift+→ a second, and says where',
+  moved.clip && /de 00:03,03 a /.test(moved.name) && /Movido a 00:03,03/.test(await said()),
+  `${moved.name} · ${await said()}`,
+);
+await win.keyboard.press('Alt+ArrowUp');
+await win.waitForTimeout(200);
+const up = await active();
+check(
+  'kb: Alt+↑ moves it to the track above and keeps the focus',
+  up.clip && up.track !== moved.track && /pista V2/.test(up.name) && /pista V2/.test(await said()),
+  up.name,
+);
+// Trim: the playhead to 5 s and back to the clip, ] trims the end; to 4 s, [ trims the start.
+await tabTo(onPlayhead);
+await win.keyboard.press('Shift+ArrowRight');
+await win.keyboard.press('Shift+ArrowRight');
+await win.keyboard.press('Shift+ArrowRight');
+await tabTo((a) => a.clip, true);
+await win.keyboard.press(']');
+const endTrim = await active();
+check(
+  '] trims the end to the playhead',
+  /de 00:03,03 a 00:05$/.test(endTrim.name) && /Final recortado a 00:05/.test(await said()),
+  endTrim.name,
+);
+await tabTo(onPlayhead);
+await win.keyboard.press('Shift+ArrowLeft');
+await tabTo((a) => a.clip, true);
+await win.keyboard.press('[');
+const startTrim = await active();
+check(
+  '[ trims the start to the playhead',
+  /de 00:04 a 00:05$/.test(startTrim.name) && /Inicio recortado a 00:04/.test(await said()),
+  startTrim.name,
+);
+await shot('3f-keyboard-timeline');
+// Shift+F10 opens its menu; Esc closes it and the focus comes back.
+await win.keyboard.press('Shift+F10');
+await win.waitForTimeout(200);
+const menuOpen = (await win.locator('#ui-portal .ui-menu[data-state="open"]').count()) === 1;
+await win.keyboard.press('Escape');
+await win.waitForTimeout(200);
+check('kb: Shift+F10 opens the clip menu', menuOpen && (await active()).clip);
+await win.keyboard.press('Delete');
+await win.waitForTimeout(300);
+const afterDel = await active();
+check(
+  'kb: Delete deletes it and the focus goes to the clip left',
+  (await win.locator('.vs-clip').count()) === 1 &&
+    afterDel.clip &&
+    /Clips borrados: 1/.test(await said()),
+  afterDel.name,
+);
+for (let i = 0; i < 7; i++) await win.keyboard.press('Control+z');
+await win.waitForTimeout(300);
+check(
+  'kb: Ctrl+Z undoes the 7 steps',
+  (await win.locator('.vs-clip').count()) === 1 &&
+    /de 00:00 a 00:06$/.test(
+      (await win.locator('.vs-clip').first().getAttribute('aria-label')) ?? '',
+    ),
+  await clips(),
+);
+await win.evaluate(() => document.activeElement?.blur());
+await win.keyboard.press('Home');
+
 // 6. Export (dialog mocked) and wait for the job.
 await win.keyboard.press('Control+e');
 // The studio's dialogs are ui/Modal (layer="studio"), mounted inside .vs-root.

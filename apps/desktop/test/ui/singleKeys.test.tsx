@@ -166,10 +166,11 @@ describe('Settings → Shortcuts', () => {
 
   it('filters by the area where the shortcut acts', () => {
     view();
-    expect(screen.getAllByRole('row')).toHaveLength(1 + 2 + 12);
+    // 7 of the chat; 19 of Video Studio (6, and 13 of a focused timeline clip: F6.4.3).
+    expect(screen.getAllByRole('row')).toHaveLength(1 + 2 + 7 + 19);
     fireEvent.click(screen.getByRole('radio', { name: 'Video Studio' }));
     const rows = screen.getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(19);
     expect(rows.every((r) => /Video Studio/.test(r.textContent ?? ''))).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: 'En toda la ventana' }));
     expect(

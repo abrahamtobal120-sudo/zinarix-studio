@@ -70,10 +70,13 @@ afterEach(() => {
 });
 
 describe('Timeline clip menu', () => {
-  it('a chosen clip is a tab stop and Shift+F10 on it opens the clip menu', async () => {
+  it('the clip is a tab stop and Shift+F10 on it opens the clip menu', async () => {
     render(<Timeline />);
-    const clip = screen.getByRole('button', { name: /^clip\.mp4 · 4\.00 s$/ });
-    expect(clip.getAttribute('tabindex')).toBe('-1');
+    // F6.4.3: the name says where it is, and one clip is a tab stop even before one is chosen.
+    const clip = screen.getByRole('button', {
+      name: tv('clipName', { name: 'clip.mp4', track: 'V1', from: '00:00', to: '00:04' }),
+    });
+    expect(clip.getAttribute('tabindex')).toBe('0');
     act(() => setV({ selection: ['c1'] }));
     expect(clip.getAttribute('tabindex')).toBe('0');
     expect(clip.getAttribute('aria-pressed')).toBe('true');
@@ -89,7 +92,7 @@ describe('Timeline clip menu', () => {
 
   it('choosing "Delete" runs it on the selection', async () => {
     render(<Timeline />);
-    const clip = screen.getByRole('button', { name: /^clip\.mp4/ });
+    const clip = screen.getByRole('button', { name: /clip\.mp4/ });
     fireEvent.contextMenu(clip);
     expect(getV().selection).toEqual(['c1']);
     const del = await screen.findByRole('menuitem', { name: tv('delete') });

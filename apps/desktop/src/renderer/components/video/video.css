@@ -925,26 +925,38 @@
     border-left: 1px solid var(--fg-dim);
     opacity: 0.35;
   }
+  /* F6.4.3: a button 24 px wide centred on its line (Timeline.tsx Ruler). */
   .vs-marker {
     position: absolute;
     top: 0;
     bottom: 0;
-    width: 0;
-    border-left: 2px solid var(--mk);
+    width: 24px;
+    margin-left: -12px;
+    padding: 0;
+    border: 0;
+    background: none;
     cursor: pointer;
     z-index: var(--z-vs-clip-raised);
+  }
+  .vs-marker::after {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: 0;
+    bottom: 0;
+    border-left: 2px solid var(--mk);
   }
   .vs-marker::before {
     content: '';
     position: absolute;
-    left: -6px;
+    left: 7px;
     top: 0;
     border: 5px solid transparent;
     border-top: 7px solid var(--mk);
   }
   .vs-marker span {
     position: absolute;
-    left: 4px;
+    left: 16px;
     bottom: 1px;
     font-size: var(--text-2xs);
     color: var(--mk);
@@ -1127,6 +1139,10 @@
     border-left: 2px solid var(--vs-playhead);
     z-index: var(--z-vs-playhead);
     pointer-events: none;
+  }
+  /* F6.4.3: the cap is the playhead slider; it takes the focus, not the mouse. */
+  .vs-playhead-cap:focus-visible {
+    outline-offset: 2px;
   }
   .vs-playhead-cap {
     position: sticky;

@@ -9,7 +9,13 @@ import {
   sizeFor,
 } from '../../../shared/video';
 import { api, toast } from '../../store';
-import { localCommandFor, setLocalHandlers, singleKeyAllowed } from '../../localShortcuts';
+import {
+  CLIP_COMMAND_IDS,
+  localCommandFor,
+  setLocalHandlers,
+  singleKeyAllowed,
+} from '../../localShortcuts';
+import { clipOfEvent, runClipKey } from './timelineKeys';
 import { Button, IconButton, Input, Menu, Modal, modalOpen, Tabs, type MenuItem } from '../../ui';
 import { Icon, type IconName } from '../Icon';
 import { Sash } from '../../layout/Sash';
@@ -586,6 +592,11 @@ const SHORTCUTS: [VideoKey, string | (() => string)][] = [
   ['kDetach', 'Ctrl+Shift+D'],
   ['kSnap', 'N'],
   ['kMarker', 'M'],
+  ['kClipNav', '← / → / ↑ / ↓'],
+  ['kClipSelect', () => `Enter · ${tv('keySpace')}`],
+  ['kClipMove', 'Alt+← / Alt+→'],
+  ['kClipTrack', 'Alt+↑ / Alt+↓'],
+  ['kClipTrim', '[ / ]'],
   ['kUndo', 'Ctrl+Z / Ctrl+Shift+Z'],
   ['kCopy', 'Ctrl+C / Ctrl+V / Ctrl+D'],
   ['kZoom', () => tv('keyZoom')],
@@ -735,7 +746,11 @@ const STUDIO_ACTIONS: Record<string, () => void> = {
   'video.undo': undo,
   'video.export': () =>
     projectDuration(getV().project) ? setV({ dialog: 'export' }) : toast(tv('exportEmpty')),
+  'video.marker': addMarkerAtPlayhead,
 };
+/** F6.4.3: these act on the clip that has the focus (it becomes the selection when it is not in it). */
+const ON_FOCUSED_CLIP = new Set(['video.split', 'video.delete']);
+const notClipKey = (id: string) => !CLIP_COMMAND_IDS.has(id);
 
 function useStudioKeys(active: boolean): void {
   useEffect(() => {
@@ -770,6 +785,8 @@ function useStudioKeys(active: boolean): void {
       // F6.1.4 (WCAG 2.1.4): a plain letter or symbol only acts with single-key shortcuts on
       // (Settings) and the focus inside the studio.
       if (!singleKeyAllowed(e, document.querySelector('.vs-root'))) return;
+      // F6.4.3: arrows, Enter, Space, Alt+arrows, [ and ] on a focused clip of the timeline.
+      if (!s.dialog && runClipKey(e)) return;
       const k = e.key.toLowerCase();
       const run = (fn: () => void) => {
         e.preventDefault();
@@ -777,9 +794,12 @@ function useStudioKeys(active: boolean): void {
         fn();
       };
       // Play, split, delete, undo and export: the keys Settings → Shortcuts gives them.
-      const local = localCommandFor(e, 'videoStudio');
+      const local = localCommandFor(e, 'videoStudio', notClipKey);
       if (local && STUDIO_ACTIONS[local]) {
         if (s.dialog && !mod) return;
+        const focused = clipOfEvent(e);
+        if (focused && ON_FOCUSED_CLIP.has(local) && !s.selection.includes(focused))
+          setV({ selection: [focused] });
         return run(STUDIO_ACTIONS[local]);
       }
       // Ctrl+S also comes through the app menu (videoCommands.ts): saving twice at once is ignored.
@@ -841,8 +861,6 @@ function useStudioKeys(active: boolean): void {
           return run(() => setInOut('out'));
         case 'n':
           return run(() => setV({ snap: !s.snap }));
-        case 'm':
-          return run(addMarkerAtPlayhead);
         case 'q':
           return run(() => rippleToPlayhead('left'));
         case 'w':

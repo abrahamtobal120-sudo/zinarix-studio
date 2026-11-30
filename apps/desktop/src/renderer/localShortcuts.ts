@@ -107,8 +107,46 @@ export function localShortcuts(): LocalShortcut[] {
       label: L('Video Studio: exportar', 'Video Studio: export'),
       keys: `${mod}+E`,
     },
+    {
+      id: 'video.marker',
+      when: 'videoStudio',
+      label: L('Video Studio: poner un marcador', 'Video Studio: add a marker'),
+      keys: 'M',
+    },
+    // F6.4.3: with a clip of the timeline focused (timelineKeys.ts).
+    ...CLIP_KEYS.map(([id, es, en, keys, altKeys]) => ({
+      id,
+      when: 'videoStudio' as const,
+      label: L(`Video Studio, clip: ${es}`, `Video Studio, clip: ${en}`),
+      keys,
+      ...(altKeys ? { altKeys } : {}),
+    })),
   ];
 }
+
+/** F6.4.3: the keys of a focused timeline clip: id, label (es, en), keys, second keys. */
+const CLIP_KEYS: [string, string, string, string, string?][] = [
+  ['video.clipPrev', 'ir al anterior de la pista', 'go to the previous one on the track', 'Left'],
+  ['video.clipNext', 'ir al siguiente de la pista', 'go to the next one on the track', 'Right'],
+  ['video.clipUp', 'ir a la pista de arriba', 'go to the track above', 'Up'],
+  ['video.clipDown', 'ir a la pista de abajo', 'go to the track below', 'Down'],
+  ['video.clipSelect', 'elegirlo', 'choose it', 'Enter', 'Space'],
+  ['video.clipBack', 'mover un cuadro antes', 'move one frame earlier', 'Alt+Left'],
+  ['video.clipFwd', 'mover un cuadro después', 'move one frame later', 'Alt+Right'],
+  ['video.clipBackSec', 'mover un segundo antes', 'move one second earlier', 'Alt+Shift+Left'],
+  ['video.clipFwdSec', 'mover un segundo después', 'move one second later', 'Alt+Shift+Right'],
+  ['video.clipTrackUp', 'pasar a la pista de arriba', 'move to the track above', 'Alt+Up'],
+  ['video.clipTrackDown', 'pasar a la pista de abajo', 'move to the track below', 'Alt+Down'],
+  [
+    'video.clipTrimStart',
+    'recortar el inicio hasta el cabezal',
+    'trim the start to the playhead',
+    '[',
+  ],
+  ['video.clipTrimEnd', 'recortar el final hasta el cabezal', 'trim the end to the playhead', ']'],
+];
+/** Ids of the commands that only act on a focused timeline clip. */
+export const CLIP_COMMAND_IDS: ReadonlySet<string> = new Set(CLIP_KEYS.map(([id]) => id));
 
 const LOCAL_IDS = new Set(localShortcuts().map((s) => s.id));
 /** A command that only acts inside its area (the app-wide listener must not run it). */
@@ -163,14 +201,20 @@ export function singleKeyAllowed(
   return !active || active === document.body || root.contains(active);
 }
 
-/** The local command of `zone` this key press is, or null. */
-export function localCommandFor(e: KeyboardEvent, zone: KeyZone): string | null {
+/** The local command of `zone` this key press is, or null; `only` limits which commands count. */
+export function localCommandFor(
+  e: KeyboardEvent,
+  zone: KeyZone,
+  only?: (id: string) => boolean,
+): string | null {
   const combo = comboFromEvent(e, true);
   if (!combo) return null;
   if (isSingleKeyCombo(combo) && !singleKeysOn()) return null;
   const own = getState().prefs.keybindings;
   return (
-    localShortcuts().find((s) => s.when === zone && localKeysOf(s, own).includes(combo))?.id ?? null
+    localShortcuts().find(
+      (s) => s.when === zone && (!only || only(s.id)) && localKeysOf(s, own).includes(combo),
+    )?.id ?? null
   );
 }
 
