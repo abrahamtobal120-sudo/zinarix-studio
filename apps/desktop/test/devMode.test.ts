@@ -7,12 +7,20 @@ import {
   DEFAULT_THEME,
   DEV_MODE_OFF,
   DevTools,
+  SLOW_IPC_MS,
   UI_RESET_KEYS,
   assertDevMode,
   uiResetPatch,
   type DevToolsDeps,
 } from '../src/main/devTools.js';
-import { initLog } from '../src/main/log.js';
+import { initLog, onLogLine } from '../src/main/log.js';
+import {
+  SIMULATED_PREFIX,
+  SimulatedError,
+  crashHits,
+  isSimulated,
+  simulatedScope,
+} from '../src/shared/devSimulate.js';
 import {
   MAX_REQUESTS,
   REQUEST_FIELDS,
@@ -49,6 +57,8 @@ function tools(on: { value: boolean }) {
     clearCache: async () => undefined,
     reload: () => undefined,
     resetUi: () => undefined,
+    // F7.4.8: a simulated main-process failure must not reach the test runner.
+    later: () => undefined,
   });
   return { dev, sent };
 }
@@ -399,5 +409,106 @@ describe('tools: DevTools and resets (F7.4.7)', () => {
     await expect(bare.openDevTools(w)).rejects.toThrow();
     await expect(bare.reset(w, 'prefs')).rejects.toThrow();
     await expect(bare.reset(w, 'unknown' as never)).rejects.toThrow();
+  });
+});
+
+describe('simulated errors (F7.4.8)', () => {
+  function simulator(on = { value: true }) {
+    const queued: (() => void)[] = [];
+    const slept: number[] = [];
+    const dev = new DevTools<FakeWin>({
+      devMode: () => on.value,
+      prefs: (): Prefs => ({ ...DEFAULT_PREFS, devMode: on.value }),
+      about: () => {
+        throw new Error('not needed');
+      },
+      send: () => undefined,
+      later: (fn) => void queued.push(fn),
+      sleep: async (ms) => void slept.push(ms),
+    });
+    return { dev, queued, slept };
+  }
+
+  it('marks simulated errors, also wrapped as a cause or across IPC', () => {
+    const err = new SimulatedError('x');
+    expect(err.name).toBe('SimulatedError');
+    expect(err.message).toBe(`${SIMULATED_PREFIX} x`);
+    expect(isSimulated(err)).toBe(true);
+    // A lazy chunk's ChunkLoadError keeps it as `cause`.
+    expect(isSimulated(new Error('wrap', { cause: err }))).toBe(true);
+    // Through ipcRenderer.invoke only the message survives.
+    expect(isSimulated(new Error(`Error invoking remote method: ${err.message}`))).toBe(true);
+    for (const v of [new Error('real'), 'text', null, undefined, { name: 'SimulatedError' }])
+      expect(isSimulated(v)).toBe(false);
+    expect(simulatedScope('renderer:window', err)).toBe('renderer:window:simulated');
+    expect(simulatedScope('renderer:window', new Error('real'))).toBe('renderer:window');
+  });
+
+  it('aims a crash at a scope or at the scopes under it', () => {
+    expect(crashHits('sidebar', 'sidebar')).toBe(true);
+    expect(crashHits('sidebar', 'sidebar:git')).toBe(true);
+    expect(crashHits('editor', 'editor:dev-tools')).toBe(true);
+    expect(crashHits('chat', 'chats')).toBe(false);
+    expect(crashHits('sidebar:git', 'sidebar')).toBe(false);
+    expect(crashHits('app', 'activitybar')).toBe(false);
+  });
+
+  it('main-error throws a SimulatedError after the call answers', async () => {
+    const { dev, queued } = simulator();
+    await expect(dev.simulate(w, 'main-error')).resolves.toBeUndefined();
+    expect(queued).toHaveLength(1);
+    let thrown: unknown;
+    try {
+      queued[0]!();
+    } catch (e) {
+      thrown = e;
+    }
+    expect(isSimulated(thrown)).toBe(true);
+    expect(simulatedScope('main:uncaughtException', thrown)).toBe(
+      'main:uncaughtException:simulated',
+    );
+  });
+
+  it('main-rejection leaves a rejected promise nobody listens to', async () => {
+    const { dev, queued } = simulator();
+    await dev.simulate(w, 'main-rejection');
+    const seen: unknown[] = [];
+    const onRejection = (reason: unknown) => void seen.push(reason);
+    process.on('unhandledRejection', onRejection);
+    try {
+      queued[0]!();
+      await new Promise((r) => setTimeout(r, 20));
+    } finally {
+      process.off('unhandledRejection', onRejection);
+    }
+    expect(seen).toHaveLength(1);
+    expect(isSimulated(seen[0])).toBe(true);
+  });
+
+  it('slow-ipc answers after 5 s', async () => {
+    const { dev, slept } = simulator();
+    await dev.simulate(w, 'slow-ipc');
+    expect(slept).toEqual([SLOW_IPC_MS]);
+    expect(SLOW_IPC_MS).toBe(5000);
+  });
+
+  it('ipc-error fails the call and logs it as main:ipc:simulated', async () => {
+    const lines: string[] = [];
+    const stop = onLogLine((l) => void lines.push(l));
+    try {
+      const { dev } = simulator();
+      await expect(dev.simulate(w, 'ipc-error')).rejects.toSatisfy(isSimulated);
+    } finally {
+      stop();
+    }
+    expect(lines.some((l) => l.includes('[main:ipc:simulated]'))).toBe(true);
+  });
+
+  it('nothing happens with the mode off', async () => {
+    const { dev, queued, slept } = simulator({ value: false });
+    for (const kind of ['main-error', 'main-rejection', 'slow-ipc', 'ipc-error'] as const)
+      await expect(dev.simulate(w, kind)).rejects.toThrow(DEV_MODE_OFF);
+    expect(queued).toEqual([]);
+    expect(slept).toEqual([]);
   });
 });

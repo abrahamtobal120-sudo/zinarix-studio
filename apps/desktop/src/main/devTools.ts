@@ -13,7 +13,8 @@ import type {
 } from '../shared/api.js';
 import { DEFAULT_PREFS } from '../shared/api.js';
 import { mkdirSync } from 'node:fs';
-import { logDir, logTailLines, onLogLine } from './log.js';
+import { logDir, logError, logTailLines, onLogLine } from './log.js';
+import { SimulatedError } from '../shared/devSimulate.js';
 import { clear as clearRequests, list as listRequests, setRequestsGate } from './devRequests.js';
 
 /**
@@ -63,7 +64,18 @@ export interface DevToolsDeps<W> {
   reload?(w: W): void;
   /** Saves the preferences patch and the theme, and tells every window (F7.4.7). */
   resetUi?(patch: Partial<Prefs>, theme: ThemeId): void;
+  /**
+   * Runs `fn` outside the current call, so what it throws or rejects reaches the process's
+   * `uncaughtException` / `unhandledRejection` handlers (F7.4.8). Default `setImmediate`;
+   * tests lend their own so the test runner is not hit.
+   */
+  later?(fn: () => void): void;
+  /** Waits `ms` (F7.4.8, "IPC lento"); tests lend a fake clock. */
+  sleep?(ms: number): Promise<void>;
 }
+
+/** How long "IPC lento" takes to answer (F7.4.8). */
+export const SLOW_IPC_MS = 5000;
 
 /**
  * What "Restablecer preferencias de interfaz" puts back (F7.4.7): the keys of table 0.7 of the
@@ -258,9 +270,34 @@ export class DevTools<W> {
     }
   }
 
-  /** A failure of the main process on purpose (F7.4.8). */
-  async simulate(_w: W, _kind: DevSimulateKind): Promise<void> {
+  /**
+   * A failure of the main process on purpose (F7.4.8). Every one is a SimulatedError, so the
+   * log marks it `simulated` (main.ts's process handlers use simulatedScope):
+   * - `main-error`: an exception nobody catches, thrown after this call answers;
+   * - `main-rejection`: a promise rejected with nobody listening;
+   * - `slow-ipc`: this call answers after SLOW_IPC_MS;
+   * - `ipc-error`: this call fails (logged here: handle() does not log what it throws).
+   */
+  async simulate(_w: W, kind: DevSimulateKind): Promise<void> {
     this.guard();
+    const later = this.deps.later ?? ((fn: () => void) => void setImmediate(fn));
+    if (kind === 'main-error') {
+      later(() => {
+        throw new SimulatedError('uncaught exception in the main process');
+      });
+    } else if (kind === 'main-rejection') {
+      later(() => {
+        void Promise.reject(new SimulatedError('unhandled rejection in the main process'));
+      });
+    } else if (kind === 'slow-ipc') {
+      await (this.deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms))))(SLOW_IPC_MS);
+    } else if (kind === 'ipc-error') {
+      const err = new SimulatedError('the IPC call failed');
+      logError('main:ipc:simulated', err);
+      throw err;
+    } else {
+      throw new Error('unknown simulation');
+    }
   }
 
   /** The diagnostic bundle, previewed or saved where the user chooses (F7.4.9). */

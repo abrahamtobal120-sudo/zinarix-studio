@@ -293,8 +293,16 @@ export interface AboutInfo extends AboutText {
 export const DEV_RESET_KINDS = ['cache', 'layout', 'prefs'] as const;
 export type DevResetKind = (typeof DEV_RESET_KINDS)[number];
 
-/** Failures of the main process `dev:simulate` can cause on purpose (F7.4.8). */
-export const DEV_SIMULATE_KINDS = ['main-error', 'main-rejection', 'slow-ipc'] as const;
+/**
+ * Failures of the main process `dev:simulate` can cause on purpose (F7.4.8): an uncaught
+ * exception, an unhandled rejection, a call that answers after 5 s and a call that fails.
+ */
+export const DEV_SIMULATE_KINDS = [
+  'main-error',
+  'main-rejection',
+  'slow-ipc',
+  'ipc-error',
+] as const;
 export type DevSimulateKind = (typeof DEV_SIMULATE_KINDS)[number];
 
 /** Sections of the developer diagnostic bundle (F7.4.9). */

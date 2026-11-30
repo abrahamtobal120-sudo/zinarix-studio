@@ -100,6 +100,7 @@ import { ZinarixAccount } from './zinarixAccount.js';
 import type { AccountStatus } from '../shared/account.js';
 import { startUpdates } from './updates.js';
 import { diagnosticReport, initLog, logError, logInfo, logWarn } from './log.js';
+import { simulatedScope } from '../shared/devSimulate.js';
 import { editionOf } from '../shared/edition.js';
 import { buildInfo, channelOf, osLabel } from '../shared/buildInfo.js';
 import { fetchRemote, latestRelease, newer } from './remote.js';
@@ -285,8 +286,13 @@ if (process.env.OMNI_HOME) app.setPath('userData', join(process.env.OMNI_HOME, '
 // crash leaves a trace the user can export. With these handlers a stray error in the main
 // process no longer opens Electron's raw error dialog: it is logged and the app keeps going.
 initLog(join(app.getPath('userData'), 'logs'));
-process.on('uncaughtException', (err) => logError('main:uncaughtException', err));
-process.on('unhandledRejection', (reason) => logError('main:unhandledRejection', reason));
+// F7.4.8: an error simulated from the developer panel is logged as `…:simulated`.
+process.on('uncaughtException', (err) =>
+  logError(simulatedScope('main:uncaughtException', err), err),
+);
+process.on('unhandledRejection', (reason) =>
+  logError(simulatedScope('main:unhandledRejection', reason), reason),
+);
 app.on('render-process-gone', (_e, wc, d) => {
   // The app's own windows log theirs with more detail and ask what to do (watchRenderer).
   if (wins.has(wc.id)) return;

@@ -7,6 +7,7 @@ import { Button } from '../../ui';
 import type { DevResetKind } from '../../../shared/api';
 import { Icon, type IconName } from '../Icon';
 import { tdev, type KeyDev } from './devStrings';
+import { ErrorSimulator } from './ErrorSimulator';
 
 /** The three resets: their texts and what each one says it erases. */
 const RESETS = [
@@ -206,6 +207,7 @@ export function ToolsPanel() {
           </Button>
         </div>
       </Group>
+      <ErrorSimulator />
     </div>
   );
 }

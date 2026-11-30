@@ -2,6 +2,7 @@ import {
   Component,
   createRef,
   Profiler,
+  useId,
   type CSSProperties,
   type ErrorInfo,
   type ReactNode,
@@ -10,6 +11,16 @@ import { api, getState } from '../store';
 import { t, type Key } from '../i18n';
 import { Button, PanelState, pushToast } from '../ui';
 import { isChunkLoadError } from '../lazy';
+import { crashHits, isSimulated, simulatedScope, SimulatedError } from '../../shared/devSimulate';
+import {
+  clearCrash,
+  clearPanelState,
+  devModeOn,
+  takeCrash,
+  useDevFaults,
+  type ForcedPanelState,
+} from './dev/devFaults';
+import { tdev } from './dev/devStrings';
 import { onZoneRender, zoneOf } from './dev/perf';
 
 interface Props {
@@ -78,13 +89,21 @@ export function areaName(scope: string): string {
   return t(key ?? 'ebAreaGeneric');
 }
 
-/** Sends an error of the interface to the app's log file. Never throws. */
+/**
+ * Sends an error of the interface to the app's log file. Never throws. A simulated one
+ * (F7.4.8) goes as `scope:simulated`.
+ */
 export function reportError(scope: string, error: unknown, extra = ''): void {
   try {
     const text =
       error instanceof Error ? error.stack || `${error.name}: ${error.message}` : String(error);
+    // The channel takes 60 characters: room for the ":simulated" suffix.
+    const marked = simulatedScope(
+      isSimulated(error) ? scope.slice(0, 50) : scope.slice(0, 60),
+      error,
+    );
     void api()
-      .app.logError(scope.slice(0, 60), `${text}${extra}`.slice(0, 16_000))
+      .app.logError(marked, `${text}${extra}`.slice(0, 16_000))
       .catch(() => undefined);
   } catch {
     // no bridge (tests): nothing to log to
@@ -97,6 +116,40 @@ function knownVersion(): string {
   } catch {
     return '';
   }
+}
+
+/** F7.4.8: what the side panel shows while "Estados" forces a state on it. */
+function ForcedState({ kind }: { kind: ForcedPanelState }) {
+  return (
+    <div className="dev-forced-state" data-forced={kind}>
+      {kind === 'loading' ? (
+        <PanelState kind="loading" label={tdev('esForcedLoading')} />
+      ) : kind === 'empty' ? (
+        <PanelState kind="empty" title={tdev('esForcedEmpty')} hint={tdev('esForcedHint')} />
+      ) : (
+        <PanelState
+          kind="error"
+          message={tdev('esForcedError')}
+          detail={tdev('esForcedHint')}
+          onRetry={clearPanelState}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * F7.4.8: between a boundary and its area. With developer mode on, it throws a SimulatedError
+ * while drawing when the simulated crash is aimed at this scope (and this boundary takes it),
+ * and draws the forced state instead of a side panel. Otherwise it is just its children.
+ */
+function DevFaultGate({ scope, children }: { scope: string; children: ReactNode }) {
+  const { crash, panel } = useDevFaults();
+  const id = useId();
+  if (crash && crashHits(crash, scope) && devModeOn() && takeCrash(id))
+    throw new SimulatedError(`render of ${scope}`);
+  if (panel && scope.startsWith('sidebar:') && devModeOn()) return <ForcedState kind={panel} />;
+  return children;
 }
 
 /**
@@ -135,6 +188,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   override componentDidUpdate(prev: Props, prevState: State): void {
     if (this.state.error && prev.resetKey !== this.props.resetKey) {
+      if (isSimulated(this.state.error)) clearCrash();
       this.retrying = false;
       this.setState({ error: null, failedRetries: 0 });
       return;
@@ -162,6 +216,8 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   private readonly retry = (): void => {
+    // F7.4.8: a simulated crash is over once the user retries.
+    if (isSimulated(this.state.error)) clearCrash();
     this.retrying = true;
     this.setState({ error: null });
   };
@@ -232,12 +288,13 @@ export class ErrorBoundary extends Component<Props, State> {
       // profiler is always in the tree (adding it later would remount the zone), and its
       // onRender returns at once unless the developer panel is open.
       const zone = zoneOf(this.props.scope);
+      const area = <DevFaultGate scope={this.props.scope}>{this.props.children}</DevFaultGate>;
       return zone ? (
         <Profiler id={zone} onRender={onZoneRender}>
-          {this.props.children}
+          {area}
         </Profiler>
       ) : (
-        this.props.children
+        area
       );
     }
     if (this.props.silent) return null;
@@ -247,6 +304,12 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className={`error-boundary-compact${extra}`} style={style} role="alert">
           <span>{t('ebItemFailed')}</span>
+          {/* F7.4.8: a simulated failure of one item can be undone. */}
+          {isSimulated(error) && (
+            <Button size="sm" variant="ghost" onClick={this.retry}>
+              {t('panelRetry')}
+            </Button>
+          )}
           {this.props.copyText && (
             <Button size="sm" variant="ghost" onClick={this.copyItem}>
               {t('ebCopyText')}
