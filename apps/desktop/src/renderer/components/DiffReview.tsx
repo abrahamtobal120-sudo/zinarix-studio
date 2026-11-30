@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { RewindFileView, TurnDiffFileView } from '../../shared/api';
 import { hunks, type Hunk } from '../../shared/checkpoints';
 import { errText } from '../errText';
@@ -61,6 +61,16 @@ export function DiffReview({
     [files],
   );
   const total = [...blocks.values()].reduce((n, h) => n + h.length, 0);
+  /** Place of each file's first block among all of them: the blocks come in one after the other. */
+  const firstOrder = useMemo(() => {
+    let n = 0;
+    return new Map(
+      (files ?? []).map((f) => [
+        f.path,
+        (n += blocks.get(f.path)!.length) - blocks.get(f.path)!.length,
+      ]),
+    );
+  }, [files, blocks]);
   const nRejected = Object.values(rejected).reduce((n, r) => n + r.length, 0);
 
   const toggle = (path: string, index: number, reject: boolean) =>
@@ -185,10 +195,11 @@ export function DiffReview({
                   {t('reviewUndoAll')}
                 </Button>
               </header>
-              {blocks.get(f.path)!.map((h) => (
+              {blocks.get(f.path)!.map((h, k) => (
                 <HunkView
                   key={h.index}
                   hunk={h}
+                  order={firstOrder.get(f.path)! + k}
                   rejected={rejected[f.path]?.includes(h.index) ?? false}
                   onToggle={(r) => toggle(f.path, h.index, r)}
                 />
@@ -217,17 +228,28 @@ export function DiffReview({
 
 const strip = (s: string) => s.replace(/\r?\n$/, '');
 
+/** Blocks that come in one after the other; from this one on they come in together. */
+const STAGGERED = 10;
+
 function HunkView({
   hunk,
+  order,
   rejected,
   onToggle,
 }: {
   hunk: Hunk;
+  /** Place among every block of the review (for the staggered entrance). */
+  order: number;
   rejected: boolean;
   onToggle: (rejected: boolean) => void;
 }) {
+  /** Times "Keep" was pressed: each one pops its check again. */
+  const [kept, setKept] = useState(0);
   return (
-    <div className={`diff-review-hunk${rejected ? ' rejected' : ''}`}>
+    <div
+      className={`diff-review-hunk${rejected ? ' rejected' : ''}`}
+      style={{ '--hunk-i': Math.min(order, STAGGERED - 1) } as CSSProperties}
+    >
       <div className="diff-review-hunk-head">
         <code>
           @@ −{hunk.oldStart} +{hunk.newStart} @@ · +{hunk.added} −{hunk.removed}
@@ -236,8 +258,15 @@ function HunkView({
         <Button
           size="sm"
           pressed={!rejected}
-          start={<Icon name="check" size={12} />}
-          onClick={() => onToggle(false)}
+          start={
+            <span key={kept} className={kept ? 'diff-keep-mark m-pop' : 'diff-keep-mark'}>
+              <Icon name="check" size={12} />
+            </span>
+          }
+          onClick={() => {
+            setKept((n) => n + 1);
+            onToggle(false);
+          }}
         >
           {t('reviewKeep')}
         </Button>

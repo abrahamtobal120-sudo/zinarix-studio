@@ -201,6 +201,49 @@ export function DiffView({ before, after, path }: { before: string; after: strin
   return <div className="tool-diff" ref={host} />;
 }
 
+type ToolStatus = ToolStep['status'];
+
+/**
+ * The state the card shows and, for one cross-fade, the one it just left. `moved` turns on at
+ * the first change: a card drawn from the history (already done) shows its state still.
+ */
+export function useStatusChange(status: ToolStatus): {
+  from: ToolStatus | null;
+  moved: boolean;
+  settled: () => void;
+} {
+  const [shown, setShown] = useState(status);
+  const [from, setFrom] = useState<ToolStatus | null>(null);
+  const [moved, setMoved] = useState(false);
+  if (shown !== status) {
+    // Adjusting state while rendering (React's "previous props" pattern): no extra frame.
+    setFrom(shown);
+    setShown(status);
+    setMoved(true);
+  }
+  return { from, moved, settled: useCallback(() => setFrom(null), []) };
+}
+
+/** The state icon: the old one fades out under the new one, which fades in (pops on success). */
+function StatusIcon({ status }: { status: ToolStatus }) {
+  const { from, moved, settled } = useStatusChange(status);
+  const icon = (s: ToolStatus) => (
+    <Icon name={STATUS_ICON[s]} size={12} className={s === 'running' ? 'spin-slow' : undefined} />
+  );
+  return (
+    <span className="tool-status-ico">
+      {from && from !== status && (
+        <span key={`out-${from}`} className="tool-status-out" onAnimationEnd={settled}>
+          {icon(from)}
+        </span>
+      )}
+      <span key={status} className={moved ? `tool-status-in ${status}` : undefined}>
+        {icon(status)}
+      </span>
+    </span>
+  );
+}
+
 export const ToolCard = memo(function ToolCard({
   step,
   rid,
@@ -239,9 +282,13 @@ export const ToolCard = memo(function ToolCard({
     }
   };
   const p = step.preview;
+  // Only a card that appears while the agent works rises in; one from the history is just there.
+  const fresh = useRef(step.status === 'running' || step.status === 'approval').current;
+  // It shakes once when it fails in front of the user, not when it was drawn already failed.
+  const failed = useStatusChange(step.status).moved && step.status === 'error';
   return (
     <div
-      className={`tool-card ${step.status} ${p?.risk ? `risk-${p.risk}` : ''}`}
+      className={`tool-card ${step.status} ${p?.risk ? `risk-${p.risk}` : ''}${fresh ? ' tool-card-in' : ''}${failed ? ' tool-card-failed' : ''}`}
       // While it waits, the card itself takes the focus: Enter approves, Esc denies.
       tabIndex={asking ? 0 : undefined}
       role={asking ? 'group' : undefined}
@@ -271,13 +318,7 @@ export const ToolCard = memo(function ToolCard({
         <Badge
           tone={STATUS_BADGE[step.status].tone}
           className="tool-status"
-          icon={
-            <Icon
-              name={STATUS_ICON[step.status]}
-              size={12}
-              className={step.status === 'running' ? 'spin-slow' : undefined}
-            />
-          }
+          icon={<StatusIcon status={step.status} />}
         >
           {t(STATUS_BADGE[step.status].key)}
         </Badge>

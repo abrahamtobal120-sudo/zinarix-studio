@@ -71,6 +71,31 @@
     border-radius: var(--radius-md);
     margin: var(--space-1-5) 0;
     overflow: hidden;
+    /* F5.3.4 — the blocks come in 20 ms apart; from the 10th on (--hunk-i stops at 9, set by
+       DiffReview.tsx) they come in together. `backwards` keeps a waiting block hidden. */
+    --motion-distance: 4px;
+    --hunk-step: 20ms;
+    animation: m-rise-in var(--motion-short) var(--ease-enter) backwards;
+    animation-delay: calc(var(--hunk-i, 0) * var(--hunk-step));
+    transition: border-color var(--motion-short) var(--ease-standard);
+  }
+  .diff-review-hunk pre {
+    transition: opacity var(--motion-short) var(--ease-standard);
+  }
+  /* "Undo": the block dims and is marked (border and the bar on its left, beside the pressed
+     button and the struck lines, so it is not colour alone). Nothing changes size. */
+  .diff-review-hunk.rejected {
+    border-color: var(--danger);
+  }
+  .diff-review-hunk.rejected .diff-review-hunk-head {
+    box-shadow: inset 3px 0 0 var(--danger);
+  }
+  .diff-review-hunk.rejected pre {
+    opacity: 0.7;
+  }
+  /* "Keep": its check pops (m-pop from ui/motion.css, a fade with reduced motion). */
+  .diff-keep-mark {
+    display: inline-flex;
   }
   .diff-review-hunk-head {
     display: flex;
@@ -173,5 +198,8 @@
   }
   html[data-motion='reduce'] .diff-review * {
     scroll-behavior: auto !important;
+  }
+  html[data-motion='reduce'] .diff-review-hunk {
+    animation: none;
   }
 }

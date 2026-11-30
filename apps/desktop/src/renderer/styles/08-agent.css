@@ -92,6 +92,74 @@
   .tool-card.error {
     border-left-color: var(--danger);
   }
+  /* F5.3.4 — motion of the card. Only transform and opacity move: the card never changes size
+     frame by frame. A card that appears while the agent works rises in 4 px. */
+  .tool-card {
+    position: relative;
+    --motion-distance: 4px;
+  }
+  .tool-card-in {
+    animation: m-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+  /* A failure in front of the user: one shake (comes after the rise, so it wins). */
+  .tool-card.tool-card-failed {
+    animation: m-shake var(--motion-medium) var(--ease-enter);
+  }
+  /* Waiting for approval: the border lights up twice and then rests on the static ring of
+     .tool-card.approval. Drawn on top, it never takes the focus nor the clicks. */
+  .tool-card.approval::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px var(--warn);
+    pointer-events: none;
+    opacity: 0;
+    animation:
+      m-pulse var(--motion-long) var(--ease-standard) 2,
+      m-fade-out var(--motion-short) var(--ease-exit) calc(var(--motion-long) * 2) forwards;
+  }
+  .tool-card .approval-row {
+    animation: m-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+  /* The state icon: the old one fades out under the new one (same cell of a grid). */
+  .tool-status-ico {
+    display: inline-grid;
+  }
+  .tool-status-ico > * {
+    grid-area: 1 / 1;
+    display: inline-flex;
+  }
+  .tool-status-out {
+    animation: m-fade-out calc(var(--motion-short) * 0.7) var(--ease-exit) both;
+  }
+  .tool-status-in {
+    animation: m-fade-in var(--motion-short) var(--ease-enter) both;
+  }
+  /* Success: the check pops once it is in. */
+  .tool-status-in.ok {
+    animation:
+      m-fade-in var(--motion-short) var(--ease-enter) both,
+      m-pop var(--motion-medium) var(--ease-spring);
+  }
+  /* Opening the detail: the height changes at once and the content fades in. */
+  .tool-body {
+    animation: m-fade-in var(--motion-short) var(--ease-enter);
+  }
+  /* Reduced motion: no rise, shake, pop nor highlight; the states still change. */
+  html[data-motion='reduce']
+    :is(
+      .tool-card-in,
+      .tool-card.tool-card-failed,
+      .tool-card .approval-row,
+      .tool-status-in,
+      .tool-body
+    ) {
+    animation: none;
+  }
+  html[data-motion='reduce'] .tool-card.approval::after {
+    animation: none;
+  }
   /* The head is a ghost ui/Button stretched to the card: its label holds the row. */
   .tool-head.ui-btn {
     display: flex;
