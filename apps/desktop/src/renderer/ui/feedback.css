@@ -148,4 +148,48 @@
     border-bottom-width: 2px;
     border-radius: var(--radius-xs);
   }
+  /* ---- Success and error (Rediseño F5.4.3) ---- */
+  /* The check mark draws itself: the dash is as long as the path (pathLength = 1) and slides in. */
+  .ui-success-check {
+    display: inline-block;
+    flex-shrink: 0;
+    vertical-align: middle;
+  }
+  .ui-success-check-path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: ui-check-draw var(--motion-medium) var(--ease-enter) both;
+  }
+  @keyframes ui-check-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  html[data-motion='reduce'] .ui-success-check-path {
+    animation: none;
+  }
+  /* The copy button keeps the look of the bar it sits in; only its content changes. */
+  .ui-copy-body,
+  .ui-copy-icon,
+  .ui-copy-mark {
+    display: inline-flex;
+    align-items: center;
+  }
+  .ui-copy-body {
+    gap: inherit;
+  }
+  /* The mark bumps with the spring curve, a little longer than a plain m-pop. */
+  .ui-copy-mark {
+    --m-duration: var(--motion-medium);
+    --m-ease: var(--ease-spring);
+  }
+  .ui-copy-btn.is-ok .ui-copy-icon {
+    color: var(--ok);
+  }
+  .ui-copy-btn.is-error .ui-copy-icon {
+    color: var(--danger);
+  }
 }

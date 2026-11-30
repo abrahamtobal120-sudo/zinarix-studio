@@ -1078,11 +1078,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     }, 10);
   };
 
-  const copyTurn = (turn: Turn) => {
-    void navigator.clipboard.writeText(turn.content);
-    toast(t('copied'));
-  };
-
   /** Runs a "/" command; returns true when it was handled without sending text. */
   const runSlash = (text: string): Promise<boolean> =>
     runSlashCommand(text, {
@@ -1483,7 +1478,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     regenerate: () => void regenerate(),
     continueLast,
     agentOff: () => setAgentMode(false),
-    copy: copyTurn,
     quote: quoteTurn,
     handoff,
     decide,
@@ -1500,7 +1494,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       regenerate: () => latest.current!.regenerate(),
       continueLast: () => latest.current!.continueLast(),
       agentOff: () => latest.current!.agentOff(),
-      copy: (turn) => latest.current!.copy(turn),
       quote: (turn) => latest.current!.quote(turn),
       handoff: (turn) => latest.current!.handoff(turn),
       decide: (toolCallId, d, rid) => latest.current!.decide(toolCallId, d, rid),

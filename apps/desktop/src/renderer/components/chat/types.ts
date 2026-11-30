@@ -60,7 +60,6 @@ export interface TurnActions {
   regenerate: () => void;
   continueLast: () => void;
   agentOff: () => void;
-  copy: (turn: Turn) => void;
   quote: (turn: Turn) => void;
   handoff: (turn: Turn) => void;
   decide: (toolCallId: string, d: ToolDecision, rid?: string) => void;

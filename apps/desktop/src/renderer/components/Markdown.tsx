@@ -8,6 +8,7 @@ import { getEditor, setState, toast } from '../store';
 import { fileIcon } from './icons';
 import { Icon } from './Icon';
 import { runInTerminal } from './Terminal';
+import { CopyButton } from '../ui/Feedback';
 
 /**
  * Minimal, injection-safe Markdown: builds React elements (no innerHTML), so model output
@@ -385,7 +386,6 @@ const LANG_EXT: Record<string, string> = {
 const SHELL = /^(bash|sh|shell|zsh|console|terminal|powershell|ps1|cmd)$/i;
 
 function CodeBlock({ lang, code, done }: { lang: string; code: string; done: boolean }) {
-  const [copied, setCopied] = useState(false);
   const tokens = useCodeTokens(lang, code, !done);
   const insert = (replaceSelection: boolean) => {
     const ed = getEditor();
@@ -414,16 +414,7 @@ function CodeBlock({ lang, code, done }: { lang: string; code: string; done: boo
         </span>
         {done && (
           <span className="code-actions">
-            <button
-              onClick={() => {
-                void navigator.clipboard.writeText(code);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1200);
-              }}
-            >
-              <Icon name={copied ? 'check' : 'copy'} size={12} />
-              {copied ? t('copied') : t('copy')}
-            </button>
+            <CopyButton text={code} showLabel iconSize={12} />
             <button onClick={() => insert(false)}>
               <Icon name="insert" size={12} />
               {t('insert')}

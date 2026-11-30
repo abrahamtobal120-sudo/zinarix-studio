@@ -7,7 +7,7 @@ import { Icon } from '../Icon';
 import { ProviderLogo } from '../ProviderLogo';
 import { Markdown } from '../Markdown';
 import { PlanBar } from '../AgentPlan';
-import { Badge } from '../../ui';
+import { Badge, CopyButton } from '../../ui';
 import { ToolCard } from './ToolCard';
 import { EDIT_TOOLS, contextLabel, stepsOf, type Turn, type TurnActions } from './types';
 import './turns.css';
@@ -246,10 +246,7 @@ function TurnBody({
           {!live && (turn.content || turn.error || turn.stopped) && (
             <div className={`turn-actions${streamed.current ? ' turn-actions-in' : ''}`}>
               {turn.content && (
-                <button title={t('copy')} onClick={() => actions.copy(turn)}>
-                  <Icon name="copy" size={13} />
-                  <span className="turn-action-label">{t('copy')}</span>
-                </button>
+                <CopyButton text={turn.content} showLabel labelClassName="turn-action-label" />
               )}
               {turn.content && (
                 <button title={t('chatQuote')} onClick={() => actions.quote(turn)}>

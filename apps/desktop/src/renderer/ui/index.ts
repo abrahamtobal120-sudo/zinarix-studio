@@ -48,4 +48,6 @@ export { PanelState } from './PanelState';
 export type { PanelStateProps } from './PanelState';
 export { List, ListRow } from './ListRow';
 export type { ListProps, ListRowProps } from './ListRow';
+export { CopyButton, SuccessCheck, useFlash, announceFeedback, FLASH_MS } from './Feedback';
+export type { CopyButtonProps, FlashState } from './Feedback';
 export { portalContainer } from './portal';

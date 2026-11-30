@@ -106,7 +106,11 @@ describe('ProgressBar', () => {
     expect(moving.filter((d) => /\b(width|all)\b/.test(d))).toEqual([]);
     for (const frames of sheet.matchAll(/@keyframes [\w-]+ \{([\s\S]*?\}\s*)\}/g)) {
       const props = [...frames[1]!.matchAll(/^\s*([a-z-]+):/gm)].map((m) => m[1]);
-      expect(props.filter((p) => p !== 'transform' && p !== 'opacity')).toEqual([]);
+      // F5.4.3: `stroke-dashoffset` draws the check of SuccessCheck. It only repaints a small
+      // SVG path and never moves layout, so it is the one other property allowed here.
+      expect(
+        props.filter((p) => p !== 'transform' && p !== 'opacity' && p !== 'stroke-dashoffset'),
+      ).toEqual([]);
     }
   });
 

@@ -10,6 +10,7 @@ import {
   Badge,
   Button,
   Checkbox,
+  CopyButton,
   ContextMenu,
   Dialog,
   DialogClose,
@@ -30,6 +31,7 @@ import {
   Select,
   Skeleton,
   Spinner,
+  SuccessCheck,
   Switch,
   Tabs,
   Textarea,
@@ -232,6 +234,12 @@ export function Gallery() {
           <ProgressBar value={null} label={t('galLoading')} size="sm" />
           <Skeleton lines={2} />
         </div>
+      </Section>
+
+      <Section name="CopyButton · SuccessCheck">
+        <CopyButton text={t('galHint')} />
+        <CopyButton text={t('galHint')} showLabel />
+        <SuccessCheck size={20} />
       </Section>
 
       <Section name="List · ListRow">
