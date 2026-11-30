@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 14      |
+| 5    | Animaciones y microinteracciones                       | 20      | 15      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **111** |
+|      | **Total**                                              | **167** | **112** |
 
 ---
 
@@ -793,6 +793,13 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Reducir animaciones:** el "+" pasa a "×" sin transición y las filas no tienen animación (si no, la regla global las dejaba en 0,01 ms pero con su retraso). El menú solo se funde y las píldoras hacen el fundido de `m-pop` reducido.
   - **VA (26 de 26):** curva y duración del giro, 0° y 45°, lado y origen del menú, retrasos de las 15 filas (0…105 ms), animación de cada fila, fin del escalonado (185 ms por tiempos, 199 ms medido cuadro a cuadro), filas opacas y en su sitio al terminar, flechas y Esc, 10 aperturas y cierres rápidos sin filas a medias, las dos píldoras con `m-pop` al encenderse, y con `data-motion="reduce"` sin giro, sin escalonado y con fundidos. Sin errores de página.
   - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. vitest entero: 3256 pasan y 3 en rojo en la primera vuelta; en la segunda solo las 2 conocidas de `optional-integrations.css` (la tercera fue intermitente).
+- **2026-11-30 · F5.3.2 (`db5bff6`):** todas las sesiones siguen montadas, como antes; `ChatPanel` compara el chat de cada panel antes y después del cambio (`chat/switchMotion.ts`, `chatEnters`) y marca solo la sesión que entra con `data-chat-enter`. La marca se quita en su `animationend` (los de dentro, que suben en burbuja, no cuentan), así que nada se queda a medias.
+  - **Cambio de pestaña:** la sesión entrante hace `m-slide-in-right` o `m-slide-in-left` según el lado de su pestaña, con `--motion-distance: 4px`, `--motion-short` y `--ease-enter`. Una sesión que ya estaba a la vista (la otra mitad de la vista dividida) no se mueve. Al cerrar un chat, la vecina entra desde su lado.
+  - **Duración:** el plan de fases decía `--motion-medium`, pero los pasos de F5.3.2 piden `--motion-short` para el cambio de chat; seguí los pasos. `--motion-medium` (220 ms, 8 px) se usa para el segundo panel de la vista dividida, que entra con `m-slide-in-right`.
+  - **Chat nuevo:** el estado vacío (`ChatEmpty`, en `Composer.tsx`) lleva `m-rise`, que hace `m-rise-in` y con "reducir" solo se funde en 80 ms.
+  - **Reducir animaciones:** la regla global de `20-a11y.css` deja la entrada de la sesión en 0,01 ms.
+  - **VA (20 de 20, dos veces):** A→C entra desde la derecha y C→B desde la izquierda (140 ms, 4 px), solo se marca la que entra, las demás siguen montadas y ocultas, al acabar no queda marca y la opacidad es 1; chat nuevo con `m-rise-in`; 20 cambios rápidos entre dos chats sin opacidad a medias, marcas ni animaciones pendientes; vista dividida con el segundo panel en `m-slide-in-right` de 220 ms y el primero quieto; una respuesta simulada de 3 s siguió llegando con su chat oculto y llegó entera tras cambiar dos veces de pestaña; con `data-motion="reduce"` todo instantáneo. Sin errores de página (el aviso "Falló la ventana de diálogo" de la captura lo provoca la sonda al quitar a mano la bienvenida del DOM).
+  - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. `test/multi-ai.test.ts` pasa. Nueva `test/chatSwitchMotion.test.ts` (7 pruebas). vitest entero: 3264 pasan y 2 en rojo, las conocidas de `optional-integrations.css`.
 
 ---
 
@@ -2764,7 +2771,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.3.2 — Cambio de chat
 
-- [ ] Hecha
+- [x] Hecha (db5bff6) — verificado
 - **Agente:** ANIM
 - **Depende de:** F5.1.2, F4.1.6
 - **Archivos:** `components/Chat.tsx` (render de sesiones, 2082–2089), `components/chat/turns.css`
@@ -2774,8 +2781,8 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   3. Chat nuevo: el estado vacío entra con `m-rise-in`.
   4. Vista dividida: el segundo panel entra con `m-slide-in-right`.
 - **Aceptación:**
-  - [ ] Cambiar de chat mientras otro sigue respondiendo no interrumpe la respuesta.
-  - [ ] Alternar 20 veces rápido entre dos chats no deja ninguno a media opacidad.
+  - [x] Cambiar de chat mientras otro sigue respondiendo no interrumpe la respuesta.
+  - [x] Alternar 20 veces rápido entre dos chats no deja ninguno a media opacidad.
 - **Prueba:** VB y VA; `test/multi-ai.test.ts` pasa.
 - **Paralelo con:** F5.3.1, F5.3.3–F5.3.5. **No** con F5.3.3 si ambas tocan `Chat.tsx` a la vez.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
