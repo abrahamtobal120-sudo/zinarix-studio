@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 17      |
+| 5    | Animaciones y microinteracciones                       | 20      | 18      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **114** |
+|      | **Total**                                              | **167** | **115** |
 
 ---
 
@@ -832,6 +832,24 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - con `data-motion="reduce"`, nada se anima. Sin errores de página.
   - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. Nueva `test/ui/agentMotion.test.tsx` (8 pruebas); `toolCard` y `diffReview` pasan. vitest entero: 3317 pasan y 3 en rojo, ninguno de este cambio: las 2 conocidas de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
   - `ToolCard.tsx` tiene cambios sin commit de otra sesión (`apply_patch`, `patchFiles`); en el commit solo entraron los de F5.3.4.
+- **2026-11-30 · F5.4.2 (`ad4a4f9`):** solo `transform` y `opacity`, con la biblioteca de `ui/motion.css`. `DropOverlay` está en `layout/DropOverlay.tsx` (salió de `App.tsx` en F3.1.2a), que no se tocó.
+  - **Velo de la ventana:** fases `over`, `dropped` y `leaving` (`data-phase`). El velo entra con `m-fade-in` y el recuadro con `m-scale-in` (`--motion-medium`). La respiración es un anillo en `::after` con `m-pulse` infinito (`--motion-long` × 4), para no atenuar el texto. Al soltar, el recuadro hace `m-pop` (`--ease-spring`) y el velo sale con `m-fade-out` tras `--motion-short`.
+  - **Nunca se queda pegado:** sale en cuanto un `dragleave` cae en el borde de la ventana (`leftWindow`); si dejan de llegar `dragover` (Esc, soltar fuera, un `dragleave` perdido) sale a los `DROP_IDLE_MS` (1000 ms); y un temporizador de 800 ms lo quita aunque la animación de salida no termine.
+  - **Caja de mensaje:** con una imagen encima (`useDragHover` + `dragHasImage`, en `chat/dragHover.ts`), el borde pasa a discontinuo y un velo `--scrim-soft` con "Suelta para adjuntar la imagen" (`chatDropImage`, por `attr(data-drop-label)`) cubre la caja. La miniatura nueva entra con `m-pop`. El velo global no sale sobre la caja.
+  - **Separadores:** la línea es `.sash::after` (`styles/20-a11y.css`): oculta y a `scaleX(0.5)` en reposo, con `--focus` y a anchura completa al pasar el ratón o con foco del teclado, y a 1,5× mientras se arrastra (`Sash.tsx` pone `is-dragging`). Se quitaron los fondos de `:hover` de `03-layout.css` y de `video.css`; el separador sigue midiendo 4 px.
+  - **Lista de chats:** la fila arrastrada lleva `is-dragged` desde `startChatDrag` hasta su `dragend` (escala 1,02, `--elevation-2`, fondo). La carpeta destino tiene contorno discontinuo y barra de 3 px a la izquierda que entran con un fundido, y usa `useDragHover`, así que un arrastre cancelado tampoco la deja realzada.
+  - **Reducir animaciones:** solo fundidos (`--motion-micro`): sin escala, sin respiración y sin `m-pop`; la miniatura entra con fundido.
+  - **VA (19 de 19, dos veces y otra con `reduce`):** arrastres sintéticos con un `DataTransfer` real en la app compilada:
+    - velo con `m-fade-in` y recuadro con `m-scale-in`; respiración `m-pulse` infinita con el recuadro a opacidad 1; quieto 2,5 s encima sigue;
+    - salir por el borde lo quita en 131 ms; sin `dragleave` (dos `dragenter` y ninguna salida) se va en ~1,1 s;
+    - al soltar, `m-pop` y fuera en ~250 ms;
+    - imagen sobre la caja: borde discontinuo, velo `rgba(0,0,0,0.25)` con el texto, sin velo global; se quita al salir; al soltar, miniatura con `m-pop`;
+    - separador: en reposo opacidad 0 y `scaleX(0.5)`, al pasar el ratón opacidad 1 y entero, al arrastrar `scaleX(1.5)` con el ancho en 4 px, la marca se quita al soltar, y con foco del teclado también se ve;
+    - lista de chats con arrastre HTML5 real (ratón de Playwright): fila con `scale(1.02)` y sombra, carpeta con contorno discontinuo y barra `inset`; al soltar el chat se movió ("Chat movido a…") y no queda nada marcado; un arrastre cancelado con Esc tampoco deja nada.
+    - Sin errores de página.
+  - **A mano:** un arrastre de verdad desde el Explorador de Windows (carpeta e imagen) no se puede hacer desde el script: queda para una persona, junto con la sensación de la respiración.
+  - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. Nueva `test/ui/dragDrop.test.tsx` (14 pruebas, jsdom). vitest entero: 3331 pasan y 3 en rojo, ninguno de este cambio: las 2 conocidas de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
+  - `03-layout.css` e `i18n.ts` tienen cambios sin commit de otra sesión; en el commit solo entraron los de F5.4.2.
 
 ---
 
@@ -2900,7 +2918,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.4.2 — Arrastrar y soltar
 
-- [ ] Hecha
+- [x] Hecha (ad4a4f9) — verificado en la app con arrastres simulados; falta probarlo a mano con el ratón (sección E)
 - **Agente:** ANIM
 - **Depende de:** F5.1.2, F3.1.5, F3.2.3
 - **Archivos:** `App.tsx` (`DropOverlay`, 215–284), `styles/09-start.css` (`.drop-overlay`), `layout/Sash.tsx`, `styles/20-a11y.css` (`.sash`), `components/chat/ChatList.tsx` (124–144), `components/chat/composer.css`
@@ -2911,8 +2929,8 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   4. Separadores: la línea se ensancha y toma el color de acento al pasar el ratón y al arrastrar (con `transform: scaleX` o `scaleY`).
   5. Lista de chats: el elemento arrastrado se eleva (sombra y escala 1,02) y la carpeta destino se realza.
 - **Aceptación:**
-  - [ ] Arrastrar una carpeta sobre la ventana y salir sin soltar no deja el velo pegado.
-  - [ ] Cada destino válido se distingue sin depender solo del color.
+  - [x] Arrastrar una carpeta sobre la ventana y salir sin soltar no deja el velo pegado.
+  - [x] Cada destino válido se distingue sin depender solo del color.
 - **Prueba:** VB; a mano arrastrando carpeta, imagen y chat.
 - **Paralelo con:** F5.4.1, F5.4.3. **No** con F5.2.1 (`App.tsx`).
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
