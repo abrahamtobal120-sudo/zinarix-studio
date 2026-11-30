@@ -75,6 +75,31 @@
     --syn-tag: #7aa8f0;
     --syn-attr: #a8d4f5;
     --syn-regexp: #e08a8a;
+    /* Terminal (xterm) ANSI colors, read by components/Terminal.tsx (F4.4.1). xterm's own set is
+     made for black: on our grays its blue is hard to read. */
+    --term-black: #3b3d45;
+    --term-red: #f47174;
+    --term-green: #7fd48a;
+    --term-yellow: #e8c36a;
+    --term-blue: #6cb6ff;
+    --term-magenta: #d197f5;
+    --term-cyan: #5fd4dd;
+    --term-white: #d6d6dc;
+    --term-bright-black: #8a8c96;
+    --term-bright-red: #ff9496;
+    --term-bright-green: #a2e8aa;
+    --term-bright-yellow: #f5d98e;
+    --term-bright-blue: #96caff;
+    --term-bright-magenta: #e2b8ff;
+    --term-bright-cyan: #8ee6ec;
+    --term-bright-white: #ffffff;
+    /* --sel is too faint under terminal text: a clearly visible blue instead. */
+    --term-selection: #3a5f9a;
+    --term-selection-inactive: #2f4366;
+    --term-selection-fg: #ffffff;
+    --term-scrollbar: rgb(255 255 255 / 0.18);
+    --term-scrollbar-hover: rgb(255 255 255 / 0.3);
+    --term-scrollbar-active: rgb(255 255 255 / 0.4);
     --shadow: var(--elevation-4); /* deprecated: remove in F8.5.1 */
     --brand-1: #2f6fdb;
     --brand-2: #2563eb;
@@ -137,6 +162,29 @@
     --syn-tag: #116329;
     --syn-attr: #0550ae;
     --syn-regexp: #7a3e9d;
+    /* Terminal ANSI colors: xterm's yellow and white vanish on white, so darker ones. */
+    --term-black: #2b2b31;
+    --term-red: #c4262e;
+    --term-green: #1d7a33;
+    --term-yellow: #8a6100;
+    --term-blue: #1a5fc8;
+    --term-magenta: #9133b8;
+    --term-cyan: #0e7686;
+    --term-white: #6b6d76;
+    --term-bright-black: #5c5e66;
+    --term-bright-red: #d9363e;
+    --term-bright-green: #25883d;
+    --term-bright-yellow: #9c6e00;
+    --term-bright-blue: #2a6fd8;
+    --term-bright-magenta: #a043c8;
+    --term-bright-cyan: #13808f;
+    --term-bright-white: #2b2b31;
+    --term-selection: #b4d3ff;
+    --term-selection-inactive: #d6e6ff;
+    --term-selection-fg: #000000;
+    --term-scrollbar: rgb(0 0 0 / 0.2);
+    --term-scrollbar-hover: rgb(0 0 0 / 0.32);
+    --term-scrollbar-active: rgb(0 0 0 / 0.42);
     --shadow: var(--elevation-4); /* deprecated: remove in F8.5.1 */
     --brand-1: #1f5fd0;
     --brand-2: #2563eb;
