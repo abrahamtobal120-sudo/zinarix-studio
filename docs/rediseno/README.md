@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 17      |
+| 6    | Accesibilidad extra                                    | 22      | 18      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **133** |
+|      | **Total**                                              | **167** | **134** |
 
 ---
 
@@ -1259,6 +1259,24 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - El `.zvproj` guardado lleva `alt` y `description`.
     - Tras cerrar el estudio y abrir `demo.zvproj` desde el explorador, la tarjeta y los dos campos tienen los textos.
   - **Quedan:** usar el texto y la descripción al exportar (subtítulos y audiodescripción) es F6.4.2. Falta que una persona lo oiga con un lector de pantalla.
+- **2026-11-30 · F6.4.2 (`874571e`):** subtítulos que se pueden apagar y descripciones exportables.
+  - **Paso 1 (diálogo de exportar):** sección "Accesibilidad" bajo el resto de opciones, con el selector "Subtítulos" (Quemados en la imagen / Pista que se puede apagar / Archivo aparte (.srt y .vtt) / Ninguno) y su ayuda enlazada. `prefs.captionsDefault` es un booleano: `false` empieza en "Quemados" (como hasta ahora) y `true` en "Pista que se puede apagar" (`initialCaptionMode`). `ExportOptions` gana `captions?` y `descriptions?`, opcionales; sin ellos todo sale como antes (el agente y `video_export` no cambian). El esquema zod de `video:export` en `main.ts` los acepta.
+  - **Paso 2 (pista):** `shared/videoRender.ts` no se tocó. En `main/video/video.ts`, si los subtítulos no van quemados, el render recibe el proyecto sin la pista "Subtítulos" (`withoutCaptions`). Después del render y antes de dar nombre al archivo, `accessibleOutputs` mete la pista con FFmpeg: `-map 0 -map 1:0 -c copy -c:s mov_text`, con título "Subtítulos", idioma de la transcripción (ISO 639-2, `und` si no se sabe) y marcada por defecto. El video y el audio se copian, no se vuelven a codificar.
+    - Los cues salen de la pista "Subtítulos" (el karaoke vuelve a ser un cue por frase, `trackCues`) o, si no hay pista, de las transcripciones; se recortan al rango exportado y empiezan en 0 (`exportCaptionCues`).
+    - Si FFmpeg falla, el MP4 se entrega sin pista, el `.srt` queda al lado y el trabajo termina "Listo" con un aviso (`warning`) que la cola muestra. Cancelar durante este paso deja el trabajo "Cancelado", no en error.
+    - "Archivo aparte" escribe `video.srt` y `video.vtt` junto al MP4; "Ninguno" no dibuja ni escribe nada.
+  - **Paso 3 (descripciones):** casilla "Exportar descripciones (.txt y .vtt)", marcada de entrada si algún medio tiene descripción. Escribe `video.descripciones.vtt` (WebVTT con `NOTE kind=descriptions`, para un `<track kind="descriptions">`) y `video.descripciones.txt` (tiempos y nombre del medio). Cada medio sale en su momento de la línea de tiempo; los clips seguidos del mismo medio se juntan y las pistas ocultas no cuentan (`descriptionCues`). La cola lista los archivos escritos ("También: …"). En el panel IA, "Guardar descripciones (.vtt)" hace lo mismo sin exportar, y "Guardar .srt/.vtt" usa ahora `trackCues` (karaoke plegado), igual que la exportación.
+  - **Paso 4 (avisos):** "Medios con voz sin transcribir: N" (botón "Transcribir": elige el primer clip de ese medio, abre la pestaña IA y lleva el foco a ella) y "Medios sin texto alternativo: N" (botón "Escribir el texto": elige el medio en la biblioteca y lleva el foco al campo `#vs-alt` del Inspector). Los dos cierran el diálogo y no bloquean la exportación. El texto va en `--warn` sobre `--bg-2`: de 5,18:1 a 14,1:1 en los 10 temas, y 10,6:1 y 12,3:1 en los de alto contraste.
+  - **Paso 5 (estilos):** `classic` tiene caja (#101010) y `yellow` y `bold` contorno negro, todos muy por encima de 4.5:1. `minimal` solo tenía sombra: ahora lleva un contorno negro de 0,1 (21:1 con su blanco). Una prueba lo exige a los cuatro.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **`test/videoAi.test.ts`** (10 pruebas nuevas, pasan las 28): valor inicial según la preferencia, quitar solo la pista de subtítulos, cues de exportación con rango, descripciones por medio (juntar, pista oculta, rango), el `.vtt` de descripciones (cabecera, `NOTE kind=descriptions`, cada bloque con su línea de tiempos) y el `.txt`, los avisos, el contraste de los cuatro estilos, los nombres de archivos y el idioma.
+    - **Con FFmpeg y `ffprobe`:** con "pista", el MP4 tiene un flujo `subtitle` `mov_text` en `spa`, la imagen queda limpia donde antes estaba el título, el flujo lleva los dos cues a su hora y se escriben las descripciones. "Quemados" sigue dibujando sin flujo; "archivo" no dibuja y escribe `.srt` y `.vtt`.
+    - **vitest entero:** pasan 4448 y fallan 3, las de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet).
+  - **`smoke:video`** (paso 11 nuevo, 5 comprobaciones): 35 de 35 sobre la app compilada, dos vueltas. Abre desde el explorador una copia del proyecto con transcripción y sin texto alternativo; el diálogo tiene la sección con 4 opciones, "Quemados" y la casilla marcada; avisa del texto que falta y su botón cierra el diálogo y deja el foco en el campo; exportado con "Pista que se puede apagar", `ffprobe` encuentra el flujo `mov_text` en `spa`, y al lado están las descripciones.
+  - **Quedan:**
+    - No se probó a mano el camino de fallo de la pista (FFmpeg siempre la añadió); el código lo cubre, pero ninguna prueba lo provoca.
+    - Falta que una persona encienda y apague la pista en un reproductor (VLC, Películas y TV) y oiga las descripciones con un lector de pantalla.
 
 ---
 
@@ -3715,7 +3733,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.4.2 — Subtítulos que se pueden apagar y descripciones exportables
 
-- [ ] Hecha
+- [x] Hecha (874571e) — verificado con VB, `smoke:video` (35 de 35) y `ffprobe` (flujo `mov_text`; ver E)
 - **Agente:** A11Y (nivel Potente)
 - **Depende de:** F6.4.1, F4.9.1, F1.5.1
 - **Archivos:** `components/video/ExportDialog.tsx`, `components/video/AiPanel.tsx` (442–482), `shared/videoCaptions.ts`, `main/video.ts` (paso de exportación), `components/video/strings.ts`, `test/videoAi.test.ts`
@@ -3726,8 +3744,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   4. Aviso en el diálogo si hay voz sin transcribir o medios sin texto alternativo, con un botón que lleva a arreglarlo. No bloquea la exportación.
   5. Estilos de subtítulos: comprueba que los cuatro (`classic`, `yellow`, `bold`, `minimal`) tienen fondo o contorno que da 4.5:1 sobre cualquier imagen.
 - **Aceptación:**
-  - [ ] Un MP4 exportado con "pista que se puede apagar" muestra los subtítulos como pista en un reproductor (comprobable con `ffprobe`: un flujo de tipo `subtitle`).
-  - [ ] `test/videoAi.test.ts` pasa, con un caso para el `.vtt` de descripciones.
+  - [x] Un MP4 exportado con "pista que se puede apagar" muestra los subtítulos como pista en un reproductor (comprobable con `ffprobe`: un flujo de tipo `subtitle`).
+  - [x] `test/videoAi.test.ts` pasa, con un caso para el `.vtt` de descripciones.
 - **Prueba:** VB; `smoke:video`; `ffprobe` sobre el archivo exportado.
 - **Paralelo con:** F6.4.1, F6.4.3, F6.4.4.
 - **Riesgo y reversa:** medio (toca la exportación; el paso nuevo es opcional y, si falla, se entrega el MP4 sin pista y se avisa). Reversa: `git revert`.
