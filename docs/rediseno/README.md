@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 1       |
+| 6    | Accesibilidad extra                                    | 22      | 2       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **117** |
+|      | **Total**                                              | **167** | **118** |
 
 ---
 
@@ -864,6 +864,29 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Resultado (Core Ultra 7 265, gráficos Intel, pantalla a 60 Hz):** los 8 escenarios dentro del umbral en las 5 vueltas completas con animaciones y en las 3 con `reduce`. Peor caso: Ajustes 4,5 % y paleta 4,9 % en una vuelta cada uno; el resto entre 0 y 3 %. Avisos, menú "+" y la respuesta de 3000 palabras quedan entre 0 y 0,7 % (p95 ~18,5 ms, 55–57 fps).
   - **Pausas de 200–450 ms:** en algunas vueltas, tras abrir o cerrar paneles, Ajustes, la paleta o cambiar de pestaña sale un cuadro de 200–450 ms (por eso el fps medio de esos escenarios baja a 38–50). Esos cuadros tienen 0 ms de script y 0–3 ms de estilo y layout, y salen igual con "Reducir animaciones" (también en el menú "+" y en los avisos), así que no son coste de las animaciones: el tiempo se va fuera del script y del layout (pintar y presentar el cuadro). Hay vueltas sin ninguna. Queda anotado para `F8.2.1`; con ellas el margen hasta el 5 % es corto en Ajustes y en la paleta.
   - **VB:** eslint y prettier bien en el script. Sin errores de página en ninguna vuelta.
+
+- **2026-11-30 · F6.1.1 (`9beaa62`):** foco visible en todo.
+  - **Regla global:** `:focus-visible { outline: var(--focus-width) solid var(--focus); outline-offset: 2px }` en un bloque `@layer base` de `styles/02-app.css`. Va en `base` y no en `features` porque si no pisaría las reglas de foco de `ui/` (capa `components`): así cualquier regla propia, o un simple cambio de `outline-offset`, manda sobre ella. `html[data-focus='thick']` pone `--focus-width` a 3 px. Se quitó la regla antigua de `button`/roles (1 px de separación), y los 12 `outline: 2px solid var(--focus)` fijos pasan a `var(--focus-width)`.
+  - **`outline: none`:** al empezar ya eran 34, no 41. Ahora son 11, y `test/ui/focusVisible.test.ts` los lista uno a uno con su reemplazo:
+    - el borde de los campos nativos, que pasa a `--focus` (2);
+    - cinco cajas que dibujan el anillo con `:focus-within`: la dirección y el inicio del navegador, la búsqueda del panel, la píldora de diseño y la búsqueda global. Esas cajas pasan de una sombra translúcida a un `outline` en `--focus`;
+    - el texto que se escribe sobre el lienzo vectorial (borde discontinuo);
+    - `.vs-root`, que solo recibe las teclas del estudio;
+    - el asa de la vista dividida (línea `::after`);
+    - la barra de actividad (anillo en `::after`).
+  - **Recuperan el anillo:** los lienzos (imagen, pintura, vector, 3D y el juego sin conexión, problema M-10), el árbol de escena de juegos, las capas de diseño, las celdas del notebook, las tarjetas de medios de Video Studio, las filas del explorador, los menús de `ui/` y los del puente y del espacio.
+  - **Filas de listas** (árbol, opciones y menús): el anillo va hacia dentro, para que la fila vecina y el borde del scroll no lo corten.
+  - **Temas de contraste de Windows:** todo `:focus-visible` y las cajas con `:focus-within` llevan anillo en `Highlight`.
+  - **2.4.11:** `focusUnobscured.ts` (nuevo, se instala en `main.tsx`) marca con `data-focus-under` el aviso, la bandera de actualización o novedad o el botón de ayuda que tape al menos un 25 % del elemento con foco de teclado; `20-a11y.css` lo funde y deja pasar los clics. Vuelve en cuanto el foco se va. Solo cuenta el foco de teclado, y un elemento grande (el editor) no lo dispara. Además, `scroll-padding` en las listas con cabecera fija (búsqueda, proveedores, modelos, revisión de cambios, variables del notebook y tablas de Supabase) y en la línea de tiempo (28 px arriba y 156 px a la izquierda).
+  - **VA (11 de 11, app compilada a 1440×900):**
+    - Recorrido con Tab con el foco visible en los 25 elementos distintos de la pantalla principal, en los 10 de Ajustes y en los 49 de Video Studio.
+    - El anillo mide 2 px, y 3 px con el foco grueso.
+    - Un aviso sobre el foco de teclado se funde y vuelve al irse el foco.
+    - Con `scroll-padding` la fila llevada a la vista con `scrollIntoView({block:'nearest'})` queda bajo la cabecera fija y no detrás (sin él, queda tapada). Al enfocar, Chromium centra el elemento, así que ahí la cabecera casi nunca tapa.
+    - Sin errores de página. Capturas revisadas: paleta, Ajustes y la barra superior.
+  - **VB:** typecheck en 0, eslint y prettier bien en lo tocado, y `test/ui/focusVisible.test.ts` nueva (11 pruebas). vitest entero: pasan 3396 y fallan 3, ninguna por este cambio (las 2 conocidas de `optional-integrations.css` y la búsqueda real de PlatformIO en internet).
+  - **Queda para una persona:** recorrer con Tab con un lector de pantalla y en un tema de contraste de Windows real.
+  - `games.css`, `image-editor.css`, `notebook.css`, `03-layout.css`, `04-editor.css` y `13-settings.css` tienen cambios sin commit de otra sesión; en el commit solo entraron los de F6.1.1.
 
 ---
 
@@ -3016,7 +3039,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.1.1 — Foco visible en todo
 
-- [ ] Hecha
+- [x] Hecha (9beaa62) — verificado
 - **Agente:** A11Y
 - **Depende de:** F1.2.2, F1.5.2
 - **Archivos:** `styles/02-app.css` (regla global de foco, 34–39), `styles/20-a11y.css`, y los `.css` con `outline: none` u `outline: 0` (41 reglas)
@@ -3025,8 +3048,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. Revisa las 41 reglas `outline: none`: se conservan solo donde el foco se muestra de otra forma con contraste 3:1 o más (borde de un campo); en las demás se borran. Los cuatro lienzos enfocables recuperan el anillo (problema M-10).
   3. Criterio 2.4.11 (foco no tapado): la pila de avisos, las banderas de actualización y la burbuja de ayuda dejan de tapar el elemento enfocado; añade `scroll-margin` a las listas con cabecera fija.
 - **Aceptación:**
-  - [ ] Recorrer con Tab la pantalla principal, Ajustes y Video Studio: el foco se ve siempre.
-  - [ ] `grep -rnE "outline:\s*(none|0)\b" --include=*.css apps/desktop/src/renderer | wc -l` baja de 41 a 12 o menos, cada una con su reemplazo.
+  - [x] Recorrer con Tab la pantalla principal, Ajustes y Video Studio: el foco se ve siempre.
+  - [x] `grep -rnE "outline:\s*(none|0)\b" --include=*.css apps/desktop/src/renderer | wc -l` baja de 41 a 12 o menos, cada una con su reemplazo.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F6.1.2–F6.1.5, subfases 6.2 y 6.3.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
