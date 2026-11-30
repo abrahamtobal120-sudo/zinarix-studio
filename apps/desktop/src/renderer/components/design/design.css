@@ -232,7 +232,7 @@
   .dz-twisty {
     display: inline-flex;
     justify-content: center;
-    transition: transform 0.12s ease;
+    transition: transform var(--motion-short) var(--ease-standard);
     color: var(--fg-dim);
   }
   .dz-twisty.open {

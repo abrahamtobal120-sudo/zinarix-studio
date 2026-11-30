@@ -15,8 +15,8 @@
     border-radius: var(--radius-lg);
     box-shadow: var(--elevation-1);
     transition:
-      border-color 0.13s ease,
-      box-shadow 0.13s ease;
+      border-color var(--motion-short) var(--ease-standard),
+      box-shadow var(--motion-short) var(--ease-standard);
   }
   .chat-input:focus-within {
     border-color: color-mix(in srgb, var(--focus) 60%, var(--border));
@@ -247,7 +247,7 @@
     margin-right: var(--space-1);
   }
   .chat-input .chat-input-bar > .add-menu-btn .icon {
-    transition: transform 0.15s ease;
+    transition: transform var(--motion-short) var(--ease-standard);
   }
   .chat-input .chat-input-bar > .add-menu-btn[data-state='open'] .icon {
     transform: rotate(45deg);

@@ -20,9 +20,9 @@
     touch-action: none;
     user-select: none;
     transition:
-      transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 0.18s,
-      filter 0.18s;
+      transform var(--motion-medium) var(--ease-enter),
+      box-shadow var(--motion-medium) var(--ease-standard),
+      filter var(--motion-medium) var(--ease-standard);
   }
   .hlp-bubble:hover {
     background: var(--bg-4);
@@ -61,8 +61,8 @@
     opacity: 0;
     transform: translateY(4px);
     transition:
-      opacity 0.15s,
-      transform 0.15s;
+      opacity var(--motion-short) var(--ease-enter),
+      transform var(--motion-short) var(--ease-enter);
   }
   .hlp-tip small {
     font-size: var(--text-xs);
@@ -269,19 +269,6 @@
   }
   .hlp-pull-label {
     font-size: var(--text-sm);
-  }
-  .hlp-bar {
-    width: 100%;
-    height: 6px;
-    background: var(--bg-4);
-    border-radius: var(--radius-full);
-    overflow: hidden;
-  }
-  .hlp-bar > span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-    transition: width 0.3s;
   }
 
   .hlp-cloud {

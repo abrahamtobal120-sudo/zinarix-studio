@@ -105,18 +105,13 @@
   .dbg-head-running .dbg-head-dot,
   .dbg-head-starting .dbg-head-dot {
     background: var(--ok);
-    animation: dbg-pulse 1.4s ease-in-out infinite;
+    animation: m-pulse calc(var(--motion-long) * 4) var(--ease-standard) infinite;
   }
   .dbg-head-stopped {
     border-left-color: var(--warn);
   }
   .dbg-head-stopped .dbg-head-dot {
     background: var(--warn);
-  }
-  @keyframes dbg-pulse {
-    50% {
-      opacity: 0.35;
-    }
   }
   html[data-motion='reduce'] .dbg-head-dot {
     animation: none !important;

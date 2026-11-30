@@ -208,7 +208,8 @@
     bottom: 0;
     width: 100%;
     background: var(--bg-4);
-    transition: width 40ms linear;
+    /* MixerMeters.tsx scales it from the right every frame; no transition needed. */
+    transform-origin: right;
   }
   .vs-meter-ch.vs-meter-over {
     background: var(--danger);

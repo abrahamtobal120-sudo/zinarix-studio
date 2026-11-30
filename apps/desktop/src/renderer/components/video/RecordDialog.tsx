@@ -308,7 +308,7 @@ export function RecordBar() {
           <code className="vs-rec-time">{clock(elapsed())}</code>
           {phase === 'paused' && <span className="vs-rec-paused">{t4('recPausedTag')}</span>}
           <span className="vs-rec-level" aria-hidden="true">
-            <span style={{ width: `${Math.round(Math.min(1, level * 1.6) * 100)}%` }} />
+            <span style={{ transform: `scaleX(${Math.min(1, level * 1.6)})` }} />
           </span>
         </>
       )}

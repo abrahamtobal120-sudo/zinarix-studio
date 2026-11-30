@@ -249,7 +249,7 @@
   .pv-ants {
     stroke: var(--black);
     stroke-dasharray: 4 4;
-    animation: pv-ants 0.6s linear infinite;
+    animation: pv-ants calc(var(--motion-long) * 5 / 3) linear infinite;
   }
   @keyframes pv-ants {
     to {

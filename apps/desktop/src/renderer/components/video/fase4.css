@@ -128,15 +128,10 @@
     color: var(--fg-strong);
   }
   .vs-rec-bar.recording .vs-rec-dot {
-    animation: vs-rec-blink 1.2s ease-in-out infinite;
+    animation: m-pulse calc(var(--motion-long) * 3.5) var(--ease-standard) infinite;
   }
   .vs-rec-bar.paused .vs-rec-dot {
     background: var(--warn);
-  }
-  @keyframes vs-rec-blink {
-    50% {
-      opacity: 0.25;
-    }
   }
   html[data-motion='reduce'] .vs-rec-bar.recording .vs-rec-dot {
     animation: none;
@@ -164,7 +159,8 @@
     display: block;
     height: 100%;
     background: var(--ok);
-    transition: width 80ms linear;
+    transform-origin: left;
+    transition: transform var(--motion-micro) linear;
   }
   .vs-rec-key {
     font-size: var(--text-xs);

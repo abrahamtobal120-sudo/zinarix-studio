@@ -5,6 +5,7 @@ import { t } from '../../i18n';
 import { api, newRequestId, updatePrefs, useStore } from '../../store';
 import { Icon } from '../Icon';
 import { Markdown } from '../Markdown';
+import { ProgressBar } from '../../ui';
 import './helper.css';
 
 /**
@@ -282,15 +283,10 @@ export function HelperBubble() {
                 {t('hlpPulling', { model })} {pct !== null ? `${pct}%` : pull?.status}
                 {pull?.total ? ` · ${fmtBytes(pull.completed)} / ${fmtBytes(pull.total)}` : ''}
               </div>
-              <div
-                className="hlp-bar"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={pct ?? undefined}
-              >
-                <span style={{ width: `${pct ?? 3}%` }} />
-              </div>
+              <ProgressBar
+                label={t('hlpPulling', { model })}
+                value={pct === null ? null : pct / 100}
+              />
               <button onClick={() => void api().helper.abort(pull!.id)}>
                 {t('hlpPullCancel')}
               </button>

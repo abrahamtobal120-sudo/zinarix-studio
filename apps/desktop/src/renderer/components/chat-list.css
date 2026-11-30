@@ -26,8 +26,8 @@
     font-weight: 500;
     cursor: pointer;
     transition:
-      background 0.12s,
-      border-color 0.12s;
+      background var(--motion-short) var(--ease-standard),
+      border-color var(--motion-short) var(--ease-standard);
   }
   .chat-list .chat-list-top-new:hover {
     background: var(--hover);
@@ -87,7 +87,7 @@
     opacity: 1;
     box-shadow: none;
     background: transparent;
-    transition: background 0.1s;
+    transition: background var(--motion-micro) var(--ease-standard);
   }
   .chat-list .chat-list-item:hover {
     background: var(--hover);

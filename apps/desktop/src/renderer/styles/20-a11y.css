@@ -109,6 +109,7 @@
     *:not(
       .m-spin,
       .ui-spinner,
+      .vs-spinner,
       .ui-progress-fill,
       .m-enter,
       .m-exit,

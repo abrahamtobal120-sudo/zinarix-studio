@@ -452,12 +452,12 @@
     gap: 8px;
     background: var(--bg);
     pointer-events: none;
-    animation: s3-splash 1.4s ease forwards;
+    animation: s3-splash calc(var(--motion-long) * 4) var(--ease-standard) forwards;
   }
   .s3-splash img {
     width: 96px;
     height: 96px;
-    animation: s3-splash-logo 1.4s ease forwards;
+    animation: s3-splash-logo calc(var(--motion-long) * 4) var(--ease-standard) forwards;
   }
   .s3-splash strong {
     font-size: var(--text-2xl);

@@ -83,7 +83,7 @@ export function useMeterLoop(): void {
         ] as const) {
           if (!el) continue;
           // The bar is a cover over the coloured scale: it shrinks as the level rises.
-          el.style.width = `${(1 - meterFrac(x)) * 100}%`;
+          el.style.transform = `scaleX(${1 - meterFrac(x)})`;
           el.parentElement?.classList.toggle('vs-meter-over', x > 1);
         }
         if (b.db) {

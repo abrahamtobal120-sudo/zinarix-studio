@@ -494,12 +494,7 @@
     border: 2px solid var(--border);
     border-top-color: var(--focus);
     border-radius: 50%;
-    animation: vs-spin 0.8s linear infinite;
-  }
-  @keyframes vs-spin {
-    to {
-      transform: rotate(360deg);
-    }
+    animation: m-spin calc(var(--motion-long) * 2) linear infinite;
   }
   .vs-library > .vs-lib-empty {
     flex: 1 1 auto;

@@ -124,7 +124,7 @@
 
   .te-chev {
     flex: none;
-    transition: transform 0.12s;
+    transition: transform var(--motion-short) var(--ease-standard);
   }
 
   .te-chev.open {
