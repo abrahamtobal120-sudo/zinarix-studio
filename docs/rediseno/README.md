@@ -1125,7 +1125,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - `terminalPanel.test.tsx`: la terminal abierta pasa de 20 a 26 px sin abrir otra sesión.
     - Arreglé dos errores de tipos que dejé en `tablesCharts.test.tsx` (F6.2.6); vitest no revisa tipos y no los vi.
     - vitest entero: pasan 4192 y fallan 3, las de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet).
-  - **VA:** `%TEMP%\zs-f631a.mjs` sobre la app compilada, 20 de 20 y sin errores de página. Cambia `fontScale` con la app abierta, sin reabrir nada:
+  - **VA:** `%TEMP%\zs-f631\va.mjs` sobre la app compilada, 20 de 20 y sin errores de página. Cambia `fontScale` con la app abierta, sin reabrir nada:
     - a 200 %: editor 14 → 28 px, terminal 13 → 26, barra de estado 12 → 24, caja del chat 13 → 26, explorador 13 → 26, celda del notebook 28 y diff de Git 28 (y 21 al pasar a 150 % con el diff abierto);
     - la barra de título se queda en 34 px y su texto crece de 12 a 17 px;
     - el mínimo de la ventana pasa a 1600 × 928 (90 % de 1032 de alto) y la ventana creció hasta él;
