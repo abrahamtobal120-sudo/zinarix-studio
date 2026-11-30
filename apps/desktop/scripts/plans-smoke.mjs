@@ -67,17 +67,17 @@ await win.waitForSelector('.tree-row');
 await win.waitForSelector('.onboarding', { timeout: 10000 });
 ok(true, 'la guía de inicio aparece la primera vez');
 await win.screenshot({ path: join(out, 'onboarding-1.png') });
-await win.locator('.onb-nav .primary').click();
-await win.locator('.onb-nav .primary').click();
+await win.locator('.onb-nav .ui-btn-primary').click();
+await win.locator('.onb-nav .ui-btn-primary').click();
 await win.waitForTimeout(300);
 ok(
   /gratis|free/i.test(await win.locator('.onboarding').textContent()),
   'la guía dice que todo es gratis',
 );
 await win.screenshot({ path: join(out, 'onboarding-3.png') });
-await win.locator('.onb-nav button:not(.primary)').first().click(); // back
-await win.locator('.onb-nav button:not(.primary)').first().click(); // back
-await win.locator('.onb-nav .link').click(); // skip
+await win.locator('.onb-nav button:not(.ui-btn-primary)').first().click(); // back
+await win.locator('.onb-nav button:not(.ui-btn-primary)').first().click(); // back
+await win.locator('.onb-nav .ui-btn-ghost').click(); // skip
 ok((await win.locator('.onboarding').count()) === 0, 'la guía se puede saltar');
 let st = await win.evaluate(() => window.omni.license.status());
 ok(st.plan === 'open' && st.features.maxChats > 10, 'sin cobro: todo abierto');
@@ -161,7 +161,7 @@ await plus();
 await win.waitForSelector('.plan-panel.upgrade', { timeout: 5000 });
 ok(true, 'un chat más allá del plan gratis ofrece Pro');
 await win.screenshot({ path: join(out, 'upgrade.png') });
-await win.locator('.plan-panel.upgrade .link').click();
+await win.locator('.plan-panel.upgrade .ui-btn-ghost').click();
 
 // 3. agents are never limited: hand the conversation to another AI
 const before = await chats();
@@ -189,13 +189,16 @@ await win.screenshot({ path: join(out, 'handoff-free.png') });
 // 4. the old owner word and plan codes no longer unlock anything (only signed keys do)
 await win.locator('.plan-badge').click();
 for (const word of ['Tobal', 'zinarixproai at']) {
-  await win.locator('#plan-key').fill(word);
-  await win.locator('.plan-activate .primary').click();
+  await win.locator('.plan-key').fill(word);
+  await win.locator('.plan-activate .ui-btn-primary').click();
   await win.waitForTimeout(500);
   st = await win.evaluate(() => window.omni.license.status());
   ok(st.plan !== 'owner' && st.plan !== 'proai', `"${word}" ya no activa ningún plan`);
 }
-ok((await win.locator('.plan-error').count()) > 0, 'dice por qué no es una clave válida');
+ok(
+  (await win.locator('.plan-error, .ui-field-error').count()) > 0,
+  'dice por qué no es una clave válida',
+);
 await win.screenshot({ path: join(out, 'no-codes.png') });
 console.log('errors:', errors.length ? errors : 'none');
 await app.close();

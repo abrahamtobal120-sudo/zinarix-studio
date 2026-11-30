@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { LicenseStatus, PlanId, ProFeature } from '../../shared/plans';
 import { hasPro, isActivated, TRIAL_DAYS } from '../../shared/plans';
 import { runCommand } from '../commands';
@@ -21,6 +21,9 @@ import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { ModalShell } from './ModalShell';
 import { ModalCloseButton } from '../ui/Modal';
+import { Button, IconButton } from '../ui/Button';
+import { Field, Input } from '../ui/Input';
+import { StepProgress, useStepTitle } from './onbSteps';
 import { openProviders } from './providersNav';
 
 const close = () => setState({ modal: null });
@@ -191,26 +194,31 @@ function ActivateForm({ onDone }: { onDone?: (l: LicenseStatus) => void }) {
   };
   return (
     <div className="plan-activate">
-      <label htmlFor="plan-key">{t('planKeyLabel')}</label>
-      <div className="plan-activate-row">
-        <input
-          id="plan-key"
-          value={key}
-          spellCheck={false}
-          placeholder="ZX1.…"
-          aria-invalid={!!error}
-          onChange={(e) => setKey(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && void activate()}
-        />
-        <button className="primary" disabled={!key.trim() || busy} onClick={() => void activate()}>
-          {busy ? '…' : t('planActivate')}
-        </button>
-      </div>
-      {error && (
-        <div className="plan-error" role="alert">
-          {error}
-        </div>
-      )}
+      <Field label={t('planKeyLabel')} error={error}>
+        {(p) => (
+          <div className="plan-activate-row">
+            <Input
+              id={p.id}
+              aria-describedby={p['aria-describedby']}
+              invalid={p.invalid}
+              className="plan-key"
+              value={key}
+              spellCheck={false}
+              placeholder="ZX1.…"
+              onChange={(e) => setKey(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && !busy && void activate()}
+            />
+            <Button
+              variant="primary"
+              disabled={!key.trim()}
+              loading={busy}
+              onClick={() => void activate()}
+            >
+              {t('planActivate')}
+            </Button>
+          </div>
+        )}
+      </Field>
     </div>
   );
 }
@@ -266,9 +274,9 @@ export function LicensePanel() {
       {/* The button sells Pro: not shown to someone who already has it. */}
       {l.billing && !hasPro(l.plan) && (
         <div className="plan-buy">
-          <button className="primary big" onClick={buy}>
-            <Icon name="agent" size={15} /> {t('planBuy')}
-          </button>
+          <Button variant="primary" start={<Icon name="agent" size={15} />} onClick={buy}>
+            {t('planBuy')}
+          </Button>
           <span className="dim">{t('planBuyHint')}</span>
         </div>
       )}
@@ -276,7 +284,7 @@ export function LicensePanel() {
       {(!isActivated(l.plan) || l.code) && <ActivateForm />}
       {(isActivated(l.plan) || l.code) && (
         <div className="plan-footer">
-          <button onClick={() => void remove()}>{t('planRemove')}</button>
+          <Button onClick={() => void remove()}>{t('planRemove')}</Button>
         </div>
       )}
     </ModalShell>
@@ -306,13 +314,13 @@ export function UpgradeModal({ feature }: { feature: ProFeature }) {
         <ActivateForm onDone={close} />
       ) : (
         <div className="upgrade-actions">
-          <button className="primary big" onClick={buy}>
+          <Button variant="primary" onClick={buy}>
             {t('planBuy')}
-          </button>
-          <button onClick={() => setActivating(true)}>{t('planHaveKey')}</button>
-          <button className="link" onClick={close}>
+          </Button>
+          <Button onClick={() => setActivating(true)}>{t('planHaveKey')}</Button>
+          <Button variant="ghost" onClick={close}>
             {t('notNow')}
-          </button>
+          </Button>
         </div>
       )}
     </ModalShell>
@@ -380,9 +388,18 @@ export function Onboarding() {
   const models = useStore((s) => s.models);
   const l = useStore((s) => s.license);
   const [searching, setSearching] = useState(false);
-  /** Result of the last local search: nothing found, or why it failed. */
-  const [localMsg, setLocalMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  /** Result of the last local search: nothing found, or why it failed (`failed`). */
+  const [localMsg, setLocalMsg] = useState<{
+    ok: boolean;
+    text: string;
+    failed?: boolean;
+  } | null>(null);
   const steps = 4;
+  const uid = useId();
+  const stepId = `${uid}-step`;
+  const title = useStepTitle(step);
+  /** Props of the title of each step: focus target after a step change, says the step. */
+  const head = { ref: title, tabIndex: -1, 'aria-describedby': stepId } as const;
   useEffect(() => {
     onbResume = step;
   }, [step]);
@@ -396,7 +413,7 @@ export function Onboarding() {
         n > 0 ? { ok: true, text: t('onbReady', { n }) } : { ok: false, text: t('onbLocalNone') },
       );
     } catch (e) {
-      setLocalMsg({ ok: false, text: t('onbLocalError', { msg: errText(e) }) });
+      setLocalMsg({ ok: false, failed: true, text: t('onbLocalError', { msg: errText(e) }) });
     } finally {
       setSearching(false);
     }
@@ -416,15 +433,16 @@ export function Onboarding() {
       className="onboarding"
       label={t('onbWelcome')}
     >
-      <div className="onb-dots" aria-hidden="true">
-        {Array.from({ length: steps }, (_, i) => (
-          <span key={i} className={i === step ? 'on' : i < step ? 'done' : ''} />
-        ))}
-      </div>
+      <StepProgress
+        id={stepId}
+        step={step}
+        total={steps}
+        text={t('onbStepOf', { n: step + 1, total: steps })}
+      />
       {step === 0 && (
         <div className="onb-step center">
           <img className="onb-logo" src="./logo.svg" alt="" />
-          <h1>{t('onbWelcome')}</h1>
+          <h1 {...head}>{t('onbWelcome')}</h1>
           <p className="onb-lead">{t('onbLead')}</p>
           <div className="onb-pills">
             <span>
@@ -441,7 +459,7 @@ export function Onboarding() {
       )}
       {step === 1 && (
         <div className="onb-step">
-          <h2>{t('onbConnect')}</h2>
+          <h2 {...head}>{t('onbConnect')}</h2>
           <p className="dim">{t('onbConnectLead')}</p>
           {models.length > 0 && (
             <div className="onb-ok" role="status">
@@ -451,35 +469,45 @@ export function Onboarding() {
           {localMsg && !localMsg.ok && (
             <div className="plan-error" role="alert">
               <Icon name="warning" size={13} /> {localMsg.text}
+              {localMsg.failed && (
+                <Button size="sm" loading={searching} onClick={() => void findLocal()}>
+                  {t('panelRetry')}
+                </Button>
+              )}
             </div>
           )}
           <div className="onb-cards">
-            <button
+            <Button
               className="onb-card"
-              disabled={searching}
-              aria-busy={searching}
+              loading={searching}
+              start={<Icon name="cpu" size={22} />}
               onClick={() => void findLocal()}
             >
-              <Icon name="cpu" size={22} />
               <b>{t('onbLocal')}</b>
               <span>{searching ? t('onbSearching') : t('onbLocalHint')}</span>
-            </button>
-            <button className="onb-card" onClick={() => providers('cli')}>
-              <Icon name="terminal" size={22} />
+            </Button>
+            <Button
+              className="onb-card"
+              start={<Icon name="terminal" size={22} />}
+              onClick={() => providers('cli')}
+            >
               <b>{t('onbCli')}</b>
               <span>{t('onbCliHint')}</span>
-            </button>
-            <button className="onb-card" onClick={() => providers('api')}>
-              <Icon name="key" size={22} />
+            </Button>
+            <Button
+              className="onb-card"
+              start={<Icon name="key" size={22} />}
+              onClick={() => providers('api')}
+            >
               <b>{t('onbKey')}</b>
               <span>{t('onbKeyHint')}</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}
       {step === 2 && (
         <div className="onb-step">
-          <h2>
+          <h2 {...head}>
             {l.plan === 'open'
               ? t('onbFreeAll')
               : l.plan === 'trial'
@@ -493,7 +521,7 @@ export function Onboarding() {
       )}
       {step === 3 && (
         <div className="onb-step">
-          <h2>{t('onbDone')}</h2>
+          <h2 {...head}>{t('onbDone')}</h2>
           <div className="onb-tips">
             <div>
               <kbd>Ctrl+Alt+N</kbd> {t('chatNewTab')}
@@ -515,24 +543,31 @@ export function Onboarding() {
       )}
       <div className="onb-nav">
         {step > 0 ? (
-          <button onClick={() => setStep(step - 1)}>{t('back')}</button>
+          <Button onClick={() => setStep(step - 1)}>{t('back')}</Button>
         ) : (
-          <button className="link" onClick={finish}>
+          <Button variant="ghost" onClick={finish}>
             {t('onbSkip')}
-          </button>
+          </Button>
         )}
         {step < steps - 1 ? (
-          <button className="primary" onClick={() => setStep(step + 1)}>
+          <Button variant="primary" onClick={() => setStep(step + 1)}>
             {step === 0 ? t('onbStart') : t('next')}
-          </button>
+          </Button>
         ) : (
           <span className="onb-final">
-            <button onClick={() => (finish(), void runCommand('workspace.open'))}>
-              <Icon name="folder" size={14} /> {t('openFolder')}
-            </button>
-            <button className="primary" onClick={() => (finish(), setState({ chatOpen: true }))}>
-              <Icon name="agent" size={14} /> {t('onbGo')}
-            </button>
+            <Button
+              start={<Icon name="folder" size={14} />}
+              onClick={() => (finish(), void runCommand('workspace.open'))}
+            >
+              {t('openFolder')}
+            </Button>
+            <Button
+              variant="primary"
+              start={<Icon name="agent" size={14} />}
+              onClick={() => (finish(), setState({ chatOpen: true }))}
+            >
+              {t('onbGo')}
+            </Button>
           </span>
         )}
       </div>
@@ -555,7 +590,9 @@ export function WhatsNew() {
   useEffect(() => {
     void api()
       .ai.settings()
-      .then((s) => setVersion(s.version));
+      .then((s) => setVersion(s.version))
+      // Without the number the title still reads well ("Novedades de Zinarix Studio").
+      .catch(() => undefined);
   }, []);
   return (
     <ModalShell onClose={close} className="plan-panel news" labelledBy="news-title">
@@ -578,10 +615,10 @@ export function WhatsNew() {
         ))}
       </div>
       <div className="upgrade-actions">
-        <button className="primary" onClick={close}>
+        <Button variant="primary" onClick={close}>
           {t('newsOk')}
-        </button>
-        <button onClick={() => setState({ modal: { kind: 'license' } })}>{t('planTitle')}</button>
+        </Button>
+        <Button onClick={() => setState({ modal: { kind: 'license' } })}>{t('planTitle')}</Button>
       </div>
     </ModalShell>
   );
@@ -606,23 +643,21 @@ export function UpdateBanner() {
             : t('updDownloading', { v: u.version })}
       </span>
       {u.state === 'ready' && (
-        <button className="primary" onClick={() => void api().app.installUpdate()}>
+        <Button variant="primary" size="sm" onClick={() => void api().app.installUpdate()}>
           {t('updRestart')}
-        </button>
+        </Button>
       )}
       {u.state === 'available' && u.url && (
-        <button className="primary" onClick={() => void api().app.openExternal(u.url!)}>
+        <Button variant="primary" size="sm" onClick={() => void api().app.openExternal(u.url!)}>
           {t('updDownload')}
-        </button>
+        </Button>
       )}
-      <button
-        className="link"
-        onClick={() => setHidden(`${u.state}:${u.version}`)}
+      <IconButton
+        size="sm"
         aria-label={t('close')}
-        title={t('close')}
-      >
-        <Icon name="close" size={14} />
-      </button>
+        icon={<Icon name="close" size={14} />}
+        onClick={() => setHidden(`${u.state}:${u.version}`)}
+      />
     </div>
   );
 }
@@ -647,13 +682,16 @@ export function NoticeBanner() {
       <img src="./logo.svg" alt="" />
       <span>{n.text}</span>
       {n.url && (
-        <button className="primary" onClick={() => void api().app.openExternal(n.url!)}>
+        <Button variant="primary" size="sm" onClick={() => void api().app.openExternal(n.url!)}>
           {t('noticeMore')}
-        </button>
+        </Button>
       )}
-      <button className="link" onClick={dismiss} aria-label={t('close')} title={t('close')}>
-        <Icon name="close" size={14} />
-      </button>
+      <IconButton
+        size="sm"
+        aria-label={t('close')}
+        icon={<Icon name="close" size={14} />}
+        onClick={dismiss}
+      />
     </div>
   );
 }
