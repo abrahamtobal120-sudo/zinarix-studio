@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { tlic } from '../i18nLicenses';
+import { Input, PanelState } from '../ui';
 import './third-party.css';
 
 /** dist/renderer/third-party-notices.json, written at build time by scripts/notices.mjs. */
@@ -16,9 +17,11 @@ type Load = { state: 'loading' } | { state: 'missing' } | { state: 'ok'; data: N
 export function ThirdPartyNotices() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [q, setQ] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
+    setLoad({ state: 'loading' });
     fetch('./third-party-notices.json')
       .then((r) => (r.ok ? (r.json() as Promise<Notices>) : Promise.reject(new Error('404'))))
       .then((data) => live && setLoad({ state: 'ok', data }))
@@ -26,7 +29,7 @@ export function ThirdPartyNotices() {
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   const shown = useMemo(() => {
     if (load.state !== 'ok') return [];
@@ -36,8 +39,15 @@ export function ThirdPartyNotices() {
     );
   }, [load, q]);
 
-  if (load.state === 'loading') return <p className="tp-note">{tlic('licLoading')}</p>;
-  if (load.state === 'missing') return <p className="tp-note">{tlic('licMissing')}</p>;
+  if (load.state === 'loading') return <PanelState kind="loading" label={tlic('licLoading')} />;
+  if (load.state === 'missing')
+    return (
+      <PanelState
+        kind="error"
+        message={tlic('licMissing')}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
   const { data } = load;
   const text = (i: number) => (i >= 0 ? data.texts[i] : undefined);
 
@@ -60,7 +70,7 @@ export function ThirdPartyNotices() {
       </ul>
 
       <h4>{tlic('licPackages', { n: data.packages.length })}</h4>
-      <input
+      <Input
         className="tp-filter"
         type="search"
         value={q}
@@ -82,7 +92,7 @@ export function ThirdPartyNotices() {
           ))}
         </ul>
       ) : (
-        <p className="tp-note">{tlic('licNone', { q })}</p>
+        <PanelState kind="empty" title={tlic('licNone', { q })} />
       )}
       <p className="tp-note">{tlic('licFull')}</p>
     </section>

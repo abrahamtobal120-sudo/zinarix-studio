@@ -383,7 +383,7 @@ async function settingsSearch(run, fail) {
     mkdirSync(shotsDir, { recursive: true });
     await win.screenshot({ path: join(shotsDir, 'e2e-settings.png') }).catch(() => {});
   }
-  await win.locator('.settings .modal-x').click();
+  await win.locator('.settings [data-modal-close]').click();
   await win.locator('.settings').waitFor({ state: 'detached', timeout: 5_000 });
 }
 

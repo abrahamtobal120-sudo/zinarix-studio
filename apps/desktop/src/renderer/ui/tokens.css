@@ -350,6 +350,9 @@
     /* A white "paper" surface: email bodies, design frames, logo plates. */
     --paper: var(--white);
     --success-solid: #16825d; /* "local model" fills, white text passes AA */
+    /* Destructive buttons (ui/Button danger): white text passes AA. --danger itself is a light red
+       in the dark themes, where white text on it fell to 2.5:1. */
+    --danger-solid: #b42323;
     --star: #f5b301; /* favorites */
     --teal: #0d9488; /* AI plan */
     --teal-2: #14b8a6;

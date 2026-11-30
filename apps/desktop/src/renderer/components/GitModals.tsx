@@ -8,6 +8,7 @@ import { monacoTheme } from '../themes';
 import { Button, Field, IconButton, Input, PanelState, ProgressBar, SegmentedControl } from '../ui';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
+import { ModalCloseButton } from '../ui/Modal';
 
 const close = () => setState({ modal: null });
 /** Lines of a patch drawn at once; the rest behind "show all" (one <div> per line is slow). */
@@ -218,7 +219,7 @@ export function CloneRepo() {
       className="usage gh-modal"
       labelledBy="gh-clone-title"
     >
-      <CloseButton className="modal-x" disabled={busy} />
+      <ModalCloseButton corner disabled={busy} onClick={close} />
       <h2 id="gh-clone-title">
         <Icon name="download" size={16} /> {t('gitClone')}
       </h2>
@@ -420,7 +421,7 @@ export function PublishRepo() {
       className="usage gh-modal"
       labelledBy="gh-publish-title"
     >
-      <CloseButton className="modal-x" disabled={busy} />
+      <ModalCloseButton corner disabled={busy} onClick={close} />
       <h2 id="gh-publish-title">
         <Icon name="cloud" size={16} /> {t('ghPublish')}
       </h2>

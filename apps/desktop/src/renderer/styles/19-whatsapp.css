@@ -557,7 +557,11 @@
     align-items: center;
     padding-top: 0;
   }
-  .confirm-dialog {
+  .ui-modal.confirm-dialog {
+    width: min(440px, 90vw);
+  }
+  /* The rewind dialog of DiffReview still draws its own box with this class. */
+  .confirm-dialog:where(:not(.ui-modal)) {
     width: min(440px, 90vw);
     background: var(--bg-2);
     border: 1px solid var(--border);
@@ -574,11 +578,6 @@
     line-height: 1.45;
     max-height: 50vh;
     overflow-y: auto;
-  }
-  .confirm-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
   }
 
   /* Settings → MCP */

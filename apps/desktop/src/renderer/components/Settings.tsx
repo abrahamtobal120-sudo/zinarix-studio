@@ -5,7 +5,8 @@ import { getState, setState, useStore } from '../store';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
-import { Button, IconButton, Input } from '../ui';
+import { ModalCloseButton } from '../ui/Modal';
+import { Button, Input } from '../ui';
 import {
   settingEntries,
   visibleSections,
@@ -152,12 +153,7 @@ export function SettingsPanel() {
           ))}
       </nav>
       <div className="settings-body" ref={bodyRef}>
-        <IconButton
-          className="modal-x"
-          onClick={close}
-          aria-label={t('close')}
-          icon={<Icon name="close" size={16} />}
-        />
+        <ModalCloseButton corner onClick={close} />
         {/* One barrier per section: a broken section leaves the navigation usable. */}
         <ErrorBoundary scope={`settings:${section}`} resetKey={section}>
           {active && <active.Component filter={filter} setFilter={setFilter} />}

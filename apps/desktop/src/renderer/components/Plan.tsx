@@ -20,6 +20,7 @@ import { getProfile } from '../profile';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { ModalShell } from './ModalShell';
+import { ModalCloseButton } from '../ui/Modal';
 import { openProviders } from './providersNav';
 
 const close = () => setState({ modal: null });
@@ -235,9 +236,7 @@ export function LicensePanel() {
           : t('planFreeHint');
   return (
     <ModalShell onClose={close} className="plan-panel" labelledBy="plan-name">
-      <button className="modal-x" onClick={close} aria-label={t('close')} title={t('close')}>
-        <Icon name="close" size={16} />
-      </button>
+      <ModalCloseButton corner onClick={close} />
       <div className={`plan-hero plan-${l.plan}`}>
         <img src="./logo.svg" alt="" />
         <div>
@@ -296,9 +295,7 @@ export function UpgradeModal({ feature }: { feature: ProFeature }) {
   const free = useStore((s) => s.license.free);
   return (
     <ModalShell onClose={close} className="plan-panel upgrade" labelledBy="upgrade-title">
-      <button className="modal-x" onClick={close} aria-label={t('close')} title={t('close')}>
-        <Icon name="close" size={16} />
-      </button>
+      <ModalCloseButton corner onClick={close} />
       <div className="upgrade-icon">
         <Icon name="agent" size={26} />
       </div>
@@ -562,9 +559,7 @@ export function WhatsNew() {
   }, []);
   return (
     <ModalShell onClose={close} className="plan-panel news" labelledBy="news-title">
-      <button className="modal-x" onClick={close} aria-label={t('close')} title={t('close')}>
-        <Icon name="close" size={16} />
-      </button>
+      <ModalCloseButton corner onClick={close} />
       <h2 id="news-title">
         <Icon name="agent" size={18} /> {t('newsTitle', { v: version })}
       </h2>

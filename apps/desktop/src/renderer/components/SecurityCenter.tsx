@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { t } from '../i18n';
 import { setState, useStore } from '../store';
-import { Button, IconButton, Input } from '../ui';
+import { Button, Input } from '../ui';
 import { askAgent } from './Chat';
 import { Icon, type IconName } from './Icon';
 import { ModalShell } from './ModalShell';
+import { ModalCloseButton } from '../ui/Modal';
 
 interface Check {
   id: string;
@@ -77,12 +78,7 @@ export function SecurityCenter() {
   };
   return (
     <ModalShell onClose={close} className="security" labelledBy="security-title">
-      <IconButton
-        className="modal-x"
-        aria-label={t('close')}
-        icon={<Icon name="close" size={16} />}
-        onClick={close}
-      />
+      <ModalCloseButton corner onClick={close} />
       <h2 id="security-title">
         <Icon name="shield" size={16} /> {t('securityTitle')}
       </h2>

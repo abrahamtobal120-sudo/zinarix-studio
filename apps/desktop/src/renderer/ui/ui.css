@@ -72,11 +72,11 @@
     background: var(--hover);
   }
   .ui-btn-danger {
-    background: var(--danger);
+    background: var(--danger-solid);
     color: var(--on-color);
   }
   .ui-btn-danger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--danger) 85%, var(--black) 15%);
+    background: color-mix(in srgb, var(--danger-solid) 85%, var(--black) 15%);
   }
   .ui-btn-secondary[aria-pressed='true'],
   .ui-btn-ghost[aria-pressed='true'] {

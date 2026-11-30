@@ -256,7 +256,7 @@ await step('usage', async () => {
   await win.waitForSelector('.usage-table', { timeout: 8000 });
   await shot('usage');
   await win
-    .locator('.modal-x')
+    .locator('[data-modal-close]')
     .first()
     .click()
     .catch(() => {});
@@ -288,7 +288,7 @@ for (const [name, id] of sidebars)
     await cmd(id);
     await shot(name, 1600);
     await win
-      .locator('.modal-x')
+      .locator('[data-modal-close]')
       .first()
       .click({ timeout: 800 })
       .catch(() => {});

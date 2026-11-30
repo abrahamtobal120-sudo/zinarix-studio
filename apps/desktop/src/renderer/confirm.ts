@@ -8,6 +8,8 @@ export interface ConfirmOptions {
   okLabel?: string;
   /** Text of the cancel button (default: "Cancel" in the UI language). */
   cancelLabel?: string;
+  /** Title of the dialog, which names it (default: "Confirm" in the UI language). */
+  title?: string;
 }
 
 export interface ConfirmRequest extends ConfirmOptions {

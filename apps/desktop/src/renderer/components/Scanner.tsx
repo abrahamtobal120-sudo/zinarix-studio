@@ -2,18 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { ScanResultView } from '../../shared/api';
 import { t } from '../i18n';
 import { api, newRequestId, setState } from '../store';
-import {
-  Button,
-  Checkbox,
-  Field,
-  IconButton,
-  Input,
-  ProgressBar,
-  SegmentedControl,
-  Tooltip,
-} from '../ui';
+import { Button, Checkbox, Field, Input, ProgressBar, SegmentedControl, Tooltip } from '../ui';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
+import { ModalCloseButton } from '../ui/Modal';
 
 const presets = (): { id: string; label: string; ports?: string }[] => [
   { id: 'top', label: t('scanTop100'), ports: undefined },
@@ -125,12 +117,7 @@ export function Scanner() {
       className="scanner"
       labelledBy="scanner-title"
     >
-      <IconButton
-        className="modal-x"
-        aria-label={t('close')}
-        icon={<Icon name="close" size={16} />}
-        onClick={close}
-      />
+      <ModalCloseButton corner onClick={close} />
       <h2 id="scanner-title">
         <Icon name="wifi" size={16} /> {t('scannerTitle')}
       </h2>

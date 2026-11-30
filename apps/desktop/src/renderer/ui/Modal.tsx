@@ -1,5 +1,10 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import type {
+  CSSProperties,
+  KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent,
+  ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../i18n';
 import {
@@ -71,6 +76,10 @@ export type ModalProps = {
   size?: ModalSize;
   /** Esc and a click on the backdrop close the modal. Default true. */
   dismissable?: boolean;
+  /** Esc. Default: `onClose`. The close button and the backdrop still call `onClose`. */
+  onEscape?: () => void;
+  /** `alertdialog`: a question that interrupts (a confirmation). Default `dialog`. */
+  role?: 'dialog' | 'alertdialog';
   /** Row of actions at the bottom. */
   footer?: ReactNode;
   /** Click on the backdrop. Default: `onClose` when dismissable. `null`: does nothing. */
@@ -84,6 +93,8 @@ export type ModalProps = {
   label?: string;
   describedBy?: string;
   style?: CSSProperties;
+  /** Keys pressed inside the box, before the modal's own Esc and Tab (which listen on document). */
+  onKeyDown?: (e: ReactKeyboardEvent<HTMLDivElement>) => void;
   /**
    * No header, close button, body or footer: the box is just `<div className>` around the
    * children. This is what ModalShell uses, so each old modal keeps its own markup and CSS.
@@ -127,6 +138,8 @@ export function Modal({
   description,
   size = 'md',
   dismissable = true,
+  onEscape,
+  role = 'dialog',
   footer,
   onBackdrop,
   className,
@@ -135,6 +148,7 @@ export function Modal({
   label,
   describedBy,
   style,
+  onKeyDown,
   bare = false,
   layer = 'app',
   portal = layer !== 'studio',
@@ -150,7 +164,7 @@ export function Modal({
   // Read during the first render, before any autoFocus child moves the focus.
   const [before] = useState(() => document.activeElement as HTMLElement | null);
   const escape = useEffectEvent(() => {
-    if (dismissable) onClose();
+    if (dismissable) (onEscape ?? onClose)();
   });
   const firstFocus = useEffectEvent((root: HTMLElement): HTMLElement => {
     const items = focusables(root);
@@ -167,8 +181,9 @@ export function Modal({
     if (root && !root.contains(document.activeElement)) firstFocus(root).focus();
     const onKey = (e: KeyboardEvent) => {
       if (stack[stack.length - 1] !== me || e.defaultPrevented) return;
-      // The confirmation dialog on top handles its own keys.
-      if (document.querySelector('.confirm-dialog')) return;
+      // The confirmation dialog on top handles its own keys (unless this modal is that one).
+      const confirm = document.querySelector('.confirm-dialog');
+      if (confirm && !box.current?.contains(confirm)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         escape();
@@ -278,13 +293,14 @@ export function Modal({
         ref={box}
         className={boxClass}
         style={{ outline: 'none', ...style }}
-        role="dialog"
+        role={role}
         aria-modal="true"
         aria-labelledby={nameId}
         aria-label={nameId ? undefined : label}
         aria-describedby={describeId}
         tabIndex={-1}
         onMouseDown={(e: MouseEvent) => e.stopPropagation()}
+        onKeyDown={onKeyDown}
       >
         {bare ? (
           children
@@ -303,14 +319,7 @@ export function Modal({
                   </p>
                 ) : null}
               </div>
-              <IconButton
-                aria-label={t('close')}
-                className="ui-modal-close"
-                data-modal-close=""
-                size="sm"
-                icon={<CloseIcon />}
-                onClick={onClose}
-              />
+              <ModalCloseButton className="ui-modal-close" onClick={onClose} />
             </header>
             <div className="ui-modal-body">{children}</div>
             {footer ? <footer className="ui-modal-foot">{footer}</footer> : null}
@@ -322,6 +331,35 @@ export function Modal({
 
   const container = portal ? portalContainer() : undefined;
   return container ? createPortal(node, container) : node;
+}
+
+/**
+ * The close button of Modal (×, "Cerrar"). Modals that draw their own markup (ModalShell) use it
+ * too, with `corner` to pin it to the top right of the box, so there is one close button (B-05).
+ */
+export function ModalCloseButton({
+  onClick,
+  disabled,
+  className,
+  corner = false,
+}: {
+  onClick?: () => void;
+  disabled?: boolean;
+  className?: string;
+  /** Pinned to the top right corner of a box with its own layout. */
+  corner?: boolean;
+}) {
+  return (
+    <IconButton
+      aria-label={t('close')}
+      className={[corner && 'ui-modal-corner-close', className].filter(Boolean).join(' ')}
+      data-modal-close=""
+      size="sm"
+      icon={<CloseIcon />}
+      disabled={disabled}
+      onClick={onClick}
+    />
+  );
 }
 
 function CloseIcon() {

@@ -374,7 +374,7 @@ describe('confirmation on top of a modal', () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it('Esc does not close the modal even when the key lands outside the confirmation', async () => {
+  it('Esc outside the confirmation cancels it, not the modal below', async () => {
     const onClose = vi.fn();
     render(<Scene onClose={onClose} />);
     open();
@@ -382,15 +382,31 @@ describe('confirmation on top of a modal', () => {
     act(() => {
       void confirmDialog('¿Borrar?', { danger: true }).then((ok) => (answer = ok));
     });
+    // F4.14.1: the confirmation is a Modal on top of the stack, so Esc anywhere is its own.
     (document.activeElement as HTMLElement).blur();
     fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole('alertdialog')).toBeTruthy();
-    // A click on a button of the confirmation still answers it.
-    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     await flush();
     expect(answer).toBe(false);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Ajustes' })).toBeTruthy();
+  });
+
+  it('is an alertdialog named by its title and described by the question', () => {
+    render(<ConfirmDialog />);
+    act(() => {
+      void confirmDialog('¿Borrar 3 archivos?', { danger: true, title: 'Borrar' });
+    });
+    const box = screen.getByRole('alertdialog', { name: 'Borrar' });
+    const named = box.getAttribute('aria-labelledby');
+    const described = box.getAttribute('aria-describedby');
+    expect(named).toBeTruthy();
+    expect(described).toBeTruthy();
+    expect(named).not.toBe(described);
+    expect(document.getElementById(described!)!.textContent).toBe('¿Borrar 3 archivos?');
+    // A destructive question starts on Cancel, and Enter outside a button does not confirm it.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /cancel/i }));
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
   });
 
   it('works the same over a Modal', async () => {

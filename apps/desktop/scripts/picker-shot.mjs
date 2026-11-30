@@ -64,8 +64,13 @@ await app.evaluate(({ BrowserWindow }) =>
     command: 'ai.pickModel',
   }),
 );
-await win.waitForSelector('.mp-row:not(.mp-header)');
+// The picker opens on the grid of providers; the models of one show after opening it.
+await win.waitForSelector('.mp-card');
 await win.waitForTimeout(1200);
+await win.screenshot({ path: join(out, 'picker-0.png') });
+await win.locator('.mp-card', { hasText: 'Mi servidor' }).first().click();
+await win.waitForSelector('.mp-row:not(.mp-header)');
+await win.waitForTimeout(300);
 await win.screenshot({ path: join(out, 'picker-1.png') });
 await win.locator('.mp-search').fill('claude');
 await win.waitForTimeout(300);

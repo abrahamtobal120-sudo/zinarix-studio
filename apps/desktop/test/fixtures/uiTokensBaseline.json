@@ -31,7 +31,6 @@
   "styles/07-modals.css|animation: fade-in 0.12s ease-out": 1,
   "styles/08-agent.css|animation: fade-in 0.15s ease-out": 1,
   "styles/08-agent.css|animation: spin 1.6s linear infinite": 1,
-  "styles/08-agent.css|transition: border-color 0.12s, transform 0.12s": 2,
   "styles/08-agent.css|transition: transform 0.15s ease": 1,
   "styles/10-browser.css|animation: browser-fade 0.25s ease-out": 1,
   "styles/10-browser.css|animation: browser-pulse 1s ease-in-out infinite": 1,

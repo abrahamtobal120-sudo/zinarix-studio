@@ -372,6 +372,9 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--brand': '#ffd400',
       // Fills are light in this theme (yellow, pale red and green), so the text on them is black.
       '--on-color': '#000000',
+      // The solid fills of destructive buttons and "local" badges follow: light, with black text.
+      '--danger-solid': '#ffa3a3',
+      '--success-solid': '#6dff9c',
       '--brand-1': '#ffd400',
       '--brand-2': '#ffd400',
       '--brand-grad': grad('#ffd400', '#ffd400'),

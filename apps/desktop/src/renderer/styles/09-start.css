@@ -320,8 +320,10 @@
     height: 66%;
     object-fit: contain;
   }
+  /* The fill is the provider's own color, not a theme one: white text in every theme (the
+     high contrast dark theme turns --on-color black for its light fills). */
   .plogo.initials {
-    color: var(--on-color);
+    color: var(--white);
     font-weight: 700;
     box-shadow: none;
     letter-spacing: 0.3px;
@@ -342,9 +344,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-  }
-  .provider-row .dot {
-    margin-left: auto;
   }
 
   /* ---------- chat history ---------- */

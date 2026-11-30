@@ -198,58 +198,6 @@
     box-shadow: none;
   }
 
-  /* Selects match the text inputs (the native one is white in the dark theme). */
-  .field select {
-    font: inherit;
-    color: var(--fg);
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    padding: 6px 9px;
-    outline: none;
-  }
-  .field select:focus {
-    border-color: var(--focus);
-    box-shadow: var(--ring);
-  }
-  .field select option {
-    background: var(--bg-2);
-    color: var(--fg);
-  }
-
-  /* Model picker sections (ready / terminal agents / to connect) */
-  .mp-section {
-    display: contents;
-  }
-  .mp-section-title {
-    grid-column: 1 / -1;
-    margin-top: 6px;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    opacity: 0.75;
-  }
-  .mp-section:first-child .mp-section-title {
-    margin-top: 0;
-  }
-
-  /* Providers dialog filter chips */
-  .prov-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-  .prov-chip {
-    font-size: var(--text-xs);
-    padding: 2px 8px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--border);
-    background: transparent;
-    cursor: pointer;
-  }
-  .prov-chip.on {
-    background: var(--sel);
-    border-color: transparent;
-  }
   .provider-group-on {
     float: right;
     text-transform: none;
@@ -504,10 +452,6 @@
   }
   .chat-pane-folder:hover {
     color: var(--accent-text);
-  }
-  .mp-pick-hint {
-    font-size: var(--text-sm);
-    margin-left: 12px;
   }
 
   /* ---------- AI helpers (delegate_to_ai) ---------- */

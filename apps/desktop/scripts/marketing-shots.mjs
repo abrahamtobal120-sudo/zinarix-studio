@@ -221,7 +221,7 @@ await win.waitForTimeout(600);
 await win.screenshot({ path: join(out, `${prefix}usage.png`) });
 if (theme || plan) {
   const closeModal = async () => {
-    await win.locator('.modal-x').first().click();
+    await win.locator('[data-modal-close]').first().click();
     await win.waitForTimeout(300);
   };
   await closeModal();

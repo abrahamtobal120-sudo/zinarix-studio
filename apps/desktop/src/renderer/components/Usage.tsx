@@ -16,6 +16,7 @@ import { ProviderLogo, providerColor as color } from './ProviderLogo';
 import { api, refreshSettings, setState } from '../store';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
+import { ModalCloseButton } from '../ui/Modal';
 function tokens(n: number): string {
   if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1000) return `${Math.round(n / 1000)}k`;
@@ -144,12 +145,7 @@ export function UsagePanel() {
 
   return (
     <ModalShell onClose={close} className="usage" labelledBy="usage-title">
-      <IconButton
-        className="modal-x"
-        aria-label={t('close')}
-        icon={<Icon name="x" size={15} />}
-        onClick={close}
-      />
+      <ModalCloseButton corner onClick={close} />
       <h2 id="usage-title">
         <Icon name="chart" size={20} /> {t('usageTitle')}
       </h2>
