@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 21      |
+| 6    | Accesibilidad extra                                    | 22      | 22      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **137** |
+|      | **Total**                                              | **167** | **138** |
 
 ---
 
@@ -1353,6 +1353,45 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, recorriendo la sección pantalla por pantalla, da 0 en todo (cortes, desbordes, solapes, sin nombre, contraste, objetivos, texto pequeño) en los 10 temas al 100 % y al 200 % (1280×800; 7:1 en los de alto contraste).
     - **Funciones (29 de 29 en la vuelta final, con oscuro y alto contraste claro):** el deslizador con 5 flechas deja `--font-scale` en 1.5 y dice "150 %"; visión del color, anillo, objetivos grandes, reducir animaciones y alto contraste claro cambian `<html>` al momento; "Probar anuncio" llega a la región viva; todo queda guardado y sigue igual tras cerrar y abrir la app; los enlaces llevan a Atajos y a "Tamaño de la interfaz" sin perder el foco; restablecer pregunta y vuelve las 9 claves; buscar "contraste", "daltón", "animac" y "lector" lleva a la opción; y los cuatro comandos funcionan.
   - **Quedan:** falta que una persona la recorra con NVDA o Narrador (F6.5.2 y M.7).
+
+- **2026-11-30 · F6.5.2 (`80fa3a9`):** guía de pruebas con lectores de pantalla.
+  - **El documento:** `docs/rediseno/PRUEBAS-LECTORES.md` (nuevo) tiene:
+    - lo que hace falta (carpeta `demo` con Git, un modelo, un video con voz) y los ajustes de la prueba ("Probar anuncio" primero);
+    - cómo activar NVDA, Narrador y VoiceOver, con sus modos (foco o exploración) y las teclas de macOS;
+    - una tabla de cómo dice cada lector los tipos de control y una tabla de resultados con una casilla por lector;
+    - los 12 recorridos del plan, cada uno con lo que hace falta antes, una tabla "Tecla / Se oye" y las casillas;
+    - 13 diferencias conocidas (entre ellas, la barra de "Controlar la compu" no recibe el foco).
+  - **De dónde sale "Se oye":** la app compilada se recorrió solo con el teclado (`%TEMP%\zs-f652\x1.mjs` a `x5.mjs`). Después de cada tecla se leyó el control enfocado en el árbol de accesibilidad de Chromium (`Accessibility.getPartialAXTree` por CDP: rol, nombre, valor, estados, descripción y `aria-activedescendant`) y todo lo que llegó a las regiones vivas. Los recorridos 4 a 6 usan un modelo falso compatible con OpenAI (como en F6.2.3) que pide `run_command`, `read_file` y `edit_file`. Los diálogos del sistema (abrir carpeta y guardar) se simularon.
+  - **Arreglos que salieron al escribirla** (sin ellos, varios recorridos no se podían seguir con lector):
+    - **Buscador de Ajustes:** la caja lleva `aria-activedescendant` al resultado activo (cada opción tiene `id`), así que las flechas se oyen. Al abrir un resultado (Enter o clic), el foco pasa al control de la fila revelada (`reveal.focus` en `Settings.tsx`).
+    - **F6 hasta el chat:** `focusRegionById` empieza el chat en su caja de mensaje (`START` en `layout/regions.ts`) y no en la pestaña "Chat 1", desde donde Alt+End no llega a la caja. Si el foco ya estuvo en otro sitio del chat, F6 vuelve allí.
+    - **Diff con nombre:** `readerTexts.ts` (nuevo) nombra los dos lados de los diff de Monaco de la tarjeta del agente (`ToolCard.tsx`) y de Git (`GitModals.tsx`), "Antes: <archivo>" y "Después: <archivo>". Antes eran cajas de texto sin nombre. Monaco 0.57 no pasa `originalAriaLabel` y `modifiedAriaLabel` a sus editores internos, por eso se usa `updateOptions` en cada uno.
+    - **Enter en el explorador:** sobre un video, un audio o un `.zvproj` abre Video Studio como el doble clic (antes abría el visor hexadecimal y el estudio solo se abría con el ratón).
+    - **F6 en Video Studio:** con el estudio abierto, F6 y Shift+F6 recorren sus zonas (barra superior, medios, visor, inspector, línea de tiempo; `focusStudioRegion` en `regions.ts`) y no la app de detrás. La línea de tiempo empieza en el clip que tiene el tab stop. Antes F6 no hacía nada y el clip estaba a unas 95 pulsaciones de Tab.
+    - **Abrir una carpeta:** se anuncia "Carpeta abierta: <nombre>" y, si el foco quedó en nada (el diálogo se cerró), pasa a la barra lateral (`App.tsx`).
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **`test/layout.test.ts`** (+2): el chat empieza en su caja y después vuelve al último control; con el estudio abierto F6 recorre sus 5 zonas, empieza la línea de tiempo en el clip, vuelve al último control y deja de actuar al cerrarse.
+    - **`test/ui/explorer.test.tsx`** (+1): Enter sobre un video lo abre en el estudio; sobre otro archivo no.
+    - **`test/ui/accessibilitySection.test.tsx`** (+1): el buscador nombra su resultado activo, las flechas lo cambian y Enter lleva el foco al deslizador.
+    - **`test/readerTexts.test.ts`** (3, nuevo): los nombres del diff, un diff sin editores internos y el anuncio de la carpeta.
+    - **vitest entero:** pasan 4568 y fallan solo las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet).
+    - **`smoke:video`:** pasa 50 de 50 (abre el estudio con doble clic y recorre la línea de tiempo con teclado).
+  - **Prueba (los recorridos 9 y 10 siguiendo solo el documento, `%TEMP%\zs-f652\verify.mjs`, 15 de 15):**
+    - Ctrl+, lleva a "Buscar en ajustes…"; al escribir se oye "Tamaño del texto Accesibilidad" y ↓ pasa a otro resultado.
+    - Enter deja el foco en el deslizador "Tamaño del texto" con "100 %" y su ayuda. → y → dan 110 y 120 (`--font-scale` 1.1 al momento), ← ← vuelve a 100, y Esc cierra.
+    - La paleta abre con ">" y "Abrir carpeta… Ctrl O"; "reducir tamaño" da "Reducir tamaño del texto Comandos" y Enter anuncia "Tamaño del texto: 90 %". Al reabrirla, arriba queda el último comando, y "aumentar tamaño del" anuncia "100 %".
+    - Sin errores de página. Lo que diría el lector se leyó del árbol de accesibilidad que usa Narrador, no del audio de Narrador.
+    - Esta prueba corrigió la guía: la lista de secciones de Ajustes se alcanza con Tab desde la búsqueda (no con Shift+Tab).
+  - **Quedan:**
+    - **Narrador real:** oír los recorridos 9 y 10, y luego los 12 con NVDA, Narrador y VoiceOver, lo tiene que hacer una persona (M.7).
+    - **Diferencias conocidas sin arreglar** (anotadas en la guía, para M.6 y M.7):
+      - Shift+Tab en la caja del chat cambia de modo en vez de retroceder.
+      - En Video Studio, Shift+Tab desde el principio sale a la app de detrás (habría que poner `inert` en lo que tapa).
+      - El selector abierto desde el botón del modelo del chat no se cierra al elegir.
+      - Las opciones del selector de modelos y las filas de Git se leen como una sola frase larga.
+      - "Cambios2" se lee sin espacio.
+      - El editor se llama "Editor content", en inglés.
 
 ---
 
@@ -3894,7 +3933,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.5.2 — Guía de pruebas con lectores de pantalla
 
-- [ ] Hecha
+- [x] Hecha (80fa3a9) — la guía tiene los 12 recorridos; los recorridos 9 y 10, seguidos solo con el documento en la app compilada, dan 15 de 15 en el árbol de accesibilidad; falta oírlos con Narrador (M.7; ver E)
 - **Agente:** A11Y
 - **Depende de:** F6.2.2, F6.2.3, F6.5.1
 - **Archivos:** `docs/rediseno/PRUEBAS-LECTORES.md` (NUEVO)
@@ -3903,7 +3942,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. Para cada recorrido: las teclas exactas, lo que debe oírse y una casilla por lector.
   3. Incluye cómo activar cada lector y las diferencias conocidas (por ejemplo, la barra de control de la compu no recibe foco).
 - **Aceptación:**
-  - [ ] El documento tiene los 12 recorridos con sus teclas y lo que debe oírse.
+  - [x] El documento tiene los 12 recorridos con sus teclas y lo que debe oírse.
 - **Prueba:** recorrer 2 de los 12 con Narrador siguiendo solo el documento.
 - **Paralelo con:** Fase 7.
 - **Riesgo y reversa:** ninguno (solo documentación).
