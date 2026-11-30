@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 15      |
+| 5    | Animaciones y microinteracciones                       | 20      | 16      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **112** |
+|      | **Total**                                              | **167** | **113** |
 
 ---
 
@@ -800,6 +800,21 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Reducir animaciones:** la regla global de `20-a11y.css` deja la entrada de la sesión en 0,01 ms.
   - **VA (20 de 20, dos veces):** A→C entra desde la derecha y C→B desde la izquierda (140 ms, 4 px), solo se marca la que entra, las demás siguen montadas y ocultas, al acabar no queda marca y la opacidad es 1; chat nuevo con `m-rise-in`; 20 cambios rápidos entre dos chats sin opacidad a medias, marcas ni animaciones pendientes; vista dividida con el segundo panel en `m-slide-in-right` de 220 ms y el primero quieto; una respuesta simulada de 3 s siguió llegando con su chat oculto y llegó entera tras cambiar dos veces de pestaña; con `data-motion="reduce"` todo instantáneo. Sin errores de página (el aviso "Falló la ventana de diálogo" de la captura lo provoca la sonda al quitar a mano la bienvenida del DOM).
   - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. `test/multi-ai.test.ts` pasa. Nueva `test/chatSwitchMotion.test.ts` (7 pruebas). vitest entero: 3264 pasan y 2 en rojo, las conocidas de `optional-integrations.css`.
+- **2026-11-30 · F5.3.3 (`a5f49e2`):** `Markdown.tsx` parte el texto en bloques como antes, pero cada bloque de primer nivel es un `Block` memoizado y comparado por tipo, texto y streaming. Mientras llega texto solo se vuelve a dibujar el bloque que se está escribiendo, y los de arriba conservan su DOM: no hay redibujado completo. El tipo cuenta porque un párrafo que pasa a etiqueta en negrita tiene el mismo texto.
+  - **Bloques nuevos:** un `useLayoutEffect` mira cada hijo de `.md` una sola vez y, si aparece durante el streaming, le pone `md-in` (`m-fade-in`, `--motion-short`, `--ease-enter`). Los mensajes cargados del historial no se animan.
+  - **Cursor:** `.md-streaming` pinta una barra de 2 px con `m-pulse` al final del último párrafo, título, cita, elemento de lista o bloque de código. Al terminar, `md-caret-out` la funde con `m-fade-out` y se quita en su `animationend`.
+  - **"Pensando…":** antes del primer texto se ven tres puntos con `m-pulse` desfasados (0, 140 y 280 ms) y el texto "Pensando…" (`chatThinking`), que también lee el lector. Los puntos llevan `aria-hidden`. Se borró `@keyframes typing-dot`.
+  - **Desplazamiento:** sigue al final solo a menos de 80 px (`STICK_PX` y `nearEnd` en `chat/stream.ts`; antes eran 60). Se hace con `scrollTop` directo en un `useLayoutEffect`, y el lote de tokens se aplica con `flushSync` dentro de su `requestAnimationFrame`, así que el dibujo y el desplazamiento van en el mismo cuadro. Sin `scroll-behavior: smooth`.
+  - **Acciones:** las de una respuesta que se escribió en esta sesión entran con `m-fade-in` (`turn-actions-in`, solo en el último mensaje).
+  - **VA (20 de 20, dos veces):** con una respuesta simulada de 3087 palabras en 105 bloques (títulos, párrafos, listas y código, 40 caracteres cada 16 ms):
+    - "Pensando…" y sus puntos desfasados, y que se van con el primer texto;
+    - el primer bloque es el mismo elemento de principio a fin, y ningún bloque anterior al que se escribe cambió (MutationObserver);
+    - cada bloque nuevo entra con `m-fade-in` de 140 ms, y el cursor mide 2 px y lleva `m-pulse`, se funde y se quita;
+    - el desplazamiento sigue el texto al final, no salta si se sube 400 px, vuelve a seguir a 50 px y no sigue a 90 px;
+    - las acciones entran con fundido, y con `data-motion="reduce"` todo es instantáneo.
+    - Cuadros (rAF): con animación, 0 de ~590 por encima de 20 ms (máximo 19 ms, mediana 17,7 en esta pantalla). La misma respuesta sin animación dio 2 o 3 por encima de 20 ms, así que la animación no añade cuadros lentos. Sin `long-animation-frame` con animación. Sin errores de página.
+  - **A mano con Ollama (`qwen2.5:1.5b`):** la respuesta real a "guía larga de Git" no terminó, porque el modelo se quedó repitiendo; corté a los 13 min con 6372 palabras y 980 bloques. En todo ese tiempo, 1 de 45605 cuadros pasó de 20 ms (máximo 28 ms), el primer bloque siguió siendo el mismo y ningún bloque ya escrito cambió. El fin del streaming con un modelo real queda sin ver; con la respuesta simulada se comprobó.
+  - **VB:** eslint y prettier bien en lo tocado. Typecheck: solo falla `main.ts` (`openUnity`), que es trabajo sin commit de otra sesión. Nueva `test/markdownStream.test.ts` (6 pruebas, jsdom) y `nearEnd` en `chatStream.test.ts`; `multi-ai.test.ts` pasa. vitest entero: 3286 pasan y 4 en rojo: las 2 conocidas de `optional-integrations.css`, `ipc-contract` por `cad:pickPython` (canal nuevo sin commit de otra sesión en `main.ts`) y la búsqueda real de PlatformIO en internet.
 
 ---
 
@@ -2789,7 +2804,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.3.3 — Streaming de respuestas
 
-- [ ] Hecha
+- [x] Hecha (a5f49e2) — verificado
 - **Agente:** ANIM (nivel Potente)
 - **Depende de:** F5.1.1, F2.3.2, F4.1.2
 - **Archivos:** `components/chat/TurnView.tsx`, `components/Markdown.tsx`, `components/chat/turns.css`, `components/Chat.tsx` (efecto de desplazamiento, 545–547)
@@ -2801,9 +2816,9 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   5. Al terminar, las acciones del turno (copiar, pasar a otra IA) entran con un fundido.
   6. Mide: una respuesta de 3000 palabras no debe tener cuadros de más de 16 ms atribuibles a la animación.
 - **Aceptación:**
-  - [ ] El texto ya escrito no parpadea ni se mueve al llegar texto nuevo.
-  - [ ] Si el usuario sube para leer, la vista no salta al final.
-  - [ ] `test/chatStream.test.ts` pasa.
+  - [x] El texto ya escrito no parpadea ni se mueve al llegar texto nuevo.
+  - [x] Si el usuario sube para leer, la vista no salta al final.
+  - [x] `test/chatStream.test.ts` pasa.
 - **Prueba:** VB; a mano con un modelo local y una respuesta larga; perfilador de rendimiento.
 - **Paralelo con:** F5.3.1, F5.3.4, F5.3.5.
 - **Riesgo y reversa:** alto (es lo más visto de la app). Reversa: `git revert`.
