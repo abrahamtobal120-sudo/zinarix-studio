@@ -171,7 +171,9 @@ export function Studio3D() {
       if (inField) return;
       // An open menu has its own keys (arrows, Enter, Esc); in a dialog only Esc is ours.
       if (el?.closest('[role="menu"]')) return;
-      if (el?.closest('[aria-modal="true"]') && e.key !== 'Escape') return;
+      // A dialog (ui/Modal) closes itself with Esc. Taking Esc here closed the whole studio
+      // from a dialog it does not track (the "Modo Pro" one).
+      if (el?.closest('[aria-modal="true"]')) return;
       const ctrl = e.ctrlKey || e.metaKey;
       if (ctrl && e.key.toLowerCase() === 'z') return (handled(), e.shiftKey ? redo3() : undo3());
       if (ctrl && e.key.toLowerCase() === 'y') return (handled(), redo3());

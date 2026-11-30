@@ -30,6 +30,25 @@ export function focusables(root: HTMLElement | null): HTMLElement[] {
   );
 }
 
+/**
+ * Where the focus goes back to: `el` itself, or, for an item of a (sub)menu, the button that
+ * opened the outermost menu (the item and its menu unmount when the dialog opens).
+ */
+function menuTrigger(el: HTMLElement | null): HTMLElement | null {
+  let at = el;
+  for (let i = 0; i < 4 && at; i++) {
+    const menu = at.closest<HTMLElement>('[role="menu"]');
+    if (!menu) return at;
+    const by = menu.getAttribute('aria-labelledby');
+    const trigger =
+      (by && document.getElementById(by)) ||
+      (menu.id && document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(menu.id)}"]`));
+    if (!trigger) return at;
+    at = trigger as HTMLElement;
+  }
+  return at;
+}
+
 // Open modals, innermost last: only the top one answers Esc and traps Tab.
 const stack: object[] = [];
 
@@ -161,8 +180,9 @@ export function Modal({
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descId = useId();
-  // Read during the first render, before any autoFocus child moves the focus.
-  const [before] = useState(() => document.activeElement as HTMLElement | null);
+  // Read during the first render, before any autoFocus child moves the focus. Opened from a
+  // menu item, that item is about to unmount: the way back is the button that opened the menu.
+  const [before] = useState(() => menuTrigger(document.activeElement as HTMLElement | null));
   const escape = useEffectEvent(() => {
     if (dismissable) (onEscape ?? onClose)();
   });
@@ -179,6 +199,13 @@ export function Modal({
     stack.push(me);
     const root = box.current;
     if (root && !root.contains(document.activeElement)) firstFocus(root).focus();
+    // A menu that opened this dialog gives the focus back to its trigger when it closes, in a
+    // timeout of its own (Radix FocusScope), after the line above: take it back once.
+    const reclaim = window.setTimeout(() => {
+      const active = document.activeElement;
+      if (root?.isConnected && (!active || active === before || active === document.body))
+        if (!root.contains(active)) firstFocus(root).focus();
+    }, 0);
     const onKey = (e: KeyboardEvent) => {
       if (stack[stack.length - 1] !== me || e.defaultPrevented) return;
       // The confirmation dialog on top handles its own keys (unless this modal is that one).
@@ -213,6 +240,7 @@ export function Modal({
     };
     document.addEventListener('keydown', onKey);
     return () => {
+      window.clearTimeout(reclaim);
       document.removeEventListener('keydown', onKey);
       const i = stack.indexOf(me);
       if (i >= 0) stack.splice(i, 1);

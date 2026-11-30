@@ -4,7 +4,7 @@ import { Icon } from '../Icon';
 import { Button, Checkbox, Field, IconButton, Input, PanelState, Select } from '../../ui';
 import { confirmDialog } from '../../confirm';
 import { api, onDiskChange, registerViewerSaver, setTabDirty, toast } from '../../store';
-import { isTypingTarget, uniqueName } from '../../../shared/graphics';
+import { isTypingTarget, toolbarKey, uniqueName } from '../../../shared/graphics';
 import {
   BLEND_MODES,
   BRUSH_KINDS,
@@ -1326,6 +1326,7 @@ export function PaintView({
     const mod = e.ctrlKey || e.metaKey;
     if (isTypingTarget(e.target, mod)) return;
     const k = e.key.toLowerCase();
+    if (toolbarKey(e, mod, k)) return;
     const stop = () => (e.preventDefault(), e.stopPropagation());
     if (mod && k === 's') return (stop(), void saveDraw());
     if (mod && k === 'a') return (stop(), selectAll());

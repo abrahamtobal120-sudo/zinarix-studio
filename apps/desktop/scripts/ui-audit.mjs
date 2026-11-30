@@ -482,7 +482,7 @@ for (const theme of themes) {
   // The full 3D studio, opened from the 3D tab.
   await visit(
     p('studio3d'),
-    () => win.locator('.s3-panel .s3-btn.s3-wide').click({ timeout: 5000 }),
+    () => win.locator('.s3-panel button.s3-wide').click({ timeout: 5000 }),
     2500,
   );
   await esc();

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { IssuedKey, IssuerStatus, PaidPlan } from '../../shared/plans';
 import { lang } from '../i18n';
 import { api, toast } from '../store';
+import { Button, Checkbox, Field, Input, PanelState, Select } from '../ui';
 import { Icon } from './Icon';
 import './owner-keys.css';
 
@@ -34,6 +35,8 @@ const es = {
   never: 'nunca vence',
   until: 'vence {d}',
   loading: 'Cargando…',
+  loadFailed: 'No se pudieron leer las claves.',
+  noteOf: 'Nota de la clave de {who}',
 };
 const en: typeof es = {
   title: 'License keys (owner)',
@@ -62,6 +65,8 @@ const en: typeof es = {
   never: 'never expires',
   until: 'expires {d}',
   loading: 'Loading…',
+  loadFailed: 'The keys could not be read.',
+  noteOf: 'Note for the key of {who}',
 };
 function tk(key: keyof typeof es, vars: Record<string, string | number> = {}): string {
   return (lang === 'en' ? en : es)[key].replace(/\{(\w+)\}/g, (m, k: string) =>
@@ -100,17 +105,24 @@ function KeyRow({ k, onChange }: { k: IssuedKey; onChange: (s: IssuerStatus) => 
           {k.exp ? tk('until', { d: new Date(k.exp).toLocaleDateString() }) : tk('never')}
         </span>
         <span className="spacer" />
-        <label className="owner-given">
-          <input type="checkbox" checked={k.given} onChange={(e) => save(e.target.checked)} />{' '}
-          {tk('given')}
-        </label>
-        <button className="small" onClick={() => copy(k.key, tk('copied'))}>
-          <Icon name="copy" size={13} /> {tk('copy')}
-        </button>
+        <Checkbox
+          className="owner-given"
+          label={tk('given')}
+          checked={k.given}
+          onCheckedChange={(on) => save(on)}
+        />
+        <Button
+          size="sm"
+          start={<Icon name="copy" size={13} />}
+          onClick={() => copy(k.key, tk('copied'))}
+        >
+          {tk('copy')}
+        </Button>
       </div>
       <code className="owner-key-code">{k.key}</code>
-      <input
+      <Input
         className="owner-key-note"
+        aria-label={tk('noteOf', { who: k.name ?? k.email })}
         placeholder={tk('note')}
         value={note}
         maxLength={200}
@@ -130,14 +142,17 @@ export function OwnerKeysSection() {
   const [days, setDays] = useState(0);
   const [count, setCount] = useState(1);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
     api()
       .license.issuer()
       .then(setSt)
       .catch((e: unknown) => setError(errText(e)));
   }, []);
-  if (error) return <p className="plan-error">{error}</p>;
-  if (!st) return <p className="dim">{tk('loading')}</p>;
+  useEffect(load, [load]);
+  if (error)
+    return <PanelState kind="error" message={tk('loadFailed')} detail={error} onRetry={load} />;
+  if (!st) return <PanelState kind="loading" rows={3} label={tk('loading')} />;
   if (!st.available) return <p className="plan-error">{tk('noKey', { why: st.reason ?? '' })}</p>;
   const gifts = st.keys
     .filter((k) => k.gift)
@@ -168,8 +183,9 @@ export function OwnerKeysSection() {
       </h4>
       <p className="dim small">{tk('giftsLead')}</p>
       {left.length > 0 && (
-        <button
-          className="small"
+        <Button
+          size="sm"
+          start={<Icon name="copy" size={13} />}
           onClick={() =>
             copy(
               left.map((k) => `${k.name ?? ''}\n${k.key}`).join('\n\n'),
@@ -177,8 +193,8 @@ export function OwnerKeysSection() {
             )
           }
         >
-          <Icon name="copy" size={13} /> {tk('copyFree')}
-        </button>
+          {tk('copyFree')}
+        </Button>
       )}
       <div className="owner-key-list">
         {gifts.map((k) => (
@@ -190,45 +206,44 @@ export function OwnerKeysSection() {
         <Icon name="key" size={14} /> {tk('make')}
       </h4>
       <div className="owner-form">
-        <label>
-          {tk('plan')}
-          <select value={plan} onChange={(e) => setPlan(e.target.value as typeof plan)}>
-            <option value="proai">Pro + AI</option>
-            <option value="pro">Pro</option>
-            <option value="ai">AI</option>
-          </select>
-        </label>
-        <label>
-          {tk('email')}
-          <input value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label>
-          {tk('name')}
-          <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label>
-          {tk('days')}
-          <input
+        <Field label={tk('plan')}>
+          <Select
+            value={plan}
+            onChange={(e) => setPlan(e.target.value as typeof plan)}
+            options={[
+              { value: 'proai', label: 'Pro + AI' },
+              { value: 'pro', label: 'Pro' },
+              { value: 'ai', label: 'AI' },
+            ]}
+          />
+        </Field>
+        <Field label={tk('email')}>
+          <Input value={email} maxLength={200} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field label={tk('name')}>
+          <Input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <Field label={tk('days')}>
+          <Input
             type="number"
             min={0}
             max={36500}
             value={days}
             onChange={(e) => setDays(Math.max(0, Math.min(36500, Number(e.target.value) || 0)))}
           />
-        </label>
-        <label>
-          {tk('count')}
-          <input
+        </Field>
+        <Field label={tk('count')}>
+          <Input
             type="number"
             min={1}
             max={100}
             value={count}
             onChange={(e) => setCount(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
           />
-        </label>
-        <button className="primary" disabled={busy} onClick={() => void create()}>
+        </Field>
+        <Button variant="primary" loading={busy} disabled={busy} onClick={() => void create()}>
           {tk('create')}
-        </button>
+        </Button>
       </div>
 
       <h4>{tk('others')}</h4>

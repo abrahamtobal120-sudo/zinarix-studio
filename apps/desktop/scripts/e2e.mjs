@@ -510,15 +510,24 @@ Un párrafo para que cada turno ocupe algo de alto en la lista.`,
  */
 async function longChat(win, fail) {
   const chat = win.locator('.chat-session:visible');
-  await win
+  // Since F4.1.6 the header buttons are IconButtons named by aria-label (no title); under
+  // 360 px the history is a checkbox of the "⋮" menu instead.
+  const historyBtn = win
     .locator(
-      '.chat-tabs-bar button[title="Historial de chats"], .chat-tabs-bar button[title="Chat history"]',
+      '.chat-tabs-bar button[aria-label="Historial de chats"], .chat-tabs-bar button[aria-label="Chat history"]',
     )
-    .first()
-    .click();
+    .first();
+  if (await historyBtn.isVisible()) await historyBtn.click();
+  else {
+    await win.locator('.chat-tabs-bar button[aria-haspopup="menu"]').last().click();
+    await win
+      .getByRole('menuitemcheckbox', { name: /^(Historial de chats|Chat history)$/ })
+      .click();
+  }
   // The history opens on the chats of this folder; the seeded one belongs to none.
+  // A radio of ui/SegmentedControl since F4.1.5.
   await win
-    .getByRole('button', { name: /^(Todos|All)$/ })
+    .getByRole('radio', { name: /^(Todos|All)$/ })
     .first()
     .click();
   await win.locator('.ch-item', { hasText: 'Chat largo de prueba' }).first().click();
@@ -580,20 +589,25 @@ async function composer(win, fail) {
     fail(`picking @git left "${await box.inputValue()}" in the box`);
   await box.fill('');
   await chat.locator('.add-menu-btn').click();
-  const menu = chat.locator('.add-menu');
+  // Since F4.1.3 "+" is a ui/Menu: its content is portalled out of the chat session, and the
+  // reasoning level is a submenu instead of a select.
+  const menu = win.locator('[role="menu"].add-menu');
   await menu
     .waitFor({ state: 'visible', timeout: 5_000 })
     .catch(() => fail('the "+" menu did not open'));
   if ((await menu.locator('[role="menuitem"]').count()) < 5)
     fail(`the "+" menu has ${await menu.locator('[role="menuitem"]').count()} items`);
   // "Include the open file" is a toggle: the menu stays open and the check mark follows.
-  const toggle = menu.locator('[role="menuitemcheckbox"]').last();
+  const toggle = menu.getByRole('menuitemcheckbox', {
+    name: /^(Incluir archivo actual|Include current file)/,
+  });
   const was = await toggle.getAttribute('aria-checked');
   await toggle.click();
   if ((await toggle.getAttribute('aria-checked')) === was)
     fail('the "include file" toggle of the "+" menu did not change');
   await toggle.click();
-  if (!(await menu.locator('select').count())) fail('the "+" menu lost its reasoning select');
+  if (!(await menu.locator('[role="menuitem"][aria-haspopup="menu"]').count()))
+    fail('the "+" menu lost its reasoning submenu');
   await win.keyboard.press('Escape');
   await menu
     .waitFor({ state: 'hidden', timeout: 5_000 })

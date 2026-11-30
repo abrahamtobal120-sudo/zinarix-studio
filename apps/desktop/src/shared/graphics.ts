@@ -966,6 +966,27 @@ export function isTypingTarget(t: EventTarget | null, mod: boolean): boolean {
   return false;
 }
 
+/**
+ * A key the drawing must leave alone (F.8): one from a menu portalled out of the editor (the
+ * React tree still bubbles it to the editor's handler), or Enter, Space or an arrow on a
+ * toolbar control (a button, a tool radio, a menu item), which belong to that control. Before,
+ * Enter on "Formas" also opened point editing and the menu's arrows moved the selected shape.
+ */
+export function toolbarKey(
+  e: { target: EventTarget | null; currentTarget: EventTarget | null },
+  mod: boolean,
+  key: string,
+): boolean {
+  const t = e.target;
+  if (!(t instanceof Element)) return false;
+  if (e.currentTarget instanceof Node && !e.currentTarget.contains(t)) return true;
+  if (mod) return false;
+  const control = t.closest(
+    'button, a[href], [role="button"], [role="menuitem"], [role="radio"], [role="tab"]',
+  );
+  return !!control && (key === 'enter' || key === ' ' || key.startsWith('arrow'));
+}
+
 // ------------------------------------------------------------------ text that wraps to a width
 
 export interface WrappedLine {

@@ -7,6 +7,7 @@ import { askAgent } from '../Chat';
 import {
   isTypingTarget,
   toHexColor,
+  toolbarKey,
   uniqueName,
   type AlignMode,
   type Handle,
@@ -117,6 +118,7 @@ export function VectorEditor({ path }: { path: string }) {
     const mod = e.ctrlKey || e.metaKey;
     if (isTypingTarget(e.target, mod)) return;
     const k = e.key.toLowerCase();
+    if (toolbarKey(e, mod, k)) return;
     const stop = () => {
       e.preventDefault();
       e.stopPropagation();
