@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 5       |
+| 6    | Accesibilidad extra                                    | 22      | 6       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **121** |
+|      | **Total**                                              | **167** | **122** |
 
 ---
 
@@ -992,6 +992,18 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - vitest entero: pasan 3484 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
   - **Archivos compartidos:** `keys.ts`, `commands.ts`, `App.tsx`, `Chat.tsx`, `KeysSection.tsx` y `13-settings.css` tienen cambios sin commit de otra sesión (`keybindings.json`). En el commit solo entraron las líneas de F6.1.4, más el parámetro `plain` de `comboFromEvent`, que las dos usan y es idéntico. Lo suyo sigue en la copia de trabajo.
   - **Queda:** los textos de ayuda de Video Studio ("Dividir en el cabezal (S)", "Reproducir (Espacio)") siguen diciendo la tecla original aunque se cambie. Falta que una persona pruebe con un lector de pantalla y con entrada por voz que una letra suelta no dispara nada.
+
+- **2026-11-30 · F6.1.5 (`0a4ba31`):** ventanas flotantes en `ui/Popover`.
+  - **`ui/Popover.tsx` (nuevo, en `ui/index.ts` y en la galería):** Radix Popover no modal. El foco entra al abrir (al primer control, o al que diga `initialFocus`); Esc cierra y devuelve el foco al botón, y no llega a los Esc de la app (Zen, detener el chat); clic fuera cierra sin mover el foco. El botón lleva `aria-haspopup="dialog"` y `aria-expanded`, la ventana `role="dialog"` con nombre. Se coloca sola junto al botón y se da la vuelta si no cabe.
+  - **Burbuja de ayuda, servidor de lenguaje y puente** pasan a `Popover`: fuera los `role="dialog"` a mano, los listeners de clic fuera y los Esc propios. La ventana de ayuda ya no calcula su posición: se ancla a la burbuja. Su caja de texto recibe el foco en cuanto se puede escribir (al abrir está desactivada hasta que llega el estado de Ollama).
+  - **La burbuja se mueve con el teclado:** con ella enfocada, las flechas la mueven 10 px (50 con Mayús) e Inicio la devuelve a su sitio. La posición se guarda igual que al arrastrarla y se anuncia ("Burbuja de ayuda a 38 px del borde derecho y 208 px del borde de abajo"). Las teclas se explican en `aria-describedby`. Los textos nuevos están en `components/helper/helperStrings.ts`.
+  - **VA (39 de 39, dos vueltas, app compilada a 1440×900):** en las tres ventanas, el botón anuncia el diálogo, Enter y Espacio abren, el foco entra (caja de ayuda, "Instalar en la terminal", "Abrir puente permanente"), Esc cierra y el foco vuelve al botón, y un clic fuera cierra. La burbuja: ← ← y Mayús+↑ la mueven 20 y 50 px sin abrirla, se anuncia y se guarda, la ventana se abre encima y alineada a ella, e Inicio la devuelve y borra lo guardado. Sin errores de página. Capturas revisadas: servidor de lenguaje y ayuda movida.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado.
+    - `test/ui/popover.test.tsx` nueva (12 pruebas): foco al abrir, `initialFocus`, Esc con foco de vuelta y sin llegar a la ventana, cerrar desde dentro, clic fuera, la burbuja (foco en la caja, flechas, Mayús, Inicio, guardado, anuncio) y una guarda de que las tres usan `Popover` sin diálogos, clic fuera ni Esc a mano.
+    - `test/helper.test.ts` pasa.
+    - vitest entero: pasan 3503 y fallan 6, ninguna por este cambio: 3 de `optional-integrations.css` (dos en `uiTokens`, una de capas), la búsqueda real de PlatformIO en internet y 2 de `settingsJson.test.ts` por `criticAgent` en `prefsSchema.ts`, cambio sin commit de otra sesión. La de `gallery.test.tsx` (pedía usar `Popover`) ya está arreglada.
+  - **Queda para una persona:** abrir las tres con un lector de pantalla y oír el anuncio al mover la burbuja.
 
 ---
 
@@ -3215,7 +3227,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.1.5 — Ventanas flotantes que faltan por atrapar el foco
 
-- [ ] Hecha
+- [x] Hecha (0a4ba31) — verificado
 - **Agente:** A11Y
 - **Depende de:** F1.4.4, F1.4.5
 - **Archivos:** `components/helper/HelperBubble.tsx` (368–384), `components/LspStatusItem.tsx` (96–142), `components/BridgeStatus.tsx` (83–93), `ui/Popover.tsx` (NUEVO), `ui/index.ts`
@@ -3224,8 +3236,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. La ventana de la burbuja de ayuda, la del servidor de lenguaje y la del puente pasan a `Popover`.
   3. La burbuja de ayuda se puede mover con teclado (flechas con la burbuja enfocada) y su posición se anuncia.
 - **Aceptación:**
-  - [ ] Las tres se abren y se cierran con teclado y devuelven el foco.
-  - [ ] `test/helper.test.ts` pasa.
+  - [x] Las tres se abren y se cierran con teclado y devuelven el foco.
+  - [x] `test/helper.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F6.1.1–F6.1.4.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
