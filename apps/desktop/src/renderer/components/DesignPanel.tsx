@@ -538,6 +538,7 @@ export function DesignPanel() {
     <div className="dz" onKeyDown={onKey}>
       {/* ---------------- ribbon ---------------- */}
       <div className="dz-tabs">
+        {/* eslint-disable-next-line no-restricted-syntax -- the tabs have their own keys (Enter folds the ribbon); this only routes clicks */}
         <div
           className="dz-tablist"
           // A press on the chosen tab (or Enter on it) folds or unfolds the ribbon, as before.

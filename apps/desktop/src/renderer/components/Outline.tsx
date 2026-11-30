@@ -234,6 +234,7 @@ export function Outline() {
                       onClick={() => goTo(row)}
                       onKeyDown={(k) => onKey(k, row, index)}
                     >
+                      {/* eslint-disable-next-line no-restricted-syntax -- the arrow is a mouse shortcut for Right/Left on the tree row */}
                       <span
                         className={`twisty${row.open ? ' open' : ''}`}
                         onClick={(ev) => {

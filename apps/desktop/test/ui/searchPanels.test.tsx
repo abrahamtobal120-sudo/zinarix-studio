@@ -116,7 +116,8 @@ beforeEach(() => {
 afterEach(cleanup);
 
 // Strings are resolved when i18n loads: the test environment reads them in English.
-const query = () => screen.getAllByRole('textbox')[0]!;
+// The search box is a combobox (F6.1.3): its results are a listbox driven by aria-activedescendant.
+const query = () => screen.getAllByRole('combobox')[0]!;
 
 describe('SearchView', () => {
   it('draws the modes as tabs and the options as pressed buttons', () => {

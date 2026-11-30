@@ -1,4 +1,4 @@
-import { useRovingGroup } from '../../a11y';
+import { pressable, useRovingGroup } from '../../a11y';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { Icon } from '../Icon';
@@ -705,6 +705,8 @@ function Layers({ s }: { s: VectorSession }) {
   const [dragged, setDragged] = useState<SVGGraphicsElement | null>(null);
   const c = s.container!;
   const items = kidsOf(c).reverse();
+  const openLayer = (el: SVGGraphicsElement) =>
+    el.localName === 'g' && !isLocked(el) ? s.enterGroup(el) : setRenaming(el);
   return (
     <div className="vd-layers">
       <div className="vd-side-title">{tg('layers')}</div>
@@ -734,13 +736,18 @@ function Layers({ s }: { s: VectorSession }) {
                 s.reorder(dragged, el, e.clientY < r.top + r.height / 2);
                 setDragged(null);
               }}
-              onClick={(e) => {
-                if (isLocked(el) || isHidden(el)) return;
-                s.select(e.shiftKey ? (on ? s.sel.filter((x) => x !== el) : [...s.sel, el]) : [el]);
-              }}
-              onDoubleClick={() =>
-                el.localName === 'g' && !isLocked(el) ? s.enterGroup(el) : setRenaming(el)
-              }
+              // A button: Enter or Space select it (Shift adds it to the selection, as Shift+click),
+              // F2 does what the double click does (enter the group, or rename).
+              aria-current={on ? 'true' : undefined}
+              {...pressable<HTMLDivElement>(
+                (e) => {
+                  if (isLocked(el) || isHidden(el)) return;
+                  const add = (e as unknown as { shiftKey?: boolean }).shiftKey;
+                  s.select(add ? (on ? s.sel.filter((x) => x !== el) : [...s.sel, el]) : [el]);
+                },
+                { F2: () => openLayer(el) },
+              )}
+              onDoubleClick={() => openLayer(el)}
               onMouseEnter={() => {
                 s.hover = el;
                 s.bump();

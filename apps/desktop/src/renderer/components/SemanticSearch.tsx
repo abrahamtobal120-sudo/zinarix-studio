@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { KnowledgeHit } from '../../shared/api';
 import { pressable } from '../a11y';
 import { errText } from '../errText';
@@ -11,6 +11,7 @@ import { Icon } from './Icon';
 /** Search panel, "Significado" mode: the project's knowledge index (embeddings or BM25). */
 export function SemanticResults({ query, nonce }: { query: string; nonce: number }) {
   const workspace = useStore((s) => s.workspace);
+  const baseId = useId();
   const [hits, setHits] = useState<KnowledgeHit[]>([]);
   const [info, setInfo] = useState<{ semantic: boolean; files: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -107,7 +108,7 @@ export function SemanticResults({ query, nonce }: { query: string; nonce: number
             hint={t('searchMeaningNoneHint')}
           />
         )}
-        {hits.map((h) => {
+        {hits.map((h, k) => {
           const i = h.source.lastIndexOf('/');
           const name = h.source.slice(i + 1);
           const dir = i > 0 ? h.source.slice(0, i) : '';
@@ -118,14 +119,19 @@ export function SemanticResults({ query, nonce }: { query: string; nonce: number
             .slice(0, 3)
             .join('  ⏎ ')
             .slice(0, 220);
+          const previewId = `${baseId}-${k}`;
+          // One control per hit: the header and the preview open the same place, so they are one
+          // button (named by the place, described by the preview), not a button and a mouse-only row.
           return (
-            <div key={`${h.source}:${h.start}`} className="sx-group">
-              <div
-                className="sx-filerow sx-head"
-                title={`${h.source}:${h.start}-${h.end}`}
-                aria-label={`${h.source}:${h.start}-${h.end}`}
-                {...pressable(() => void openFile(h.source, { line: h.start, column: 1 }))}
-              >
+            <div
+              key={`${h.source}:${h.start}`}
+              className="sx-group"
+              title={`${h.source}:${h.start}-${h.end}`}
+              aria-label={`${h.source}:${h.start}-${h.end}`}
+              aria-describedby={previewId}
+              {...pressable(() => void openFile(h.source, { line: h.start, column: 1 }))}
+            >
+              <div className="sx-filerow sx-head">
                 <span className="sx-ficon">{fileIcon(h.source)}</span>
                 <span className="sx-fname">{name}</span>
                 <span className="sx-fdir">{dir}</span>
@@ -133,11 +139,10 @@ export function SemanticResults({ query, nonce }: { query: string; nonce: number
                   {h.start}-{h.end}
                 </span>
               </div>
-              <div
-                className="sx-hit"
-                onClick={() => void openFile(h.source, { line: h.start, column: 1 })}
-              >
-                <span className="sx-text dim">{preview}</span>
+              <div className="sx-hit">
+                <span className="sx-text dim" id={previewId}>
+                  {preview}
+                </span>
               </div>
             </div>
           );

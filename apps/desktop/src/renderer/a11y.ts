@@ -5,9 +5,12 @@ import type { KeyboardEvent, SyntheticEvent } from 'react';
  * Props that make a clickable non-button element (a row that also holds buttons of its own,
  * so it cannot be a <button>) usable from the keyboard: focusable, announced as a button,
  * and pressed with Enter or Space. Spread it in place of `onClick`.
+ * `keys` adds more keys by `KeyboardEvent.key` (e.g. F2 to rename, the keyboard twin of a double
+ * click); like Enter, they only act when the row itself has the focus.
  */
 export function pressable<E extends HTMLElement = HTMLElement>(
   onPress: (e: SyntheticEvent<E>) => void,
+  keys?: Record<string, (e: KeyboardEvent<E>) => void>,
 ): {
   role: 'button';
   tabIndex: 0;
@@ -24,6 +27,9 @@ export function pressable<E extends HTMLElement = HTMLElement>(
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onPress(e);
+      } else if (keys?.[e.key]) {
+        e.preventDefault();
+        keys[e.key]!(e);
       }
     },
   };
@@ -277,4 +283,42 @@ export function useRovingGroup(
   );
 
   return { ref, onKeyDown };
+}
+
+/**
+ * The keys of a slider-like point (a curve point, a ramp point, a picture in the viewer), the
+ * keyboard alternative to dragging it (WCAG 2.5.7): ←/→ give `x` −1/+1 and ↑/↓ give `y` +1/−1
+ * (up is more); Page Up/Down are ±10 on `y`; Shift multiplies by 10. Home/End are reported apart
+ * (`edge`), since what they mean depends on the slider. Null for any other key, so the caller
+ * lets it go on. For a one-way slider use `x + y`.
+ */
+export function arrowStep(e: {
+  key: string;
+  shiftKey: boolean;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+}): { x: number; y: number; edge?: 'min' | 'max' } | null {
+  if (e.altKey || e.ctrlKey || e.metaKey) return null;
+  const m = e.shiftKey ? 10 : 1;
+  switch (e.key) {
+    case 'ArrowLeft':
+      return { x: -m, y: 0 };
+    case 'ArrowRight':
+      return { x: m, y: 0 };
+    case 'ArrowUp':
+      return { x: 0, y: m };
+    case 'ArrowDown':
+      return { x: 0, y: -m };
+    case 'PageUp':
+      return { x: 0, y: 10 };
+    case 'PageDown':
+      return { x: 0, y: -10 };
+    case 'Home':
+      return { x: 0, y: 0, edge: 'min' };
+    case 'End':
+      return { x: 0, y: 0, edge: 'max' };
+    default:
+      return null;
+  }
 }

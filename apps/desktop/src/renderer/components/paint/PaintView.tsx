@@ -1,4 +1,4 @@
-import { useRovingGroup } from '../../a11y';
+import { pressable, useRovingGroup } from '../../a11y';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as RKeyboardEvent, ReactNode } from 'react';
 import { Icon } from '../Icon';
@@ -1748,13 +1748,19 @@ export function PaintView({
                 .map((l, i) => ({ l, i }))
                 .reverse()
                 .map(({ l, i }) => (
+                  // The row is a button (Enter or Space make it the active layer; F2 renames it,
+                  // like the double click). Keys on the eye or the name field stay theirs.
                   <div
                     key={l.id}
                     className={`pv-layer ${i === st.active ? 'on' : ''}`}
-                    onClick={() => {
-                      st.active = i;
-                      bump();
-                    }}
+                    aria-current={i === st.active ? 'true' : undefined}
+                    {...pressable<HTMLDivElement>(
+                      () => {
+                        st.active = i;
+                        bump();
+                      },
+                      { F2: () => setRenaming(l.id) },
+                    )}
                     onDoubleClick={() => setRenaming(l.id)}
                   >
                     <IconButton

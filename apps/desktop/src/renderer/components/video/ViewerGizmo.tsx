@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { arrowStep } from '../../a11y';
 import type { Clip, VideoProject } from '../../../shared/video';
 import {
   compositeOrder,
@@ -150,6 +152,44 @@ export function ViewerGizmo({ w, h }: { w: number; h: number }) {
     d.first = false;
   };
 
+  // The keyboard twin of the drags (WCAG 2.5.7): the frame of the picture is a slider whose
+  // arrows move it one frame pixel (Shift: 10), and the lower right corner one whose arrows
+  // change its size by 1 % (Shift: 10 %). A held key folds into one undo step, like a drag.
+  const keyEdit = (
+    e: KeyboardEvent,
+    patchOf: (
+      tr: { x: number; y: number; scale: number },
+      step: { x: number; y: number },
+    ) => {
+      x?: number;
+      y?: number;
+      scale?: number;
+    } | null,
+  ) => {
+    if (!sel) return;
+    const step = arrowStep(e);
+    if (!step || step.edge) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const p = getV().project;
+    const patch = patchOf(transformAt(sel.clip, playhead), step);
+    if (!patch) return;
+    const next = editTransformAt(p, sel.clip.id, patch, playhead);
+    const label = `${tv('viewerMove')} ${sel.clip.id}`;
+    if (e.repeat) commitMerged(next, label);
+    else commit(next, label);
+  };
+  const tr = sel ? transformAt(sel.clip, playhead) : null;
+  const box = sel
+    ? {
+        left: (sel.pl.cx - sel.pl.dw / 2) * k,
+        top: (sel.pl.cy - sel.pl.dh / 2) * k,
+        width: sel.pl.dw * k,
+        height: sel.pl.dh * k,
+        transform: sel.pl.rotation ? `rotate(${sel.pl.rotation}deg)` : undefined,
+      }
+    : undefined;
+
   const onUp = (e: React.PointerEvent) => {
     if (!drag.current) return;
     drag.current = null;
@@ -171,21 +211,60 @@ export function ViewerGizmo({ w, h }: { w: number; h: number }) {
         <div
           className="vs-gizmo"
           title={tv('viewerMove')}
-          style={{
-            left: (sel.pl.cx - sel.pl.dw / 2) * k,
-            top: (sel.pl.cy - sel.pl.dh / 2) * k,
-            width: sel.pl.dw * k,
-            height: sel.pl.dh * k,
-            transform: sel.pl.rotation ? `rotate(${sel.pl.rotation}deg)` : undefined,
-          }}
-        >
-          {(['nw', 'ne', 'sw', 'se'] as const).map((corner) => (
-            <span
-              key={corner}
-              className={`vs-gizmo-h ${corner}`}
-              onPointerDown={(e) => e.button === 0 && start(e, sel, 'scale')}
-            />
-          ))}
+          tabIndex={0}
+          role="slider"
+          aria-label={tv('viewerPos')}
+          aria-valuemin={-100}
+          aria-valuemax={100}
+          aria-valuenow={Math.round((tr?.x ?? 0) * 100)}
+          aria-valuetext={tv('viewerPosValue', {
+            x: Math.round((tr?.x ?? 0) * 100),
+            y: Math.round((tr?.y ?? 0) * 100),
+          })}
+          onKeyDown={(e) =>
+            keyEdit(e, (t, s) => ({
+              x: Math.round((t.x + s.x / project.width) * 1000) / 1000,
+              // Up is more for the helper; in the frame, up is a smaller y.
+              y: Math.round((t.y - s.y / project.height) * 1000) / 1000,
+            }))
+          }
+          style={box}
+        />
+      )}
+      {sel && (
+        // The corners sit on a frame of their own, the same size as the picture: inside the
+        // position slider they would be hidden from screen readers (a slider has no children).
+        <div className="vs-gizmo-frame" style={box}>
+          {(['nw', 'ne', 'sw', 'se'] as const).map((corner) =>
+            corner === 'se' ? (
+              <span
+                key={corner}
+                className={`vs-gizmo-h ${corner}`}
+                tabIndex={0}
+                role="slider"
+                aria-label={tv('viewerSize')}
+                aria-valuemin={2}
+                aria-valuemax={2000}
+                aria-valuenow={Math.round((tr?.scale ?? 1) * 100)}
+                aria-valuetext={tv('viewerSizeValue', { n: Math.round((tr?.scale ?? 1) * 100) })}
+                onPointerDown={(e) => e.button === 0 && start(e, sel, 'scale')}
+                onKeyDown={(e) =>
+                  keyEdit(e, (t, s) => ({
+                    scale:
+                      Math.round(Math.min(20, Math.max(0.02, t.scale + (s.x + s.y) / 100)) * 1000) /
+                      1000,
+                  }))
+                }
+              />
+            ) : (
+              <span
+                key={corner}
+                className={`vs-gizmo-h ${corner}`}
+                aria-hidden="true"
+                onPointerDown={(e) => e.button === 0 && start(e, sel, 'scale')}
+              />
+            ),
+          )}
         </div>
       )}
     </div>

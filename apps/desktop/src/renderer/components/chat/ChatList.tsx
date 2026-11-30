@@ -113,6 +113,7 @@ function OpenChatRow({
   const shown = c.id === activeChat || c.id === split;
   const modelName = c.model ? c.model.split('/').pop() : t('chatNoModel');
   return (
+    // eslint-disable-next-line no-restricted-syntax -- the name inside is the keyboard button of the row
     <div
       className={`chat-list-item ${shown ? 'on' : ''} ${c.id === focusedId ? 'focus' : ''} ${c.waiting ? 'waiting' : ''}`}
       title={`${label}\n${status ? `${status} · ` : ''}${modelName}`}

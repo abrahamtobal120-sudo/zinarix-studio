@@ -584,6 +584,7 @@ export function BrowserPane({ visible }: { visible: boolean }) {
   const activeTab = tabs.active ?? tabs.tabs[0]?.id ?? '';
   return (
     <div className="browser-pane" style={{ display: visible ? 'flex' : 'none' }}>
+      {/* eslint-disable-next-line no-restricted-syntax -- the tabs are ui/Tabs with their own keys; this only routes clicks */}
       <div
         className="browser-tabs"
         // Middle click closes a tab; a click on a tab (even the one in front) closes the

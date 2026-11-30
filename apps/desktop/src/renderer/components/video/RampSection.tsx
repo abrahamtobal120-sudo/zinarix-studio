@@ -3,6 +3,7 @@
  * points up for faster) and, on a ramped clip, what it has and a button to take it off.
  */
 import { useRef, useState } from 'react';
+import { arrowStep } from '../../a11y';
 import type { Clip } from '../../../shared/video';
 import { SPEED_MAX, SPEED_MIN } from '../../../shared/video';
 import {
@@ -126,12 +127,13 @@ export function RampSection({ clip }: { clip: Clip }) {
       </div>
       <div className="vs-prop-block">
         <span className="vs-dim vs-note">{t4('rampCustomHint')}</span>
+        <span className="vs-dim vs-note">{t4('rampKeys')}</span>
         <svg
           ref={svg}
           className="vs-ramp-editor"
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
-          role="img"
+          role="group"
           aria-label={t4('rp_custom')}
           onPointerMove={(e) => {
             if (drag == null) return;
@@ -160,6 +162,33 @@ export function RampSection({ clip }: { clip: Clip }) {
               cx={pad + p.u * (W - pad * 2)}
               cy={pad + (1 - toY(p.s)) * (H - pad * 2)}
               r={6}
+              // The keyboard twin of dragging (WCAG 2.5.7): each arrow changes the speed by a
+              // tenth of a doubling on the same log scale as the drawing (Shift: a doubling),
+              // Home/End go to the slowest and fastest.
+              tabIndex={0}
+              role="slider"
+              aria-label={t4('rampPoint', { p: Math.round(p.u * 100) })}
+              aria-valuemin={SPEED_MIN}
+              aria-valuemax={SPEED_MAX}
+              aria-valuenow={p.s}
+              aria-valuetext={`${p.s}×`}
+              onKeyDown={(e) => {
+                const step = arrowStep(e);
+                if (!step) return;
+                e.preventDefault();
+                const s = step.edge
+                  ? step.edge === 'min'
+                    ? SPEED_MIN
+                    : SPEED_MAX
+                  : Math.min(
+                      SPEED_MAX,
+                      Math.max(
+                        SPEED_MIN,
+                        Math.round(p.s * 2 ** ((step.x + step.y) / 10) * 100) / 100,
+                      ),
+                    );
+                setPoints((ps) => ps.map((q, j) => (j === i ? { ...q, s } : q)));
+              }}
               onPointerDown={(e) => {
                 (e.currentTarget.ownerSVGElement ?? e.currentTarget).setPointerCapture?.(
                   e.pointerId,

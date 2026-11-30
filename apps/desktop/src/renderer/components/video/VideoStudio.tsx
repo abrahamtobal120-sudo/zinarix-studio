@@ -700,6 +700,17 @@ function inWidget(e: KeyboardEvent): boolean {
   );
 }
 
+/**
+ * Keys a point of the curves, the speed ramp or the viewer (role="slider") uses besides the
+ * arrows: Page Up/Down change it by 10, + adds a curve point and Delete removes it. Without this
+ * the studio (which listens first, in the capture phase) would delete the clip or zoom the
+ * timeline instead.
+ */
+const SLIDER_KEYS = new Set(['PageUp', 'PageDown', 'Delete', 'Backspace', '+', '=', '-', 'Insert']);
+function onSlider(e: KeyboardEvent): boolean {
+  return !!(e.target as HTMLElement | null)?.closest?.('[role="slider"]');
+}
+
 function useStudioKeys(active: boolean): void {
   useEffect(() => {
     if (!active) return;
@@ -727,6 +738,7 @@ function useStudioKeys(active: boolean): void {
       if (s.prompt || typing(e)) return;
       const mod = e.ctrlKey || e.metaKey;
       if (!mod && !e.altKey && WIDGET_KEYS.has(e.key) && inWidget(e)) return;
+      if (!mod && !e.altKey && SLIDER_KEYS.has(e.key) && onSlider(e)) return;
       const k = e.key.toLowerCase();
       const run = (fn: () => void) => {
         e.preventDefault();

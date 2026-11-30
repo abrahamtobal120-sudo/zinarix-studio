@@ -569,6 +569,7 @@ export function TerminalPanel() {
         <PanelViews />
         {view === 'terminal' ? (
           <>
+            {/* eslint-disable-next-line no-restricted-syntax -- the tabs are ui/Tabs with their own keys; this only routes clicks */}
             <div
               className="term-tabs"
               // Middle click closes a session, as before.

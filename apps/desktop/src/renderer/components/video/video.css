@@ -1542,6 +1542,14 @@
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--black) 45%, transparent);
     cursor: move;
   }
+  .vs-gizmo-frame {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  .vs-gizmo-frame .vs-gizmo-h {
+    pointer-events: auto;
+  }
   .vs-gizmo-h {
     position: absolute;
     width: 10px;

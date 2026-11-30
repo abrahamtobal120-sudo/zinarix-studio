@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { SearchHit } from '../../shared/api';
 import { globToRegExp } from '../../shared/glob';
@@ -156,6 +156,7 @@ export function SearchView({
   const [ms, setMs] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [cursor, setCursor] = useState(0);
+  const listId = useId();
   const [nonce, setNonce] = useState(0);
   // A search that failed (ripgrep missing, bad pattern…) is not "no results".
   const [searchErr, setSearchErr] = useState<string | null>(null);
@@ -415,6 +416,17 @@ export function SearchView({
   // at the top (it is sticky, so it shows however far up its own place is).
   const mounted = mountedRows(range, rows.length, [cursor, rows[rowAt(tops, win.top)]?.head ?? -1]);
 
+  // The rows are the options of a listbox driven from the search box (aria-activedescendant):
+  // ↑/↓ there move the cursor and Enter opens, so the keyboard never has to leave the box.
+  // Only some rows are mounted, so each one says where it sits in the whole list.
+  const optionProps = (i: number) =>
+    ({
+      id: `${listId}-${i}`,
+      'aria-selected': cursor === i,
+      'aria-setsize': rows.length,
+      'aria-posinset': i + 1,
+    }) as const;
+
   const renderRow = (i: number) => {
     const r = rows[i]!;
     const { path } = r;
@@ -423,6 +435,8 @@ export function SearchView({
       return (
         <div
           key={`${path}\n${h.line}:${h.column}`}
+          role="option"
+          {...optionProps(i)}
           className={`sx-hit ${cursor === i ? 'sx-cursor' : ''}`}
           onClick={() => activateRow(i)}
         >
@@ -442,6 +456,8 @@ export function SearchView({
       return (
         <div
           key={path}
+          role="option"
+          {...optionProps(i)}
           className={`sx-filerow ${cursor === i ? 'sx-cursor' : ''}`}
           onClick={() => activateRow(i)}
           title={path}
@@ -454,6 +470,8 @@ export function SearchView({
     return (
       <div
         key={path}
+        role="option"
+        {...optionProps(i)}
         className={`sx-filerow sx-head ${cursor === i ? 'sx-cursor' : ''}`}
         title={path}
         onClick={() => activateRow(i)}
@@ -545,6 +563,15 @@ export function SearchView({
                 value={query}
                 placeholder={placeholder}
                 aria-label={placeholder}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={rows.length > 0}
+                aria-controls={listId}
+                aria-activedescendant={
+                  rows.length && cursor >= 0 && cursor < rows.length
+                    ? `${listId}-${cursor}`
+                    : undefined
+                }
                 invalid={!!reError}
                 aria-describedby={reError ? 'sx-regex-error' : undefined}
                 spellCheck={false}
@@ -672,6 +699,9 @@ export function SearchView({
 
         <div
           className="sx-results"
+          id={listId}
+          role={rows.length ? 'listbox' : undefined}
+          aria-label={rows.length ? placeholder : undefined}
           ref={win.ref}
           onScroll={win.onScroll}
           hidden={mode === 'meaning'}

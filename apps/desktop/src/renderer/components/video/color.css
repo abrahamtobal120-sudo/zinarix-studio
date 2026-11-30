@@ -116,4 +116,12 @@
   .vs-curve-pt:hover {
     fill: var(--accent);
   }
+  /* F6.1.3: the points are sliders; an outline is not drawn on every SVG shape, so the
+     focused one also grows and takes the focus colour. */
+  .vs-curve-pt:focus-visible {
+    r: 8;
+    fill: var(--accent);
+    stroke: var(--focus);
+    stroke-width: var(--focus-width);
+  }
 }

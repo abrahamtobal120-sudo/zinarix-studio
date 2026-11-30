@@ -170,6 +170,7 @@ export function ChatHistory({
               {items.map((c) => (
                 // The row opens with the mouse anywhere; for the keyboard the title is the button
                 // (the row cannot be one: it holds the action buttons).
+                // eslint-disable-next-line no-restricted-syntax -- the title inside is the keyboard button of the row
                 <div
                   key={c.id}
                   className={`ch-item ${c.id === current ? 'active' : ''}`}
