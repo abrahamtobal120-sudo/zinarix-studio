@@ -2,8 +2,16 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_PREFS, type AppEvent, type Prefs } from '../src/shared/api.js';
-import { DEV_MODE_OFF, DevTools, assertDevMode } from '../src/main/devTools.js';
+import { DEFAULT_PREFS, type AppEvent, type Prefs, type ThemeId } from '../src/shared/api.js';
+import {
+  DEFAULT_THEME,
+  DEV_MODE_OFF,
+  DevTools,
+  UI_RESET_KEYS,
+  assertDevMode,
+  uiResetPatch,
+  type DevToolsDeps,
+} from '../src/main/devTools.js';
 import { initLog } from '../src/main/log.js';
 import {
   MAX_REQUESTS,
@@ -34,6 +42,13 @@ function tools(on: { value: boolean }) {
       throw new Error('not needed');
     },
     send: (_w, ev) => sent.push(ev),
+    // F7.4.7: what main lends for the tools view (no-ops here).
+    dataDir: () => tmpdir(),
+    openFolder: async () => '',
+    openDevTools: () => undefined,
+    clearCache: async () => undefined,
+    reload: () => undefined,
+    resetUi: () => undefined,
   });
   return { dev, sent };
 }
@@ -49,6 +64,7 @@ const calls: [string, (d: DevTools<FakeWin>) => Promise<unknown>][] = [
   ['requests', (d) => d.requests(w)],
   ['requestsClear', (d) => d.requestsClear(w)],
   ['openDevTools', (d) => d.openDevTools(w)],
+  ['openDataFolder', (d) => d.openDataFolder(w)],
   ['reset', (d) => d.reset(w, 'cache')],
   ['simulate', (d) => d.simulate(w, 'main-error')],
   ['exportBundle', (d) => d.exportBundle(w, { sections: ['about'], keybindings: false })],
@@ -260,5 +276,128 @@ describe('requests to providers (F7.4.5)', () => {
     expect(await drain(fakeCore(events))).toEqual(events);
     on.value = true;
     expect(listRequests()).toEqual([]);
+  });
+});
+
+describe('tools: DevTools and resets (F7.4.7)', () => {
+  /** A main process of the test: saved preferences and theme, and what each dep was asked. */
+  function withDeps(on: { value: boolean }, extra: Partial<DevToolsDeps<FakeWin>> = {}) {
+    const log: string[] = [];
+    const store: { prefs: Prefs; theme: ThemeId } = {
+      prefs: {
+        ...DEFAULT_PREFS,
+        devMode: true,
+        // Interface keys changed by the user…
+        reduceMotion: 'on',
+        fontScale: 150,
+        colorVision: 'deutan',
+        followSystemContrast: false,
+        focusRing: 'thick',
+        largeTargets: true,
+        singleKeyShortcuts: false,
+        announce: 'full',
+        captionsDefault: true,
+        showVersionInStatusBar: true,
+        flags: { perfOverlay: true },
+        uiZoom: 150,
+        windowEffects: false,
+        // …and things a reset must never touch.
+        keybindings: { 'chat.new': 'Ctrl+Alt+M' },
+        helperModel: 'ollama/llama3',
+        fontSize: 18,
+      },
+      theme: 'hc-light',
+    };
+    const dev = new DevTools<FakeWin>({
+      devMode: () => on.value,
+      prefs: () => store.prefs,
+      about: () => {
+        throw new Error('not needed');
+      },
+      send: () => undefined,
+      dataDir: () => 'C:/data/zinarix',
+      openFolder: async (path) => (log.push(`open ${path}`), ''),
+      openDevTools: (win) => void log.push(`devtools ${win.id}`),
+      clearCache: async (win) => void log.push(`cache ${win.id}`),
+      reload: (win) => void log.push(`reload ${win.id}`),
+      resetUi: (patch, theme) => {
+        log.push('resetUi');
+        store.prefs = { ...store.prefs, ...patch };
+        store.theme = theme;
+      },
+      ...extra,
+    });
+    return { dev, log, store };
+  }
+
+  it('the interface reset is a closed list: table 0.7 (but devMode), uiZoom and windowEffects', () => {
+    const patch = uiResetPatch();
+    expect(Object.keys(patch).sort()).toEqual([...UI_RESET_KEYS].sort());
+    for (const k of UI_RESET_KEYS) expect(patch[k]).toEqual(DEFAULT_PREFS[k]);
+    for (const k of ['devMode', 'keybindings', 'helperModel', 'fontSize', 'lspCommands'])
+      expect(k in patch).toBe(false);
+    // A copy: changing it does not change the defaults.
+    (patch.flags as Record<string, boolean>).x = true;
+    expect(DEFAULT_PREFS.flags).toEqual({});
+  });
+
+  it('reset("prefs") puts the interface back and leaves shortcuts, models and the mode alone', async () => {
+    const { dev, store } = withDeps({ value: true });
+    const before = structuredClone(store.prefs);
+    await dev.reset(w, 'prefs');
+    for (const k of UI_RESET_KEYS) expect(store.prefs[k]).toEqual(DEFAULT_PREFS[k]);
+    expect(store.theme).toBe(DEFAULT_THEME);
+    expect(store.prefs.devMode).toBe(true);
+    // Every key outside the list is exactly as it was.
+    for (const k of Object.keys(before) as (keyof Prefs)[])
+      if (!(UI_RESET_KEYS as readonly string[]).includes(k))
+        expect(store.prefs[k]).toEqual(before[k]);
+  });
+
+  it('cache, layout, DevTools and the data folder go to their own dep, for the calling window', async () => {
+    const { dev, log } = withDeps({ value: true });
+    await dev.reset({ id: 7 }, 'cache');
+    await dev.reset({ id: 7 }, 'layout');
+    await dev.openDevTools({ id: 7 });
+    await dev.openDataFolder(w);
+    expect(log).toEqual(['cache 7', 'reload 7', 'devtools 7', 'open C:/data/zinarix']);
+  });
+
+  it('with the mode off nothing is reset, opened or cleared', async () => {
+    const on = { value: false };
+    const { dev, log, store } = withDeps(on);
+    const before = structuredClone(store);
+    for (const kind of ['cache', 'layout', 'prefs'] as const)
+      await expect(dev.reset(w, kind)).rejects.toThrow(DEV_MODE_OFF);
+    await expect(dev.openDevTools(w)).rejects.toThrow(DEV_MODE_OFF);
+    await expect(dev.openDataFolder(w)).rejects.toThrow(DEV_MODE_OFF);
+    expect(log).toEqual([]);
+    expect(store).toEqual(before);
+  });
+
+  it('a failure reaches the panel (no silent success)', async () => {
+    const { dev } = withDeps(
+      { value: true },
+      {
+        clearCache: async () => {
+          throw new Error('busy');
+        },
+        openFolder: async () => 'no such folder',
+      },
+    );
+    await expect(dev.reset(w, 'cache')).rejects.toThrow('busy');
+    await expect(dev.openDataFolder(w)).rejects.toThrow('no such folder');
+    // Without the deps (tests, a build without them) it says so instead of doing nothing.
+    const bare = new DevTools<FakeWin>({
+      devMode: () => true,
+      prefs: () => DEFAULT_PREFS,
+      about: () => {
+        throw new Error('not needed');
+      },
+      send: () => undefined,
+    });
+    await expect(bare.openDevTools(w)).rejects.toThrow();
+    await expect(bare.reset(w, 'prefs')).rejects.toThrow();
+    await expect(bare.reset(w, 'unknown' as never)).rejects.toThrow();
   });
 });

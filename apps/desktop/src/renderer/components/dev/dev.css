@@ -602,4 +602,63 @@
   .dev-flag-default {
     white-space: nowrap;
   }
+  /* F7.4.7: Herramientas. */
+  .dev-tools {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .dev-tools-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .dev-tools-title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  .dev-tools-hint {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-tools-row,
+  .dev-tools-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .dev-tools-error {
+    color: var(--danger);
+  }
+  .dev-tools-resets {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .dev-tools-reset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    min-width: 0;
+  }
+  .dev-tools-reset-text {
+    display: flex;
+    flex: 1 1 16rem;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
 }

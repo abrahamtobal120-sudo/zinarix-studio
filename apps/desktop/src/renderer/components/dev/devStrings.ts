@@ -223,6 +223,45 @@ const es = {
   fgReload: 'Recargar ventana',
   ovFps: 'fps',
   ovLongest: 'máx. {ms} ms',
+  tlIntro:
+    'Herramientas para depurar la app. Cada acción de restablecer pide confirmación y dice qué borra.',
+  tlDevTools: 'DevTools',
+  tlDevToolsHint: 'Las herramientas de Chromium de esta ventana, en una ventana aparte.',
+  tlOpenDevTools: 'Abrir DevTools',
+  tlReset: 'Restablecer',
+  tlCache: 'Caché',
+  tlCacheHint:
+    'Borra la caché HTTP y la caché de código de la app. No toca el navegador integrado, tus archivos ni tus ajustes.',
+  tlCacheBtn: 'Borrar caché',
+  tlCacheAsk:
+    'Se borran la caché HTTP y la caché de código de la app. No se tocan el navegador integrado, los archivos, las conversaciones, las llaves ni los ajustes.',
+  tlCacheTitle: '¿Borrar la caché?',
+  tlCacheDone: 'Caché borrada',
+  tlLayout: 'Distribución',
+  tlLayoutHint:
+    'Vuelve a la distribución por defecto: tamaños y posición de los paneles, espacios, densidad y Zen. Recarga la ventana.',
+  tlLayoutBtn: 'Restablecer distribución',
+  tlLayoutAsk:
+    'Se borran la distribución guardada (tamaños y posición de los paneles, espacios de trabajo, densidad y modo Zen), el ancho de las vistas previas de Markdown y de CAD y la posición de la burbuja de ayuda. Después se recarga la ventana. No se tocan archivos, conversaciones, llaves ni ajustes.',
+  tlLayoutTitle: '¿Restablecer la distribución?',
+  tlPrefs: 'Preferencias de interfaz',
+  tlPrefsHint:
+    'Devuelve a su valor por defecto la apariencia y la accesibilidad, el tamaño de la interfaz, los efectos de ventana, el tema y los flags.',
+  tlPrefsBtn: 'Restablecer preferencias',
+  tlPrefsAsk:
+    'Vuelven a su valor por defecto: tema, tamaño de la interfaz, efectos de ventana, reducir animaciones, tamaño de texto, visión del color, seguir el contraste del sistema, foco, objetivos grandes, teclas sueltas, anuncios, subtítulos por defecto, versión en la barra de estado y flags experimentales. No se tocan atajos, modelos, llaves, cuentas, licencias ni conversaciones, y el modo desarrollador sigue activo.',
+  tlPrefsTitle: '¿Restablecer las preferencias de interfaz?',
+  tlPrefsDone: 'Preferencias de interfaz restablecidas',
+  tlResetOk: 'Restablecer',
+  tlUnsaved: 'Hay {n} archivo(s) sin guardar y se perderán al recargar.',
+  tlWindow: 'Ventana y app',
+  tlReload: 'Recargar ventana',
+  tlReloadAsk: '¿Recargar la ventana?',
+  tlRelaunch: 'Reiniciar la app',
+  tlFolders: 'Carpetas',
+  tlDataFolder: 'Abrir carpeta de datos',
+  tlLogFolder: 'Abrir carpeta de registros',
+  tlError: 'No se pudo: {action}.',
 };
 
 const en: typeof es = {
@@ -446,6 +485,44 @@ const en: typeof es = {
   fgReload: 'Reload window',
   ovFps: 'fps',
   ovLongest: 'max {ms} ms',
+  tlIntro: 'Tools to debug the app. Every reset asks first and says what it erases.',
+  tlDevTools: 'DevTools',
+  tlDevToolsHint: "Chromium's tools for this window, in a separate window.",
+  tlOpenDevTools: 'Open DevTools',
+  tlReset: 'Reset',
+  tlCache: 'Cache',
+  tlCacheHint:
+    "Erases the app's HTTP and code caches. The built-in browser, your files and your settings are not touched.",
+  tlCacheBtn: 'Clear cache',
+  tlCacheAsk:
+    "The app's HTTP and code caches are erased. The built-in browser, files, conversations, keys and settings are not touched.",
+  tlCacheTitle: 'Clear the cache?',
+  tlCacheDone: 'Cache cleared',
+  tlLayout: 'Layout',
+  tlLayoutHint:
+    'Back to the default layout: panel sizes and position, spaces, density and Zen. Reloads the window.',
+  tlLayoutBtn: 'Reset layout',
+  tlLayoutAsk:
+    'The saved layout (panel sizes and position, workspaces, density and Zen mode), the width of the Markdown and CAD previews and the position of the help bubble are erased. Then the window reloads. Files, conversations, keys and settings are not touched.',
+  tlLayoutTitle: 'Reset the layout?',
+  tlPrefs: 'Interface preferences',
+  tlPrefsHint:
+    'Puts appearance and accessibility, interface size, window effects, theme and flags back to their defaults.',
+  tlPrefsBtn: 'Reset preferences',
+  tlPrefsAsk:
+    'Back to their defaults: theme, interface size, window effects, reduce motion, text size, color vision, follow system contrast, focus ring, large targets, single-key shortcuts, announcements, captions by default, version in the status bar and experimental flags. Shortcuts, models, keys, accounts, licenses and conversations are not touched, and developer mode stays on.',
+  tlPrefsTitle: 'Reset interface preferences?',
+  tlPrefsDone: 'Interface preferences reset',
+  tlResetOk: 'Reset',
+  tlUnsaved: '{n} unsaved file(s) will be lost when reloading.',
+  tlWindow: 'Window and app',
+  tlReload: 'Reload window',
+  tlReloadAsk: 'Reload the window?',
+  tlRelaunch: 'Restart the app',
+  tlFolders: 'Folders',
+  tlDataFolder: 'Open data folder',
+  tlLogFolder: 'Open logs folder',
+  tlError: 'Failed: {action}.',
 };
 
 export type KeyDev = keyof typeof es;

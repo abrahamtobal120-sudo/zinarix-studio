@@ -689,6 +689,7 @@ const api: OmniApi = {
     requests: call('dev:requests') as OmniApi['dev']['requests'],
     requestsClear: call('dev:requestsClear') as OmniApi['dev']['requestsClear'],
     openDevTools: call('dev:openDevTools') as OmniApi['dev']['openDevTools'],
+    openDataFolder: call('dev:openDataFolder') as OmniApi['dev']['openDataFolder'],
     reset: call('dev:reset') as OmniApi['dev']['reset'],
     simulate: call('dev:simulate') as OmniApi['dev']['simulate'],
     exportBundle: call('dev:exportBundle') as OmniApi['dev']['exportBundle'],

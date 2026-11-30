@@ -66,8 +66,9 @@ describe('IPC contract', () => {
     expect(main).not.toMatch(/allowRunningInsecureContent:\s*true/);
     expect(main).toMatch(/setWindowOpenHandler/);
     expect(main).toMatch(/will-navigate/);
-    // DevTools only in development builds.
-    expect(main).toMatch(/app\.isPackaged\s*\?\s*\[\]/);
+    // DevTools only in development builds, or in the installed app with developer mode on
+    // (Rediseño F7.4.7).
+    expect(main).toMatch(/app\.isPackaged && prefs\(\)\.devMode !== true\s*\?\s*\[\]/);
   });
 
   it('the renderer keeps a strict CSP', () => {

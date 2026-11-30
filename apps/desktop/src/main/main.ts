@@ -1071,6 +1071,11 @@ function setPrefs(patch: Partial<Prefs>): Prefs {
   ai.useRules = next.projectRules;
   if (patch.taskParallel !== undefined) tasks?.setMaxParallel(patch.taskParallel);
   if (patch.devMode === false) dev.disabled();
+  // F7.4.7: "Herramientas de desarrollo" follows the mode in the installed app.
+  if (patch.devMode !== undefined && app.isPackaged) {
+    buildMenu();
+    if (!patch.devMode) for (const w of wins.values()) w.win.webContents.closeDevTools();
+  }
   applyZoom();
   if (patch.fontScale !== undefined) applyMinSize();
   return next;
@@ -1361,6 +1366,20 @@ const dev = new DevTools<Win>({
   send,
   openFolder: (path) => shell.openPath(path),
   appMetrics: () => app.getAppMetrics(),
+  dataDir: () => app.getPath('userData'),
+  openDevTools: (w) => w.win.webContents.openDevTools({ mode: 'detach' }),
+  clearCache: async (w) => {
+    // The window's own session (the app's); the built-in browser lives in another partition.
+    const s = w.win.webContents.session;
+    await s.clearCache();
+    await s.clearCodeCaches({});
+  },
+  reload: (w) => w.win.webContents.reload(),
+  resetUi: (patch, theme) => {
+    setPrefs(patch);
+    saveState({ theme });
+    for (const w of wins.values()) send(w, { type: 'settings:changed' });
+  },
 });
 /** First line of every `dev:*` handler: the mode is checked here, in main, on every call. */
 const devGuard = () => assertDevMode(prefs().devMode);
@@ -3048,6 +3067,10 @@ function registerIpc(): void {
   handle('dev:openDevTools', z.tuple([]), (w) => {
     devGuard();
     return dev.openDevTools(w);
+  });
+  handle('dev:openDataFolder', z.tuple([]), (w) => {
+    devGuard();
+    return dev.openDataFolder(w);
   });
   handle('dev:reset', z.tuple([z.enum(DEV_RESET_KINDS)]), (w, what) => {
     devGuard();
@@ -5855,7 +5878,9 @@ function buildMenu(): void {
         },
         { label: 'Tamaño real', accelerator: 'CmdOrCtrl+0', click: () => stepZoom(0) },
         { role: 'togglefullscreen', label: 'Pantalla completa' },
-        ...(app.isPackaged
+        // F7.4.7: also in the installed app while developer mode is on (the menu is rebuilt
+        // when the mode changes).
+        ...(app.isPackaged && prefs().devMode !== true
           ? []
           : [{ role: 'toggleDevTools' as const, label: 'Herramientas de desarrollo' }]),
       ],

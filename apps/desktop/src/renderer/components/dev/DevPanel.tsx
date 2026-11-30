@@ -10,6 +10,7 @@ import { onZoneRender, startProfiling } from './perf';
 import { PerfMonitor } from './PerfMonitor';
 import { RequestsViewer } from './RequestsViewer';
 import { StateInspector } from './StateInspector';
+import { ToolsPanel } from './ToolsPanel';
 import './dev.css';
 
 /** The six views of the panel; F7.4.2–F7.4.9 fill them in ("Estado" is F7.4.2). */
@@ -112,6 +113,8 @@ export function DevPanel() {
                     <RequestsViewer />
                   ) : v.id === 'flags' ? (
                     <FlagsPanel />
+                  ) : v.id === 'tools' ? (
+                    <ToolsPanel />
                   ) : (
                     <NotReady view={v} />
                   )}

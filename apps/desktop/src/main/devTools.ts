@@ -9,7 +9,9 @@ import type {
   DevResetKind,
   DevSimulateKind,
   Prefs,
+  ThemeId,
 } from '../shared/api.js';
+import { DEFAULT_PREFS } from '../shared/api.js';
 import { mkdirSync } from 'node:fs';
 import { logDir, logTailLines, onLogLine } from './log.js';
 import { clear as clearRequests, list as listRequests, setRequestsGate } from './devRequests.js';
@@ -48,6 +50,54 @@ export interface DevToolsDeps<W> {
   appMetrics?(): AppProcessMetric[];
   /** `process.memoryUsage()` of the main process (lent so tests can fake it). */
   memoryUsage?(): NodeJS.MemoryUsage;
+  /** The app's data folder (`app.getPath('userData')`, F7.4.7). */
+  dataDir?(): string;
+  /** `webContents.openDevTools({ mode: 'detach' })` of that window (F7.4.7). */
+  openDevTools?(w: W): void;
+  /**
+   * `clearCache()` and `clearCodeCaches({})` of that window's session, the app's own one: the
+   * built-in browser has a partition of its own and is not touched (F7.4.7).
+   */
+  clearCache?(w: W): Promise<void>;
+  /** Reloads that window (F7.4.7, after the renderer forgot its layout). */
+  reload?(w: W): void;
+  /** Saves the preferences patch and the theme, and tells every window (F7.4.7). */
+  resetUi?(patch: Partial<Prefs>, theme: ThemeId): void;
+}
+
+/**
+ * What "Restablecer preferencias de interfaz" puts back (F7.4.7): the keys of table 0.7 of the
+ * redesign plus uiZoom and windowEffects. A closed list: shortcuts, models, keys, accounts,
+ * licenses and conversations are not in Prefs or not here. devMode stays on (turning it off
+ * would close the panel the user is in; "Desactivar modo desarrollador" does that).
+ */
+export const UI_RESET_KEYS = [
+  'reduceMotion',
+  'fontScale',
+  'colorVision',
+  'followSystemContrast',
+  'focusRing',
+  'largeTargets',
+  'singleKeyShortcuts',
+  'announce',
+  'captionsDefault',
+  'showVersionInStatusBar',
+  'flags',
+  'uiZoom',
+  'windowEffects',
+] as const satisfies ReadonlyArray<keyof Prefs>;
+
+/** The theme a reset leaves (the same one main uses when none was saved). */
+export const DEFAULT_THEME: ThemeId = 'dark';
+
+/** The patch of `reset('prefs')`: each key of UI_RESET_KEYS at its default value. */
+export function uiResetPatch(): Partial<Prefs> {
+  const patch: Partial<Record<keyof Prefs, unknown>> = {};
+  for (const k of UI_RESET_KEYS) {
+    const v = DEFAULT_PREFS[k];
+    patch[k] = v && typeof v === 'object' ? structuredClone(v) : v;
+  }
+  return patch as Partial<Prefs>;
 }
 
 /** The part of Electron's `ProcessMetric` that `dev:metrics` reads (no `electron` import here). */
@@ -171,13 +221,41 @@ export class DevTools<W> {
   }
 
   /** DevTools of the calling window, detached (F7.4.7). */
-  async openDevTools(_w: W): Promise<void> {
+  async openDevTools(w: W): Promise<void> {
     this.guard();
+    if (!this.deps.openDevTools) throw new Error('DevTools are not available');
+    this.deps.openDevTools(w);
   }
 
-  /** Cache, layout or interface preferences back to their defaults (F7.4.7). */
-  async reset(_w: W, _what: DevResetKind): Promise<void> {
+  /** Opens the app's data folder (F7.4.7, "Abrir carpeta de datos"). */
+  async openDataFolder(_w: W): Promise<void> {
     this.guard();
+    const dir = this.deps.dataDir?.();
+    if (!dir) throw new Error('no data folder');
+    const err = (await this.deps.openFolder?.(dir)) ?? '';
+    if (err) throw new Error(err);
+  }
+
+  /**
+   * Back to defaults (F7.4.7), a closed list per kind:
+   * - `cache`: HTTP and code caches of the app's session (not the built-in browser's).
+   * - `layout`: reloads the window; the renderer forgot `zs.layout` and the sizes before asking.
+   * - `prefs`: UI_RESET_KEYS and the theme, nothing else.
+   */
+  async reset(w: W, what: DevResetKind): Promise<void> {
+    this.guard();
+    if (what === 'cache') {
+      if (!this.deps.clearCache) throw new Error('no cache to clear');
+      await this.deps.clearCache(w);
+    } else if (what === 'layout') {
+      if (!this.deps.reload) throw new Error('cannot reload');
+      this.deps.reload(w);
+    } else if (what === 'prefs') {
+      if (!this.deps.resetUi) throw new Error('cannot save preferences');
+      this.deps.resetUi(uiResetPatch(), DEFAULT_THEME);
+    } else {
+      throw new Error('unknown reset');
+    }
   }
 
   /** A failure of the main process on purpose (F7.4.8). */

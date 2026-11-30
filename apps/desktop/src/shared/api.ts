@@ -3077,6 +3077,8 @@ export interface OmniApi {
     requestsClear(): Promise<void>;
     /** Opens DevTools of this window, detached. */
     openDevTools(): Promise<void>;
+    /** Opens the app's data folder in the system's file manager (F7.4.7). */
+    openDataFolder(): Promise<void>;
     reset(what: DevResetKind): Promise<void>;
     simulate(kind: DevSimulateKind): Promise<void>;
     exportBundle(opts: DevBundleOptions): Promise<DevBundleResult>;
@@ -3680,6 +3682,7 @@ export const CHANNELS = [
   'dev:requests',
   'dev:requestsClear',
   'dev:openDevTools',
+  'dev:openDataFolder',
   'dev:reset',
   'dev:simulate',
   'dev:exportBundle',
