@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 11      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 12      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **144** |
+|      | **Total**                                              | **167** | **145** |
 
 ---
 
@@ -1470,7 +1470,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
     - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
-  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`) y "Registro" con F7.4.3 (`8c1c98a`).
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`) y "Rendimiento" con F7.4.4 (`272d9d7`).
 
 - **2026-11-30 · F7.4.2 (`0fa63a3`):** el inspector de estado, la vista "Estado" del panel de desarrollador.
   - **`components/dev/sanitize.ts`:** `sanitize(valor)` hace una copia profunda que (a) cambia por `"•••"` el valor de toda clave cuyo nombre contenga `key`, `token`, `secret`, `password`, `auth`, `cookie`, `credential` o `license` (regla 4); (b) corta los textos de más de 500 caracteres y (c) las listas de más de 100, dejando `… (+N)`; (d) resume desde el 6.º nivel como `[Object(n)]` / `[Array(n)]`; (e) cambia funciones, `Map`, `Set`, instancias de clase, nodos del DOM y referencias circulares por su tipo. Además pasa cada texto **y cada nombre de clave** por `redact` (regla 2), así que una llave pegada en un campo normal sale como `[REDACTADO]`. `hideChatText()` deja los turnos y la cola de cada chat como conteo y los textos a medio enviar como su largo.
@@ -1515,6 +1515,40 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Limpiar y carpeta:** "Limpiar vista" la vacía, las líneas nuevas siguen llegando y el archivo no cambia; "Abrir carpeta de registros" abre la carpeta `logs` (con `shell.openPath` simulado).
     - **Dejar de seguir:** fuera de "Registro" no llegan eventos `dev:log`, y al volver la línea está (leída del final); con el modo apagado no llegan más.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, 0 en los 10 temas al 100 % y al 200 % (1280×800), y el mensaje se ve (120 px o más) en todos. Sin errores de página.
+
+- **2026-11-30 · F7.4.4 (`272d9d7`):** el monitor de rendimiento, la vista "Rendimiento" del panel de desarrollador.
+  - **`components/dev/perf.ts`:** contadores de renders por zona (barra lateral, editor, panel inferior, chat y el propio panel de desarrollador como zona "dev"), la ventana de 10 s de cuadros (actual, media, cuadro más largo), un punto por segundo durante un minuto para la gráfica y las últimas 20 tareas largas. `onZoneRender` no hace nada mientras el panel esté cerrado.
+  - **`ErrorBoundary.tsx` y `main.tsx`:** las cuatro zonas de `App.tsx` (`sidebar:*`, `editor`, `panel`, `chat`) van dentro de un `<Profiler>` que pone el propio `ErrorBoundary`. **Desvío del plan:** el plan pedía montar los perfiladores solo con el panel abierto, pero meter o quitar un `<Profiler>` vuelve a montar la zona entera (el editor y el chat perderían su estado). Por eso siempre están en el árbol, y su `onRender` vuelve enseguida si el panel está cerrado. React solo llama a `onRender` en su compilación de perfilado, así que `main.tsx` importa `createRoot` de `react-dom/profiling` (con la declaración en `reactProfiling.d.ts`). El renderer crece 28 KB y sigue habiendo una sola copia de React DOM.
+  - **Bordes:** el panel empieza a contar después del commit que lo abre (`useEffect`) y deja de contar antes de que React avise del commit que lo cierra (limpieza de `useLayoutEffect`). Los renders que solo hizo el panel (el monitor al redibujar sus números) cuentan como "dev" y se restan del editor en el mismo commit.
+  - **`components/dev/PerfMonitor.tsx`:** la vista tiene cuatro partes y dos botones:
+    - **FPS:** un bucle `requestAnimationFrame` que solo corre con la vista montada. Las cifras se redibujan una vez por segundo, con la gráfica de línea en `<canvas>` (`role="img"` y un resumen con mínimo, máximo y último).
+    - **Memoria y procesador:** tabla de procesos y memoria del principal, pedida a `dev:metrics` cada 2 s, con error y "Reintentar".
+    - **Renders:** tabla "Zona, Renders, ms totales, ms del último".
+    - **Tareas largas:** `PerformanceObserver` de tipo `longtask`, con las últimas 20.
+    - **Botones:** "Reiniciar contadores" (con anuncio) y "Copiar instantánea" (JSON con FPS, memoria, renders en vivo y tareas largas).
+  - **`main/devTools.ts`:** `metrics` resume `app.getAppMetrics()` (pid, tipo, nombre, memoria en KB y CPU con un decimal; primero el principal, luego los renderers, la GPU y los auxiliares, sin otros campos) y `process.memoryUsage()`. En `main.ts` solo se añadió la dependencia `appMetrics`.
+  - **VB:**
+    - Typecheck limpio, y eslint, stylelint y prettier bien en lo tocado. La app compila.
+    - **El commit solo sobre HEAD (worktree):** pasan el typecheck y 103 de 105 pruebas de lo tocado; las 2 que fallan son las de siempre de `uiTokens`.
+    - **`test/devPerf.test.ts`** (13 pruebas, nuevo): `metrics` (orden, campos exactos, rechazo con el modo apagado, sin Electron), zonas, contadores que no se mueven con el panel cerrado, la resta de "dev" en el editor, reiniciar, FPS, gráfica y tareas largas.
+    - **`test/ui/perfMonitor.test.tsx`** (6 pruebas, nuevo, con el `<Profiler>` real):
+      - Escribir en el chat sube "chat" y no "editor", y el redibujo del monitor cuenta como "dev".
+      - Con el panel cerrado no se mueve ningún contador y no hay bucle de cuadros. Solo la vista "Rendimiento" corre el bucle y pide memoria.
+      - FPS y su texto, memoria cada 2 s con error y "Reintentar", "Reiniciar contadores" y "Copiar instantánea".
+    - **Pruebas ajustadas:** `devPanel.test.tsx` comprueba que "Rendimiento" ya tiene contenido, y `devMode.test.ts` ya no espera `metrics` vacío.
+    - **vitest entero:** pasan 4768 y fallan 5. Son las 3 de siempre (2 de `uiTokens` y PlatformIO en internet) y 2 de `plugins.test.ts`, de archivos nuevos sin commit de otra sesión (EPERM en una carpeta temporal).
+  - **Arranque (`pnpm e2e`):** la e2e de hoy no llega a medir el arranque, porque falla antes en el editor dividido: falta `.editor-split-handle`, y `EditorSplit.tsx` tiene cambios sin commit de otra sesión. Por eso se midió con un script que repite el mismo `launch()` de e2e. En vueltas alternadas sobre el mismo main, cambiando solo el renderer, la base (sin perfilado) dio una mediana de 895 ms y la nueva 901 ms en 12 vueltas cada una: no empeora.
+  - **VA (app compilada, `%TEMP%\zs-f744\va.mjs`, 25 de 25):**
+    - **Modo apagado:** `dev:metrics` rechaza con "dev mode is off".
+    - **FPS:** actual 55, media 54,8 y cuadro más largo 19,4 ms. La gráfica en `<canvas>` tiene la línea dibujada y el texto "mínimo 55, máximo 56, último 55". Con la vista abierta hay unos 80 rAF cada 1,5 s; antes de abrir el panel, 0.
+    - **Memoria:** procesos Browser, Tab, GPU y Utility, el RSS del principal, y `getAppMetrics` se llama 2 veces en 4,2 s.
+    - **Renders:**
+      - Escribir 16 letras en el chat lleva "chat" de 0 a 18 y deja "editor" igual; el monitor suma en "dev".
+      - La tabla tiene sus 5 zonas y sus columnas. "Reiniciar contadores" las deja en 0 y lo anuncia.
+      - Pasar el foco del editor al chat también es un render del editor (`trackRegionFocus`). Por eso la referencia se toma con el foco ya en el chat.
+    - **Tareas largas:** una tarea de 140 ms en la ventana sale con "140". "Copiar instantánea" copia el JSON con todo y lo anuncia.
+    - **Panel cerrado:** al abrir otra pestaña el panel se cierra. Con el panel cerrado hay 0 rAF en 1,5 s y no se pide `dev:metrics`. Dos ciclos de cerrar y reabrir: sin escribir, el chat sube +1; escribiendo 17 letras con el panel cerrado, +2. Esa diferencia es lo que mueven el cierre y la reapertura, no lo escrito (con el panel abierto, 16 letras daban +18). En otra vista del panel tampoco corre el bucle.
+    - **Medición:** con el `inspect()` de `ui-audit.mjs`, 0 en los 10 temas al 100 % y al 200 % (1280×800). Sin errores de página.
 
 ---
 
@@ -4318,7 +4352,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.4 — Monitor de rendimiento
 
-- [ ] Hecha
+- [x] Hecha (272d9d7) — verificada en la app compilada (25 de 25; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; arranque igual; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.4.1
 - **Archivos:** `components/dev/PerfMonitor.tsx` (NUEVO), `components/dev/perf.ts` (NUEVO), `components/ErrorBoundary.tsx` o `App.tsx` (un `<Profiler>` por zona, activo solo con el panel abierto), `main/devTools.ts`
@@ -4329,8 +4363,8 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   4. **Tareas largas:** `PerformanceObserver` de tipo `longtask`; lista de las últimas 20 con su duración.
   5. Botón "Copiar instantánea" (JSON con todo lo anterior).
 - **Aceptación:**
-  - [ ] Con el panel cerrado no corre ningún bucle ni perfilador (comprobable: el contador de renders no avanza).
-  - [ ] Escribir en el chat sube el contador de la zona "chat" y no el de "editor".
+  - [x] Con el panel cerrado no corre ningún bucle ni perfilador (comprobable: el contador de renders no avanza).
+  - [x] Escribir en el chat sube el contador de la zona "chat" y no el de "editor".
 - **Prueba:** VB y VA.
 - **Paralelo con:** F7.4.2, F7.4.3, F7.4.5–F7.4.9.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
