@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 15      |
+| 6    | Accesibilidad extra                                    | 22      | 16      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **131** |
+|      | **Total**                                              | **167** | **132** |
 
 ---
 
@@ -407,7 +407,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 | Transiciones con tokens                          | 2 de 66              | 100 %                                      | guarda de `F1.2.6`                   |
 | Transiciones o `@keyframes` que animan layout    | 9                    | 0                                          | guarda de `F5.5.1`                   |
 | Violaciones axe graves o críticas                | sin medir            | 0                                          | `F8.1.2`                             |
-| Texto con contraste menor de 4.5:1 (10 temas)    | sin medir en 6 temas | 0                                          | `F1.3.3` y `ui-audit.mjs`            |
+| Texto con contraste menor de 4.5:1 (10 temas)    | 0 en 3 temas (de 10) | 0                                          | `F1.3.3` y `ui-audit.mjs`            |
 | Botones sin nombre                               | sin medir            | 0                                          | `ui-audit.mjs`                       |
 | Objetivos menores de 24 px                       | 0 en 76 pantallas    | 0                                          | `F6.3.4`                             |
 | Paneles con los tres estados                     | parcial              | todos                                      | lista de `F8.2.2`                    |
@@ -1198,6 +1198,46 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - La densidad compacta ahora sí se aplica (antes la tapaban los tokens); con el suelo sus filas miden 24 px. No la recorrí con `ui-audit.mjs`.
     - El recorrido es en tema oscuro; los demás temas no cambian tamaños.
     - Falta que una persona use la app con objetivos grandes y con el ratón.
+- **2026-11-30 · F6.3.5 (`3ede481`):** repaso en alto contraste.
+  - **Paso 1 (`ui-audit.mjs`):**
+    - `--min-contrast <n>`: el umbral del texto normal (por defecto 4.5); a 7 el texto grande pide 4.5 (WCAG 1.4.6). Con la opción, sale con 1 si hay algún "contrast".
+    - **Fallo de medición que tapaba contrastes:** `color-mix()` se calcula como `color(srgb r g b)` y `parse()` solo leía `rgb()`. Esos textos no se medían y esos fondos tomaban el del padre (por eso las iniciales de proveedor daban 1:1 en alto contraste claro y pasaban por casualidad en el oscuro). Ahora los lee.
+    - Las muestras de color real (lo que declara `forced-color-adjust: none`, que se hereda) quedan fuera de "contrast": la muestra "Aa" de un estilo de texto y las pegatinas en su color.
+    - `--forced-colors`: emula un tema de contraste de Windows (`emulateMedia`) y cuenta "invisible": un control sin texto, icono, borde ni contorno, propio o de la caja que lo enmarca (como mucho 3 veces su área).
+    - "unframed": en `hc-dark` y `hc-light`, un control (no una fila de lista o menú) sin línea. Siempre hace fallar.
+  - **Arreglos (paso 1, 7:1):**
+    - **Iniciales de proveedor y muestras de Uso:** texto blanco sobre el color del proveedor, entre 5 y 6,3:1. El color pasa a una variable y el CSS lo mezcla con negro según `--id-fill-keep` (100 % normal, 70 % en alto contraste): 8,4:1 o más con los 10 colores.
+    - **`hc-light`** no tenía `--danger-solid` ni `--success-solid` y heredaba #b42323 y #16825d (6,55:1 en el botón de borrar de Pintura). Ahora usa su rojo y su verde oscuros (#8f0000 y #004d14).
+    - **Pegatinas de color:** una blanca sobre el fondo blanco daba 1:1 (solo la salvaba una sombra de 1 px). Ahora van sobre una placa negra o blanca según su color (`stickerPlate` en `shared/videoFx.ts`).
+    - **Filas de Git** a `--row-h`: medían 22 px en alto contraste claro.
+  - **Paso 2 (a ojo, todo control con borde):** en los dos temas los botones de icono no tenían borde. `applyThemeColors` pone `data-contrast="high"` en `<html>` y `24-contrast.css` da a botones, pestañas, interruptores, casillas, campos y `summary` una línea de 1 px en `--border` (contorno, no cambia tamaños). La regla tiene especificidad 0 para que la selección de cada componente siga mandando, y no se aplica al control con foco, cuyo anillo está en `@layer base`. Las filas de listas y menús no la llevan; la lleva su lista. La selección y el foco ya se distinguían sin tinte (línea de acento, `aria-selected` con contorno, foco de 2–3 px). Los logos de proveedor ya iban sobre placa (`--paper`).
+  - **Paso 3 (`forced-colors`):**
+    - Los separadores eran una franja de color que el sistema pinta como el fondo, también al pasar el ratón. Ahora tienen contorno `CanvasText` y realce `Highlight` (los colores del sistema se respetan).
+    - La lista de muestras de color real sale del `@media` (fuera de él no hace nada) e incluye las pegatinas.
+    - A ojo, con `forced-colors` emulado: pantalla principal, chat, Ajustes y la paleta (modal). Todo control tiene contorno y se lee. El editor queda en `hc-black` porque la app pasa a `hc-dark` al ver el contraste del sistema (F1.3.2).
+  - **Paso 4 (Monaco y xterm):**
+    - Monaco usa `hc-black` y `hc-light` (clase en `.monaco-editor`), pero sus propios colores no llegan a 7:1: comentarios a 5,3:1 y 5,1:1, y otros 24 tokens. Los dos temas llevan `rules` con el mismo tono más claro o más oscuro. Medido en la app: comentarios #7CA668 (7,5:1) y #005A00 (8,5:1).
+    - xterm usaba `minimumContrastRatio: 4.5` siempre. Ahora lo lee de `--term-min-contrast` (4.5, y 7 en alto contraste) al abrir y al cambiar de tema. En la app, `Write-Host -ForegroundColor DarkGray` y `Yellow` salen oscuros sobre blanco en `hc-light`.
+  - **VB:**
+    - eslint y prettier bien en lo tocado; la app compila. Typecheck: un solo error, en `test/memoryCategories.test.ts`, un archivo nuevo de otra sesión.
+    - **Pruebas nuevas:** `themes.test.ts` (rellenos sólidos e iniciales a 7:1, `--term-min-contrast`, todo token de Monaco a 7:1 sobre su base, `data-contrast`), `terminalPanel.test.tsx` (`xtermMinContrast`), `videoStickers.test.ts` (`stickerPlate`) y `targets.test.ts` (lo que mide y hace fallar el script).
+    - **vitest entero:** pasan 4399 y fallan 5. Tres son las de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet). Las otras dos (`focusVisible` y la guarda de duraciones de `uiTokens`) las causa `components/chat/history-search.css`, un archivo nuevo de otra sesión, todavía sin commit.
+  - **VA:** `node apps/desktop/scripts/ui-audit.mjs <salida> …` sobre la app compilada:
+
+    | Recorrido                           | Pantallas | contrast                    | invisible                   | unframed |
+    | ----------------------------------- | --------- | --------------------------- | --------------------------- | -------- |
+    | `hc-dark hc-light --min-contrast 7` | 152       | 0 (48 en la primera vuelta) | –                           | 0        |
+    | `dark --min-contrast 4.5`           | 76        | 0                           | –                           | 0        |
+    | `dark --forced-colors`              | 76        | 0                           | 0 (90 en la primera vuelta) | 0        |
+    - En los tres recorridos también dan 0 cortes, 0 fuera de la ventana, 0 solapes y 0 objetivos pequeños.
+    - La consola solo muestra el aviso de three.js.
+    - Varias vueltas se repitieron porque otra sesión recompiló a mitad (`ChunkLoadError`).
+    - La sonda de Monaco y xterm está en `%TEMP%\zs-f635\probe.mjs`.
+
+  - **Quedan:**
+    - El tema de contraste real de Windows lo tiene que poner una persona: aquí se emuló con `forced-colors` (no cambié el tema del equipo).
+    - En las capturas, la barra de título y la de actividad salen grises en `hc-dark`: es la zona transparente de la ventana en la captura y ya estaba antes.
+    - La pegatina roja (#ff3b30) y la azul (#0a84ff) dan 5,6:1 sobre su placa negra. Son muestras de color, fuera de "contrast".
 
 ---
 
@@ -3616,7 +3656,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.3.5 — Repaso en alto contraste
 
-- [ ] Hecha
+- [x] Hecha (3ede481) — verificado con VB y VA ("contrast 0" a 7:1 en hc-dark y hc-light, 0 invisibles con `forced-colors` emulado; el tema de contraste real de Windows queda para una persona; ver E)
 - **Agente:** DIS
 - **Depende de:** F1.3.1, F1.3.2, toda la Fase 4
 - **Archivos:** `styles/24-contrast.css`, y los `.css` que el recorrido señale
@@ -3626,8 +3666,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   3. Con el alto contraste de Windows (`forced-colors`): revisa pantalla principal, chat, Ajustes y un modal.
   4. Monaco y xterm: comprueba que sus temas de alto contraste se aplican.
 - **Aceptación:**
-  - [ ] "contrast 0" a 7:1 en los dos temas.
-  - [ ] En `forced-colors`, ningún control queda invisible.
+  - [x] "contrast 0" a 7:1 en los dos temas.
+  - [x] En `forced-colors`, ningún control queda invisible.
 - **Prueba:** los recorridos del paso 1; a mano con un tema de contraste de Windows.
 - **Paralelo con:** F6.3.1–F6.3.4.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
