@@ -78,4 +78,42 @@ describe('F4.13.6a CAD', () => {
     expect(save.type).toBe('submit');
     expect(save.disabled).toBe(true);
   });
+
+  it('a failed list of printers is an error with Retry, not "no printers"', async () => {
+    const list = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('EACCES'))
+      .mockResolvedValue([
+        { id: 'p1', name: 'Ender', kind: 'octoprint', url: 'http://x', hasKey: false },
+      ]);
+    setOmni({
+      cad: {
+        engines: vi.fn().mockResolvedValue({ native: null, builtin: true, blender: null }),
+      },
+      workspace: { listFiles: vi.fn().mockResolvedValue([]) },
+      printers: { list, status: vi.fn().mockReturnValue(new Promise(() => {})) },
+    });
+    render(<CadPanel />);
+    const alert = await screen.findByText(
+      /no se pudo leer la lista de impresoras|could not read the list of printers/i,
+    );
+    expect(alert.closest('[role="alert"]')).toBeTruthy();
+    expect(screen.queryByText(/agrega tu impresora|add your printer/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^(reintentar|retry)$/i }));
+    expect(await screen.findByText('Ender')).toBeTruthy();
+  });
+
+  it('a folder without models shows the empty state', async () => {
+    setOmni({
+      cad: {
+        engines: vi.fn().mockResolvedValue({ native: null, builtin: true, blender: null }),
+      },
+      workspace: { listFiles: vi.fn().mockResolvedValue(['a.txt']) },
+      printers: { list: vi.fn().mockResolvedValue([]) },
+    });
+    const { container } = render(<CadPanel />);
+    const empty = await screen.findByText(/no tiene modelos \.scad|has no \.scad models/i);
+    expect(empty.closest('.ui-panel-state')).toBeTruthy();
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
 });

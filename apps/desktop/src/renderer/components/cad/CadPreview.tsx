@@ -3,7 +3,8 @@ import { api, getDoc, openFile, save, toast } from '../../store';
 import { errText } from '../../errText';
 import { askAgent } from '../Chat';
 import { Icon } from '../Icon';
-import { Button, Checkbox, Field, IconButton, Input, Select, Tooltip } from '../../ui';
+import { Button, Checkbox, Field, IconButton, Input, Select, Spinner, Tooltip } from '../../ui';
+import { Sash } from '../../layout/Sash';
 import {
   coerceParam,
   parseScadParams,
@@ -19,6 +20,7 @@ import { BEDS, PrintCheck } from './PrintCheck';
 import { SliceBox } from './SliceBox';
 import { ViewTools } from './ViewTools';
 import { tc } from './cadStrings';
+import { t as ti } from '../../i18n';
 import './cad.css';
 
 const WIDTH_KEY = 'zs.cad.width';
@@ -87,7 +89,8 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
       const r = await api().cad.render(key, path, code, valuesRef.current);
       if (n !== seq.current) return;
       if (!r.ok) {
-        if (r.cancelled) return;
+        // Cancelled by the user ("Cancelar"): stop showing "Generando…", keep the last model.
+        if (r.cancelled) return setSt((s) => ({ ...s, busy: false }));
         setSt({ busy: false, error: r.error, messages: r.messages });
         return;
       }
@@ -201,23 +204,19 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
     }
   };
 
-  const startDrag = (e: React.PointerEvent) => {
-    const pane = (e.currentTarget as HTMLElement).parentElement!;
-    const area = pane.parentElement!;
-    const startX = e.clientX;
-    const startW = pane.getBoundingClientRect().width;
-    const move = (ev: PointerEvent) => {
-      const w = Math.min(area.clientWidth - 200, Math.max(260, startW - (ev.clientX - startX)));
-      setWidth(w);
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      setWidth((w) => (localStorage.setItem(WIDTH_KEY, String(Math.round(w))), w));
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+  // The separator (mouse or arrows): the pane is on the right, so moving it right narrows it.
+  const pane = useRef<HTMLElement>(null);
+  const syncWidth = () => {
+    const w = pane.current?.getBoundingClientRect().width;
+    if (w) setWidth(w);
   };
+  const dragWidth = (delta: number) => {
+    const area = pane.current?.parentElement?.clientWidth ?? Infinity;
+    setWidth((w) => Math.min(area - 200, Math.max(260, w - delta)));
+  };
+  useEffect(() => {
+    if (width) localStorage.setItem(WIDTH_KEY, String(Math.round(width)));
+  }, [width]);
 
   const errors = st.messages.filter((m) => m.severity === 'error');
   const listed = st.messages.filter((m) => m.severity !== 'trace').slice(0, 60);
@@ -244,15 +243,17 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
 
   return (
     <aside
+      ref={pane}
       className="cad-pane"
       style={width ? ({ '--cad-w': `${width}px` } as React.CSSProperties) : undefined}
       aria-label={tc('preview')}
     >
-      <div
+      <Sash
+        dir="x"
         className="cad-split"
-        onPointerDown={startDrag}
-        role="separator"
-        aria-orientation="vertical"
+        label={tc('resize')}
+        onStart={syncWidth}
+        onDrag={dragWidth}
       />
       <div className="cad-toolbar">
         <strong className="cad-title">{tc('preview')}</strong>
@@ -293,6 +294,12 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
       </div>
       <div className="cad-view-wrap">
         <div className="cad-view" ref={host} />
+        {st.busy && shown === 0 && !st.error && (
+          // The toolbar status already says it aloud; this is the picture of it.
+          <div className="cad-overlay" aria-hidden>
+            <Spinner size="sm" /> {tc('rendering')}
+          </div>
+        )}
         <div className="cad-view-btns">
           {views.map(([v, label]) => (
             <Button key={v} size="sm" onClick={() => viewer.current?.view(v)}>
@@ -311,6 +318,9 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
           <div className="cad-error" role="alert">
             <strong>{tc('error')}</strong>
             <span>{st.error}</span>
+            <Button size="sm" className="cad-retry" onClick={() => void render()}>
+              {ti('panelRetry')}
+            </Button>
           </div>
         )}
       </div>
@@ -383,7 +393,7 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
                       >
                         <span className="cad-msg-kind">
                           {m.severity === 'echo' ? (
-                            'ECHO'
+                            tc('echo')
                           ) : (
                             <Icon name={m.severity === 'error' ? 'close' : 'warning'} size={14} />
                           )}

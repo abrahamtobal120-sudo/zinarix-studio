@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, openLargeInEditor, toast } from '../../store';
 import { errText } from '../../errText';
-import { lang } from '../../i18n';
+import { lang, t as ti } from '../../i18n';
 import { Icon } from '../Icon';
-import { Button, Checkbox, Field, IconButton, Input, Select, Tooltip } from '../../ui';
+import { Button, Checkbox, Field, IconButton, Input, Select, Spinner, Tooltip } from '../../ui';
 import {
   filamentGrams,
   formatDuration,
@@ -142,10 +142,17 @@ export function GcodeView({ path }: { path: string }) {
       <div className="cad-model-body">
         <div className="cad-view-wrap">
           <div className="cad-view" ref={host} />
-          {!g && !error && <div className="cad-overlay">{tc('loadingModel')}</div>}
+          {!g && !error && (
+            <div className="cad-overlay" role="status">
+              <Spinner size="sm" /> {tc('loadingModel')}
+            </div>
+          )}
           {error && (
             <div className="cad-error" role="alert">
-              {tc('loadFail', { err: error })}
+              <span>{tc('loadFail', { err: error })}</span>
+              <Button size="sm" className="cad-retry" onClick={() => setReload((n) => n + 1)}>
+                {ti('panelRetry')}
+              </Button>
             </div>
           )}
           {st?.binary && <div className="cad-overlay">{tc('binaryGcode')}</div>}

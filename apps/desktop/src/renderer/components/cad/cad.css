@@ -18,14 +18,13 @@
       display: none;
     }
   }
-  .btn.cad-show {
+  /* ui/Button "show the 3D view" over the editor (it has no .btn class any more). */
+  .cad-show {
     position: absolute;
     top: var(--space-1);
     right: var(--space-4);
     /* Above Monaco's minimap and scrollbars, like the debug toolbar. */
     z-index: var(--z-dropdown);
-    font-size: var(--text-xs);
-    padding: var(--space-0-5) var(--space-2);
   }
   .cad-pane {
     position: relative;
@@ -39,17 +38,14 @@
     container-type: inline-size;
     min-height: 0;
   }
-  .cad-split {
+  /* layout/Sash on the left edge of the pane (focusable, arrows resize it). */
+  .cad-pane > .cad-split.sash {
     position: absolute;
-    left: -3px;
+    left: -2px;
     top: 0;
     bottom: 0;
-    width: 6px;
-    cursor: col-resize;
+    margin: 0;
     z-index: 1;
-  }
-  .cad-split:hover {
-    background: var(--sel-soft);
   }
   .cad-toolbar {
     display: flex;
@@ -75,13 +71,6 @@
   }
   .cad-grow {
     flex: 1;
-  }
-  .btn.cad-small {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: var(--text-xs);
-    padding: var(--space-0-5) var(--space-2);
   }
   .cad-check {
     display: inline-flex;
@@ -128,8 +117,10 @@
   .cad-overlay {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
     color: var(--fg-dim);
     font-size: var(--text-xs);
   }
@@ -153,6 +144,9 @@
   }
   .cad-error strong {
     color: var(--danger);
+  }
+  .cad-error .cad-retry {
+    align-self: flex-start;
   }
   .cad-side {
     flex: 0 1 45%;
@@ -487,7 +481,7 @@
     gap: var(--space-1);
   }
   /* In the side panel the buttons stretch so wrapped rows line up. */
-  .cad-card .cad-row-btns :is(.btn, .ui-btn) {
+  .cad-card .cad-row-btns .ui-btn {
     flex: 1 1 auto;
   }
   .cad-files {
@@ -633,17 +627,6 @@
   }
   .cad-dot.bad {
     background: var(--danger);
-  }
-  .cad-bar {
-    height: 4px;
-    border-radius: var(--radius-xs);
-    background: var(--bg-3);
-    overflow: hidden;
-  }
-  .cad-bar span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
   }
   .cad-printer-form {
     display: flex;

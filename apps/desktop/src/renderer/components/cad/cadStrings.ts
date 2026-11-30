@@ -175,6 +175,14 @@ const es = {
   // Rediseño F4.13.6a
   yUp: 'Y ↑',
   yUpHint: 'Eje Y arriba / eje Z arriba',
+  // Rediseño F4.13.6a (estados)
+  resize: 'Ancho de la vista 3D',
+  echo: 'ECHO',
+  checking: 'Comprobando…',
+  printersFail: 'No se pudo leer la lista de impresoras',
+  slicerLoading: 'Buscando PrusaSlicer…',
+  slicerFail: 'No se pudo buscar el programa para laminar',
+  printProgress: 'Avance de la impresión',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -348,6 +356,14 @@ const en: Record<keyof typeof es, string> = {
   // Rediseño F4.13.6a
   yUp: 'Y ↑',
   yUpHint: 'Y up / Z up',
+  // Rediseño F4.13.6a (estados)
+  resize: 'Width of the 3D view',
+  echo: 'ECHO',
+  checking: 'Checking…',
+  printersFail: 'Could not read the list of printers',
+  slicerLoading: 'Looking for PrusaSlicer…',
+  slicerFail: 'Could not look for the slicer',
+  printProgress: 'Print progress',
 };
 
 export type KeyCad = keyof typeof es;

@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { openLink } from '../../links';
 import { api, openFile, toast } from '../../store';
 import { errText } from '../../errText';
 import { lang } from '../../i18n';
 import { Icon } from '../Icon';
-import { Button, Checkbox, Field, Input, Select, Tooltip } from '../../ui';
+import { Button, Checkbox, Field, Input, PanelState, Select, Tooltip } from '../../ui';
 import { formatDuration } from '../../../shared/gcode';
 import {
   DEFAULT_SLICE,
@@ -55,15 +55,20 @@ export function SliceBox({
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<SliceView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [findError, setFindError] = useState<string | null>(null);
   const key = `slice:${path}`;
 
-  useEffect(() => {
-    if (!slicerCache)
-      void api()
-        .print.slicer()
-        .then((v) => ((slicerCache = v), setView(v)))
-        .catch(() => {});
+  const find = useCallback(() => {
+    setFindError(null);
+    void api()
+      .print.slicer()
+      .then((v) => ((slicerCache = v), setView(v)))
+      // A failed search is an error, not "no slicer installed".
+      .catch((e: unknown) => setFindError(errText(e)));
   }, []);
+  useEffect(() => {
+    if (!slicerCache) find();
+  }, [find]);
   useEffect(() => () => void api().print.cancel(key), [key]);
   useEffect(() => localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)), [s]);
 
@@ -108,7 +113,9 @@ export function SliceBox({
     }
   };
 
-  if (!view) return null;
+  if (findError !== null)
+    return <PanelState kind="error" message={tc('slicerFail')} detail={findError} onRetry={find} />;
+  if (!view) return <PanelState kind="loading" rows={2} label={tc('slicerLoading')} />;
   const opens = view.desktop.map((d) => (
     <Button
       key={d.id}

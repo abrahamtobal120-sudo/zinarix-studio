@@ -133,7 +133,7 @@ export function CadPanel() {
           </section>
         )}
         {!workspace ? (
-          <p className="cad-hint">{tc('noFolder')}</p>
+          <PanelState kind="empty" icon={<Icon name="folder" />} title={tc('noFolder')} />
         ) : (
           <>
             <section className="cad-card">
@@ -193,7 +193,7 @@ export function CadPanel() {
                   onRetry={() => void loadFiles()}
                 />
               ) : (
-                <p className="cad-hint">{tc('noModels')}</p>
+                <PanelState kind="empty" icon={<Icon name="compass" />} title={tc('noModels')} />
               )}
             </section>
             {files.mesh.length > 0 && (

@@ -7,7 +7,8 @@ import { api } from '../../store';
 import { errText } from '../../errText';
 import { askAgent } from '../Chat';
 import { Icon } from '../Icon';
-import { Button, Checkbox, Field, Select, Tooltip } from '../../ui';
+import { Button, Checkbox, Field, Select, Spinner, Tooltip } from '../../ui';
+import { t as ti } from '../../i18n';
 import { analyzeMesh, parseObj, parseOff, parseStl, type MeshReport } from '../../../shared/mesh3d';
 import { MeshViewer, type ViewName } from './meshViewer';
 import { BEDS, PrintCheck } from './PrintCheck';
@@ -169,10 +170,17 @@ export function ModelView({ path }: { path: string }) {
           <div className="cad-view-btns">
             <ViewTools viewer={viewer} version={shown} units={units} />
           </div>
-          {state.loading && <div className="cad-overlay">{tc('loadingModel')}</div>}
+          {state.loading && (
+            <div className="cad-overlay" role="status">
+              <Spinner size="sm" /> {tc('loadingModel')}
+            </div>
+          )}
           {state.error && (
             <div className="cad-error" role="alert">
-              {tc('loadFail', { err: state.error })}
+              <span>{tc('loadFail', { err: state.error })}</span>
+              <Button size="sm" className="cad-retry" onClick={() => setReload((n) => n + 1)}>
+                {ti('panelRetry')}
+              </Button>
             </div>
           )}
         </div>

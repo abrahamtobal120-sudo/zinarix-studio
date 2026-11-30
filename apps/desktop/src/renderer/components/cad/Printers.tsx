@@ -4,7 +4,16 @@ import { errText } from '../../errText';
 import { confirmDialog } from '../../confirm';
 import { lang } from '../../i18n';
 import { Icon } from '../Icon';
-import { Button, Checkbox, Field, IconButton, Input, Select } from '../../ui';
+import {
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  PanelState,
+  ProgressBar,
+  Select,
+} from '../../ui';
 import { formatDuration } from '../../../shared/gcode';
 import type { PrinterConfig, PrinterKind, PrinterStatus } from '../../../shared/slicer';
 import { tc } from './cadStrings';
@@ -17,24 +26,31 @@ const LAST_KEY = 'zs.printer.last';
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
 
-function usePrinters(): [Saved[], () => Promise<void>] {
-  const [list, setList] = useState<Saved[]>([]);
-  const load = useCallback(
-    async () =>
-      setList(
-        await api()
-          .printers.list()
-          .catch(() => []),
-      ),
-    [],
-  );
+interface PrinterList {
+  list: Saved[];
+  /** Still reading the saved printers for the first time. */
+  loading: boolean;
+  /** Reading them failed: never shown as "no printers". */
+  error: string | null;
+}
+
+function usePrinters(): [PrinterList, () => Promise<void>] {
+  const [st, setSt] = useState<PrinterList>({ list: [], loading: true, error: null });
+  const load = useCallback(async () => {
+    try {
+      const list = await api().printers.list();
+      setSt({ list, loading: false, error: null });
+    } catch (e) {
+      setSt({ list: [], loading: false, error: errText(e) });
+    }
+  }, []);
   useEffect(() => {
     void load();
     const l = () => void load();
     listeners.add(l);
     return () => void listeners.delete(l);
   }, [load]);
-  return [list, load];
+  return [st, load];
 }
 
 /** Live status of one printer while it is on screen. */
@@ -81,7 +97,7 @@ function statusText(st: PrinterStatus | null): {
   text: string;
   kind: 'ok' | 'warn' | 'bad' | 'busy';
 } {
-  if (!st) return { text: '…', kind: 'warn' };
+  if (!st) return { text: tc('checking'), kind: 'warn' };
   if (!st.online)
     return { text: st.error ? `${tc('offline')}: ${st.error}` : tc('offline'), kind: 'bad' };
   if (st.paused) return { text: tc('paused'), kind: 'warn' };
@@ -139,15 +155,7 @@ function PrinterRow({ p, onEdit }: { p: Saved; onEdit: () => void }) {
         {st?.file && (st.printing || st.paused) ? ` · ${st.file}` : ''}
       </div>
       {st?.printing && st.progress !== undefined && (
-        <div
-          className="cad-bar"
-          role="progressbar"
-          aria-valuenow={Math.round(st.progress * 100)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <span style={{ width: `${Math.round(st.progress * 100)}%` }} />
-        </div>
+        <ProgressBar size="sm" value={st.progress} label={tc('printProgress')} />
       )}
       {temps(st) && <div className="cad-hint">{temps(st)}</div>}
       {(st?.printing || st?.paused) && (
@@ -298,12 +306,23 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
 
 /** Fase 7 (mejora): the printers card of the CAD panel. */
 export function PrintersBox() {
-  const [list] = usePrinters();
+  const [{ list, loading, error }, reload] = usePrinters();
   const [editing, setEditing] = useState<Saved | 'new' | null>(null);
   return (
     <section className="cad-card">
       <h3 className="cad-h">{tc('printers')}</h3>
-      {list.length === 0 && !editing && <p className="cad-hint">{tc('noPrinters')}</p>}
+      {error !== null ? (
+        <PanelState
+          kind="error"
+          message={tc('printersFail')}
+          detail={error}
+          onRetry={() => void reload()}
+        />
+      ) : loading ? (
+        <PanelState kind="loading" rows={1} label={tc('checking')} />
+      ) : (
+        list.length === 0 && !editing && <p className="cad-hint">{tc('noPrinters')}</p>
+      )}
       {list.length > 0 && (
         <ul className="cad-printers">
           {list.map((p) =>
@@ -330,12 +349,22 @@ export function PrintersBox() {
 
 /** Send a G-code of the project to one of the printers (in the G-code viewer). */
 export function SendBox({ path }: { path: string }) {
-  const [list] = usePrinters();
+  const [{ list, loading, error }, reload] = usePrinters();
   const [id, setId] = useState<string>(() => localStorage.getItem(LAST_KEY) ?? '');
   const [start, setStart] = useState(false);
   const [busy, setBusy] = useState(false);
   const chosen = list.find((p) => p.id === id) ?? list[0] ?? null;
   const [st, refresh] = useStatus(chosen?.id ?? null);
+  if (error !== null)
+    return (
+      <PanelState
+        kind="error"
+        message={tc('printersFail')}
+        detail={error}
+        onRetry={() => void reload()}
+      />
+    );
+  if (loading) return <PanelState kind="loading" rows={1} label={tc('checking')} />;
   if (!list.length) return <p className="cad-hint">{tc('sendNone')}</p>;
   const s = statusText(st);
   const send = async () => {
