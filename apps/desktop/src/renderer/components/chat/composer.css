@@ -246,8 +246,9 @@
     border-color: var(--border);
     margin-right: var(--space-1);
   }
+  /* F5.3.1: the "+" turns 45° into a "×" while its menu is open, with a little overshoot. */
   .chat-input .chat-input-bar > .add-menu-btn .icon {
-    transition: transform var(--motion-short) var(--ease-standard);
+    transition: transform var(--motion-short) var(--ease-spring);
   }
   .chat-input .chat-input-bar > .add-menu-btn[data-state='open'] .icon {
     transform: rotate(45deg);
@@ -256,9 +257,48 @@
   /* The "+" menu (ui/Menu, in a portal): narrower than the box; long submenus scroll. */
   .ui-menu.add-menu {
     width: min(340px, calc(100vw - 16px));
+    /* Gap between two rows entering one after the other. */
+    --add-menu-step: 15ms;
   }
+  /* It grows out of the "+" (bottom left of the menu) when it opens above the button. */
+  .ui-menu.add-menu[data-side='top'] {
+    transform-origin: bottom left;
+  }
+  /* Its rows come in one after the other, 15 ms apart; from the 8th on they come in together, so
+     the last one is in place after 7 × 15 + 80 = 185 ms. `backwards` keeps a waiting row hidden. */
+  .ui-menu.add-menu[data-state='open'] > * {
+    --motion-distance: 4px;
+    --add-menu-i: 7;
+    animation: m-rise-in var(--motion-micro) var(--ease-enter) backwards;
+    animation-delay: calc(var(--add-menu-i) * var(--add-menu-step));
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(1) {
+    --add-menu-i: 0;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(2) {
+    --add-menu-i: 1;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(3) {
+    --add-menu-i: 2;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(4) {
+    --add-menu-i: 3;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(5) {
+    --add-menu-i: 4;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(6) {
+    --add-menu-i: 5;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(7) {
+    --add-menu-i: 6;
+  }
+  /* Reduced motion: the "+" changes to "×" at once and the rows come in with the menu's fade. */
   html[data-motion='reduce'] .chat-input .chat-input-bar > .add-menu-btn .icon {
     transition: none;
+  }
+  html[data-motion='reduce'] .ui-menu.add-menu[data-state='open'] > * {
+    animation: none;
   }
 
   /* ---------- send and stop ---------- */

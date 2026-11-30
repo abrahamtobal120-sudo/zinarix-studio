@@ -1864,7 +1864,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
                 <Pill
                   tone="warn"
                   icon={<Icon name="monitor" size={13} />}
-                  className="computer-pill"
+                  className="computer-pill m-pop"
                   removeName={t('computerPillOn')}
                   hint={t('computerPillTitle')}
                   onRemove={() => void toggleComputer()}
@@ -1887,7 +1887,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               {fileOn && (
                 <Pill
                   icon={<Icon name="file" size={13} />}
-                  className="file-pill"
+                  className="file-pill m-pop"
                   removeName={t('includeFile')}
                   hint={active!}
                   onRemove={() => setIncludeFile(false)}
