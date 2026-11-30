@@ -46,20 +46,85 @@
     font-size: var(--text-lg);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    transition:
-      background-color var(--motion-short) var(--ease-standard),
-      border-color var(--motion-short) var(--ease-standard);
+    /* F7.3.2: nothing hints that the version can be pressed (same cursor, no hover change). */
+    cursor: default;
   }
+  /* The shared button hover would be a hint too: the background stays put. */
   .about-version:hover {
-    background: var(--hover);
+    background: var(--bg-2);
   }
-  .about-version[data-feedback='ok'] {
-    border-color: var(--ok);
+  .about-version-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-2);
   }
-  .about-version-mark {
+  .about-version-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+  /* The countdown from the 4th press ("Te faltan 3 toques…"); m-pop restarts on every press. */
+  .about-unlock-hint {
+    display: inline-block;
+    padding: 2px var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--bg-2);
+    color: var(--fg);
+    font-size: var(--text-sm);
+  }
+  /* Unlock: the version pops, a shine crosses the card and the badge comes in (long and springy). */
+  .about-head {
+    position: relative;
+    overflow: hidden;
+  }
+  .about-head[data-celebrate] .about-version {
+    animation: m-pop var(--motion-long) var(--ease-spring);
+  }
+  .about-shine {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--accent) 22%, transparent) 50%,
+      transparent 70%
+    );
+    transform: translateX(100%);
+    animation: m-shimmer var(--motion-long) var(--ease-spring);
+  }
+  /* Readable size (the shared badge is smaller than the text floor of ui-audit). */
+  .about-dev-badge {
+    font-size: var(--text-sm);
+  }
+  .about-dev-badge-in {
+    animation: m-pop var(--motion-long) var(--ease-spring);
+  }
+  /* Reduced motion: no pop and no shine; the badge only fades in. */
+  html[data-motion='reduce'] .about-head[data-celebrate] .about-version {
+    animation: none;
+  }
+  html[data-motion='reduce'] .about-shine {
+    display: none;
+  }
+  html[data-motion='reduce'] .about-dev-badge-in {
+    animation: m-fade-in var(--motion-long) var(--ease-standard) both;
+  }
+  .about-dev-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+  }
+  .about-dev-state {
     display: inline-flex;
-    color: var(--ok);
+    align-items: center;
+    gap: var(--space-1);
+    font-weight: 600;
   }
   .about-lead {
     margin: 0 0 var(--space-2);

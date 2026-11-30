@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AboutInfo } from '../../../shared/api';
 import { ACCOUNT_URL } from '../../../shared/account';
 import { formatAbout } from '../../../shared/buildInfo';
+import { initialUnlock, message, tap, type UnlockState } from '../../../shared/devUnlock';
+import { announce } from '../../announce';
+import { commands, runCommand } from '../../commands';
 import { lang, t } from '../../i18n';
 import { api, setState, toast, updatePrefs, useStore } from '../../store';
-import { Button, PanelState, Skeleton } from '../../ui';
+import { Badge, Button, PanelState, Skeleton, pushToast } from '../../ui';
 import { CopyButton, SuccessCheck, announceFeedback, useFlash } from '../../ui/Feedback';
 import { Icon } from '../Icon';
 import { planLabel } from '../Plan';
@@ -133,24 +136,77 @@ function DetailRow({ row }: { row: AboutRow }) {
   );
 }
 
-/** The version as a big button: copies the number (F7.3.2 counts its presses). */
-function VersionButton({ version }: { version: string }) {
-  const [state, copy] = useCopy();
+/** The developer panel command (the panel comes with F7.4.1): offered only once it exists. */
+const DEV_OPEN = 'dev.open';
+const hasDevPanel = () => commands().some((c) => c.id === DEV_OPEN);
+const openDevPanel = () => void runCommand(DEV_OPEN);
+
+/**
+ * The version as a big button (F7.3.2): 7 presses in a row (click, Enter or Space) turn on
+ * developer mode. Nothing hints at it before the 4th press; from then on a pill counts down.
+ */
+function VersionButton({ version, onUnlock }: { version: string; onUnlock: () => void }) {
+  const devMode = useStore((s) => s.prefs.devMode);
+  const unlock = useRef<UnlockState>(initialUnlock(devMode));
+  // The hint pill: its text and a counter that restarts its m-pop on every press.
+  const [hint, setHint] = useState<{ text: string; n: number } | null>(null);
+  const press = () => {
+    const now = Date.now();
+    const { state, result } = tap({ ...unlock.current, active: devMode }, now);
+    unlock.current = state;
+    const text = message(result, tab);
+    if (result.kind === 'unlocked') {
+      setHint(null);
+      onUnlock();
+      return;
+    }
+    setHint(text ? { text, n: (hint?.n ?? 0) + 1 } : null);
+    if (text) announce(text);
+  };
   return (
-    <button
-      type="button"
-      className="about-version"
-      data-feedback={state ?? undefined}
-      aria-label={tab('versionButtonName', { version })}
-      onClick={() => copy(version, t('copied'))}
-    >
-      {tab('versionButton', { version })}
-      {state === 'ok' && (
-        <span className="about-version-mark" aria-hidden="true">
-          <SuccessCheck size={14} />
+    <div className="about-version-wrap">
+      <button
+        type="button"
+        className="about-version"
+        aria-label={tab('versionButtonName', { version })}
+        onClick={press}
+      >
+        {tab('versionButton', { version })}
+      </button>
+      {hint && (
+        // Said through announce(); not a live region, so it is not read twice.
+        <span key={hint.n} className="about-unlock-hint m-pop" data-testid="about-unlock-hint">
+          {hint.text}
         </span>
       )}
-    </button>
+    </div>
+  );
+}
+
+/** "Modo desarrollador: activado", with "Abrir panel" (once the panel exists) and "Desactivar". */
+function DevModeRow({ canOpen }: { canOpen: boolean }) {
+  return (
+    <div className="about-dev-row" data-setting={tab('devRow')}>
+      <span className="about-dev-state">
+        <Icon name="code" size={14} />
+        {tab('devRow')}
+      </span>
+      {canOpen && (
+        <Button size="sm" onClick={openDevPanel}>
+          {tab('devOpen')}
+        </Button>
+      )}
+      <Button
+        size="sm"
+        aria-label={tab('devDisableName')}
+        onClick={() => {
+          void updatePrefs({ devMode: false });
+          announce(tab('devAnnounceOff'));
+        }}
+      >
+        {tab('devDisable')}
+      </Button>
+    </div>
   );
 }
 
@@ -224,6 +280,22 @@ export function AboutSection() {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const license = useStore((s) => s.license);
   const showVersion = useStore((s) => s.prefs.showVersionInStatusBar);
+  const devMode = useStore((s) => s.prefs.devMode);
+  // Bumped on each unlock: replays the pop, the shine and the badge's entrance.
+  const [celebrate, setCelebrate] = useState(0);
+  // Turned off (here or elsewhere): the next unlock plays the animation again.
+  useEffect(() => {
+    if (!devMode) setCelebrate(0);
+  }, [devMode]);
+  const unlocked = useCallback(async () => {
+    setCelebrate((n) => n + 1);
+    await updatePrefs({ devMode: true });
+    announce(tab('devAnnounceOn'), { urgent: true });
+    pushToast(tab('devUnlockDone'), {
+      kind: 'ok',
+      action: hasDevPanel() ? { label: tab('devOpenFull'), run: openDevPanel } : undefined,
+    });
+  }, []);
   const read = useCallback(() => {
     setLoad({ kind: 'loading' });
     api()
@@ -265,15 +337,33 @@ export function AboutSection() {
   };
   return (
     <div className="about-section">
-      <div className="about-head" data-setting={tab('title')}>
+      <div
+        className="about-head"
+        data-setting={tab('title')}
+        data-celebrate={celebrate > 0 ? 'on' : undefined}
+      >
+        {/* The shine that crosses the card on unlock (transform only; not with reduced motion). */}
+        {celebrate > 0 && <span key={celebrate} className="about-shine" aria-hidden="true" />}
         <img className="about-logo" src="./logo.svg" alt="" width={56} height={56} />
         <div className="about-id">
           <h3 className="about-name">{info.name}</h3>
           <p className="about-plan">{tab('plan', { plan: planLabel(license) })}</p>
-          <VersionButton version={info.version} />
+          <div className="about-version-line">
+            <VersionButton version={info.version} onUnlock={() => void unlocked()} />
+            {devMode && (
+              <Badge
+                className={celebrate > 0 ? 'about-dev-badge about-dev-badge-in' : 'about-dev-badge'}
+                tone="info"
+                icon={<Icon name="wrench" size={12} />}
+              >
+                {tab('devBadge')}
+              </Badge>
+            )}
+          </div>
         </div>
       </div>
       <p className="about-lead">{tab('lead')}</p>
+      {devMode && <DevModeRow canOpen={hasDevPanel()} />}
 
       <h3>{tab('details')}</h3>
       <table className="about-table">
