@@ -1,0 +1,258 @@
+{
+  "task": "F5.5.2",
+  "date": "2026-11-30T09:57:41.390Z",
+  "commit": "508f11f",
+  "reduceMotion": true,
+  "machine": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 265",
+    "cores": 20,
+    "platform": "win32"
+  },
+  "window": "1440×900",
+  "slowFrameMs": 20,
+  "maxSlowPct": 5,
+  "ok": true,
+  "scenarios": [
+    {
+      "id": "paneles",
+      "name": "Abrir y cerrar la barra lateral, el panel y el chat",
+      "frames": 271,
+      "seconds": 5.6,
+      "fps": 48.3,
+      "slowFrames": 6,
+      "slowPct": 2.2,
+      "p95Ms": 18.5,
+      "longestMs": 283.4,
+      "longFrames": [
+        {
+          "ms": 267,
+          "after": "view.chat",
+          "page": {
+            "ms": 270,
+            "script": 0,
+            "styleLayout": 1,
+            "source": ""
+          }
+        },
+        {
+          "ms": 266,
+          "after": "view.explorer",
+          "page": {
+            "ms": 277,
+            "script": 0,
+            "styleLayout": 3,
+            "source": ""
+          }
+        },
+        {
+          "ms": 53,
+          "after": "view.chat",
+          "page": {
+            "ms": 53,
+            "script": 0,
+            "styleLayout": 0,
+            "source": ""
+          }
+        },
+        {
+          "ms": 283,
+          "after": "view.chat",
+          "page": {
+            "ms": 284,
+            "script": 0,
+            "styleLayout": 1,
+            "source": ""
+          }
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "ajustes",
+      "name": "Abrir y cerrar Ajustes",
+      "frames": 146,
+      "seconds": 2.9,
+      "fps": 50.9,
+      "slowFrames": 1,
+      "slowPct": 0.7,
+      "p95Ms": 18.4,
+      "longestMs": 301.6,
+      "longFrames": [
+        {
+          "ms": 302,
+          "after": "Esc",
+          "page": {
+            "ms": 311,
+            "script": 0,
+            "styleLayout": 0,
+            "source": ""
+          }
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "paleta",
+      "name": "Abrir la paleta de comandos",
+      "frames": 142,
+      "seconds": 2.9,
+      "fps": 48.8,
+      "slowFrames": 5,
+      "slowPct": 3.5,
+      "p95Ms": 18.6,
+      "longestMs": 227.9,
+      "longFrames": [
+        {
+          "ms": 228,
+          "after": "Esc",
+          "page": {
+            "ms": 228,
+            "script": 0,
+            "styleLayout": 0,
+            "source": ""
+          }
+        },
+        {
+          "ms": 178,
+          "after": "Esc",
+          "page": {
+            "ms": 192,
+            "script": 0,
+            "styleLayout": 0,
+            "source": ""
+          }
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "pestanas-editor",
+      "name": "Cambiar de pestaña de editor",
+      "frames": 174,
+      "seconds": 3.1,
+      "fps": 56.4,
+      "slowFrames": 2,
+      "slowPct": 1.1,
+      "p95Ms": 18.2,
+      "longestMs": 35.3,
+      "longFrames": [],
+      "ok": true
+    },
+    {
+      "id": "cambio-chat",
+      "name": "Cambiar de chat",
+      "frames": 137,
+      "seconds": 3.1,
+      "fps": 44.2,
+      "slowFrames": 4,
+      "slowPct": 2.9,
+      "p95Ms": 18.6,
+      "longestMs": 369.8,
+      "longFrames": [
+        {
+          "ms": 125,
+          "after": "chat 1",
+          "page": {
+            "ms": 139,
+            "script": 0,
+            "styleLayout": 1,
+            "source": ""
+          }
+        },
+        {
+          "ms": 370,
+          "after": "chat 2",
+          "page": {
+            "ms": 376,
+            "script": 0,
+            "styleLayout": 1,
+            "source": ""
+          }
+        },
+        {
+          "ms": 230,
+          "after": "chat 2",
+          "page": {
+            "ms": 234,
+            "script": 0,
+            "styleLayout": 1,
+            "source": ""
+          }
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "avisos",
+      "name": "Mostrar 3 avisos",
+      "frames": 92,
+      "seconds": 1.7,
+      "fps": 54,
+      "slowFrames": 2,
+      "slowPct": 2.2,
+      "p95Ms": 18.6,
+      "longestMs": 89.5,
+      "longFrames": [
+        {
+          "ms": 90,
+          "after": "ai.toggleInline",
+          "page": {
+            "ms": 88,
+            "script": 0,
+            "styleLayout": 1,
+            "source": ""
+          }
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "menu-mas",
+      "name": "Abrir el menú \"+\"",
+      "frames": 135,
+      "seconds": 3,
+      "fps": 45.5,
+      "slowFrames": 3,
+      "slowPct": 2.2,
+      "p95Ms": 18.5,
+      "longestMs": 368.7,
+      "longFrames": [
+        {
+          "ms": 230,
+          "after": "Esc",
+          "page": {
+            "ms": 239,
+            "script": 0,
+            "styleLayout": 1,
+            "source": ""
+          }
+        },
+        {
+          "ms": 369,
+          "after": "+",
+          "page": {
+            "ms": 375,
+            "script": 0,
+            "styleLayout": 1,
+            "source": ""
+          }
+        }
+      ],
+      "ok": true
+    },
+    {
+      "id": "respuesta-3000",
+      "name": "Respuesta simulada de 3000 palabras",
+      "frames": 514,
+      "seconds": 9.1,
+      "fps": 56.5,
+      "slowFrames": 1,
+      "slowPct": 0.2,
+      "p95Ms": 18.4,
+      "longestMs": 20.7,
+      "longFrames": [],
+      "ok": true
+    }
+  ],
+  "pageErrors": []
+}
