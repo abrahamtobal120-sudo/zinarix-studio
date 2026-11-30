@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 10      |
+| 5    | Animaciones y microinteracciones                       | 20      | 11      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **107** |
+|      | **Total**                                              | **167** | **108** |
 
 ---
 
@@ -766,6 +766,12 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **VA (38 de 38):** en la app compilada creé el elemento de cada regla cambiada y leí su estilo calculado: duración, curva, retraso, nombre de la animación y que la animación corra. En la píldora y en el aviso también comprobé el primer cuadro (`scale(0.9)` y `translateY(-8px)`). Recorrí todo el CSS cargado: las 28 `animation-name` en uso tienen sus `@keyframes` y los borrados ya no existen. Con `data-motion="reduce"` el aviso y los puntos siguen aplanados. Sin errores de página.
   - **VB:** vitest entero: 3225 pasan y 2 en rojo, las conocidas de `optional-integrations.css` (en `uiTokens.test.ts`, la de duraciones pasa). Prettier bien en lo tocado.
   - **Commit:** `03-layout.css`, `04-editor.css` y `13-settings.css` tienen cambios sin commit de otra sesión, así que en esos tres archivos solo entraron mis líneas.
+- **2026-11-30 · F5.1.5 (`1ceda99`):** las 19 entradas que quedaban en la lista base, todas de `components/`, pasan a `--motion-*` y `--ease-*` con la misma regla que F5.1.4. La lista base queda vacía (`{}`), y el grep de transiciones de `width`, `height`, `top`, `left`, `margin` y `padding` da 0 en todo el renderer.
+  - **Bucles:** se escriben como múltiplos de `--motion-long`: razonamiento en vivo 1,6 s → ×4,5, punto del depurador y portada del 3D 1,4 s → ×4, punto de grabación 1,2 s → ×3,5, giro de Video 0,8 s → ×2 y hormigas de la selección de pintura 0,6 s → ×5/3, que siguen en `linear`.
+  - **Giros y pulsos:** de los cinco giros que nombraba la tarea solo quedaba `vs-spin` (los otros ya se habían ido en la Fase 4); pasa a `m-spin` y `.vs-spinner` entra en la lista de lo que la regla global de "reducir" deja girar. `dbg-pulse` y `vs-rec-blink` pasan a `m-pulse` (laten hasta 0,5 de opacidad en vez de 0,35 y 0,25). En `components/` solo quedan `pv-ants`, `s3-splash` y `s3-splash-logo`, propios de su función.
+  - **Barras que animaban `width`:** la descarga del modelo de la ayuda (`HelperBubble.tsx`) es ahora `ui/ProgressBar` (sin valor conocido es la barra indeterminada en vez de un 3 % fijo) y se borraron `.hlp-bar`. El nivel de la barra de grabación (`RecordDialog.tsx`) y el medidor del mezclador (`MixerMeters.tsx`) escriben `transform: scaleX()`, desde la izquierda y desde la derecha. El medidor ya no tiene transición: lo escribe un bucle en cada cuadro y ya cae despacio por su cuenta. `helper.css:284` ya no existe y `video/video.css:1436` no tenía transición de `width`.
+  - **VA (27 de 27):** en la app compilada metí las hojas perezosas de los estudios (la CSP de la ventana no deja añadir `<link>`, así que van como `<style>`), creé el elemento de cada regla y leí su duración, curva, propiedad y animación. Las dos barras muestran la fracción que piden (0,5 y 0,25) desde su borde. Las 22 `animation-name` en uso tienen sus `@keyframes`, los giros y pulsos borrados ya no existen y ninguna regla propia transiciona propiedades de layout (las de Monaco son de terceros). Con `data-motion="reduce"` el giro de Video sigue y los pulsos se paran. Sin errores de página.
+  - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. vitest entero: 3223 pasan y 4 en rojo. Dos son las conocidas de `optional-integrations.css` y las otras dos (`agent.test.ts` y `mediaGen.test.ts`) vienen de una herramienta `generate_avatar` que otra sesión está añadiendo sin commit en main; esta tarea no toca main.
 
 ---
 
@@ -2605,7 +2611,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.1.5 — Migrar las transiciones de `components/` a tokens (_mecánica_)
 
-- [ ] Hecha
+- [x] Hecha (1ceda99) — verificado
 - **Agente:** ANIM (nivel Económico)
 - **Depende de:** F1.2.6, F5.1.1, y las tareas de la Fase 4 que cambian barras de progreso (F4.2.2, F4.2.3, F4.5.1, F4.13.3)
 - **Archivos:** `components/**/*.css`, `test/fixtures/uiTokensBaseline.json`
@@ -2615,8 +2621,8 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   3. Las transiciones de `width` que queden (`helper/helper.css:284`, `video/fase4.css:185`, `video/video-fx.css:211`, `video/video.css:1436`) pasan a `transform: scaleX()` con `transform-origin: left`, o a `ProgressBar`.
   4. Vacía la lista base.
 - **Aceptación:**
-  - [ ] `test/fixtures/uiTokensBaseline.json` queda como lista vacía.
-  - [ ] `grep -rnE "transition[^;]*\b(width|height|top|left|margin|padding)" --include=*.css apps/desktop/src/renderer` devuelve 0.
+  - [x] `test/fixtures/uiTokensBaseline.json` queda como lista vacía. (`{}`.)
+  - [x] `grep -rnE "transition[^;]*\b(width|height|top|left|margin|padding)" --include=*.css apps/desktop/src/renderer` devuelve 0.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F5.1.4.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
