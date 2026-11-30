@@ -352,7 +352,11 @@ export function buildBundle(p: BundleParts): string {
         ? value.map((x) => sanitize(x))
         : s === 'prefs'
           ? value // already sanitized, keybindings apart
-          : sanitize(value);
+          : s === 'requests'
+            ? // The closed list of F7.4.5 (no headers, bodies or keys): sanitize would hide
+              // inputTokens and the other numbers whose names have "token" in them.
+              value
+            : sanitize(value);
   }
   return redact(JSON.stringify(scrubDeep(body, p.roots, p.home), null, 2));
 }

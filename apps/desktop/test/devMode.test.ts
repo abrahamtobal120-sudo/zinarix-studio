@@ -624,6 +624,20 @@ describe('diagnostic bundle (F7.4.9)', () => {
     expect(text).toContain('"HARMLESS_NAME": "•••"');
   });
 
+  it('requests keep their numbers (the closed list of F7.4.5, not masked by name)', async () => {
+    record({ provider: 'ollama', model: 'm', status: 200, inputTokens: 12, outputTokens: 34 });
+    const { dev } = bundler();
+    const json = JSON.parse(
+      (await dev.exportBundle(w, { sections: ['requests'], keybindings: false, preview: true }))
+        .text!,
+    ) as { requests: Record<string, unknown>[] };
+    expect(json.requests[0]).toMatchObject({
+      provider: 'ollama',
+      inputTokens: 12,
+      outputTokens: 34,
+    });
+  });
+
   it('keeps only the folder name of project paths, hides home and e-mail addresses', async () => {
     plant();
     const { dev } = bundler();
