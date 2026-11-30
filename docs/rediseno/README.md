@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 12      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 13      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **145** |
+|      | **Total**                                              | **167** | **146** |
 
 ---
 
@@ -1470,7 +1470,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
     - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
-  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`) y "Rendimiento" con F7.4.4 (`272d9d7`).
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`).
 
 - **2026-11-30 · F7.4.2 (`0fa63a3`):** el inspector de estado, la vista "Estado" del panel de desarrollador.
   - **`components/dev/sanitize.ts`:** `sanitize(valor)` hace una copia profunda que (a) cambia por `"•••"` el valor de toda clave cuyo nombre contenga `key`, `token`, `secret`, `password`, `auth`, `cookie`, `credential` o `license` (regla 4); (b) corta los textos de más de 500 caracteres y (c) las listas de más de 100, dejando `… (+N)`; (d) resume desde el 6.º nivel como `[Object(n)]` / `[Array(n)]`; (e) cambia funciones, `Map`, `Set`, instancias de clase, nodos del DOM y referencias circulares por su tipo. Además pasa cada texto **y cada nombre de clave** por `redact` (regla 2), así que una llave pegada en un campo normal sale como `[REDACTADO]`. `hideChatText()` deja los turnos y la cola de cada chat como conteo y los textos a medio enviar como su largo.
@@ -1551,6 +1551,44 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, 0 en los 10 temas al 100 % y al 200 % (1280×800). Sin errores de página.
 
 ---
+
+- **2026-11-30 · F7.4.5 (`3676a3c`):** el visor de peticiones a proveedores, la vista "Peticiones de IA" del panel de desarrollador.
+  - **`main/devRequests.ts` (nuevo):** cola en memoria de las últimas 200 peticiones, con `record`, `list` y `clear`; nada va a disco.
+    - **Lista cerrada:** `pickEntry` copia solo los 17 campos de `REQUEST_FIELDS`, comprobando cada uno, y nunca lee lo demás (cabeceras, `apiKey`, cuerpo, URL). Si los tipos y la lista dejan de coincidir, no compila.
+    - **Host:** si llega una URL entera, se queda solo el nombre de host.
+    - **`errorKind`:** pasa por `redact` y se corta a 200 caracteres. El envoltorio guarda solo el código del error (`auth`, `rate_limit`, `timeout`…), nunca el mensaje, que puede citar la URL o la llave.
+    - **Sin modo desarrollador no guarda nada:** `record` lo comprueba en cada llamada con la función que le pasa `DevTools` (`prefs().devMode`). Mientras nadie se la pase, tampoco guarda.
+  - **`main/ai.ts`, el único punto de registro:** en el constructor, `this.core.stream = recordedStream(this.core)` (3 líneas y el import). Por `core.stream` pasan el chat, el agente (`agent.ts`), la edición en línea, los títulos y `core.complete`. Los eventos pasan intactos y en orden, y con el modo apagado es el stream de siempre. Al terminar cada petición (bien, con error, cancelada o cortada) se registran:
+    - proveedor y modelo del último intento, y reintentos (los `start` de más, por la cadena de respaldo);
+    - primer token, tokens (también los de caché), costo y llamadas a herramientas;
+    - `streamed`, si llegó al menos un trozo del stream;
+    - el estado: 200, el `status` del `OmniError` o `'error'`;
+    - el uso: `inline` y `autocomplete` cuentan como edición, y los demás roles como chat.
+  - **`main/devTools.ts`:** `requests` y `requestsClear` leen y vacían la cola, y `disabled()` (apagar el modo) la borra. Los canales `dev:requests` y `dev:requestsClear` ya existían desde F7.4.1, así que `main.ts`, `api.ts` y `preload.ts` no se tocaron.
+  - **`components/dev/RequestsViewer.tsx` y `requests.ts` (nuevos):**
+    - **Cabecera:** el texto fijo "No se guardan mensajes, cabeceras ni llaves.".
+    - **Filtros y totales:** filtros por proveedor y por estado (`Select`), y totales de lo que se ve: peticiones, con error, tokens, costo y duración media.
+    - **Lista:** columnas hora, proveedor, modelo, estado (icono y palabra), duración, primer token, tokens y costo, la más nueva arriba. Es un `listbox` con ventana (`virtualList.ts`) y un solo punto de Tab; se recorre con flechas, RePág/AvPág, Inicio/Fin y Esc. Cada fila tiene nombre, con el estado en palabras.
+    - **Detalle:** los 16 datos de la fila elegida.
+    - **Botones:** "Limpiar" y "Copiar como JSON", con anuncio.
+    - **Estados:** carga, vacío, sin coincidencias, y error con "Reintentar".
+    - **Actualización:** pide `dev:requests` cada 1,5 s solo mientras la vista está montada.
+    - **Estrecho (chat abierto o texto al 200 %):** las cifras pasan a una segunda línea.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **El commit solo sobre HEAD (worktree):** pasan el typecheck y 56 de 56 pruebas (`devMode`, `requestsViewer`, `devPanel` e `ipc-contract`).
+    - **`test/devMode.test.ts`** (9 pruebas nuevas): (a) `record` con `headers`, `apiKey`, `body` y `url` guarda solo los 17 campos, y ni la llave, ni el mensaje, ni la ruta aparecen; (b) con `devMode` en falso no guarda nada; (c) `errorKind` pasa por `redact` (sale `[REDACTADO]`) y no pasa de 200 caracteres. Además: host desde una URL, tope de 200 y `disabled()`, los canales, el envoltorio con una respuesta por partes y con un fallo 401 tras un reintento (código sí, mensaje con la llave no), y el modo apagado.
+    - **`test/ui/requestsViewer.test.tsx`** (8 pruebas, nuevo): orden, cifras y nombre de las filas; filtros y totales; detalle con teclado; copia con 17 campos; "Limpiar"; una petición nueva sale en la siguiente lectura; error con "Reintentar"; deja de pedir al desmontarse.
+    - **vitest entero:** pasan 4785 y fallan 5. Son las 3 de siempre (2 de `uiTokens` y PlatformIO en internet) y 2 de `ipc-contract`, porque la otra sesión estaba editando `main.ts` y `preload.ts` durante la vuelta. Corrida sola después, `ipc-contract` pasa 7 de 7.
+  - **VA a mano con Ollama (`qwen2.5:1.5b`), app compilada, `%TEMP%\zs-f745\va.mjs`, 23 de 23:**
+    - **Modo apagado:** `dev:requests` rechaza, y un chat hecho con el modo apagado no deja nada guardado al encenderlo.
+    - **Un mensaje escrito en la caja del chat:** su fila sale unos 2 s después de pulsar Enter, con `ollama`, el modelo, 200, la duración (≈ 0,4–0,5 s), el primer token (≈ 0,35–0,47 s), los tokens (180 de entrada y 2 de salida), $0, host `localhost` y uso "Chat". El chat pide además un título al modelo, que también es una petición real y sale como otra fila.
+    - **Un proveedor falso con llave:** es un servidor local que responde 401 y comprueba que recibió la llave en `Authorization`. Su fila sale como error 401, de tipo `auth`, con host `127.0.0.1`.
+    - **Vista:** la lista se actualiza sola, los totales, los filtros y el detalle con flechas cuadran, y `aria-activedescendant` sigue a la fila.
+    - **"Copiar como JSON":** copia todas las filas con 17 campos. Buscar la llave en lo copiado da 0 coincidencias, y tampoco están el texto del mensaje, `Authorization`, `Bearer` ni ninguna URL. Lo anuncia. La llave tampoco está en `main.log`.
+    - **Borrar:** "Limpiar" vacía la cola, y apagar el modo desarrollador la borra.
+    - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 %, sin errores de página.
+  - **Cambio tras la primera vuelta:** `streamed` era "más de un trozo", y una respuesta de una sola palabra salía como no transmitida. Ahora es "al menos un trozo del stream".
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
 
@@ -4371,7 +4409,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.5 — Visor de peticiones a proveedores de IA
 
-- [ ] Hecha
+- [x] Hecha (3676a3c) — verificada en la app compilada con Ollama (23 de 23; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV (nivel Potente)
 - **Depende de:** F7.4.1
 - **Archivos:** `main/devRequests.ts` (NUEVO), `main/ai.ts` (un solo punto de registro), `main/devTools.ts`, `components/dev/RequestsViewer.tsx` (NUEVO), `test/devMode.test.ts`
@@ -4383,9 +4421,9 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   5. Texto fijo en la cabecera: "No se guardan mensajes, cabeceras ni llaves."
   6. Pruebas en `test/devMode.test.ts`: (a) `record` con un objeto que trae campos de más (`headers`, `apiKey`, `body`, `url`) guarda solo los 17 permitidos; (b) con `devMode` en falso no guarda nada; (c) `errorKind` pasa por `redact`.
 - **Aceptación:**
-  - [ ] Tras enviar un mensaje, aparece una fila con sus tiempos y tokens.
-  - [ ] Las tres pruebas pasan.
-  - [ ] Buscar en el JSON copiado una llave real conectada da 0 coincidencias.
+  - [x] Tras enviar un mensaje, aparece una fila con sus tiempos y tokens.
+  - [x] Las tres pruebas pasan.
+  - [x] Buscar en el JSON copiado una llave real conectada da 0 coincidencias.
 - **Prueba:** VB; a mano con un modelo local.
 - **Paralelo con:** F7.4.2–F7.4.4, F7.4.6–F7.4.9.
 - **Riesgo y reversa:** alto si se hace mal (podría exponer secretos): por eso la lista cerrada de campos y las pruebas. Reversa: `git revert`.
