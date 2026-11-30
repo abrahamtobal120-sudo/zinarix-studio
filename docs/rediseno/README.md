@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 13      |
+| 6    | Accesibilidad extra                                    | 22      | 14      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **129** |
+|      | **Total**                                              | **167** | **130** |
 
 ---
 
@@ -414,7 +414,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 | Fallos mostrados como vacío o carga infinita     | 10                   | 0                                          | `F2.2.3`–`F2.2.5`                    |
 | Cuadros a menos de 50 fps en animaciones propias | sin medir            | menos del 5 %                              | `F5.5.2`                             |
 | Arranque hasta poder usar                        | 740 ms               | 815 ms o menos (+10 %)                     | `pnpm e2e --runs 5`                  |
-| Interfaz al 200 % de texto, 1280×800             | sin probar           | sin texto cortado ni solapes               | `F6.3.2`                             |
+| Interfaz al 200 % de texto, 1280×800             | 0 cortes ni solapes  | sin texto cortado ni solapes               | `ui-audit.mjs` (`F6.3.2`)            |
 | Llaves de API visibles en el modo desarrollador  | —                    | 0                                          | `test/devMode.test.ts` (`F7.4.10`)   |
 
 ---
@@ -1133,6 +1133,41 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - Una sonda (`%TEMP%\zs-f631\probe.mjs`) compara cada texto visible a 100 % y 200 % en el explorador, Git, Búsqueda con la terminal y Ajustes: todos se duplican.
   - **Archivos compartidos:** `main.ts`, `EditorSplit.tsx`, `NotebookView.tsx` y `03-layout.css` tienen cambios sin commit de otra sesión; en el commit solo entraron mis líneas, puestas sobre HEAD.
   - **Quedan:** a 200 % hay cosas apretadas (las pestañas de la terminal y de Git se cortan); eso es F6.3.2. La ventana nueva con el mínimo de 200 % no se probó en la app (el comando `window.new` no abrió otra desde Playwright); lo cubre la prueba del código.
+- **2026-11-30 · F6.3.2 (`becef95`):** el layout aguanta el 200 %.
+  - **Paso 1 (`ui-audit.mjs`):**
+    - Opciones nuevas: `--font-scale <n>` (fija `prefs.fontScale` antes de recorrer), `--size <ancho>x<alto>` y `--text-spacing` (fuerza el espaciado de 1.4.12 menos en el editor y la terminal). Con cualquiera de ellas sale con 1 si queda algo.
+    - `--size` baja el mínimo de la ventana, como haría una pantalla de ese tamaño. El mínimo de F6.3.1 a 200 % es 1600 × 1000, pero nunca pasa del 90 % de la pantalla; sin eso, 1280×800 no se podía probar en esta pantalla.
+    - "clipped" mira también el alto y el texto o control que un contenedor sin scroll corta. Un texto con "…" no cuenta.
+    - "outside" mira cualquier texto o control fuera de la ventana sin scroll para llegar a él.
+    - "overlap" (nuevo) mira texto pintado encima de otro texto. No cuenta los menús, los diálogos, los estudios ni lo que queda detrás de un modal.
+    - Al terminar cierra todo el árbol de procesos de la app. El Godot del servidor de lenguaje (que arranca al abrir `main.gd`) dejaba el script colgado y vivos los Electron de cada vuelta.
+  - **Paso 2:** la primera vuelta a 200 % dio 48 elementos cortados o fuera, y con "overlap" salieron más. Los tres recorridos finales, sobre la app compilada:
+    - `--font-scale 200 --size 1280x800`: clipped 0, outside 0, overlap 0;
+    - `--font-scale 80 --size 1024x728`: clipped 0, outside 0, overlap 0;
+    - `--text-spacing --size 1280x800` (paso 4, 1.4.12): clipped 0, outside 0, overlap 0.
+    - La consola solo tiene un aviso del compilador de sombreadores de three.js en el estudio 3D. Una vuelta de 80 % se repitió porque otra sesión recompiló el renderer a mitad (`ChunkLoadError`).
+  - **Paso 3, arreglos:**
+    - **Altos fijos que crecen con la letra** (`calc(Npx * var(--font-scale))`, igual a 100 %): barra de estado (también compacta), `ui/Badge`, píldoras y botones de la caja del chat, cabecera de Video Studio (además salta de línea), regla de la línea de tiempo (`RULER_H`), muestra "Aa" y caja de la búsqueda (sus botones `Aa ab .*` bajan de línea).
+    - **Listas virtualizadas:** el explorador, el esquema y el visor hex colocaban sus filas a 24 o 20 px fijos, y a 200 % el texto pasaba a la fila de abajo. Ahora el script y el CSS usan el mismo alto × escala. `fontScaleFactor` acepta un store sin preferencias (100 %).
+    - **Saltan de línea o hacen scroll:** cabecera de `ui/Panel` (las acciones bajan de línea si no caben junto a 6em de título), `ui/SegmentedControl`, pestañas sin menú "Más" (scroll lateral), navegación de Ajustes, panel de Depurar (también su botón), cuerpo de Git (el botón de commit quedaba fuera), paneles laterales de Video Studio, botones de los estados de panel (Docker) y de los formularios de conexión (Correo), y el aviso de Jupyter del notebook.
+    - **Barra de estado:** si lo que nunca se esconde (carpeta, rama, problemas, modelo) no cabe, `StatusBar.tsx` la marca `data-tight` y sus elementos se acortan con "…".
+    - **Visor de escena de Godot:** era `position: absolute; inset: 0` dentro de `.editor-area`, que es contenedor, y tapaba las pestañas y las migas a cualquier tamaño. Ahora es un elemento flex del cuerpo del editor.
+    - **`ui/Tabs`:** el menú "Más" sumaba `offsetWidth` redondeados y con anchos fraccionarios la última pestaña asomaba cortada; suma un píxel por pestaña.
+    - **Tarjeta de herramienta:** el nombre y el resumen se acortan con "…" y la etiqueta de estado no sale de la tarjeta.
+  - **Paso 5:** los arreglos son unas 200 líneas (menos de 300), en un solo commit.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado (también en las versiones indexadas de los archivos compartidos); la app compila.
+    - `test/ui/fontScale.test.ts` pasa de 8 a 12 pruebas: una guarda para que la fila de cada lista virtualizada crezca igual en el script y en el CSS, y el caso sin preferencias.
+    - vitest entero: pasan 4278 y fallan 4. Son las 3 de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet) y `focusVisible`, por `components/graph/project-graph.css`, un archivo sin seguimiento de otra sesión.
+  - **VA:** `%TEMP%\zs-f632a.mjs` sobre la app compilada, a 200 % en 1280×800, 8 de 8 y sin errores de página. Todo con clics reales (Playwright exige que el objetivo se vea y no esté tapado):
+    - abre `b.md` desde el explorador, y las filas del explorador miden 48 px con su texto de 36 px, sin pisarse;
+    - hace un commit con la caja y el botón del panel de Git (el commit está en `git log`);
+    - elige el modelo de Ollama en el selector, envía un mensaje con Enter y llega la respuesta ("Hola", en 66 s).
+  - **Archivos compartidos:** `03-layout.css`, `04-editor.css`, `08-agent.css`, `13-settings.css`, `Explorer.tsx`, `Outline.tsx`, `StatusBar.tsx`, `ui/Tabs.tsx`, `notebook.css` y `games.css` tienen cambios sin commit de otra sesión. En el commit solo entraron mis líneas, puestas sobre HEAD; sus cambios siguen intactos.
+  - **Quedan:**
+    - El recorrido es en tema oscuro; los demás temas no cambian tamaños.
+    - El mínimo de ventana de F6.3.1 (1600 × 1000 a 200 %) es más grande de lo que el layout necesita ahora; se podría bajar en otra tarea.
+    - Falta que una persona use la app a 200 % con el ratón.
 
 ---
 
@@ -3498,7 +3533,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.3.2 — El layout aguanta el 200 %
 
-- [ ] Hecha
+- [x] Hecha (becef95) — verificado con VB y VA (los dos recorridos y el de espaciado en 0, 0 y 0; VA 8 de 8 a 200 % en 1280×800; ver E)
 - **Agente:** A11Y (nivel Potente)
 - **Depende de:** F6.3.1, toda la Fase 4
 - **Archivos:** los `.css` que el recorrido señale; `apps/desktop/scripts/ui-audit.mjs`
@@ -3509,8 +3544,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   4. Comprueba el criterio 1.4.12: con `line-height: 1.5`, `letter-spacing: 0.12em` y `word-spacing: 0.16em` forzados no se pierde contenido.
   5. Si los arreglos pasan de 300 líneas, parte por zona: armazón, chat, paneles laterales, modales, estudios.
 - **Aceptación:**
-  - [ ] Los dos recorridos dan "clipped 0" y "outside 0".
-  - [ ] A 200 % y 1280×800 se puede enviar un mensaje, abrir un archivo y hacer un commit.
+  - [x] Los dos recorridos dan "clipped 0" y "outside 0".
+  - [x] A 200 % y 1280×800 se puede enviar un mensaje, abrir un archivo y hacer un commit.
 - **Prueba:** los dos comandos del paso 2; VB.
 - **Paralelo con:** F6.3.3–F6.3.5.
 - **Riesgo y reversa:** medio. Reversa: `git revert` por zona.
