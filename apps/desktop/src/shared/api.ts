@@ -2689,6 +2689,11 @@ export interface OmniApi {
     exportDiagnostics(): Promise<string | null>;
     /** What this build is: version, commit, runtime versions and system. */
     about(): Promise<AboutInfo>;
+    /**
+     * Rediseño F7.2.1: looks for a newer version now. true: there is one (it also comes as the
+     * 'update' event, which says whether it is downloading or ready).
+     */
+    checkUpdates(): Promise<boolean>;
     /** Absolute path of a File from a drag-and-drop event (Electron webUtils). */
     pathForFile(file: File): string;
     platform: string;
@@ -3332,6 +3337,7 @@ export const CHANNELS = [
   'app:logError',
   'app:exportDiagnostics',
   'app:about',
+  'app:checkUpdates',
   'license:status',
   'license:activate',
   'license:remove',

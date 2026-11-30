@@ -10,6 +10,7 @@ import type { State } from '../../store';
 import { AccountSection, ta } from '../AccountSection';
 import { accessibilityRows } from '../../a11ySettings';
 import { tax } from './a11yStrings';
+import { tab } from './aboutStrings';
 import type { IconName } from '../Icon';
 
 /**
@@ -33,7 +34,9 @@ export type SectionId =
   | 'account'
   | 'keys'
   /** Only for the app's owner: make and hand out license keys. */
-  | 'owner';
+  | 'owner'
+  /** Rediseño F7.2.1: version, build data and "Copy details". Always the last one. */
+  | 'about';
 
 /** What the dialog hands to every section (only Shortcuts uses it: a search fills its filter). */
 export type SectionProps = { filter: string; setFilter: (filter: string) => void };
@@ -214,6 +217,22 @@ export const SECTIONS: readonly SettingsSection[] = [
     Component: lazyNamed(() => import('../OwnerKeys'), 'OwnerKeysSection'),
     visible: (s) => s.license.plan === 'owner',
     search: () => [[t('setOwnerKeys'), undefined, 'license licencia keys claves']],
+  },
+  {
+    id: 'about',
+    label: () => tab('title'),
+    icon: 'info',
+    Component: lazyNamed(() => import('./AboutSection'), 'AboutSection'),
+    search: () => [
+      [tab('title'), tab('lead'), tab('searchKeywords')],
+      [tab('rowVersion'), undefined, 'version versión número number'],
+      [tab('rowCommit'), undefined, 'commit hash git sha'],
+      [tab('rowBuilt'), undefined, 'build fecha date compilación'],
+      [tab('rowOs'), undefined, 'windows macos linux os sistema'],
+      [tab('copyAll'), undefined, 'copiar copy reporte report bug'],
+      [tab('checkUpdates'), undefined, tab('searchUpdatesKeywords')],
+      [t('exportDiagnostics'), undefined, tab('searchDiagnosticsKeywords')],
+    ],
   },
 ];
 

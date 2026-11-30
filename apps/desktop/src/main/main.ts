@@ -3015,6 +3015,8 @@ function registerIpc(): void {
   // "Exportar diagnóstico": versions and the end of the log, in a file the user chooses.
   handle('app:exportDiagnostics', z.tuple([]), (w) => exportDiagnostics(w.win));
   handle('app:about', z.tuple([]), () => aboutInfo());
+  // Settings → About: "Buscar actualizaciones". A new version arrives as the 'update' event.
+  handle('app:checkUpdates', z.tuple([]), () => findUpdate());
 
   // Developer mode. Each handler checks the mode first; DevTools checks it again.
   handle('dev:logTail', z.tuple([z.number().int().min(1).max(2000)]), (w, n) => {
@@ -6359,9 +6361,17 @@ async function refreshRemote(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Looks for a newer version now (menu Ayuda and Settings → About). true: there is one, and the
+ * windows hear it as the 'update' event.
+ */
+async function findUpdate(): Promise<boolean> {
+  return (await refreshRemote()) || Boolean(await updates?.check());
+}
+
 /** Ayuda → Buscar actualizaciones. */
 async function checkForUpdatesNow(w: Win | undefined): Promise<void> {
-  const found = (await refreshRemote()) || Boolean(await updates?.check());
+  const found = await findUpdate();
   if (!found && w)
     void dialog.showMessageBox(w.win, {
       title: APP_NAME,

@@ -73,10 +73,11 @@ export function revealSetting(body: HTMLElement | null, label: string): void {
   if (!body) return;
   const want = fold(label).trim();
   const rows = body.querySelectorAll<HTMLElement>(
-    '.settings-label, .settings-field > .ui-field-label, .settings-field > span:first-child, h3, h4, .settings-sub button, .keys-table td:first-child',
+    '.settings-label, .settings-field > .ui-field-label, .settings-field > span:first-child, h3, h4, .settings-sub button, .keys-table td:first-child, .about-table th, [data-setting]',
   );
   for (const el of rows) {
-    const text = fold(el.textContent ?? '').trim();
+    // F7.2.1: a block whose search name is not its text (the head of About, a button).
+    const text = fold(el.dataset.setting ?? el.textContent ?? '').trim();
     if (text !== want && !text.startsWith(want)) continue;
     const row =
       el.closest<HTMLElement>('.settings-toggle, .settings-field, .settings-sub, tr') ?? el;

@@ -1,0 +1,163 @@
+@layer features {
+  /* Rediseño F7.2.1: Settings → About (AboutSection.tsx). */
+  .about-section h3 {
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: var(--text-base);
+  }
+  /* Logo, name, plan and the version as a big button. */
+  .about-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+  }
+  .about-logo {
+    flex: none;
+    width: 56px;
+    height: 56px;
+  }
+  .about-id {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .about-section .about-name {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+  .about-plan {
+    margin: 0;
+    color: var(--fg-dim);
+  }
+  .about-version {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 32px;
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    color: var(--fg);
+    font: inherit;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+      background-color var(--motion-short) var(--ease-standard),
+      border-color var(--motion-short) var(--ease-standard);
+  }
+  .about-version:hover {
+    background: var(--hover);
+  }
+  .about-version[data-feedback='ok'] {
+    border-color: var(--ok);
+  }
+  .about-version-mark {
+    display: inline-flex;
+    color: var(--ok);
+  }
+  .about-lead {
+    margin: 0 0 var(--space-2);
+    max-width: 72ch;
+    color: var(--fg-dim);
+  }
+  /* One row per datum; the value is a button that copies it. */
+  .about-table {
+    width: 100%;
+    max-width: 640px;
+    border-collapse: collapse;
+  }
+  .about-table th,
+  .about-table td {
+    padding: 2px 0;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+    text-align: start;
+  }
+  .about-table th {
+    width: 40%;
+    padding-inline-end: var(--space-3);
+    color: var(--fg-dim);
+    font-weight: 400;
+  }
+  .about-value {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: 24px;
+    padding: 2px var(--space-2);
+    margin-inline-start: calc(-1 * var(--space-2));
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--fg);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    cursor: pointer;
+  }
+  .about-value-text {
+    overflow-wrap: anywhere;
+  }
+  .about-value:hover {
+    background: var(--hover);
+  }
+  /* The copy icon shows on hover and focus, and stays while the mark says "copied". */
+  .about-value-icon {
+    display: inline-flex;
+    flex: none;
+    opacity: 0;
+    color: var(--fg-dim);
+    transition: opacity var(--motion-short) var(--ease-standard);
+  }
+  .about-value:hover .about-value-icon,
+  .about-value:focus-visible .about-value-icon,
+  .about-value[data-feedback] .about-value-icon {
+    opacity: 1;
+  }
+  .about-value[data-feedback='ok'] .about-value-icon {
+    color: var(--ok);
+  }
+  .about-value[data-feedback='error'] .about-value-icon {
+    color: var(--danger);
+  }
+  .about-copy-all {
+    margin-top: var(--space-2);
+  }
+  /* Space between the icon and "Copiar detalle" (the copy button inherits its gap). */
+  .about-copy-all .ui-copy-btn {
+    gap: var(--space-2);
+  }
+  .about-updates {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin-bottom: var(--space-2);
+  }
+  .about-update-state:empty {
+    display: none;
+  }
+  .about-update-found {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .about-update-error {
+    margin: 0;
+    color: var(--danger);
+    overflow-wrap: anywhere;
+  }
+  .about-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}

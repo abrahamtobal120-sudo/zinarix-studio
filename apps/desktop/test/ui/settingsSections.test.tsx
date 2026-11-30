@@ -17,6 +17,7 @@ vi.mock('../../src/renderer/monaco', () => ({ monaco: { editor: {} }, languageFo
 vi.mock('../../src/renderer/lsp', () => ({ lspSaved: () => {} }));
 
 import { SettingsPanel } from '../../src/renderer/components/Settings';
+import { tab } from '../../src/renderer/components/settings/aboutStrings';
 import { t } from '../../src/renderer/i18n';
 import { getState, setState } from '../../src/renderer/store';
 import { revealSetting } from '../../src/renderer/settingsSearch';
@@ -132,7 +133,8 @@ describe('Settings sections', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Home' });
     expect(document.activeElement?.textContent).toBe(t('setAppearance'));
     fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
-    expect(document.activeElement?.textContent).toBe(t('shortcuts'));
+    // F7.2.1: About is the last section.
+    expect(document.activeElement?.textContent).toBe(tab('title'));
     // Moving the focus does not open a section; Enter (a click) does.
     expect(nav.querySelector('[aria-current="page"]')!.textContent).toBe(t('setEditor'));
   });
