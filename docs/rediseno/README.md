@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 9       |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 10      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **142** |
+|      | **Total**                                              | **167** | **143** |
 
 ---
 
@@ -1470,7 +1470,28 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
     - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
-  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9).
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`).
+
+- **2026-11-30 · F7.4.2 (`0fa63a3`):** el inspector de estado, la vista "Estado" del panel de desarrollador.
+  - **`components/dev/sanitize.ts`:** `sanitize(valor)` hace una copia profunda que (a) cambia por `"•••"` el valor de toda clave cuyo nombre contenga `key`, `token`, `secret`, `password`, `auth`, `cookie`, `credential` o `license` (regla 4); (b) corta los textos de más de 500 caracteres y (c) las listas de más de 100, dejando `… (+N)`; (d) resume desde el 6.º nivel como `[Object(n)]` / `[Array(n)]`; (e) cambia funciones, `Map`, `Set`, instancias de clase, nodos del DOM y referencias circulares por su tipo. Además pasa cada texto **y cada nombre de clave** por `redact` (regla 2), así que una llave pegada en un campo normal sale como `[REDACTADO]`. `hideChatText()` deja los turnos y la cola de cada chat como conteo y los textos a medio enviar como su largo.
+  - **`@omni/security/redact`:** subruta nueva de `packages/security/package.json` con solo `redact.ts` (sin `node:fs` ni `node:util`), para que el renderer use las mismas reglas que `main/log.ts`. `vitest.config.ts` tiene su alias.
+  - **`components/dev/StateInspector.tsx`:** árbol `role="tree"` de solo lectura con tres raíces (Estado de la app, Distribución y Preferencias), siempre por `sanitize`. Una sola fila en el orden de Tab; las teclas de `treeKeyDown` (↑ ↓ → ← Inicio Fin) y Enter o Espacio para abrir y cerrar. Buscador por nombre de clave que abre el camino a cada coincidencia, la marca y anuncia cuántas hay (o un aviso si ninguna). "Expandir todo", "Contraer todo", "Copiar rama como JSON" (de la fila elegida; también Ctrl+C sobre la fila, con anuncio). Se actualiza con "Actualizar" o cada 2 s con "En vivo", nunca en cada `setState`. Las claves tapadas se ven con candado y "•••" y el lector oye "oculto". Los valores van en `<code>`.
+  - **Chats:** los turnos salen como "42 turnos" (contados con `ChatHandle.turns()`, nuevo y de solo lectura, porque `view()` solo da los últimos 40) salvo con "Mostrar contenido de chats", que guarda `DevPanel` para que dure mientras el panel siga abierto (las vistas de `Tabs` se desmontan) y vuelve apagado al reabrirlo.
+  - **`ui-audit.mjs`:** `badText` ya no mira el texto dentro de `code` o `pre`: un valor `null` del árbol es código, no un texto roto de la interfaz.
+  - **Tapado de más:** por la regla 4 también salen tapadas claves inofensivas que contienen esas palabras, como `keybindings`, `singleKeyShortcuts` o `mcpSamplingMaxTokens`.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila (sin módulos de Node en el renderer). El commit, solo sobre HEAD (worktree), pasa typecheck y 56 de 58 pruebas de lo tocado (las 2 de `uiTokens` de siempre).
+    - **`test/devSanitize.test.ts`** (16 pruebas, nuevo): las cinco claves del criterio salen con `"•••"`; las palabras de la regla 4 en cualquier parte y mayúscula; secretos de cualquier tipo y a cualquier profundidad; `redact` en textos y nombres; los cortes de 500 y 100; el resumen desde el 6.º nivel; funciones, `Map`, `Set`, clases, fechas, `bigint`, `NaN`, errores, nodos del DOM y referencias circulares; no cambia el original; `hideChatText`; las filas visibles y la búsqueda; y el componente: instantánea con chats contados, árbol con flechas y Enter, búsqueda con secreto tapado y copia sin él, "Actualizar" y "En vivo" con reloj falso, y el interruptor de chats.
+    - **vitest entero:** pasan 4687 y fallan 4: las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet) y una de `uiTokens` por `--radius-sm` en `dev.css`, ya arreglada (`--radius-md`; `uiTokens` vuelve a dar solo las 2 de siempre).
+  - **VA (app compilada, `%TEMP%\zs-f742\va.mjs`, 36 de 36):**
+    - **Árbol:** con el modo activo el panel abre en "Estado"; árbol con nombre, tres raíces en español y una sola fila en el orden de Tab.
+    - **Secretos:** con todo abierto (211 filas), las 4 claves con nombre de secreto del estado real (`state.license`, `prefs.keybindings`, `prefs.singleKeyShortcuts`, `prefs.mcpSamplingMaxTokens`) salen tapadas; una llave falsa `sk-ant-…` guardada en `fontFamily` no aparece en ningún lugar del DOM y la fila dice `Consolas, [REDACTADO]`; el lector oye "keybindings oculto".
+    - **Copiar:** "Copiar rama como JSON" deja en el portapapeles las preferencias con `keybindings: "•••"` y sin la llave; Ctrl+C sobre "Distribución" copia esa rama y se anuncia.
+    - **Teclado:** → abre y luego va al primer hijo, ← vuelve al padre y cierra, Fin e Inicio, Enter abre; la fila con el foco queda elegida.
+    - **Búsqueda:** "font" deja solo el camino a `fontSize`, `fontFamily` y `fontScale`, con la marca y "3 claves coinciden"; sin coincidencias, el aviso.
+    - **Actualizar:** sin "En vivo", un cambio del store (`view.chat`) no aparece solo; "Actualizar" lo trae y anuncia "Estado actualizado"; con "En vivo" aparece solo en menos de 2,5 s y cambia la hora.
+    - **Chats:** "0 turnos" como conteo y la lista con el interruptor, que sigue encendido al volver de "Registro" y vuelve apagado al cerrar y reabrir el panel.
+    - **Medición:** con el `inspect()` de `ui-audit.mjs`, 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó `null` como texto roto; se resolvió con `<code>` y el cambio de `badText`. Sin errores de página.
 
 ---
 
@@ -4237,7 +4258,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.2 — Inspector de estado
 
-- [ ] Hecha
+- [x] Hecha (0fa63a3) — verificada en la app compilada (36 de 36; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.4.1
 - **Archivos:** `components/dev/StateInspector.tsx` (NUEVO), `components/dev/sanitize.ts` (NUEVO), `test/devSanitize.test.ts` (NUEVO)
@@ -4247,8 +4268,8 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   3. Se actualiza al pulsar "Actualizar" o cada 2 s con "En vivo" activado (no en cada `setState`).
   4. El contenido de los chats (`turns`) se muestra solo como conteo ("42 turnos"), no su texto, salvo que se active "Mostrar contenido de chats" en esa sesión del panel.
 - **Aceptación:**
-  - [ ] `test/devSanitize.test.ts`: un objeto con `apiKey`, `accessToken`, `Authorization`, `licenseKey` y `password` sale con `"•••"` en los cinco; las cadenas largas se cortan.
-  - [ ] El árbol es navegable con teclado (`role="tree"`).
+  - [x] `test/devSanitize.test.ts`: un objeto con `apiKey`, `accessToken`, `Authorization`, `licenseKey` y `password` sale con `"•••"` en los cinco; las cadenas largas se cortan.
+  - [x] El árbol es navegable con teclado (`role="tree"`).
 - **Prueba:** VB y VA.
 - **Paralelo con:** F7.4.3–F7.4.9.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
