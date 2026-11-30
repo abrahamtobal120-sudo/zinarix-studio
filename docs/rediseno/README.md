@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 9       |
+| 5    | Animaciones y microinteracciones                       | 20      | 10      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **106** |
+|      | **Total**                                              | **167** | **107** |
 
 ---
 
@@ -759,6 +759,13 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Ojo:** `window.omni.app.setPrefs` desde la consola avisa a las otras ventanas, pero no a la que llama. En la misma ventana hace falta recargar, o cambiarlo desde Ajustes (`updatePrefs`).
   - **Fuera de alcance:** la barra de "Controlar la compu" (`main/computer/computerMode.ts`) es otra ventana con su propio HTML. Con la preferencia en `system` sigue usando su `@media`, y con `off` y el sistema reduciendo todavía reduce.
   - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. vitest entero: 3225 pasan y 2 en rojo, las conocidas de `optional-integrations.css`. Actualicé `feedback.test.tsx` y `panel.test.tsx`, que pedían el bloque `@media`.
+- **2026-11-30 · F5.1.4 (`d8feb39`):** las 30 duraciones escritas a mano de `styles/` (en `layout/` no quedaba ninguna) pasan a `--motion-*` con la regla de la tarea, y sus curvas `ease`, `ease-out` y `ease-in-out` a `--ease-standard`. Las entradas (fundidos, aviso, píldora IA del navegador, marca de la barra de actividad) usan `--ease-enter`. La lista base de `uiTokens` ya no tiene entradas de `styles/` ni de `layout/`.
+  - **Bucles:** los puntos de "escribiendo", los giros, los pulsos y el resalte de Ajustes no se achican a 360 ms. Se escriben como múltiplos de `--motion-long`, como ya hacía `ui-spinner` (`calc(var(--motion-long) * 2)`), y conservan su ritmo: 1,1 s → ×3, 1,6 s → ×4,5, 0,9 s → ×2,5, 1,4 s → ×4 y 1,8 s → ×5.
+  - **`@keyframes` duplicados (M-03):** se borraron `fade-in`, `toast-in`, `spin`, `browser-fade`, `browser-pulse`, `phone-pulse`, `watch-blink`, `reasoning-pulse` y `space-menu-in`. Ahora usan `m-fade-in`, `m-drop-in`, `m-spin`, `m-scale-in` (con `--m-scale: 0.9`), `m-pulse` y `m-rise-in`. En `styles/` solo quedan `typing-dot` y `settings-hit`, propios de su función. Los pulsos de estado bajan a 0,5 de opacidad en vez de 0,3, y la entrada de los avisos baja 8 px en vez de 6.
+  - **Fuera de `styles/`:** `components/chat/turns.css` usaba `reasoning-pulse`, así que pasó a `m-pulse`. Su duración de 1,6 s queda para F5.1.5.
+  - **VA (38 de 38):** en la app compilada creé el elemento de cada regla cambiada y leí su estilo calculado: duración, curva, retraso, nombre de la animación y que la animación corra. En la píldora y en el aviso también comprobé el primer cuadro (`scale(0.9)` y `translateY(-8px)`). Recorrí todo el CSS cargado: las 28 `animation-name` en uso tienen sus `@keyframes` y los borrados ya no existen. Con `data-motion="reduce"` el aviso y los puntos siguen aplanados. Sin errores de página.
+  - **VB:** vitest entero: 3225 pasan y 2 en rojo, las conocidas de `optional-integrations.css` (en `uiTokens.test.ts`, la de duraciones pasa). Prettier bien en lo tocado.
+  - **Commit:** `03-layout.css`, `04-editor.css` y `13-settings.css` tienen cambios sin commit de otra sesión, así que en esos tres archivos solo entraron mis líneas.
 
 ---
 
@@ -2580,7 +2587,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.1.4 — Migrar las transiciones de `styles/` a tokens (_mecánica_)
 
-- [ ] Hecha
+- [x] Hecha (d8feb39) — verificado
 - **Agente:** ANIM (nivel Económico)
 - **Depende de:** F1.2.6, F5.1.1
 - **Archivos:** `styles/*.css`, `layout/*.css`, `test/fixtures/uiTokensBaseline.json`
@@ -2590,8 +2597,8 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   3. Cambia `@keyframes fade-in`, `toast-in`, `spin` y similares por los de `ui/motion.css` y borra los duplicados (problema M-03).
   4. Quita de la lista base las entradas resueltas.
 - **Aceptación:**
-  - [ ] La lista base no contiene ninguna entrada de `styles/` ni de `layout/`.
-  - [ ] `grep -rn "@keyframes" styles/` solo deja animaciones propias de una función (por ejemplo `browser-load`).
+  - [x] La lista base no contiene ninguna entrada de `styles/` ni de `layout/`.
+  - [x] `grep -rn "@keyframes" styles/` solo deja animaciones propias de una función (por ejemplo `browser-load`).
 - **Prueba:** VB y VA.
 - **Paralelo con:** F5.1.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
