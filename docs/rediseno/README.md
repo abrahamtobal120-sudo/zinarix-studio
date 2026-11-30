@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24      |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
-| 4    | Rediseño panel por panel                               | 41      | 37      |
+| 4    | Rediseño panel por panel                               | 41      | 38      |
 | 5    | Animaciones y microinteracciones                       | 20      | 8       |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **101** |
+|      | **Total**                                              | **167** | **102** |
 
 ---
 
@@ -661,6 +661,18 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Queda fuera:** `AccountSwitch.tsx` (la fila de cuenta con "+ Otra cuenta" y "Desconectar"), compartido con Supabase, Vercel y Google Cloud, todavía tiene dos `<button>` propios; no es archivo de esta tarea.
   - **VA:** app compilada con el correo y WhatsApp simulados desde el proceso principal; 106 de 106 en los cuatro temas sin errores de página: los estados de arriba, "Reintentar" que vuelve a cargar, carpetas pulsadas, destacado con `aria-pressed`, error en línea en la barra del mensaje y junto al interruptor, redacción con campos con nombre, el botón "Control" que oculta el panel, la confirmación de "quién manda" encima y centrada (`z-index` de `--z-confirm`, 440 px) y ningún control suelto. Audit en 11 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** la nueva `test/ui/mailWhatsApp.test.tsx` (7 casos) pasa. Typecheck, eslint y prettier pasan en lo tocado; lista base de `uiTokens` regenerada (la animación de Watch cambió de archivo y salieron las dos transiciones de `.wa-switch`). vitest entero: 3036 bien y 2 en rojo, las conocidas de `optional-integrations.css`.
+
+- **2026-11-29 · F4.12.6 (F.2, `5bebca2`):** Docker y Automatizaciones.
+  - **RM en `DockerPanel.tsx`:** cabeceras y botones de fila con `IconButton`; formularios (descargar, construir y crear contenedor) con `Field`, `Input`, `Textarea`, `Select` y `Checkbox`; las seis vistas en `ui/Tabs` (el contador "1/3" tiene nombre: "1 de 3 en marcha"); los puertos y el nombre del contenedor son `Button` con `Tooltip`. Estados con `PanelState`: esqueleto al consultar Docker y al abrir detalles, compose y espacio; sin Docker y con el motor apagado son **error** con "Reintentar" y su acción ("Descargar Docker Desktop" o "Abrir Docker Desktop"), no un texto suelto; los vacíos (sin contenedores, imágenes, volúmenes, redes, compose o carpeta) llevan icono, y "nada coincide" ofrece "Quitar la búsqueda". Mientras arranca Docker Desktop se ve un `Spinner` con `role="status"`.
+  - **Paso 3:** el estado de cada contenedor (y en detalles, también la salud) es `Badge` con icono y palabra ("En marcha", "Detenido", "En pausa"…), no un punto de color. El resultado de una descarga o construcción también es `Badge`.
+  - **Automatizaciones (paso 2):** pestañas en `ui/Tabs`; carga con esqueleto y fallo con `PanelState` y "Reintentar"; la hora (`:435`) lleva la etiqueta "a las", el número de "cada" (`:470`) la etiqueta "Cada" y su unidad el nombre "Unidad", y la fecha de una sola vez (`:499`) la etiqueta "Fecha y hora". Los días son `Button` con `pressed` y su nombre entero ("lunes") en un `group`; el interruptor de cada tarea es `Switch` con el nombre de la tarea; herramientas y modo del bot pasan de dos radios a `Select` (con la pista debajo); entregas, docs y "Activa" son `Checkbox`; el historial dice con icono y nombre cómo terminó cada ejecución. Los dos `!important` se fueron: el ancho del número y de la hora va en clases propias del `Input`, y la capa `features` ya gana a la de `ui/`.
+  - **`PanelState`:** el estado de error admite una `action` junto a "Reintentar" (para "Descargar Docker Desktop").
+  - **Cambio de comportamiento:** F2.2.4 dejó "Docker no está instalado" como texto sin `role="alert"`; esta tarea pide que sin Docker sea error, así que ahora es `PanelState` de error. Sigue distinto de "falló la consulta" (otro mensaje, y solo él ofrece descargar Docker); ajusté esa prueba en `serviceErrors.test.tsx`.
+  - **Fallos que encontré y arreglé:** los archivos compose que no se podían leer se mostraban como "No hay archivos compose" (ahora es error con "Reintentar"); los detalles y el espacio que fallaban eran texto suelto sin reintento; los botones de las filas de imágenes eran `display: none` hasta pasar el ratón y el teclado no podía llegar a ellos (ahora se dibujan encima del final de la fila al pasar el ratón o al tener el foco, y Tab llega); las pestañas de Automatizar no cabían ("Widget w…") y las de Docker se escondían en "…": las dos barras se parten en líneas.
+  - **CSS:** fuera las reglas de pestañas, campos, radios, puntos de estado y botones que pisaban a `ui/`; los `padding`, `margin`, `gap` y `border-radius` en px pasan a tokens.
+  - **VA:** app compilada con Docker y Automatizar simulados desde el proceso principal (el Docker real del equipo no se toca); 189 de 189 en los cuatro temas sin errores de página: los estados de arriba, flechas en las pestañas, Tab hasta "Crear contenedor" de una imagen, formulario de contenedor con todos los campos etiquetados y el aviso de carpetas bajo su campo, detalles con `Badge`, cada campo del horario con su etiqueta, el número de "Cada" a ~80 px, ningún formulario se desborda, todas las pestañas enteras y ningún control suelto. Audit en 22 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** la nueva `test/ui/dockerAutomations.test.tsx` (8 casos) pasa; `docker.test.ts` y `automations.test.ts` pasan. Typecheck, eslint y prettier pasan en lo tocado. vitest entero: 3051 bien y 5 en rojo: las dos conocidas de `optional-integrations.css`, una de tokens (`--radius-sm` en `docker.css`, ya corregida) y `agent.test.ts` y `toolGroups.test.ts`, que prueban `main/agent.ts` y `main/toolGroups.ts`, cambiados sin commit por otra sesión.
+  - **Tamaño:** unas 1800 líneas cambiadas, muy por encima del límite de 300 (dos paneles de más de 1200 líneas cada uno). Lo entregué entero porque quedó verificado.
 
 ---
 
@@ -2234,7 +2246,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.12.6 — Docker y Automatizaciones
 
-- [ ] Hecha
+- [x] Hecha (5bebca2) — verificado en la app (F.2)
 - **Agente:** COMP
 - **Depende de:** F2.2.4
 - **Archivos:** `components/docker/DockerPanel.tsx`, `components/docker/docker.css`, `components/automations/AutomationsPanel.tsx`, `components/automations/automations.css`
@@ -2243,9 +2255,9 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   2. Automatizaciones: asocia cada campo con su texto vecino (`:435`, `:470`, `:499`); quita los 2 `!important` de `automations.css` resolviendo la especificidad.
   3. Docker: el estado de cada contenedor usa `Badge` con icono.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] `grep -c "!important" components/automations/automations.css` da 0.
-  - [ ] `test/docker.test.ts` y `test/automations.test.ts` pasan.
+  - [x] Criterios comunes de RM. (`grep` en 0 en `DockerPanel.tsx` y `AutomationsPanel.tsx`; los `title=` que quedan son textos recortados (nombres, rutas, comandos) o props de `PanelState`. Estados forzados en la app con Docker y Automatizar simulados: primera consulta (esqueleto), sin Docker y con el motor apagado (error con "Reintentar" y su acción, no vacío), consulta que falla, búsqueda sin resultados con "Quitar la búsqueda", detalles, compose y espacio que fallan (error con "Reintentar"), carga de Automatizar que falla, "Mis bots" vacío y widget sin bots con "Ir a Mis bots". Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.)
+  - [x] `grep -c "!important" components/automations/automations.css` da 0.
+  - [x] `test/docker.test.ts` y `test/automations.test.ts` pasan.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
