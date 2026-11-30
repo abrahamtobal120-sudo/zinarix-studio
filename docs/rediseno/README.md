@@ -2,7 +2,7 @@
 
 Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Zinarix Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
 
-**Estado general:** Fases 1, 2 y 3 terminadas (la 3 falta verificarla en la app); 4, 5, 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
+**Estado general:** Fases 1 a 4 terminadas y verificadas en la app (lo que queda para una persona está en E); 5, 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
 | Fase | Nombre                                                 | Tareas  | Hechas  |
 | ---- | ------------------------------------------------------ | ------- | ------- |
@@ -719,6 +719,38 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Fallos que encontré y arreglé:** (1) si no se podía listar la carpeta, "Crear" de gráficos suponía que no había archivos y podía escribir encima de un diseño existente; ahora falla con aviso y no escribe nada. (2) En los dos paneles, una lectura de archivos lenta podía pisar a una más nueva (la VA lo detectó); ahora solo cuenta la última. (3) Los campos de la caja de SketchUp cortaban "1000" en "100" en un panel estrecho (de `e46695f`); la etiqueta va en su propia fila.
   - **VA:** app compilada; SketchUp no está instalado en este equipo, así que su estado, la lectura de `.skp` y "run" se simulan en el proceso principal; la lista de archivos y la malla STL son las reales, con fallos y esperas simulados envolviendo sus canales. Todas las comprobaciones en los cuatro temas sin errores de página: los estados de arriba, miniatura y versión del `.skp` tras "Reintentar", spinner mientras trabaja, captura con nombre, malla tras un fallo, paletas y plantillas marcadas, tamaños con flechas, "Crear" que no escribe sin lista y sí con ella, tarjetas sin encimarse, ningún control suelto ni desbordamiento. Audit en 13 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** nueva `test/ui/graphicsPanel.test.tsx` (3 casos, uno que un fallo al listar no escriba nada) y `test/ui/sketchupPanel.test.tsx` suma 1 (fallo al listar con "Reintentar"); las cinco de la aceptación pasan. Typecheck, eslint y prettier sin errores. vitest entero: 2 en rojo, las conocidas de `optional-integrations.css`.
+
+- **2026-11-30 · Pasada de VA de la Fase 4 (F.8, `081b530`):** compilación de HEAD más estos arreglos, en un worktree, porque la copia de trabajo lleva cambios sin commit de otra sesión que rompen el e2e del editor dividido. Las 19 tareas con "falta verificar en la app" pasan a verificadas. F4.11.3 queda verificada salvo el lector de pantalla (M.7).
+  - **e2e:** 694 ms hasta usable a 1440×900 y 938 ms a 1024×728. `e2e.mjs` estaba viejo desde F4.1.3, F4.1.5 y F4.1.6 (buscaba el historial por `title`, "Todos" como botón y el menú "+" dentro de la sesión con un `select`), y se arregló.
+  - **ui-audit:** 59 pantallas por tema, en 4 temas sobre HEAD y en oscuro y claro sobre la compilación final. 0 sin nombre en todas. Contraste 0 salvo la pestaña 4 de Video en claro y `hc-light` (24, las muestras de pegatinas, para J.4). Licencias tiene 1 texto cortado. El paso del estudio 3D buscaba `.s3-btn` desde antes de B.2 y se arregló: ya se audita, con 0/0.
+  - **En la app:** 70 de 70 en oscuro y en claro, sin errores de página. Lo comprobado:
+    - **Chat:** caja vacía, con texto y con imagen pegada; respuesta con código, tabla y lista anidada.
+    - **Revisión de cambios:** carga, `+`/`−` en el margen (captura en gris) y error con "Reintentar".
+    - **Diálogos de Git:** un diff que falla deja el diálogo abierto con el error; esqueleto y "Reintentar".
+    - **Uso:** error, gráfica con resumen, tabla de 30 días con `<th>` y vacío.
+    - **Ajustes:** las 12 secciones, `aria-current`, ↓, temas en `radiogroup` y buscador; Cuenta con error y "Reintentar".
+    - **Supabase, Vercel y Google Cloud:** carga, error con "Reintentar" y vuelta a la conexión.
+    - **Editores:** imagen, pintura y vectorial con anillo de foco y 0/0; el menú de formas con teclado.
+    - **Estudio 3D:** los tres diálogos atrapan el foco y lo devuelven.
+  - **Barra de la compu:** 50 de 50 en los 10 temas.
+  - **Fallos que encontré y arreglé (`081b530`):**
+    1. **F4.11.3 incompleta:** `AccountSection.tsx` y `OwnerKeys.tsx` seguían con 22 controles nativos. Un fallo al leer la cuenta se quedaba en "Cargando…" para siempre, y el de las claves era un texto suelto. Ahora usan `ui/`, `Tabs` para Entrar y Crear cuenta, y error con "Reintentar".
+    2. **Vectorial y pintura:** Enter en "Formas", con una figura elegida, la ponía además en "Editar puntos" (y marcaba la pestaña como modificada), y las flechas del menú movían sus puntos. En la pintura, Space sobre un botón de la barra se volvía "mano". Nueva guarda `toolbarKey` en `shared/graphics.ts`.
+    3. **Estudio 3D:** Esc en la ventanita de "Modo Pro" cerraba el estudio entero.
+    4. **`ui/Modal`:** abierto desde un elemento de menú, el foco salía del diálogo (el menú lo devolvía a su botón al cerrarse) y al cerrar acababa en `body`. Ahora el diálogo lo recupera y lo devuelve al botón del menú.
+  - **Pruebas nuevas:** `test/ui/accountKeys.test.tsx` (3), `test/ui/toolbarKey.test.ts` (3) y `test/ui/modalFromMenu.test.tsx` (1, falla sin el arreglo).
+  - **Sin verificar en esta pasada:**
+    - Lectores de pantalla (M.7).
+    - Ratón real en la barra de título.
+    - La barra real de "Controlar la compu".
+    - La `ProgressBar` de clonar y publicar.
+    - Los estados del centro de seguridad y del editor de imagen dentro de la app: los cubren sus pruebas de componente.
+  - **VB:**
+    - Typecheck en 0.
+    - Prettier y eslint bien en lo tocado.
+    - `pnpm lint` da 5 errores en `_scratch_esrgan.test.ts` (sin commit) e `integrations-*.test.ts` (de `a628911`), de otra sesión.
+    - vitest entero: 3 en rojo. Dos son las conocidas de `optional-integrations.css`. La tercera es `agent.test.ts` ("declares every tool with a JSON schema"), que pasa sobre HEAD y falla por los cambios sin commit de otra sesión en `main/agent.ts`.
+  - **Capturas de antes y después:** se mostraron al usuario (Git, Ajustes, Uso, Seguridad, escáner, Supabase, Vercel, Google Cloud, revisión, estudio 3D, imagen y terminal). Las genera `%TEMP%\zs-f8\compose.py`.
 
 ---
 
@@ -1678,7 +1710,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.1.1 — Un solo CSS para la caja de mensaje
 
-- [x] Hecha (f5dfc71) — falta verificar en la app
+- [x] Hecha (f5dfc71) — verificado en la app (F.8)
 - **Agente:** ARQ
 - **Depende de:** F2.3.2
 - **Archivos:** `components/chat/composer.css` (NUEVO), `components/chat-composer.css`, `styles/06-chat.css`, `styles/08-agent.css`, `styles/14-chat-extras.css`, `styles/17-polish.css`, `styles/21-side-panel.css`, `components/chat/Composer.tsx` (import del CSS)
@@ -1687,15 +1719,15 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   2. Para cada selector repetido, deja **una** regla con el resultado final de la cascada actual (la que gana hoy). Compruébalo con los estilos calculados antes y después.
   3. Borra las reglas de origen. `components/chat-composer.css` queda vacío y se borra (su import también).
 - **Aceptación:**
-  - [ ] `grep -rn "\.chat-input\b" --include=*.css apps/desktop/src/renderer` solo encuentra `components/chat/composer.css`.
-  - [ ] Las capturas de la caja de mensaje (vacía, con texto, con adjuntos, en modo agente) son idénticas a las de antes.
+  - [x] `grep -rn "\.chat-input\b" --include=*.css apps/desktop/src/renderer` solo encuentra `components/chat/composer.css`.
+  - [x] Las capturas de la caja de mensaje (vacía, con texto, con adjuntos, en modo agente) son idénticas a las de antes. (F.8: las capturas base no tienen el chat abierto, así que no hay comparación píxel a píxel. Se revisaron las cuatro en la app (el modo agente es el de partida) en oscuro y claro: borde y fondo propios, imagen pegada como adjunto y 0 sin nombre y 0 de contraste.)
 - **Prueba:** VB y VA; `node apps/desktop/scripts/chat-shot.mjs`.
 - **Paralelo con:** subfases 4.3–4.14. **No** con F4.1.2.
 - **Riesgo y reversa:** medio (un orden de cascada mal resuelto cambia el aspecto). Reversa: `git revert`.
 
 #### F4.1.2 — Un solo CSS para los turnos y el Markdown
 
-- [x] Hecha (f54d56d) — falta verificar en la app
+- [x] Hecha (f54d56d) — verificado en la app (F.8)
 - **Agente:** DIS
 - **Depende de:** F4.1.1
 - **Archivos:** `components/chat/turns.css` (NUEVO), `styles/06-chat.css`, `styles/14-chat-extras.css`, `styles/15-onboarding.css` (463 en adelante), `styles/16-cloud.css` (329–424), `styles/19-whatsapp.css` (569–603), `components/chat/TurnView.tsx` (import)
@@ -1703,8 +1735,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   1. Igual que F4.1.1 para `.chat-scroll`, `.turn*`, `.turn-actions`, `.chat-image`, `.turn-images`, las reglas de Markdown y las tablas del chat.
   2. Saca del CSS de WhatsApp, nube y bienvenida lo que es del chat (problema M-05).
 - **Aceptación:**
-  - [ ] `grep -rn "\.turn-actions\|\.chat-scroll" --include=*.css apps/desktop/src/renderer` solo encuentra `components/chat/turns.css`.
-  - [ ] Una conversación con código, tabla, lista e imagen se ve igual que antes.
+  - [x] `grep -rn "\.turn-actions\|\.chat-scroll" --include=*.css apps/desktop/src/renderer` solo encuentra `components/chat/turns.css`.
+  - [x] Una conversación con código, tabla, lista e imagen se ve igual que antes. (F.8: el código sale en monoespaciada con fondo y barra, la tabla con bordes y relleno, la lista anidada con viñetas y números y la imagen adjunta a 140 px. El Markdown del chat no pinta imágenes a propósito: las imágenes son adjuntos.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** subfases 4.3–4.14.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
@@ -1805,7 +1837,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.2.2 — Revisión de cambios, rebobinado y revisión de código
 
-- [x] Hecha (a7db2dd+5b14598) — falta verificar en la app
+- [x] Hecha (a7db2dd+5b14598) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.8
 - **Archivos:** `components/DiffReview.tsx`, `components/CodeReview.tsx`, `components/diff-review.css`, `components/code-review.css`
@@ -1815,9 +1847,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   3. Rebobinado: `PanelState kind="loading"` mientras carga la vista previa (problema M-13).
   4. Revisión de código: la gravedad usa `Badge` con icono; el progreso usa `ProgressBar`.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] Un diff se entiende en escala de grises.
-  - [ ] `test/codeReview.test.ts`, `test/rewind.test.ts` y `test/lineHunks.test.ts` pasan.
+  - [x] Criterios comunes de RM. (F.8: `grep` en 0; cargando y error con "Reintentar" forzados en la app; audit 0/0 en el diálogo y en la revisión de código en 4 temas.)
+  - [x] Un diff se entiende en escala de grises. (Cada línea lleva `+` o `−` en el margen; captura con `filter: grayscale(1)`.)
+  - [x] `test/codeReview.test.ts`, `test/rewind.test.ts` y `test/lineHunks.test.ts` pasan.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F4.2.1, F4.2.3, F4.2.4.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -1844,7 +1876,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.2.4 — Barra de control de la compu
 
-- [x] Hecha (cfa4f22) — falta verificar en la app
+- [x] Hecha (cfa4f22) — verificado en la app (F.8)
 - **Agente:** COMP (nivel Potente)
 - **Depende de:** F1.2.2, F1.5.1
 - **Archivos:** `main/computerMode.ts` (`barHtml`, 32–73; ventana, 428–469; etiquetas, 100–127), `test/computer-mode.test.ts`
@@ -1856,8 +1888,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   5. Muestra el atajo de parada (Ctrl+Alt+Esc) en el botón Detener.
   6. No cambies la lógica de pausa, parada ni el canal por `document.title`.
 - **Aceptación:**
-  - [ ] La barra toma los colores del tema (probar con `light` y `hc-dark`).
-  - [ ] `test/computer-mode.test.ts` pasa, con un caso nuevo: `barHtml` no contiene ningún color que no venga de `look`.
+  - [x] La barra toma los colores del tema (probar con `light` y `hc-dark`). (F.8: `barHtml` pintado en los 10 temas: fondo blanco en `light` y negro en `hc-dark`, textos a 4.5:1 o más, 3 botones de 30 px, el paso en `role="status"`, "Ctrl+Alt+Esc" en Detener, y con movimiento reducido el punto no late. La barra real con "Controlar la compu" no se abrió: movería el ratón de esta PC.)
+  - [x] `test/computer-mode.test.ts` pasa, con un caso nuevo: `barHtml` no contiene ningún color que no venga de `look`.
 - **Prueba:** VB; a mano activando "Controlar la compu" en un chat en modo agente.
 - **Paralelo con:** todo lo que no toque `main/computerMode.ts`.
 - **Riesgo y reversa:** medio (es un control de seguridad: Detener debe seguir funcionando siempre). Reversa: `git revert`.
@@ -2007,7 +2039,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.6.2 — Diálogos de Git
 
-- [x] Hecha (101c4c6) — falta verificar en la app
+- [x] Hecha (101c4c6) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.8
 - **Archivos:** `components/GitModals.tsx`
@@ -2017,8 +2049,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   3. Clonar y publicar: `ProgressBar` indeterminada y botón con `loading` mientras trabajan.
   4. El tamaño de letra de Monaco (`:44`) se toma de `prefs.fontSize`.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] Un diff que falla deja el diálogo abierto con el error.
+  - [x] Criterios comunes de RM. (F.8: `grep` en 0; esqueleto mientras carga y error con "Reintentar" en la app; audit 0/0. La `ProgressBar` de clonar y publicar no se forzó en la app.)
+  - [x] Un diff que falla deja el diálogo abierto con el error. (Y "Reintentar" abre el diff.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -2027,7 +2059,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.7.1 — Centro de seguridad
 
-- [x] Hecha (4d734c3+b7e2955) — falta verificar en la app
+- [x] Hecha (4d734c3+b7e2955) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F2.2.5, F1.4.9
 - **Archivos:** `components/SecurityCenter.tsx`, `components/SecuritySection.tsx`, `components/Scanner.tsx`, `styles/11-security.css`, `styles/22-security-tab.css`, `ui/tokens.css`
@@ -2037,9 +2069,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   3. La navegación de categorías, cuando se estrecha a solo iconos, usa `Tooltip`.
   4. El escáner usa `ProgressBar`.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] No queda ningún hex en `SecuritySection.tsx`.
-  - [ ] `test/security.test.ts` y `test/scanner.test.ts` pasan.
+  - [x] Criterios comunes de RM. (F.8: `grep` en 0 en los tres archivos; audit del centro y del escáner 0/0 en 4 temas; los estados los cubren `test/ui/securitySection.test.tsx` y `scannerDialog.test.tsx`, no se forzaron en la app.)
+  - [x] No queda ningún hex en `SecuritySection.tsx`.
+  - [x] `test/security.test.ts` y `test/scanner.test.ts` pasan.
 - **Prueba:** VB y VA; `node apps/desktop/scripts/security-section-shot.mjs`.
 - **Paralelo con:** resto de subfases. **No** con otra que toque `ui/tokens.css`.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -2128,7 +2160,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.10.1 — Panel de uso
 
-- [x] Hecha (b98b271) — falta verificar en la app
+- [x] Hecha (b98b271) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F2.2.3, F1.4.3
 - **Archivos:** `components/Usage.tsx`, `styles/16-cloud.css` o donde vivan las reglas `.usage-*`
@@ -2139,8 +2171,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   4. La leyenda distingue proveedores con color **y** un patrón o inicial.
   5. Presupuestos: la barra usa `ProgressBar` y cambia de tono con icono al pasar del 80 %.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] La tabla alternativa tiene `<th>` y los mismos 30 valores que la gráfica.
+  - [x] Criterios comunes de RM. (F.8: error con "Reintentar", datos y vacío forzados en la app; audit 0/0.)
+  - [x] La tabla alternativa tiene `<th>` y los mismos 30 valores que la gráfica. (4 `th scope="col"` y 30 filas con `th scope="row"`; la gráfica dice "Gasto de los últimos 30 días: total …, día más alto … el …".)
 - **Prueba:** VB y VA; `node apps/desktop/scripts/usage-shot.mjs`.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -2149,7 +2181,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.11.1 — Partir `Settings.tsx`: celular y atajos
 
-- [x] Hecha (4b91b16) — falta verificar en la app
+- [x] Hecha (4b91b16) — verificado en la app (F.8)
 - **Agente:** ARQ (nivel Medio: es mover código)
 - **Depende de:** F2.1.2
 - **Archivos:** `components/Settings.tsx` (celular 106–610, atajos 1095–1163 y `45–55`), `components/settings/PhoneSection.tsx` (NUEVO), `components/settings/KeysSection.tsx` (NUEVO)
@@ -2158,15 +2190,15 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   2. Mueve la sección de atajos (con el grabador de teclas) a `settings/KeysSection.tsx`.
   3. `Settings.tsx` las importa.
 - **Aceptación:**
-  - [ ] `Settings.tsx` baja de 1167 a menos de 600 líneas.
-  - [ ] Ambas secciones se ven y funcionan igual.
+  - [x] `Settings.tsx` baja de 1167 a menos de 600 líneas. (178.)
+  - [x] Ambas secciones se ven y funcionan igual. (F.8: Celular y Atajos abren sin fallar, con 0/0 en el audit.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases. **No** con F4.11.2, F4.11.3, F6.5.1, F7.2.1.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F4.11.2 — Partir `Settings.tsx`: apariencia, editor, IA y navegación
 
-- [x] Hecha (2ae0659) — falta verificar en la app
+- [x] Hecha (2ae0659) — verificado en la app (F.8)
 - **Agente:** ARQ (nivel Medio)
 - **Depende de:** F4.11.1
 - **Archivos:** `components/Settings.tsx`, `components/settings/AppearanceSection.tsx` (NUEVO), `components/settings/EditorSection.tsx` (NUEVO), `components/settings/AiSection.tsx` (NUEVO), `components/settings/sections.ts` (NUEVO), `settingsSearch.ts`
@@ -2175,16 +2207,16 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   2. Crea `settings/sections.ts`: la lista ordenada de secciones (`id`, clave de nombre, icono, componente diferido, `visible(state)`). `Settings.tsx` queda como marco: buscador, navegación y la sección activa.
   3. Añadir una sección nueva pasa a ser añadir una entrada a esa lista (lo usan `F6.5.1`, `F7.2.1` y `F7.4.1`).
 - **Aceptación:**
-  - [ ] `Settings.tsx` queda por debajo de 250 líneas.
-  - [ ] El buscador de Ajustes sigue encontrando cada opción.
-  - [ ] `test/settingsSearch.test.ts` pasa.
+  - [x] `Settings.tsx` queda por debajo de 250 líneas. (178.)
+  - [x] El buscador de Ajustes sigue encontrando cada opción. (F.8: "tamaño de letra", "tema", "atajos", "idioma" y "minimapa" dan resultados en la app.)
+  - [x] `test/settingsSearch.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F4.11.3 — Controles de Ajustes
 
-- [x] Hecha (d6c3dbd+25ea961+c223f73) — falta verificar en la app
+- [x] Hecha (d6c3dbd+25ea961+c223f73, 081b530) — verificado en la app (F.8), salvo el lector de pantalla (M.7)
 - **Agente:** COMP
 - **Depende de:** F4.11.2, F1.4.2
 - **Archivos:** `components/Settings.tsx`, `components/settings/*.tsx`, `components/McpSettings.tsx`, `components/KnowledgeSettings.tsx`, `components/CloudSettings.tsx`, `components/SuggestionSettings.tsx`, `components/helper/HelperSettings.tsx`, `components/AccountSection.tsx`, `components/OwnerKeys.tsx`, `styles/13-settings.css`, `styles/18-mail.css` (269–311)
@@ -2197,9 +2229,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   6. La tabla de atajos recibe `<thead>` (problema M-16).
   7. Cada fila de ajuste tiene la misma estructura: nombre, descripción apagada debajo y control a la derecha.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] No quedan reglas `.phone-switch` ni `.wa-switch` en el CSS.
-  - [ ] Un lector de pantalla anuncia la sección activa.
+  - [x] Criterios comunes de RM. (F.8: faltaban `AccountSection.tsx` y `OwnerKeys.tsx`, 22 controles nativos; pasan a `ui/` en `081b530`, con error y "Reintentar" en lugar de "Cargando…" para siempre. Las 12 secciones abren en la app con 0/0 en el audit.)
+  - [x] No quedan reglas `.phone-switch` ni `.wa-switch` en el CSS.
+  - [ ] Un lector de pantalla anuncia la sección activa. (En la app hay `<nav>` con nombre y `aria-current="page"` en una sola sección, y ↓ la mueve; la prueba con lector es de M.7.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases. **No** con F4.12.5 (ambas quitan `.wa-switch`).
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
@@ -2210,7 +2242,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.12.1 — Supabase, parte 1 (conexión, proyectos y tablas)
 
-- [x] Hecha (ad9ff28+8469de5) — falta verificar en la app
+- [x] Hecha (ad9ff28+8469de5) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F2.2.4
 - **Archivos:** `components/SupabasePanel.tsx` (líneas 1–1200)
@@ -2219,14 +2251,14 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   2. Etiqueta los campos de las líneas 679, 744 y 938 (problema A-11).
   3. Los errores de acción (`act`, `:257-266`) se muestran en línea junto a lo que falló, además del aviso (problema M-14).
 - **Aceptación:**
-  - [ ] Criterios comunes de RM en ese rango.
+  - [x] Criterios comunes de RM en ese rango. (F.8: `grep` en 0; carga, error con "Reintentar" y vuelta a la conexión forzados en la app; audit 0/0.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases. **No** con F4.12.2.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F4.12.2 — Supabase, parte 2 (SQL, funciones, almacenamiento y resto)
 
-- [x] Hecha (52fbc77+39b5779+5aeedd9) — falta verificar en la app
+- [x] Hecha (52fbc77+39b5779+5aeedd9) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F4.12.1
 - **Archivos:** `components/SupabasePanel.tsx` (línea 1200 al final)
@@ -2235,14 +2267,14 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   2. Etiqueta los campos de las líneas 1273, 1280 y 1758.
   3. Las tablas de resultados usan `<th scope="col">` y encabezado fijo al desplazar.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM en todo el archivo.
+  - [x] Criterios comunes de RM en todo el archivo. (F.8: ídem.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F4.12.3 — Vercel
 
-- [x] Hecha (9f23750+78e7927+ec67a42+6e5cbb1) — falta verificar en la app
+- [x] Hecha (9f23750+78e7927+ec67a42+6e5cbb1) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F2.2.4
 - **Archivos:** `components/VercelPanel.tsx`
@@ -2251,14 +2283,14 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   2. Etiqueta los campos de las líneas 511, 584, 864 y 1249; da nombre al botón de añadir dominio (`:1258`).
   3. El estado de cada despliegue (listo, error, construyendo) usa `Badge` con icono.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
+  - [x] Criterios comunes de RM. (F.8: `grep` en 0; carga, error con "Reintentar" y vuelta a la conexión forzados en la app; audit 0/0.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F4.12.4 — Google Cloud
 
-- [x] Hecha (741e260+f5e07af) — falta verificar en la app
+- [x] Hecha (741e260+f5e07af) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F1.4.8
 - **Archivos:** `components/GCloudPanel.tsx`
@@ -2267,7 +2299,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   2. `ErrorBox` (`:60-66`) se sustituye por `PanelState kind="error"` (con `role="alert"`).
   3. Etiqueta el campo de la línea 165.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
+  - [x] Criterios comunes de RM. (F.8: ídem.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -2312,7 +2344,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.1 — Editor de imagen
 
-- [x] Hecha (4c7cf1a) — falta verificar en la app
+- [x] Hecha (4c7cf1a) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F1.4.8
 - **Archivos:** `components/image/ImageEditor.tsx`, `components/image/image-editor.css`
@@ -2322,15 +2354,15 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   3. El lienzo enfocable recupera un anillo de foco visible (`image-editor.css:8`, problema M-10).
   4. La capa de recorte (`:752`) se puede mover y redimensionar con flechas (ya lo hace) y lo dice en un texto de ayuda para lector.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] `test/imageEdit.test.ts` pasa.
+  - [x] Criterios comunes de RM. (F.8: `grep` en 0; anillo de foco visible al llegar con teclado; ayuda del recorte para lectores; audit 0/0. El error y el vacío los cubre `test/ui/imageEditor.test.tsx`, no se forzaron en la app.)
+  - [x] `test/imageEdit.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
 
 #### F4.13.2 — Editor vectorial y pintura
 
-- [x] Hecha (7d8a5c5+645c291) — falta verificar en la app
+- [x] Hecha (7d8a5c5+645c291, 081b530) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F1.4.5, F1.4.7
 - **Archivos:** `components/vector/VectorEditor.tsx`, `components/vector/vector.css`, `components/paint/PaintView.tsx`, `components/paint/paint.css`, `components/graphics/graphicsStrings.ts`
@@ -2342,16 +2374,16 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   5. El menú de formas del vectorial (`VectorEditor.tsx:239-260`) pasa a `Menu`: hoy se cierra solo al salir el ratón.
   6. Los lienzos recuperan anillo de foco (`vector.css:117`, `paint.css:69`).
 - **Aceptación:**
-  - [ ] `ui-audit.mjs` da "unnamed 0" en ambos editores.
-  - [ ] El menú de formas se abre, se recorre y se cierra con teclado.
-  - [ ] `test/paint.test.ts` y `test/graphics.test.ts` pasan.
+  - [x] `ui-audit.mjs` da "unnamed 0" en ambos editores. (Y 0 de contraste; los dos lienzos con anillo de foco.)
+  - [x] El menú de formas se abre, se recorre y se cierra con teclado. (F.8 arregló en `081b530` que Enter en "Formas" pusiera además la figura elegida en "Editar puntos" y que las flechas del menú la movieran.)
+  - [x] `test/paint.test.ts` y `test/graphics.test.ts` pasan.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** medio (archivos de 1500 y 1900 líneas). Reversa: `git revert`.
 
 #### F4.13.3 — Estudio 3D
 
-- [x] Hecha (d247bb4+4679132+b6645bf) — falta verificar en la app
+- [x] Hecha (d247bb4+4679132+b6645bf, 081b530) — verificado en la app (F.8)
 - **Agente:** COMP
 - **Depende de:** F1.4.4, F1.4.5, F2.3.3
 - **Archivos:** `components/three/Studio3D.tsx`, `components/three/Gen3DDialog.tsx`, `components/three/Panel3D.tsx`, `components/three/QuickTools3D.tsx`, `components/three/studio3d.css`, `components/three/quick3d.css`, `components/three/strings3d.ts`
@@ -2362,8 +2394,8 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   4. Mueve a `strings3d.ts` el diccionario en línea de `QuickTools3D.tsx:37-184` y el texto `"Tiempo"` (`Studio3D.tsx:1170`).
   5. La barra de progreso pasa a `ProgressBar` (`studio3d.css:510`).
 - **Aceptación:**
-  - [ ] Los 3 diálogos atrapan y devuelven el foco.
-  - [ ] `test/scene3d.test.ts` pasa.
+  - [x] Los 3 diálogos atrapan y devuelven el foco. (F.8, tras dos arreglos en `081b530`: Esc en "Modo Pro" cerraba el estudio entero, y "Generar con IA…", abierto desde el menú "Agregar", perdía el foco.)
+  - [x] `test/scene3d.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** medio. Reversa: `git revert`.
