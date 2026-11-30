@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24      |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
-| 4    | Rediseño panel por panel                               | 41      | 36      |
+| 4    | Rediseño panel por panel                               | 41      | 37      |
 | 5    | Animaciones y microinteracciones                       | 20      | 8       |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **100** |
+|      | **Total**                                              | **167** | **101** |
 
 ---
 
@@ -652,6 +652,15 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **`plans-smoke.mjs`:** cambié sus selectores a la marca nueva (`.ui-btn-primary`, `.ui-btn-ghost`, `.plan-key`, `.ui-field-error`), pero sigue en rojo. Ya lo estaba desde que llegó el cuestionario (`16e93cd`, 21-11): espera la guía y lo primero que sale es el cuestionario, que no dice "gratis". Queda pendiente.
   - **VA:** app compilada, 105 de 105 en los cuatro temas sin errores de página: 7 pasos del cuestionario y 4 de la bienvenida con "Paso N de M" en texto y en la barra, títulos enfocables que dicen el paso, búsqueda local cargando, sin modelos, con fallo y "Reintentar" que vuelve a buscar, novedades, plan con una clave inválida, y los dos avisos que se cierran con "Cerrar". Audit en cada pantalla: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** la nueva `test/ui/onboardingSteps.test.tsx` (7 casos) pasa: barra, foco al título, flechas, el cuestionario de principio a fin solo con teclado, ningún botón suelto y el × del aviso. `profile.test.ts` y `first-model.test.ts` pasan. Typecheck (`tsc -b`), eslint y prettier pasan en lo tocado. En vitest entero pasan 3017 y fallan 5. Una es la lista base, que ya regeneré. Dos son las conocidas de `optional-integrations.css` (las 4 conocidas de `main-hardening` pasan esta vez). Las otras dos no son de esta tarea: `multi-ai.test.ts` importa `main/agent.ts`, que otra sesión tiene cambiado sin commit, y `replicate.test.ts` es de tiempos.
+
+- **2026-11-29 · F4.12.5 (F.1, `e3e2466`):** Correo y WhatsApp.
+  - **RM en `MailPanel.tsx`:** cabecera con `IconButton`; formulario de conexión, redacción y búsqueda con `Input`/`Textarea`; los enlaces son `Button` fantasma ("Servidores" con `aria-expanded` y chevron); la barra del mensaje es de `IconButton` (responder, a todos y reenviar siguen siendo las flechas de texto, ahora con nombre) y el destacado usa `pressed` con el icono de estrella. Las carpetas son `Button` con `aria-pressed` dentro de un `group` "Carpetas"; su `title` solo queda cuando la ruta dice más que el nombre. Estados con `PanelState`: si `mail.status()` fallaba, el panel se quedaba en "Conectando…" para siempre; ahora es error con "Reintentar". La lista vacía distingue "no hay correos" de "ninguno coincide" (con "Quitar la búsqueda"). Los fallos de acción (conectar, Google, enviar, borrador, destacar, mover, papelera, adjunto, cambiar de cuenta) salen en línea junto a lo que falló, además del aviso.
+  - **RM en `WhatsApp.tsx` (paso 2):** el interruptor es `Switch`, "quién manda" es `Select`, "abierto" y los pendientes son `Badge` (los pendientes con icono y "N respuesta(s) por enviar", antes solo un número), y el botón "Control" usa `pressed`. Cada fallo de acción sale bajo el control que lo causó (`role="alert"`) y también como aviso. Sin chats y sin actividad son `PanelState` vacíos. Mientras carga WhatsApp Web se ve un `Spinner` con `role="status"`.
+  - **CSS (pasos 3 y 4):** `19-whatsapp.css` tenía además Watch, botones planos, MCP, Google Cloud, juegos sin conexión y la confirmación. La confirmación pasa a `ui/modal.css` (con `.modal-backdrop.confirm-backdrop`, para ganar a `07-modals.css` sin depender del orden de carga; la regla del estudio de video sube a la misma especificidad) y el resto a `styles/19-tools.css`, cargado justo después, así que el orden de la cascada es el de antes. Las dos transiciones de `0.15s` eran de `.wa-switch`, que ya no existe (con `.wa-pill` y las reglas `button.wa-*` que pisaban a `ui/`). Los `padding`, `margin` y `gap` en px de las partes de correo y WhatsApp pasan a `--space-*` (la parte "Teléfono" de `18-mail.css` es de F4.11.3 y no la toqué).
+  - **Fallos que encontré y arreglé:** el enlace "Crear contraseña de aplicación en Google" no cabía y abría una barra horizontal en el formulario (ahora se parte en dos líneas); la ★ de los correos destacados daba 1.67:1 en los temas claros (ahora usa `--warn`).
+  - **Queda fuera:** `AccountSwitch.tsx` (la fila de cuenta con "+ Otra cuenta" y "Desconectar"), compartido con Supabase, Vercel y Google Cloud, todavía tiene dos `<button>` propios; no es archivo de esta tarea.
+  - **VA:** app compilada con el correo y WhatsApp simulados desde el proceso principal; 106 de 106 en los cuatro temas sin errores de página: los estados de arriba, "Reintentar" que vuelve a cargar, carpetas pulsadas, destacado con `aria-pressed`, error en línea en la barra del mensaje y junto al interruptor, redacción con campos con nombre, el botón "Control" que oculta el panel, la confirmación de "quién manda" encima y centrada (`z-index` de `--z-confirm`, 440 px) y ningún control suelto. Audit en 11 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** la nueva `test/ui/mailWhatsApp.test.tsx` (7 casos) pasa. Typecheck, eslint y prettier pasan en lo tocado; lista base de `uiTokens` regenerada (la animación de Watch cambió de archivo y salieron las dos transiciones de `.wa-switch`). vitest entero: 3036 bien y 2 en rojo, las conocidas de `optional-integrations.css`.
 
 ---
 
@@ -2207,7 +2216,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.12.5 — Correo y WhatsApp
 
-- [ ] Hecha
+- [x] Hecha (e3e2466) — verificado en la app (F.1)
 - **Agente:** COMP
 - **Depende de:** F1.4.8, F4.1.2
 - **Archivos:** `components/MailPanel.tsx`, `components/WhatsApp.tsx`, `styles/18-mail.css`, `styles/19-whatsapp.css`
@@ -2217,8 +2226,8 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   3. Mueve las reglas `.confirm-backdrop` y `.confirm-dialog` de `styles/19-whatsapp.css:613-618` a `ui/modal.css` (problema M-05).
   4. Cambia `0.15s` por `var(--motion-short)` en las transiciones de ambos CSS.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] `styles/19-whatsapp.css` solo contiene reglas de WhatsApp.
+  - [x] Criterios comunes de RM. (`grep` en 0 en los cuatro archivos; el `<iframe>` y el `<pre>` del cuerpo son la excepción. Estados forzados en la app con el correo simulado: estado que falla (error con "Reintentar"), lista cargando (esqueleto), lista que falla (error, no "No hay correos") con "Reintentar", búsqueda sin resultados con "Quitar la búsqueda", y en WhatsApp sin chats y sin actividad. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.)
+  - [x] `styles/19-whatsapp.css` solo contiene reglas de WhatsApp. (Todas sus reglas empiezan por `.wa-`.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases. **No** con F4.11.3.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
