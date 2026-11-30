@@ -76,10 +76,12 @@
     transition-delay: 0.35s;
   }
 
+  /* A ui/Popover (F6.1.5) anchored to the bubble: Radix places it and flips it below when there is
+   * no room above. Only the list inside scrolls. */
   .hlp-pop {
-    position: fixed;
     z-index: calc(var(--z-helper) + 1);
-    max-height: min(540px, 72vh);
+    width: min(360px, calc(100vw - 16px));
+    max-height: min(540px, 72vh, var(--radix-popover-content-available-height, 72vh));
     display: flex;
     flex-direction: column;
     background: var(--bg-2);

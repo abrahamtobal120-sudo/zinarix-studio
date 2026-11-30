@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { LSP_LANGUAGES, installCommand, type LspStatus } from '../../shared/lsp';
 import { tl } from '../i18nLsp';
 import { lspStatuses, onLspStatus } from '../lsp';
 import { api, getDoc, setState, toast, useStore } from '../store';
-import { Button, Tooltip } from '../ui';
+import { Button, Popover } from '../ui';
 import { Icon } from './Icon';
 import { runInTerminal } from './Terminal';
 import './lsp-status.css';
@@ -31,24 +31,9 @@ export function LspStatusItem() {
   const statuses = useSyncExternalStore(subscribe, () => snapshot);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
   const language = active ? getDoc(active)?.model.getLanguageId() : undefined;
   const status = language ? statuses.find((s) => s.language === language) : undefined;
   const entry = language ? LSP_LANGUAGES.find((l) => l.ids.includes(language)) : undefined;
-
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    window.addEventListener('pointerdown', away, true);
-    window.addEventListener('keydown', esc);
-    return () => {
-      window.removeEventListener('pointerdown', away, true);
-      window.removeEventListener('keydown', esc);
-    };
-  }, [open]);
 
   if (!status || status.state === 'off') return null;
   const label = status.label;
@@ -78,73 +63,74 @@ export function LspStatusItem() {
   };
 
   return (
-    <div className="lsp-status" ref={box}>
-      <Tooltip content={text}>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={`status-item lsp-trigger ${status.state}`}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          start={
-            <Icon
-              name={status.state === 'missing' || status.state === 'error' ? 'warning' : 'code'}
-              size={13}
-            />
-          }
-          onClick={() => setOpen((o) => !o)}
-        >
-          {status.state === 'ready' ? status.server : text}
-        </Button>
-      </Tooltip>
-      {open && (
-        <div className="lsp-pop" role="dialog" aria-label={text}>
-          {status.state === 'ready' && (
-            <p>{tl('lspPopReady', { label, server: status.server ?? '' })}</p>
-          )}
-          {status.state === 'error' && (
-            <p>{tl('lspPopError', { label, detail: status.detail ?? '' })}</p>
-          )}
-          {(status.state === 'missing' || status.state === 'error') && entry && (
-            <>
-              {status.state === 'missing' && <p>{tl('lspPopMissing', { label })}</p>}
-              <ul className="lsp-cands">
-                {entry.candidates.map((c) => {
-                  const cmd = installCommand(c.install, platform);
-                  return (
-                    <li key={c.name}>
-                      <strong>{c.name}</strong>
-                      {cmd ? (
-                        <>
-                          <code>{cmd}</code>
-                          <button
-                            className="btn"
-                            title={tl('lspInstallHint')}
-                            onClick={() => install(cmd)}
-                          >
-                            {tl('lspInstall')}
-                          </button>
-                        </>
-                      ) : (
-                        <span className="lsp-manual">{tl('lspManual', { hint: c.install })}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
-          <div className="lsp-actions">
-            <button className="btn" disabled={busy} onClick={() => void retry()}>
-              {busy
-                ? tl('lspRetrying')
-                : status.state === 'ready'
-                  ? tl('lspRestart')
-                  : tl('lspRetry')}
-            </button>
-          </div>
+    <div className="lsp-status">
+      <Popover
+        open={open}
+        onOpenChange={setOpen}
+        label={text}
+        tooltip={text}
+        className="lsp-pop"
+        trigger={
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`status-item lsp-trigger ${status.state}`}
+            start={
+              <Icon
+                name={status.state === 'missing' || status.state === 'error' ? 'warning' : 'code'}
+                size={13}
+              />
+            }
+          >
+            {status.state === 'ready' ? status.server : text}
+          </Button>
+        }
+      >
+        {status.state === 'ready' && (
+          <p>{tl('lspPopReady', { label, server: status.server ?? '' })}</p>
+        )}
+        {status.state === 'error' && (
+          <p>{tl('lspPopError', { label, detail: status.detail ?? '' })}</p>
+        )}
+        {(status.state === 'missing' || status.state === 'error') && entry && (
+          <>
+            {status.state === 'missing' && <p>{tl('lspPopMissing', { label })}</p>}
+            <ul className="lsp-cands">
+              {entry.candidates.map((c) => {
+                const cmd = installCommand(c.install, platform);
+                return (
+                  <li key={c.name}>
+                    <strong>{c.name}</strong>
+                    {cmd ? (
+                      <>
+                        <code>{cmd}</code>
+                        <button
+                          className="btn"
+                          title={tl('lspInstallHint')}
+                          onClick={() => install(cmd)}
+                        >
+                          {tl('lspInstall')}
+                        </button>
+                      </>
+                    ) : (
+                      <span className="lsp-manual">{tl('lspManual', { hint: c.install })}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+        <div className="lsp-actions">
+          <button className="btn" disabled={busy} onClick={() => void retry()}>
+            {busy
+              ? tl('lspRetrying')
+              : status.state === 'ready'
+                ? tl('lspRestart')
+                : tl('lspRetry')}
+          </button>
         </div>
-      )}
+      </Popover>
     </div>
   );
 }

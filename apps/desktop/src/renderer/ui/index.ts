@@ -21,6 +21,8 @@ export { Menu } from './Menu';
 export type { MenuItem } from './Menu';
 export { ContextMenu } from './ContextMenu';
 export { Dialog, DialogClose, DialogDescription } from './Dialog';
+export { Popover } from './Popover';
+export type { PopoverProps } from './Popover';
 export { Modal, modalOpen } from './Modal';
 export type { ModalLayer, ModalProps, ModalSize } from './Modal';
 export {

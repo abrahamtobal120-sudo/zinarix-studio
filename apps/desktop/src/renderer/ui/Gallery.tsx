@@ -26,6 +26,7 @@ import {
   Modal,
   Panel,
   PanelState,
+  Popover,
   ProgressBar,
   SegmentedControl,
   Select,
@@ -81,6 +82,7 @@ export function Gallery() {
   const [picked, setPicked] = useState(1);
   const [modal, setModal] = useState(false);
   const [dialog, setDialog] = useState(false);
+  const [pop, setPop] = useState(false);
 
   // Previews the theme without saving it; leaving the page puts the saved one back.
   useEffect(() => {
@@ -183,7 +185,7 @@ export function Gallery() {
         />
       </Section>
 
-      <Section name="Tooltip · Menu · ContextMenu">
+      <Section name="Tooltip · Menu · ContextMenu · Popover">
         <Tooltip content={t('galHint')} shortcut="Ctrl+K">
           <Button>{t('galHint')}</Button>
         </Tooltip>
@@ -193,6 +195,17 @@ export function Gallery() {
             {t('galContext')}
           </div>
         </ContextMenu>
+        <Popover
+          open={pop}
+          onOpenChange={setPop}
+          label="Popover"
+          trigger={<Button>Popover</Button>}
+        >
+          <div style={{ display: 'grid', gap: 'var(--space-2)', padding: 'var(--space-3)' }}>
+            <p style={{ margin: 0 }}>{t('galSample')}</p>
+            <Button onClick={() => setPop(false)}>{t('close')}</Button>
+          </div>
+        </Popover>
       </Section>
 
       <Section name="Modal · Dialog · Toast">
