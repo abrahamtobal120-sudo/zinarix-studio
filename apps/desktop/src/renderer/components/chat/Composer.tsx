@@ -50,7 +50,7 @@ export function ChatEmpty({
 }) {
   // The four variants are PanelState "empty"; the games and the keys hang below / inside them.
   return (
-    <div className="chat-empty">
+    <div className="chat-empty m-rise">
       {noProviders ? (
         <>
           <PanelState

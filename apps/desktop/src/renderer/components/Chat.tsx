@@ -97,6 +97,7 @@ import {
   type Suggest,
 } from './chat/helpers';
 import { phoneTurns, pushToPhone } from './chat/phone';
+import { chatEnters, playChatEnters, type ChatPanes } from './chat/switchMotion';
 import {
   AddMenu,
   ChatEmpty,
@@ -2054,6 +2055,15 @@ export function ChatPanel() {
     const id = (target as Element).closest?.('[role="tab"]')?.id ?? '';
     return id.startsWith('chat-tab-') ? id.slice('chat-tab-'.length) : null;
   };
+  // Switching chats (F5.3.2): only the session that comes on screen is animated; all stay mounted.
+  const panesBefore = useRef<ChatPanes | null>(null);
+  useLayoutEffect(() => {
+    const now: ChatPanes = { active: activeChat, split, ids: chats.map((c) => c.id) };
+    const before = panesBefore.current;
+    panesBefore.current = now;
+    if (before) playChatEnters(chatEnters(before, now));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a switch animates, not a new tab
+  }, [activeChat, split]);
   const historyOn = historyFor === focusedId;
   const toggleHistory = () => setState({ chatHistoryFor: historyOn ? null : focusedId });
 

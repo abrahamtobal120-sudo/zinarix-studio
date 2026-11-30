@@ -139,6 +139,21 @@
   .chat-panes > .chat-session > .chat-scroll {
     min-height: 0;
   }
+  /* Switching chats (F5.3.2): every session stays mounted; ChatPanel marks only the one that
+   * comes on screen, and the mark goes away when its animation ends. It slides 4px from the side
+   * of its tab; the second pane of the split view comes in from the right. With reduced motion
+   * the global rule of 20-a11y.css makes it instant. */
+  .chat-panes > .chat-session[data-chat-enter] {
+    --motion-distance: 4px;
+    animation: m-slide-in-right var(--motion-short) var(--ease-enter) both;
+  }
+  .chat-panes > .chat-session[data-chat-enter='left'] {
+    animation-name: m-slide-in-left;
+  }
+  .chat-panes > .chat-session[data-chat-enter='split'] {
+    --motion-distance: 8px;
+    animation-duration: var(--motion-medium);
+  }
   .md code,
   .code-lang {
     font-family: var(--font-mono);
