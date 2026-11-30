@@ -713,6 +713,15 @@ function onSlider(e: KeyboardEvent): boolean {
 }
 
 /**
+ * Keys a list of options (the transcript words) uses besides the arrows: Enter and Space pick the
+ * word, Delete cuts the chosen ones. Without this the studio would play or delete the clip.
+ */
+const LISTBOX_KEYS = new Set(['Enter', ' ', 'Delete', 'Backspace']);
+function inListbox(e: KeyboardEvent): boolean {
+  return !!(e.target as HTMLElement | null)?.closest?.('[role="listbox"]');
+}
+
+/**
  * F6.1.4: what the studio's commands in Settings → Shortcuts do (their keys can be changed there;
  * localShortcuts.ts says which key press is which).
  */
@@ -754,6 +763,7 @@ function useStudioKeys(active: boolean): void {
       const mod = e.ctrlKey || e.metaKey;
       if (!mod && !e.altKey && WIDGET_KEYS.has(e.key) && inWidget(e)) return;
       if (!mod && !e.altKey && SLIDER_KEYS.has(e.key) && onSlider(e)) return;
+      if (!mod && !e.altKey && LISTBOX_KEYS.has(e.key) && inListbox(e)) return;
       // F6.1.4 (WCAG 2.1.4): a plain letter or symbol only acts with single-key shortcuts on
       // (Settings) and the focus inside the studio.
       if (!singleKeyAllowed(e, document.querySelector('.vs-root'))) return;

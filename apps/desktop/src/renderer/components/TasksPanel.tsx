@@ -595,8 +595,8 @@ function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
   const [tab, setTab] = useState<'terminal' | 'diff'>('terminal');
   const tabsId = useId();
   // The two views are tabs: one Tab stop, ←/→ (Home/End) between them, Enter or Space opens one.
+  // role="tab" is written on each button, where the role checks of a11yStatic can see it.
   const tabProps = (v: 'terminal' | 'diff') => ({
-    role: 'tab' as const,
     id: `${tabsId}-${v}`,
     'aria-selected': tab === v,
     'aria-controls': `${tabsId}-panel`,
@@ -642,8 +642,10 @@ function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
     <div className="task-detail">
       <div className="task-detail-tabs">
         <div className="task-detail-tablist" role="tablist">
-          <button {...tabProps('terminal')}>{t('taskTerminal')}</button>
-          <button {...tabProps('diff')}>
+          <button role="tab" {...tabProps('terminal')}>
+            {t('taskTerminal')}
+          </button>
+          <button role="tab" {...tabProps('diff')}>
             {t('taskDiff')}
             {files.length > 0 && ` (${files.length})`}
           </button>

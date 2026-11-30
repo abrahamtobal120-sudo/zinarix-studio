@@ -4,15 +4,37 @@
 // jsx-a11y plugin; it is a no-restricted-syntax selector). This file checks the rule really
 // catches the pattern, keeps its exceptions to a short, explained list, and covers the keyboard
 // twins of the pointer-only value editors (curve points, ramp points, viewer handles: WCAG 2.5.7).
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+// F6.2.5 adds the role checks (problem M-11): a tablist has tabs, a tab holds no control, an
+// option lives in a listbox and a menuitem in a menu; and the transcript word list is a full
+// listbox with arrows.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ESLint } from 'eslint';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arrowStep, pressable } from '../../src/renderer/a11y';
+import { AiPanel } from '../../src/renderer/components/video/AiPanel';
+import { ta } from '../../src/renderer/components/video/aiStrings';
 import { CurvesBlock } from '../../src/renderer/components/video/CurvesBlock';
+import { getV, setV } from '../../src/renderer/components/video/videoStore';
+import { Menu, SegmentedControl, Tabs } from '../../src/renderer/ui';
+import { List, ListRow } from '../../src/renderer/ui/ListRow';
+import { newProject } from '../../src/shared/video';
 import type { ColorGrade } from '../../src/shared/videoColor';
+import { domRoleProblems, sourceRoleProblems } from './ariaRoles';
+
+vi.hoisted(() => {
+  window.matchMedia ??= (() => ({
+    matches: false,
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+  })) as unknown as typeof window.matchMedia;
+});
+vi.mock('../../src/renderer/monaco', () => ({}));
+vi.mock('monaco-editor', () => ({}));
 
 afterEach(cleanup);
 
@@ -188,5 +210,195 @@ describe('curve points', () => {
     const calls = onChange.mock.calls.length;
     fireEvent.keyDown(pts[0]!, { key: 'Delete' });
     expect(onChange).toHaveBeenCalledTimes(calls);
+  });
+});
+
+describe('roles nest the way ARIA asks (F6.2.5, M-11)', () => {
+  const rel = (f: string) => relative(RENDERER, f).split(sep).join('/');
+
+  it('in the code: tablist→tab, no control in a tab, option in a listbox, menuitem in a menu', () => {
+    // ui/ is checked rendered (below): its roles come from Radix or from a context.
+    const files = tsxFiles(RENDERER).filter((f) => !rel(f).startsWith('ui/'));
+    expect(files.length).toBeGreaterThan(100);
+    const problems = files.flatMap((f) => sourceRoleProblems(rel(f), readFileSync(f, 'utf8')));
+    expect(problems).toEqual([]);
+  });
+
+  it('the code check catches each broken pattern', () => {
+    const bad = [
+      // a tablist with no tab
+      'const A = () => <div role="tablist"><button>a</button></div>;',
+      // a close button inside the tab
+      'const A = () => <div role="tablist"><div role="tab">a<button>x</button></div></div>;',
+      'const A = () => <div role="tablist"><div role="tab"><IconButton /></div></div>;',
+      // options and menu items with no container
+      'const A = () => <ul><li role="option">a</li></ul>;',
+      "const A = (c) => <div role={c ? 'option' : 'button'}>a</div>;",
+      'const A = () => <div><button role="menuitem">a</button></div>;',
+    ];
+    for (const code of bad) expect(sourceRoleProblems('x.tsx', code), code).toHaveLength(1);
+  });
+
+  it('and follows a row drawn by a helper, an array or a component into its container', () => {
+    const ok = [
+      // a helper called in the listbox
+      'const L = () => { const row = (i) => <div role="option">{i}</div>; return <div role="listbox">{[1].map(row)}</div>; };',
+      // rows pushed to an array that the listbox shows (Search.tsx)
+      'function L() { const row = (i) => <div role="option">{i}</div>; const out = []; out.push(row(1)); return <div role="listbox">{out}</div>; }',
+      // a component rendered in the menu
+      'function Item() { return <button role="menuitemradio">a</button>; }\nconst M = () => <div role="menu"><Item /></div>;',
+      // the tab role written on the element, the rest spread (TasksPanel.tsx)
+      'const T = () => <div role="tablist"><button role="tab" {...p("a")}>a</button></div>;',
+      // a menubar holds menu items (the title bar)
+      'const B = () => <div role="menubar"><button role="menuitem">File</button></div>;',
+    ];
+    for (const code of ok) expect(sourceRoleProblems('x.tsx', code), code).toEqual([]);
+  });
+
+  it('rendered: ui/ Tabs (closable), List, SegmentedControl and an open Menu', async () => {
+    render(
+      <>
+        <Tabs
+          label="Archivos"
+          items={[
+            { value: 'a', label: 'a.ts', content: 'x', closable: true, onClose: () => {} },
+            { value: 'b', label: 'b.ts', content: 'y', closable: true, onClose: () => {} },
+          ]}
+        />
+        <List aria-label="Modelos">
+          <ListRow title="Uno" selected onPress={() => {}} />
+          <ListRow title="Dos" onPress={() => {}} />
+        </List>
+        <SegmentedControl
+          label="Vista"
+          value="a"
+          onValueChange={() => {}}
+          options={[
+            { value: 'a', label: 'A' },
+            { value: 'b', label: 'B' },
+          ]}
+        />
+        <Menu
+          trigger={<button>Ver</button>}
+          items={[
+            { label: 'Uno', onSelect: () => {} },
+            { label: 'Sub', items: [{ label: 'Dos', onSelect: () => {} }] },
+          ]}
+        />
+      </>,
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Ver' }), { key: 'Enter' });
+    await screen.findByRole('menu');
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    expect(screen.getAllByRole('menuitem').length).toBeGreaterThan(0);
+    expect(domRoleProblems(document.body)).toEqual([]);
+  });
+
+  it('the rendered check catches a control in a tab and stray options and menu items', () => {
+    const div = document.createElement('div');
+    div.innerHTML =
+      '<div role="tablist"><div role="tab">a <button>x</button></div></div>' +
+      '<div role="tablist"></div><span role="option">o</span><span role="menuitem">m</span>';
+    expect(domRoleProblems(div)).toHaveLength(4);
+  });
+});
+
+describe('transcript words: a full listbox (F6.2.5)', () => {
+  const WORDS = ['hola', 'eh', 'que', 'tal'];
+
+  const mount = async () => {
+    // jsdom has no scrolling.
+    Element.prototype.scrollIntoView ??= () => {};
+    const stub = new Proxy({}, { get: () => () => Promise.resolve([]) });
+    (window as unknown as { omni: unknown }).omni = {
+      video: stub,
+      app: stub,
+      on: () => () => undefined,
+    };
+    const p = newProject({ name: 'Demo' });
+    const v1 = p.tracks.find((t) => t.name === 'V1')!;
+    setV({
+      project: {
+        ...p,
+        media: [
+          {
+            id: 'm1',
+            path: 'C:\\demo\\clip.mp4',
+            name: 'clip.mp4',
+            kind: 'video',
+            duration: 4,
+            width: 640,
+            height: 360,
+            fps: 30,
+            hasVideo: true,
+            hasAudio: true,
+            size: 1000,
+          },
+        ],
+        clips: [{ id: 'c1', mediaId: 'm1', trackId: v1.id, start: 0, in: 0, out: 4, volume: 1 }],
+        transcripts: {
+          m1: { engine: 'test', at: 1, words: WORDS.map((w, i) => ({ w, s: i, e: i + 0.9 })) },
+        },
+      },
+      selection: [],
+      playhead: 0,
+    });
+    render(<AiPanel />);
+    await act(async () => {});
+    return screen.getByRole('listbox', { name: ta('sttTitle') });
+  };
+  const activeWord = (list: HTMLElement) =>
+    document.getElementById(list.getAttribute('aria-activedescendant') ?? '')?.textContent?.trim();
+  const picked = () =>
+    screen
+      .getAllByRole('option')
+      .filter((o) => o.getAttribute('aria-selected') === 'true')
+      .map((o) => o.textContent!.trim());
+
+  it('one tab stop; focus puts the keyboard on the first word; the hint describes the keys', async () => {
+    const list = await mount();
+    expect(list.tabIndex).toBe(0);
+    expect(screen.getAllByRole('option').every((o) => !o.hasAttribute('tabindex'))).toBe(true);
+    expect(document.getElementById(list.getAttribute('aria-describedby')!)?.textContent).toBe(
+      ta('wordsHint'),
+    );
+    act(() => list.focus());
+    expect(activeWord(list)).toBe('hola');
+  });
+
+  it('→/← and Home/End move and choose; Shift grows the choice from where it started', async () => {
+    const list = await mount();
+    act(() => list.focus());
+    fireEvent.keyDown(list, { key: 'ArrowRight' });
+    expect(activeWord(list)).toBe('eh');
+    expect(picked()).toEqual(['eh']);
+    fireEvent.keyDown(list, { key: 'ArrowRight', shiftKey: true });
+    fireEvent.keyDown(list, { key: 'ArrowRight', shiftKey: true });
+    expect(picked()).toEqual(['eh', 'que', 'tal']);
+    // Back past the start: the choice turns around the word it started from.
+    fireEvent.keyDown(list, { key: 'Home', shiftKey: true });
+    expect(picked()).toEqual(['hola', 'eh']);
+    fireEvent.keyDown(list, { key: 'End' });
+    expect(picked()).toEqual(['tal']);
+    // ↓ with no layout (jsdom) falls back to the next word, never past the end.
+    fireEvent.keyDown(list, { key: 'ArrowDown' });
+    expect(activeWord(list)).toBe('tal');
+    fireEvent.keyDown(list, { key: 'ArrowUp' });
+    expect(activeWord(list)).toBe('que');
+  });
+
+  it('Enter picks the word under the keyboard and Delete cuts the choice', async () => {
+    const list = await mount();
+    act(() => list.focus());
+    fireEvent.keyDown(list, { key: 'ArrowRight' });
+    fireEvent.keyDown(list, { key: 'Escape' });
+    expect(picked()).toEqual([]);
+    fireEvent.keyDown(list, { key: 'Enter' });
+    expect(picked()).toEqual(['eh']);
+    fireEvent.keyDown(list, { key: 'Delete' });
+    // The cut splits the clip in two and the word stays on the list, struck out and named so.
+    expect(getV().project.clips.length).toBe(2);
+    expect(screen.getByRole('option', { name: ta('wordGone', { w: 'eh' }) })).toBeTruthy();
   });
 });

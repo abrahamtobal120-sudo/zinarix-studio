@@ -4,6 +4,7 @@
 // "Restart" and "Close", and xterm takes its 16 ANSI colors from the --term-* tokens.
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { domRoleProblems } from './ariaRoles';
 
 const h = vi.hoisted(() => {
   type Ev = { type: string; id: number; code?: number; data?: string };
@@ -149,6 +150,14 @@ describe('TerminalPanel (F4.4.1)', () => {
     fireEvent.keyDown(tab, { key: 'Delete' });
     expect(h.terminal.kill).toHaveBeenCalledWith(1);
     expect(screen.queryByRole('tab', { name: /1: PowerShell/ })).toBeNull();
+  });
+
+  it('the roles nest right: the close button sits beside the tab, not in it (F6.2.5, M-11)', async () => {
+    render(<TerminalPanel />);
+    const tab = await waitFor(() => sessionTab(/1: PowerShell/));
+    expect(domRoleProblems(document.body)).toEqual([]);
+    // Sessions outlive the panel: close it so the next test starts from none.
+    fireEvent.keyDown(tab, { key: 'Delete' });
   });
 
   it('an ended shell keeps its tab with "Exited (code 3)", Restart and Close', async () => {

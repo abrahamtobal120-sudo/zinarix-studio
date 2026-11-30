@@ -5,6 +5,7 @@
 // screen the toolbar uses `title` instead of tooltips (a tooltip below the bar would hide under it).
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { domRoleProblems } from './ariaRoles';
 
 const h = vi.hoisted(() => {
   type Tab = {
@@ -161,6 +162,12 @@ describe('browser tabs (ui/Tabs)', () => {
     expect(h.browser.closeTab).toHaveBeenLastCalledWith('c1');
     fireEvent.mouseDown(screen.getByRole('tab', { name: /Docs/ }), { button: 1 });
     expect(h.browser.closeTab).toHaveBeenCalledTimes(3);
+  });
+
+  it('the roles nest right: no close button or spinner control inside a tab (F6.2.5, M-11)', async () => {
+    await mount();
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(domRoleProblems(document.body)).toEqual([]);
   });
 
   it('"+" opens a new tab', async () => {

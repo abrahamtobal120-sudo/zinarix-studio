@@ -19,7 +19,8 @@ const es = {
   done: 'Transcripción lista: {n} palabras',
   failed: 'No se pudo transcribir: {err}',
   wordsHint:
-    'Clic: ir a la palabra. Mayús+clic: seleccionar un tramo. Supr: borrar lo seleccionado (corta el video). Lo tachado ya no está en la timeline.',
+    'Clic o flechas: ir a la palabra. Mayús+clic o Mayús+flechas: seleccionar un tramo. Supr: borrar lo seleccionado (corta el video). Lo tachado ya no está en la timeline.',
+  wordGone: '{w} (cortada)',
   deleteSel: 'Borrar selección ({n})',
   fillers: 'Quitar muletillas ({n})',
   noFillers: 'No hay muletillas',
@@ -79,7 +80,8 @@ const en: typeof es = {
   done: 'Transcript ready: {n} words',
   failed: 'Could not transcribe: {err}',
   wordsHint:
-    'Click: go to the word. Shift+click: select a stretch. Delete: remove the selection (cuts the video). Struck-out words are no longer on the timeline.',
+    'Click or arrows: go to the word. Shift+click or Shift+arrows: select a stretch. Delete: remove the selection (cuts the video). Struck-out words are no longer on the timeline.',
+  wordGone: '{w} (cut)',
   deleteSel: 'Delete selection ({n})',
   fillers: 'Remove fillers ({n})',
   noFillers: 'No fillers',
