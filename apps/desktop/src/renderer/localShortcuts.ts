@@ -68,6 +68,13 @@ export function localShortcuts(): LocalShortcut[] {
       label: L('Chat: ir a la caja de mensaje', 'Chat: go to the message box'),
       keys: 'Alt+End',
     },
+    // F6.2.3: to the approval (or question, or plan) the agent waits for.
+    {
+      id: 'agent.focusApproval',
+      when: 'chat',
+      label: L('Agente: ir a la aprobación pendiente', 'Agent: go to the pending approval'),
+      keys: 'Alt+A',
+    },
     {
       id: 'video.playPause',
       when: 'videoStudio',

@@ -2572,6 +2572,8 @@ function registerIpc(): void {
               ...(pc instanceof Computer ? { cursor: () => pc.rawCursor() } : {}),
               // The bar wears the app's theme.
               ...barAppearance(loadState().theme, prefs()),
+              // F6.2.3: the chat's window says each step (the bar cannot take the focus).
+              speak: (text) => send(w, { type: 'announce', text }),
             },
           );
         };

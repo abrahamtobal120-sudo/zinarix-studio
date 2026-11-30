@@ -304,6 +304,11 @@ export interface ComputerModeDeps {
   look?: BarLook;
   /** The user asked for reduced motion in Zinarix. */
   reduceMotion?: boolean;
+  /**
+   * F6.2.3: says a change of the bar in the chat's window (screen readers). The bar itself
+   * never takes the focus: it would take the keyboard from the program being controlled.
+   */
+  speak?: (text: string) => void;
 }
 
 /** What the run needs from the floating bar. */
@@ -395,6 +400,7 @@ export class ComputerControlRun implements ComputerRunHooks {
     this.steps++;
     this.lastStatus = this.labels.step.replace('{n}', String(this.steps)).replace('{what}', text);
     if (!this.pauseWait) this.bar?.status(this.lastStatus);
+    this.deps.speak?.(this.lastStatus);
   }
 
   /** The AI waits for the user (an approval, a question): the window comes back. */
@@ -403,6 +409,7 @@ export class ComputerControlRun implements ComputerRunHooks {
     if (!this.ended && !this.waiting) {
       this.waiting = true;
       this.bar?.waiting?.(true);
+      this.deps.speak?.(this.labels.waiting);
     }
     this.reveal();
   }
@@ -413,6 +420,8 @@ export class ComputerControlRun implements ComputerRunHooks {
     const promise = new Promise<void>((r) => (resolve = r));
     this.pauseWait = { promise, resolve };
     this.bar?.paused(true, takeover);
+    const l = this.labels;
+    this.deps.speak?.(`${l.pausedTitle}. ${takeover ? l.pausedTakeover : l.pausedByUser}`);
   }
 
   resume(): void {
@@ -422,6 +431,7 @@ export class ComputerControlRun implements ComputerRunHooks {
     // From here the cursor is where the user left it: that is the new reference.
     this.lastPos = null;
     this.bar?.paused(false, false);
+    this.deps.speak?.(this.labels.title);
     w.resolve();
   }
 

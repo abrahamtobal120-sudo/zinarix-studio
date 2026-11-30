@@ -74,6 +74,7 @@ import { listTerminals, sendTerminalToChat, type TerminalSession } from './Termi
 import { ChatList, ChatStatus, chatStatusText, folderName } from './chat/ChatList';
 import { CompactCard, TurnView } from './chat/TurnView';
 import { announceAnswerEnd, announceAnswerStart, runTurnCommand } from './chat/chatA11y';
+import { listenMainAnnouncements, runAgentCommand } from './chat/agentA11y';
 import { handles, requestCloseChat, type ChatHandle } from './chat/handles';
 import { EDIT_TOOLS, stepsOf, type Turn, type TurnActions } from './chat/types';
 
@@ -446,6 +447,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   }, [id]);
   const tasksStatus = useTasks();
   const tasksNow = taskBadge(tasksStatus);
+  // F6.2.3: the steps of the computer-control bar, said in this window (once per window).
+  useEffect(listenMainAnnouncements, []);
   /** "Nuevo subagente / skill / comando": the file from a template, open in the editor. */
   const createKit = async (kind: KitKind) => {
     const name = { agent: 'nuevo-subagente', skill: 'nueva-skill', command: 'nuevo-comando' }[kind];
@@ -1575,6 +1578,12 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       style={{ display: visible ? 'flex' : 'none', order: pane ?? 0 }}
       onMouseDown={() => {
         if (pane !== null && getState().chatFocus !== pane) setState({ chatFocus: pane });
+      }}
+      onKeyDown={(e) => {
+        // F6.2.3: Alt+A takes the focus to what waits for approval, from anywhere in the chat.
+        if (e.defaultPrevented) return;
+        if (runAgentCommand(localCommandFor(e.nativeEvent, 'chat'), e.target as Element))
+          e.preventDefault();
       }}
     >
       {(split || ownFolder) && (

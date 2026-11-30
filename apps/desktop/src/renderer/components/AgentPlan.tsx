@@ -3,6 +3,7 @@ import type { ChatMode, Question, Todo } from '../../shared/agentModes';
 import { CHAT_MODES, parseTodos, todoProgress } from '../../shared/agentModes';
 import { t } from '../i18n';
 import type { Key } from '../i18n';
+import { announcePlan } from './chat/agentA11y';
 import { Icon, type IconName } from './Icon';
 import {
   Button,
@@ -278,14 +279,23 @@ export function PlanBar({
   onApproveAuto,
   onEdit,
   onReject,
+  announceKey,
 }: {
   state?: 'approved' | 'rejected';
+  /**
+   * F6.2.3: says "El agente propone un plan" once for this key (the message), when the plan
+   * was written in front of the user. Left out for a plan from the history.
+   */
+  announceKey?: string;
   onApprove: () => void;
   /** Approve and run in auto-approve mode (file edits need no approval). */
   onApproveAuto: () => void;
   onEdit: () => void;
   onReject: () => void;
 }) {
+  useEffect(() => {
+    if (!state && announceKey) announcePlan(announceKey);
+  }, [state, announceKey]);
   if (state)
     return (
       <div className={`plan-bar done ${state}`} role="status">

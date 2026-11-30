@@ -18,6 +18,7 @@ import { api, focusedChat, refreshModels, setState, toast, updatePrefs, useStore
 import { Icon } from './Icon';
 import { QuestionCard } from './AgentPlan';
 import { ApprovalRow } from './chat/ApprovalRow';
+import { watchTasks } from './chat/agentA11y';
 import { ModalShell } from './ModalShell';
 import './tasks-panel.css';
 
@@ -77,10 +78,18 @@ export function useTasks(): TasksStatusView | null {
     let live = true;
     void api()
       .tasks.status()
-      .then((s) => live && setStatus(s))
+      .then((s) => {
+        if (!live) return;
+        // F6.2.3: what was there before is not news.
+        watchTasks(s, true);
+        setStatus(s);
+      })
       .catch(() => undefined);
     const off = api().on((ev) => {
-      if (ev.type === 'tasks') setStatus(ev.status);
+      if (ev.type !== 'tasks') return;
+      // F6.2.3: a new approval (urgent), a question, a task that ended are said.
+      watchTasks(ev.status);
+      setStatus(ev.status);
     });
     return () => {
       live = false;

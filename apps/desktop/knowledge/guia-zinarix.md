@@ -70,6 +70,8 @@ Con el modo agente activo, el botón **Compu** (ícono de monitor, junto a "Razo
 - Para pararla: botón **Detener** de la barra, el atajo **Ctrl+Alt+Esc** (desde cualquier programa), el botón de parar del chat, o mover el mouse a la esquina de arriba a la izquierda de la pantalla.
 - La IA puede abrir programas por su nombre, páginas web y páginas de Configuración de Windows directamente, cambiar a una ventana abierta y ver de cerca una parte de la pantalla para leer texto pequeño. No abre programas ni scripts por su ruta.
 - Si la IA necesita tu permiso o te hace una pregunta, la ventana de Zinarix vuelve sola.
+- Con lector de pantalla (Narrador, NVDA): la barra no recibe el foco del teclado, a propósito, para no quitarle el teclado al programa que la IA está usando. En su lugar, Zinarix dice en voz alta cada paso, cuándo se pausa y cuándo espera tu respuesta. Para detenerla sin la barra usa **Ctrl+Alt+Esc**.
+- Cuando el agente pide permiso, Zinarix dice qué quiere hacer y su riesgo, sin mover el foco. **Alt+A** (dentro del chat) lleva el foco a lo que espera tu respuesta: Enter aprueba y Esc rechaza. El atajo se cambia en **Ajustes > Atajos**.
 - Se enciende por chat y se apaga al cerrar Zinarix. Necesita un modelo que vea imágenes.
 - Sin el botón, la IA también puede usar la compu, pero pide permiso para ver la pantalla y para controlarla.
 

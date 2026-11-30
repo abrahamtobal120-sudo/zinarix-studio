@@ -14,7 +14,6 @@ export function ApprovalRow({
   always,
   risk,
   hint,
-  alert = false,
   label,
   className,
 }: {
@@ -25,9 +24,10 @@ export function ApprovalRow({
   risk?: 'medium' | 'high';
   /** Text after the buttons, such as which keys answer. */
   hint?: ReactNode;
-  /** Announce the row when it appears (the chat does; the tasks list has its own title). */
-  alert?: boolean;
-  /** Name of the group for screen readers. */
+  /**
+   * Name of the group for screen readers. Not a live region (F6.2.3): what is asked and its
+   * risk are said once, urgent, by the announcer (chat/agentA11y.ts).
+   */
   label?: string;
   className?: string;
 }) {
@@ -39,7 +39,7 @@ export function ApprovalRow({
   return (
     <div
       className={`tool-actions approval-row${className ? ` ${className}` : ''}`}
-      role={alert ? 'alert' : 'group'}
+      role="group"
       aria-label={label ?? t('approve')}
     >
       {risk && (

@@ -1429,6 +1429,11 @@ export type AppEvent =
   | { type: 'helper:pull'; event: HelperPullEvent }
   /** Fase 5: the background tasks changed (state, cost, an approval waiting…). */
   | { type: 'tasks'; status: TasksStatusView }
+  /**
+   * F6.2.3: words for the window's screen reader (the computer-control bar cannot take the
+   * focus, so its steps are said by the chat's window).
+   */
+  | { type: 'announce'; text: string; urgent?: boolean; level?: 'brief' | 'full' }
   /** Fase 6: progress of a code review. */
   | { type: 'review:progress'; requestId: string; progress: ReviewProgressView }
   /** Fase 9: stream of a Playground run (one per model when comparing). */

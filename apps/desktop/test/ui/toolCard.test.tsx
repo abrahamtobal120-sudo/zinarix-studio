@@ -81,7 +81,8 @@ describe('ToolCard', () => {
 
   it('approves, always-approves and denies through the same decisions as before', () => {
     const { onDecide, card } = mount(step());
-    const row = within(card).getByRole('alert');
+    // F6.2.3: a group, not an alert (the announcer says what is asked, once).
+    const row = within(card).getByRole('group', { name: /approval needed: run_command/i });
     fireEvent.click(within(row).getByRole('button', { name: /^approve$/i }));
     fireEvent.click(within(row).getByRole('button', { name: /always this command/i }));
     fireEvent.click(within(row).getByRole('button', { name: /reject/i }));
@@ -109,7 +110,10 @@ describe('ToolCard', () => {
   it('on the focused card Enter approves and Esc denies, and says so', () => {
     const { onDecide, card } = mount(step());
     expect(card.tabIndex).toBe(0);
-    expect(card.getAttribute('aria-label')).toMatch(/approval needed: run_command/i);
+    // F6.2.3 (A-06): named by what is asked and its risk, not by a fixed text.
+    expect(card.getAttribute('aria-label')).toBe(
+      'The agent asks for permission to run command: npm test. Risk low.',
+    );
     expect(card.querySelector('.approval-hint')?.textContent).toMatch(/approves.*denies/i);
     card.focus();
     fireEvent.keyDown(card, { key: 'Enter' });
@@ -133,7 +137,7 @@ describe('ToolCard', () => {
     fireEvent.keyDown(card, { key: 'Enter' });
     fireEvent.keyDown(card, { key: 'Escape' });
     expect(onDecide).not.toHaveBeenCalled();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(within(card).queryByRole('alert')).toBeNull();
   });
 });
 

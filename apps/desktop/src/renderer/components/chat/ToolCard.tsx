@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { ToolDecision } from '../../../shared/api';
 import { t, type Key } from '../../i18n';
@@ -13,6 +13,7 @@ import { Markdown } from '../Markdown';
 import { QuestionCard } from '../AgentPlan';
 import type { ToolStep } from './types';
 import { ApprovalRow } from './ApprovalRow';
+import { announceApproval, announceQuestion, announceToolEnd, approvalText } from './agentA11y';
 
 export const TOOL_ICON: Record<string, IconName> = {
   list_dir: 'folder',
@@ -249,9 +250,15 @@ export const ToolCard = memo(function ToolCard({
   rid,
   onDecide: decideFor,
   onAnswer,
+  live = false,
 }: {
   step: ToolStep;
   rid?: string;
+  /**
+   * F6.2.3: the answer is being written now. A quick tool may first be drawn already done;
+   * in a live answer its end is still said (once). From the history it is not.
+   */
+  live?: boolean;
   onDecide: (toolCallId: string, d: ToolDecision, rid?: string) => void;
   onAnswer: (toolCallId: string, answer: string[] | null, rid?: string) => void;
 }) {
@@ -286,13 +293,35 @@ export const ToolCard = memo(function ToolCard({
   const fresh = useRef(step.status === 'running' || step.status === 'approval').current;
   // It shakes once when it fails in front of the user, not when it was drawn already failed.
   const failed = useStatusChange(step.status).moved && step.status === 'error';
+  // F6.2.3: an approval or a question is said once, when it appears (the focus does not move;
+  // Alt+A goes to it); the end of a tool, as detail. A card from the history says nothing.
+  const asked = step.status === 'approval' && step.name === 'ask_user' ? p?.question?.question : '';
+  useEffect(() => {
+    if (asking) announceApproval(step);
+    else if (asked) announceQuestion(asked);
+    // Only when the card starts to wait: `step` changes with every token of other tools.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asking, asked]);
+  const was = useRef(step.status);
+  useEffect(() => {
+    const before = was.current;
+    was.current = step.status;
+    const changed = before !== step.status && (before === 'running' || before === 'approval');
+    // First drawn already done (`before` is its own state) inside an answer being written.
+    if (changed || (live && before === step.status)) announceToolEnd(step);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step.status]);
+  const warningId = useId();
+  const warned = Boolean(open && p?.warning && step.status === 'approval');
   return (
     <div
       className={`tool-card ${step.status} ${p?.risk ? `risk-${p.risk}` : ''}${fresh ? ' tool-card-in' : ''}${failed ? ' tool-card-failed' : ''}`}
       // While it waits, the card itself takes the focus: Enter approves, Esc denies.
       tabIndex={asking ? 0 : undefined}
       role={asking ? 'group' : undefined}
-      aria-label={asking ? t('approvalCardLabel', { name: step.name }) : undefined}
+      // F6.2.3 (A-06): named by what is asked and its risk, not by a fixed text.
+      aria-label={asking ? approvalText(step) : undefined}
+      aria-describedby={asking && warned ? warningId : undefined}
       onKeyDown={asking ? onKey : undefined}
     >
       <Button
@@ -329,7 +358,7 @@ export const ToolCard = memo(function ToolCard({
       {open && (
         <div className="tool-body">
           {p?.warning && step.status === 'approval' && (
-            <div className={`tool-warning ${p.risk ?? 'medium'}`}>
+            <div id={warningId} className={`tool-warning ${p.risk ?? 'medium'}`}>
               <Icon name={p.risk === 'high' ? 'shield' : 'warning'} size={14} />
               <span>{p.warning}</span>
             </div>
@@ -383,7 +412,6 @@ export const ToolCard = memo(function ToolCard({
       )}
       {asking && (
         <ApprovalRow
-          alert
           label={t('approvalCardLabel', { name: step.name })}
           onDecide={onDecide}
           risk={p?.risk}

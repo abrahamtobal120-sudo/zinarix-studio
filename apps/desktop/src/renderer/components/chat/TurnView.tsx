@@ -202,6 +202,7 @@ function TurnBody({
                 key={p.id}
                 step={p}
                 rid={turn.rid}
+                live={live}
                 onDecide={actions.decide}
                 onAnswer={actions.answer}
               />
@@ -249,6 +250,7 @@ function TurnBody({
               onApproveAuto={() => actions.approvePlan(turn, 'auto')}
               onEdit={() => actions.editPlan(turn)}
               onReject={() => actions.rejectPlan(turn)}
+              announceKey={streamed.current ? turn.id : undefined}
             />
           )}
           {turn.meta && <div className="turn-meta">{turn.meta}</div>}
