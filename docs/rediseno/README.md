@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 19      |
+| 6    | Accesibilidad extra                                    | 22      | 20      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **135** |
+|      | **Total**                                              | **167** | **136** |
 
 ---
 
@@ -1311,6 +1311,23 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - Supr la borra y el foco pasa al otro clip; Ctrl+Z deshace los 7 pasos.
     - En total pasan 50 de 50.
   - **Quedan:** falta que una persona lo recorra con NVDA o Narrador: cómo se lee `role="application"`, el nombre del clip y los anuncios.
+
+- **2026-11-30 · F6.4.4 (`580a058`):** texto alternativo en las imágenes del chat y del diseño.
+  - **Paso 1 (chat, problema B-07):** cada imagen adjunta tiene debajo de su miniatura un campo opcional "Describe la imagen" (nombre "Describe la imagen <archivo> (opcional)"; Enter en él no envía el mensaje). La miniatura y la imagen del mensaje enviado se llaman "archivo: descripción", o solo el archivo si no hay descripción (`imageAlt` en `chat/types.ts`). El turno guarda `imageAlts`; un mensaje sin nombres guardados usa "Imagen adjunta N" (`turnImageAlt`), así que ninguna imagen del chat queda con `alt=""`.
+  - **Paso 2 (`generate_image`):** hasta ahora sus imágenes no se veían en el chat, solo sus rutas. La tarjeta de la herramienta muestra ahora las que quedaron dentro de la carpeta abierta (`chat/GeneratedImages.tsx`, leídas con `workspace.readBytes`, hasta 12 MB), con la descripción pedida (y el estilo) como texto alternativo: "Imagen generada: …" o "Imagen generada 1 de 2: …". La lectura de la salida y las rutas está aparte, en `chat/genImageAlt.ts`.
+  - **Paso 3 (Panel de Edición):** con un `<img>` elegido, las propiedades tienen la sección "Texto alternativo": un campo con su ayuda que escribe al salir de él o con Enter (no tecla por tecla) mediante la operación nueva `setAlt` (`htmlSource.setAlt`, solo para `<img>`, hasta 1000 caracteres, comillas y `<`/`>` escapados, saltos de línea como espacios). Es un paso del historial ("Cambió el texto alternativo" / "Vació el texto alternativo") y se deshace como los demás. La vista previa cambia al momento (orden `alt` del panel a la página) y la selección trae el `alt` actual. Un aviso con icono, unido al campo por `aria-describedby`, dice "Esta imagen no tiene texto alternativo." si falta, o que se saltará como decorativa si es `alt=""`. Vaciar el campo escribe `alt=""` y nunca quita el atributo.
+  - **Paso 4 (editor de imagen):** el lienzo es `role="img"` y se llama "Imagen <archivo>", o "Imagen <archivo> (original, sin cambios)" mientras se ve el original.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **`test/design.test.ts`** (+6): `setAlt` cambia, añade (antes de la barra de una etiqueta cerrada en sí misma) y escapa; `alt=""` para decorativa; solo imágenes y con tope; como operación con su etiqueta; y en la sesión se escribe, se deshace y se rehace.
+    - **`test/chat-images.test.ts`** (+5): nombres de imágenes adjuntas, nunca vacíos, rutas de la salida de `generate_image`, solo dentro de la carpeta abierta, y el texto de las generadas.
+    - **`test/ui/imageAlt.test.tsx`** (10 pruebas, nuevo): aviso y `aria-describedby`, decorativa, guardado al salir y con Enter (una vez), nada si no cambió, solo en imágenes; el campo "Describe la imagen" y Enter; las imágenes de `generate_image` (solo la de dentro de la carpeta, con su descripción, y nada si falló); el nombre del lienzo.
+    - **vitest entero:** pasan 4493 y fallan solo las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet).
+  - **VA (app compilada, `%TEMP%\zs-f644\va.mjs`, 22 de 22):** en una página con `<img>` sin `alt`, el aviso aparece unido al campo; escribir no guarda tecla por tecla; al salir del campo el archivo queda con `alt="Taza de café sobre la mesa"` y la vista previa también; "Deshacer" lo deja como estaba y "Rehacer" lo repone; vaciarlo escribe `alt=""` con el aviso de decorativa. En el chat, la miniatura adjunta tiene su campo, toma la descripción y el mensaje enviado muestra la imagen con `alt="foto.png: un cuadro rojo"`; ninguna imagen del chat tiene `alt=""`. La sección nueva y el aviso dan 0 sin nombre y 0 fallos de contraste en oscuro, claro, alto contraste oscuro y alto contraste claro (7:1 en estos dos).
+  - **Quedan:**
+    - Las imágenes de `generate_image` hechas sin carpeta abierta (guardadas en los datos de la app) no se muestran en la tarjeta; siguen sus rutas.
+    - La descripción de una imagen adjunta solo nombra la imagen en la pantalla: no se manda al modelo ni se guarda en el historial (tampoco las imágenes).
+    - Falta que una persona lo oiga con NVDA o Narrador.
 
 ---
 
@@ -3807,7 +3824,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.4.4 — Texto alternativo en las imágenes del chat y del diseño
 
-- [ ] Hecha
+- [x] Hecha (580a058) — verificado con VB y en la app compilada (22 de 22, contraste en 4 temas; ver E)
 - **Agente:** A11Y
 - **Depende de:** F4.1.5, F4.8.1
 - **Archivos:** `components/chat/TurnView.tsx` (135), `components/chat/Composer.tsx` (128), `components/chat/types.ts`, `components/design/Properties.tsx`, `components/image/ImageEditor.tsx`
@@ -3817,8 +3834,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   3. Panel de Edición: con un `<img>` elegido, las propiedades muestran el campo "Texto alternativo" (escribe el atributo `alt` en el archivo) y un aviso si está vacío.
   4. Editor de imagen: el lienzo usa como nombre el del archivo.
 - **Aceptación:**
-  - [ ] Ninguna imagen de contenido del chat tiene `alt=""`.
-  - [ ] Cambiar el texto alternativo en el Panel de Edición lo escribe en el HTML del proyecto y se puede deshacer.
+  - [x] Ninguna imagen de contenido del chat tiene `alt=""`.
+  - [x] Cambiar el texto alternativo en el Panel de Edición lo escribe en el HTML del proyecto y se puede deshacer.
 - **Prueba:** VB y VA; `test/chat-images.test.ts` y `test/design.test.ts` pasan.
 - **Paralelo con:** F6.4.1–F6.4.3.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
