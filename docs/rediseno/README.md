@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 27     |
+| 4    | Rediseño panel por panel                               | 41      | 28     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **91** |
+|      | **Total**                                              | **167** | **92** |
 
 ---
 
@@ -557,6 +557,16 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **VA:** app compilada, 18 de 18 sin errores de página: perfiles retrasados desde el proceso principal (spinner), Enter en el menú abre la shell, ← y Supr en las pestañas (con el panel maximizado: con el chat abierto mide ~600 px y la segunda pestaña pasa a "Más", donde las flechas de `ui/Tabs` no llegan; es de `Tabs`, no de esta tarea), `exit 3`, Reiniciar, Cerrar, cambio de tema en vivo y abrir y cerrar terminales otra vez. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** `test/tasksTerminal.test.ts` y la nueva `test/ui/terminalPanel.test.tsx` (6 casos) pasan. typecheck, eslint y prettier bien; vitest 2926 bien y 7 en rojo, los mismos de D.3. `scripts/terminal-chat-smoke.mjs` falla antes de llegar a la terminal: busca `.agent-toggle`, que ya no existe en el chat.
   - **Tamaño:** unas 530 líneas cambiadas en `Terminal.tsx` (309 y 224 sin contar espacios), más que el límite de 300; buena parte es la reindentación de `create`. Entregada entera porque quedó verificada.
+
+- **2026-11-29 · F4.5.1 (D.5, `92c0149`):** barra y pestañas del navegador.
+  - **Pestañas:** `ui/Tabs` con `closable`: flechas (cambian de página y el foco se queda en la pestaña), Supr y Ctrl+W con el foco a la vecina, × llamada "Cerrar pestaña <título>", clic central y menú "Más pestañas" cuando no caben. La que carga lleva `Spinner` y "cargando" en su nombre para el lector; la de una IA lleva el modelo como insignia. Las pestañas apuntan a la página (`#browser-page`, `role="tabpanel"`). Un clic en la pestaña de delante cierra el historial, como antes. El "+" queda al final de la fila (la lista ocupa el ancho para poder medir qué cabe).
+  - **Barra:** atrás, adelante, recargar/detener, inicio, favoritos e historial (con `aria-pressed`), abrir fuera y la estrella de la dirección son `IconButton`. Paso 4: los `Tooltip` salen hacia abajo solo cuando no hay página nativa en pantalla (inicio, historial, sugerencias); con la página se usa `title`, que el sistema dibuja encima de ella.
+  - **Dirección:** `ui/Input` con el patrón combobox completo (`role`, `aria-controls` a la lista y `aria-activedescendant` en la opción marcada). El contenedor ya no tiene `onClick`: la dirección mostrada es un `<label>` de la caja, así que un clic llega a ella sin manejador propio.
+  - **Carga (M-02):** `ProgressBar` indeterminada en lugar del degradado animado; su caja de 2 px queda siempre, así la página no salta al empezar a cargar.
+  - **CSS:** espaciados de `browser.css` y de la parte del navegador de `10-browser.css` a tokens (`--browser-x`, 10 px, para los márgenes laterales); fuera las pestañas viejas de `14-chat-extras.css`, `.browser-bar .bicon`, `.browser-star` vieja, `.browser-ask*`, `.browser-start h2`, `.browser-start-logo` y la animación `browser-load`. `.bicon` se queda: la usan el panel de historial (F4.5.2) y `WhatsApp.tsx`. La lista base de `uiTokens` pierde tres entradas (`browser-load`, su transición y el `spin` de la pestaña vieja).
+  - **Scripts:** `browser-shot.mjs` buscaba `.activity[title="Navegador"]`, que ya no existe; ahora abre el navegador con el comando `view.browser`, cierra el cuestionario de bienvenida y usa `python` en Windows (no hay `python3`). Pasa y deja la captura compuesta con la página real.
+  - **VA:** app compilada con un servidor local (una página lenta de 5 s), 24 de 24 sin errores de página: nombres y `data-ui` de la barra, `Tooltip` debajo en el inicio y `title` sin `Tooltip` con la página, `ProgressBar` "Cargando la página" y Detener, pestaña con "cargando", clic en la dirección → combobox, sugerencias con `aria-activedescendant` (la página se oculta), historial pulsado, "+", ←, Supr y clic central. Audit en 4 temas (inicio, cargando, página, sugerencias, historial, dos pestañas): 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `test/browser-data.test.ts` y la nueva `test/ui/browserPane.test.tsx` (9 casos) pasan. typecheck, eslint y prettier bien; vitest 2935 bien y 7 en rojo, los mismos de D.3.
 
 ---
 
@@ -1787,7 +1797,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.5.1 — Barra y pestañas del navegador
 
-- [ ] Hecha
+- [x] Hecha (92c0149) — verificado en la app (D.5)
 - **Agente:** COMP
 - **Depende de:** F1.4.3, F1.4.7
 - **Archivos:** `components/Browser.tsx` (418–672), `components/browser.css`, `styles/10-browser.css`
@@ -1797,8 +1807,8 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   3. La barra de progreso pasa a `ProgressBar` (`styles/10-browser.css:655`, problema M-02).
   4. Como la página es una vista nativa encima, los `Tooltip` de la barra salen hacia abajo solo si caben; si no, se usa `title`.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] `test/browser-data.test.ts` pasa.
+  - [x] Criterios comunes de RM. (`grep` en 0 en `Browser.tsx` 418–672; los `<button>` e `<input>` que quedan son del panel de historial y de la página de inicio, de F4.5.2. Cargando: `ProgressBar` y `Spinner` en la pestaña, forzado con una página lenta; la barra no tiene vacío ni error propios, la vista de error es F4.5.2. `ui-audit`: 0 "unnamed" y 0 "contrast" en el navegador en los cuatro temas.)
+  - [x] `test/browser-data.test.ts` pasa.
 - **Prueba:** VB y VA; `node apps/desktop/scripts/browser-shot.mjs`.
 - **Paralelo con:** resto de subfases. **No** con F4.5.2.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
