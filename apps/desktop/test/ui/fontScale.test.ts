@@ -147,8 +147,16 @@ describe('guard: virtual rows grow with the text in the script and in the CSS al
   ])('%s', (tsx, constant, cssFile, sel, px) => {
     const code = read(tsx);
     expect(code).toContain(`const ${constant};`);
-    expect(code).toMatch(/useStore\(\(s\) => scaledFontSize\(ROW(_H)?_BASE, s\.prefs\)\)/);
-    expect(css(cssFile, sel)).toContain(`height: calc(${px}px * var(--font-scale));`);
+    // F6.3.4: tree rows use targetRowHeight, the same scaling with the 32 px of large targets.
+    expect(code).toMatch(
+      /useStore\(\(s\) => (scaledFontSize|targetRowHeight)\(ROW(_H)?_BASE, s\.prefs\)\)/,
+    );
+    // F6.3.4: a tree row is a target, so its height never goes under --target-min either.
+    expect(css(cssFile, sel)).toMatch(
+      new RegExp(
+        `height: (max\\(var\\(--target-min\\), )?calc\\(${px}px \\* var\\(--font-scale\\)\\)\\)?;`,
+      ),
+    );
   });
   it('the video timeline ruler', () => {
     expect(read('renderer/components/video/Timeline.tsx')).toContain(

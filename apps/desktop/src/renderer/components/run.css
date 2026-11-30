@@ -312,12 +312,16 @@
     font-weight: 600;
     color: var(--fg-dim);
     padding: var(--space-0-5) 0;
+    /* F6.3.4: a 24 px target. */
+    min-height: var(--target-min);
+    display: flex;
+    align-items: center;
   }
   .rp-file-row {
     display: flex;
     align-items: center;
     gap: var(--space-1-5);
-    min-height: 22px;
+    min-height: var(--target-min);
     padding: 0 var(--space-1-5);
     border-radius: var(--radius-xs);
     cursor: pointer;

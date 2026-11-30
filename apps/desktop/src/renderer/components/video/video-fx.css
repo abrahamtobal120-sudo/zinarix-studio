@@ -293,8 +293,9 @@
     padding: 0 12px 8px;
   }
   .vs-sticker-color {
-    width: 22px;
-    height: 22px;
+    /* F6.3.4: 24 px targets. */
+    width: var(--target-min);
+    height: var(--target-min);
     border-radius: 50%;
     border: 2px solid var(--border);
     cursor: pointer;

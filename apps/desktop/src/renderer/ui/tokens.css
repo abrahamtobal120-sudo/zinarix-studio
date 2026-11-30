@@ -233,10 +233,11 @@
       ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
     /* ---- Control and row heights: they grow with the text. Compact density (layout/layout.css)
-     lowers --control-h and --row-h. ---- */
-    --control-h: calc(28px * var(--font-scale));
-    --control-h-sm: calc(24px * var(--font-scale));
-    --row-h: calc(26px * var(--font-scale));
+     lowers --control-h and --row-h. F6.3.4: never under --target-min (a small text size or the
+     compact density do not make targets smaller; "large targets" lifts them all to 32 px). ---- */
+    --control-h: max(var(--target-min), calc(28px * var(--font-scale)));
+    --control-h-sm: max(var(--target-min), calc(24px * var(--font-scale)));
+    --row-h: max(var(--target-min), calc(26px * var(--font-scale)));
 
     /* ---- Radii ---- */
     --radius-xs: 2px;

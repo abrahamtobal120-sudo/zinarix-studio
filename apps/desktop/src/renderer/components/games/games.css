@@ -350,13 +350,16 @@
   .gm-tnode {
     display: flex;
     align-items: center;
+    /* F6.3.4: a 24 px target. */
+    min-height: var(--target-min);
     gap: var(--space-1);
     font-size: var(--text-xs);
     padding-top: var(--space-0-5);
     padding-bottom: var(--space-0-5);
     padding-right: var(--space-2);
     /* One step per level of the tree (--gm-depth comes from SceneView). */
-    padding-left: calc(var(--space-1-5) + var(--gm-depth, 0) * (var(--space-3) + var(--space-0-5)));
+    /* F6.3.4: --space-3 at the start keeps the first chevron's click area off the separator. */
+    padding-left: calc(var(--space-3) + var(--gm-depth, 0) * (var(--space-3) + var(--space-0-5)));
     cursor: pointer;
     white-space: nowrap;
   }
@@ -378,6 +381,19 @@
     align-items: center;
     justify-content: center;
     color: var(--fg-dim);
+  }
+  /* F6.3.4: the chevron stays 12 px wide, its click area is a --target-min square on it. */
+  button.gm-twisty {
+    position: relative;
+  }
+  button.gm-twisty::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--target-min);
+    height: var(--target-min);
+    transform: translate(-50%, -50%);
   }
   .gm-dot {
     width: 8px;

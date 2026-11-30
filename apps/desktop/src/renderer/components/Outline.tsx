@@ -10,7 +10,7 @@ import { t } from '../i18n';
 import { Button, IconButton, Input, PanelState } from '../ui';
 import { getMainEditor, useStore } from '../store';
 import { rowRange, scrollToRow } from '../virtualList';
-import { scaledFontSize } from '../a11yPrefs';
+import { targetRowHeight } from '../a11yPrefs';
 import { Icon } from './Icon';
 import { useDocumentSymbolsState } from './SymbolCrumbs';
 
@@ -40,7 +40,7 @@ function goTo(row: OutlineRow): void {
  * It follows the cursor, a click goes to the symbol, and it stays closed until asked for.
  */
 export function Outline() {
-  const ROW = useStore((s) => scaledFontSize(ROW_BASE, s.prefs));
+  const ROW = useStore((s) => targetRowHeight(ROW_BASE, s.prefs));
   const active = useStore((s) => s.active);
   // The cursor in the store follows the focused group; the outline describes the main one.
   const cursor = useStore((s) => (s.editorFocus === 1 && s.split ? null : s.cursor));

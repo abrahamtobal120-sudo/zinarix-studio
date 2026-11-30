@@ -226,7 +226,8 @@
   /* A range is drawn by the browser: no field box around it. */
   :is(.cad-num, .cad-range, .cad-layers, .cad-tools) .ui-input[type='range'] {
     height: auto;
-    min-height: 0;
+    /* F6.3.4: a 24 px target; the browser centres the track in it. */
+    min-height: var(--target-min);
     padding: 0;
     border: 0;
     background: none;

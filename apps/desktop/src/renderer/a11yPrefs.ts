@@ -38,6 +38,22 @@ export function scaledFontSize(base: number, prefs: Pick<Prefs, 'fontScale'> | u
   return Math.round(base * fontScaleFactor(prefs));
 }
 
+/** Rediseño F6.3.4: the smallest pointer target (--target-min), 32 px with "large targets". */
+export const TARGET_MIN = 24;
+export const LARGE_TARGET = 32;
+
+/**
+ * The height of a row that is also a pointer target (tree rows placed from code): the base
+ * scaled by the text size, and never under --target-min (24 px, 32 with "large targets"), as
+ * .tree-row in styles/03-layout.css.
+ */
+export function targetRowHeight(
+  base: number,
+  prefs: Pick<Prefs, 'fontScale' | 'largeTargets'> | undefined,
+): number {
+  return Math.max(prefs?.largeTargets ? LARGE_TARGET : TARGET_MIN, scaledFontSize(base, prefs));
+}
+
 /** Pure: the attributes and variables that a set of preferences puts on <html>. */
 export function htmlAttrs(prefs: A11yPrefs, system: SystemA11y): HtmlAttrs {
   const reduce =

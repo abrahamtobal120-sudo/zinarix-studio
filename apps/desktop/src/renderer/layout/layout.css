@@ -183,9 +183,10 @@
   }
 
   /* ---- Density: compact rows for small screens ---- */
+  /* F6.3.4: the rows and controls are targets, so never under --target-min. */
   :root[data-density='compact'] {
-    --control-h: calc(24px * var(--font-scale));
-    --row-h: calc(22px * var(--font-scale));
+    --control-h: max(var(--target-min), calc(24px * var(--font-scale)));
+    --row-h: max(var(--target-min), calc(22px * var(--font-scale)));
   }
   :root[data-density='compact'] .activity {
     height: 32px;
@@ -194,7 +195,7 @@
     height: calc(30px * var(--font-scale));
   }
   :root[data-density='compact'] .tree-row {
-    height: calc(22px * var(--font-scale));
+    height: max(var(--target-min), calc(22px * var(--font-scale)));
   }
   :root[data-density='compact'] .status-bar {
     height: calc(22px * var(--font-scale));

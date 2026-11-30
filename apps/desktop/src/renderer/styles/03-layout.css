@@ -232,8 +232,9 @@
   .tree-row {
     display: flex;
     align-items: center;
-    /* F6.3.2: the same height as Explorer.tsx's ROW (24 px × the text size). */
-    height: calc(24px * var(--font-scale));
+    /* F6.3.2: the same height as Explorer.tsx's ROW (24 px × the text size). F6.3.4: never under
+       --target-min (targetRowHeight in a11yPrefs.ts does the same). */
+    height: max(var(--target-min), calc(24px * var(--font-scale)));
     margin: 0 var(--space-1-5);
     padding-right: var(--space-1);
     border-radius: var(--radius-xs);
@@ -744,6 +745,16 @@
   .status-item:focus-visible {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: -2px;
+  }
+  /* F6.3.4: the bar's 1 px top border leaves the items at 23 px; the click area covers it too, so
+     every item is a 24 px target without drawing anything new. */
+  .status-item {
+    position: relative;
+  }
+  .status-item::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 0;
   }
   /* Text with no action (cursor position, file type). */
   .status-text {

@@ -354,6 +354,12 @@
   .knowledge-add > .knowledge-name {
     flex: 0 0 140px;
   }
+  /* F6.3.4: a Select (width 100 % on its own) takes the width of its options, so the text field
+     keeps the rest instead of shrinking to a sliver. */
+  .knowledge-add > .ui-select {
+    width: auto;
+    flex: none;
+  }
   .knowledge-list {
     list-style: none;
     margin: var(--space-2) 0;

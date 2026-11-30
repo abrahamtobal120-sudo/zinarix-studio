@@ -1,15 +1,20 @@
 // Walks the main screens of the app and reports UI defects it can measure:
 // console errors, clipped text without an ellipsis, untranslated keys, "undefined"/"NaN"
 // on screen, buttons without a name, broken images, popups outside the window and
-// text below WCAG contrast. Saves one screenshot per screen.
+// text below WCAG contrast, text under 10.5 px ("tiny") and pointer targets under 24 px without
+// 24 px of room around them ("small", WCAG 2.5.8). Saves one screenshot per screen.
 // node scripts/ui-audit.mjs <out-dir> [theme...] [--font-scale <n>] [--size <w>x<h>] [--text-spacing]
+//                          [--large-targets]
 //   theme: any theme id (dark light hc-dark hc-light…)
 //   --font-scale 200   Accessibility text size (prefs.fontScale, 80 … 200) set before the walk
 //   --size 1280x800    size of the page (window content); the window minimum is lowered for it,
 //                      as on a screen that size (the minimum never passes 90 % of the screen)
 //   --text-spacing     forces WCAG 1.4.12 spacing: line-height 1.5, letter-spacing 0.12em,
 //                      word-spacing 0.16em, paragraph spacing 2em
-// With any of these three, exits with code 1 when a screen has "clipped", "outside" or "overlap".
+//   --large-targets    turns on the "large targets" preference; then every target must be 32 px
+//                      (no spacing exception: WCAG 2.5.5, AAA)
+// With --font-scale, --size or --text-spacing, exits with code 1 when a screen has "clipped",
+// "outside" or "overlap". Always exits with code 1 when a screen has "small".
 import { _electron as electron } from 'playwright';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -31,6 +36,10 @@ const sizeArg = flag('--size');
 const spacingAt = argv.indexOf('--text-spacing');
 const textSpacing = spacingAt >= 0;
 if (textSpacing) argv.splice(spacingAt, 1);
+const largeAt = argv.indexOf('--large-targets');
+const largeTargets = largeAt >= 0;
+if (largeTargets) argv.splice(largeAt, 1);
+const targetMin = largeTargets ? 32 : 24;
 const size = sizeArg?.match(/^(\d+)x(\d+)$/)
   ? { width: Number(sizeArg.split('x')[0]), height: Number(sizeArg.split('x')[1]) }
   : undefined;
@@ -210,6 +219,8 @@ const app = await electron.launch({
   args: ['.', proj, `--user-data-dir=${join(home, 'ud')}`],
   env: { ...process.env, OMNI_HOME: home, OMNI_NO_KEYCHAIN: '1' },
 });
+// Taken now: after close() (or a crash) app.process() is gone, and the tree still has to go.
+const appPid = app.process().pid;
 const win = await app.firstWindow();
 await win.setViewportSize?.({ width: 1440, height: 900 }).catch(() => {});
 /** Puts the page at --size: lowers the window minimum (as a screen that size would) and resizes. */
@@ -239,9 +250,12 @@ const setup = async () => {
   await fitWindow();
   if (textSpacing) await win.addStyleTag({ content: SPACING });
 };
-if (fontScale !== undefined) {
+if (fontScale !== undefined || largeTargets) {
   await win.waitForSelector('.status-bar', { timeout: 30000 });
-  await win.evaluate((n) => window.omni.app.setPrefs({ fontScale: n }), fontScale);
+  await win.evaluate(
+    (p) => window.omni.app.setPrefs(p),
+    fontScale === undefined ? { largeTargets } : { fontScale, largeTargets },
+  );
 }
 await fitWindow();
 let screen = 'start';
@@ -268,6 +282,7 @@ const cmd = (command) =>
 /** Everything measured in the page. */
 const inspect = () =>
   win.evaluate(() => {
+    const { targetMin, large } = window.__auditTargets;
     const vis = (el) => {
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) return false;
@@ -401,7 +416,9 @@ const inspect = () =>
       svg: [],
       outside: [],
       contrast: [],
+      tiny: [],
       small: [],
+      sash: [],
       overlap: [],
     };
     for (const el of all) {
@@ -464,7 +481,7 @@ const inspect = () =>
             });
         }
         if (parseFloat(s.fontSize) < 10.5)
-          found.small.push({ at: path(el), text: text.slice(0, 40), size: s.fontSize });
+          found.tiny.push({ at: path(el), text: text.slice(0, 40), size: s.fontSize });
       }
       if (el.matches(NAMED) && !el.closest('[aria-hidden="true"], [inert]')) {
         if (!nameOf(el))
@@ -558,12 +575,14 @@ const inspect = () =>
       return null;
     };
     const inView = (el, x, y) => {
-      if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      if (x < 0 || y < 0 || Math.round(x) >= W || Math.round(y) >= H) return false;
       for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
         const cs = getComputedStyle(e);
         if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
         const b = e.getBoundingClientRect();
-        if (x < b.left || x > b.right || y < b.top || y > b.bottom) return false;
+        // At least 1 px inside: boxes are snapped to whole pixels for hit testing, so a point
+        // at 708.5 in a panel that ends at 708.8 already lands on the status bar below it.
+        if (x < b.left + 1 || x > b.right - 1 || y < b.top + 1 || y > b.bottom - 1) return false;
       }
       return true;
     };
@@ -600,6 +619,95 @@ const inspect = () =>
           at: path(el),
           text: ownText(el).slice(0, 40),
           over: path(hitOther).split(' > ').slice(-2).join(' > '),
+        });
+    }
+    // Pointer targets (WCAG 2.5.8). The area that takes the click is probed with elementFromPoint
+    // on a targetMin square around the centre, so a ::after or padding that widens it counts.
+    // A smaller target passes when a targetMin circle on its centre touches no other target and
+    // no other small target's circle (the spacing exception); with large targets it does not.
+    // Links inside a sentence are exempt (the inline exception), as are disabled controls and
+    // what a layer covers (a studio over the whole window): only what a pointer can reach counts.
+    // Separators (role="separator", the 4 px sashes) go to their own list, "sash": a 24 px grab
+    // zone would cover the panel's scroll bar and the editor's breakpoint margin, and they move
+    // with the arrow keys too. They are reported, not failed (README F6.3.4).
+    const TARGET =
+      'button, a[href], input:not([type=hidden]), select, textarea, summary, ' +
+      '[role="button"], [role="tab"], [role="link"], [role="menuitem"], ' +
+      '[role="menuitemcheckbox"], [role="menuitemradio"], [role="checkbox"], [role="radio"], ' +
+      '[role="switch"], [role="option"], [role="treeitem"], [role="slider"], [tabindex="0"]';
+    const targets = all.filter((el) => {
+      if (!el.matches(TARGET) || srOnly(el, getComputedStyle(el))) return false;
+      if (el.closest('[disabled], [aria-disabled="true"], [aria-hidden="true"], [inert]'))
+        return false;
+      if (modal && !modal.contains(el)) return false;
+      if (el.tagName === 'A' && getComputedStyle(el).display === 'inline' && el.parentElement)
+        if (ownText(el.parentElement)) return false;
+      // Reachable: its centre (moved inside the window) lands on it or on something inside it.
+      const r = el.getBoundingClientRect();
+      const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2));
+      const y = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
+      if (!inView(el, x, y)) return true;
+      const hit = document.elementFromPoint(x, y);
+      return !!hit && (hit === el || el.contains(hit));
+    });
+    const half = targetMin / 2;
+    // A checkbox or radio inside a <label> is clicked through the whole label: that is its target.
+    const boxes = [
+      ...new Set(
+        targets.map((el) =>
+          el.matches('input:is([type="checkbox"], [type="radio"])') && el.closest('label')
+            ? el.closest('label')
+            : el,
+        ),
+      ),
+    ];
+    const info = boxes.map((el) => {
+      const r = el.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      let ok = r.width >= targetMin - 0.5 && r.height >= targetMin - 0.5;
+      if (!ok) {
+        // The 9 points of the square (corners a little inside, edge middles, centre). Points
+        // outside the window or the boxes that clip the target are left out.
+        let hits = 0;
+        let seen = 0;
+        for (const dx of [-half + 1, 0, half - 1])
+          for (const dy of [-half + 1, 0, half - 1]) {
+            const x = cx + dx;
+            const y = cy + dy;
+            if (!inView(el, x, y)) continue;
+            // null: past the page's last pixel (Chromium rounds 899.5 up to 900 of 900).
+            const hit = document.elementFromPoint(x, y);
+            if (!hit) continue;
+            seen++;
+            if (hit === el || el.contains(hit)) hits++;
+          }
+        // Not in view at all (scrolled away inside its box): nothing to measure here.
+        ok = hits === seen;
+      }
+      return { el, r, cx, cy, ok };
+    });
+    for (const a of info) {
+      if (a.ok) continue;
+      // The target too close to it (none with large targets: there size alone counts).
+      let near = null;
+      for (const b of info) {
+        if (near || large) break;
+        if (b === a || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        if (!b.ok) {
+          if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < targetMin - 0.5) near = b.el;
+          continue;
+        }
+        const nx = Math.max(b.r.left, Math.min(a.cx, b.r.right));
+        const ny = Math.max(b.r.top, Math.min(a.cy, b.r.bottom));
+        if (Math.hypot(a.cx - nx, a.cy - ny) < half - 0.5) near = b.el;
+      }
+      if (large || near)
+        found[a.el.getAttribute('role') === 'separator' ? 'sash' : 'small'].push({
+          at: path(a.el),
+          text: (nameOf(a.el) || '').slice(0, 40),
+          size: `${Math.round(a.r.width)}x${Math.round(a.r.height)}`,
+          near: near ? path(near).split(' > ').slice(-2).join(' > ') : undefined,
         });
     }
     // An <svg> either says what it shows (role="img" and a name) or hides itself as decoration.
@@ -641,11 +749,13 @@ const visit = async (name, act, wait = 900) => {
   }
   await win.waitForTimeout(wait);
   await win.screenshot({ path: join(out, `${name}.png`) });
+  // The target size the page is measured against (inspect() takes no arguments).
+  await win.evaluate((t) => (window.__auditTargets = t), { targetMin, large: largeTargets });
   const r = await inspect();
   results.push({ screen: name, ...r });
   const n = (k) => r[k].length;
   console.log(
-    `${name.padEnd(28)} clip ${n('clipped')} txt ${n('badText')} unnamed ${n('unnamed')} title ${n('titleOnly')} svg ${n('svg')} img ${n('images')} out ${n('outside')} overlap ${n('overlap')} contrast ${n('contrast')} small ${n('small')}`,
+    `${name.padEnd(28)} clip ${n('clipped')} txt ${n('badText')} unnamed ${n('unnamed')} title ${n('titleOnly')} svg ${n('svg')} img ${n('images')} out ${n('outside')} overlap ${n('overlap')} contrast ${n('contrast')} tiny ${n('tiny')} small ${n('small')} sash ${n('sash')}`,
   );
 };
 const esc = async () => {
@@ -665,10 +775,12 @@ for (const theme of themes) {
   const painted = await win.evaluate(() => ({
     bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
     scale: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim(),
+    target: getComputedStyle(document.documentElement).getPropertyValue('--target-min').trim(),
     size: `${innerWidth}x${innerHeight}`,
   }));
   console.log(
     `theme ${theme}: --bg ${painted.bg}  --font-scale ${painted.scale || '1'}  page ${painted.size}` +
+      `  --target-min ${painted.target}` +
       (textSpacing ? '  text spacing 1.4.12' : ''),
   );
   const p = (s) => `${theme}-${s}`;
@@ -816,11 +928,10 @@ const closed = await Promise.race([
 if (!closed) console.log('the app did not close in 15 s: killed');
 // Helpers the app started (a headless Godot for GDScript, language servers) can outlive it and
 // keep this script's pipes open: the whole process tree goes.
-const pid = app.process().pid;
 try {
   if (process.platform === 'win32')
-    execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
-  else app.process().kill();
+    execFileSync('taskkill', ['/PID', String(appPid), '/T', '/F'], { stdio: 'ignore' });
+  else process.kill(appPid);
 } catch {
   // already gone
 }
@@ -831,8 +942,15 @@ console.log('report:', join(out, 'report.json'));
 const clipped = results.reduce((n, r) => n + r.clipped.length, 0);
 const outside = results.reduce((n, r) => n + r.outside.length, 0);
 const overlap = results.reduce((n, r) => n + r.overlap.length, 0);
-console.log(`clipped ${clipped}  outside ${outside}  overlap ${overlap}`);
+const small = results.reduce((n, r) => n + r.small.length, 0);
+const sash = results.reduce((n, r) => n + r.sash.length, 0);
+console.log(
+  `clipped ${clipped}  outside ${outside}  overlap ${overlap}  small ${small}  (sash ${sash})`,
+);
 for (const r of results)
-  for (const k of ['clipped', 'outside', 'overlap'])
-    for (const x of r[k]) console.log(`  [${r.screen}] ${k}: ${x.at}  "${x.text ?? ''}"`);
-process.exit(strict && clipped + outside + overlap > 0 ? 1 : 0);
+  for (const k of ['clipped', 'outside', 'overlap', 'small', 'sash'])
+    for (const x of r[k])
+      console.log(
+        `  [${r.screen}] ${k}: ${x.at}  "${x.text ?? ''}"${x.size ? ' ' + x.size : ''}${x.near ? ` (junto a ${x.near})` : ''}`,
+      );
+process.exit((strict && clipped + outside + overlap > 0) || small > 0 ? 1 : 0);

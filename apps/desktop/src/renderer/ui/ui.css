@@ -372,12 +372,15 @@
     border-radius: var(--radius-xs);
     padding: var(--space-0-5) var(--space-1-5);
     cursor: pointer;
+    /* F6.3.4: 24 px targets. */
+    min-height: var(--target-min);
   }
   .ui-toast-action {
     color: var(--accent-11);
     font-weight: 600;
   }
   .ui-toast-close {
+    min-width: var(--target-min);
     color: var(--fg-dim);
     font-size: var(--text-md);
     line-height: 1;
