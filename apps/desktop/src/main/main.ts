@@ -5897,18 +5897,20 @@ function buildMenu(): void {
         },
         {
           label: `Acerca de ${APP_NAME}`,
+          // Rediseño F7.2.2: Settings → About in the window it was used from. With no window
+          // (macOS keeps the menu with every window closed) the native dialog is still there.
           click: async (_item, bw) => {
-            const w = (winOf(bw) ?? focused())!;
+            const w = winOf(bw) ?? focused();
+            if (w) return send(w, { type: 'command', command: 'help.about' });
             const about = aboutInfo();
-            const { response } = await dialog.showMessageBox(w.win, {
+            await dialog.showMessageBox({
               title: about.name,
               message: `${about.name} ${about.version} · ${planName()}`,
               detail: `Electron ${about.electron} · Node ${about.node}\nEditor multi-IA · GPL-3.0-or-later`,
-              buttons: ['Aceptar', 'Licencias'],
+              buttons: ['Aceptar'],
               defaultId: 0,
               cancelId: 0,
             });
-            if (response === 1) send(w, { type: 'command', command: 'help.licenses' });
           },
         },
       ],

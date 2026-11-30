@@ -25,6 +25,8 @@ import { t3 } from './components/three/strings3d';
 import { ta } from './components/automations/automationsStrings';
 import { layoutCommands } from './layout/layoutCommands';
 import { a11yCommands } from './a11yCommands';
+import { tab as aboutText } from './components/settings/aboutStrings';
+import { goToSetting } from './components/settings/settingsNav';
 import { focusRegion } from './layout/regions';
 import { comboFromEvent } from './keys';
 import { localShortcuts, runLocal, type KeyZone } from './localShortcuts';
@@ -652,6 +654,12 @@ function baseCommands(): Command[] {
       id: 'help.shortcuts',
       label: t('shortcuts'),
       run: () => setState({ modal: { kind: 'shortcuts' } }),
+    },
+    {
+      // F7.2.2: Help → About, the palette and the version in the status bar open Settings → About.
+      id: 'help.about',
+      label: aboutText('cmdOpen'),
+      run: () => goToSetting('about'),
     },
     {
       id: 'help.licenses',

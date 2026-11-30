@@ -43,6 +43,13 @@ const es = {
     'about acerca de versión version build commit electron chromium node v8 sistema operativo arquitectura copiar detalle',
   searchUpdatesKeywords: 'update updates actualizar actualización actualizaciones nueva versión',
   searchDiagnosticsKeywords: 'diagnostic diagnóstico log registro reporte fallo bug',
+  cmdOpen: 'Acerca de Zinarix Studio',
+  showVersion: 'Mostrar la versión en la barra de estado',
+  showVersionHint:
+    'Al pulsarla se abre esta sección. Un punto indica que no es la versión estable.',
+  statusVersion: 'Versión {version}. Abrir Acerca de',
+  statusVersionChannel: 'Versión {version}, canal {channel}. Abrir Acerca de',
+  searchStatusKeywords: 'barra de estado status bar versión version mostrar show',
 };
 
 const en: typeof es = {
@@ -87,6 +94,12 @@ const en: typeof es = {
     'about acerca de versión version build commit electron chromium node v8 operating system architecture copy details',
   searchUpdatesKeywords: 'update updates actualizar actualización actualizaciones new version',
   searchDiagnosticsKeywords: 'diagnostic diagnóstico log report bug',
+  cmdOpen: 'About Zinarix Studio',
+  showVersion: 'Show the version in the status bar',
+  showVersionHint: 'Clicking it opens this section. A dot means it is not the stable version.',
+  statusVersion: 'Version {version}. Open About',
+  statusVersionChannel: 'Version {version}, {channel} channel. Open About',
+  searchStatusKeywords: 'status bar barra de estado version versión show mostrar',
 };
 
 export type KeyAb = keyof typeof es;
@@ -94,4 +107,11 @@ export type KeyAb = keyof typeof es;
 export function tab(key: KeyAb, vars: Record<string, string | number> = {}): string {
   const s = (lang === 'en' ? en : es)[key];
   return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
+/** "Beta", "Desarrollo (desde el código)": the name of a release channel. */
+export function channelText(channel: 'stable' | 'beta' | 'dev'): string {
+  return tab(
+    channel === 'stable' ? 'channelStable' : channel === 'beta' ? 'channelBeta' : 'channelDev',
+  );
 }

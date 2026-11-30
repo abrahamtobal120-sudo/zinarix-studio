@@ -13,6 +13,7 @@ import { useDebug } from '../debug';
 import { api, getState, setState, useStore } from '../store';
 import { Button, Tooltip } from '../ui';
 import { useToolbarRoving } from './useToolbarRoving';
+import { VersionStatus } from './VersionStatus';
 import { tl } from './i18nLayout';
 
 /** Every item of the bar, ours or drawn by another component (popover triggers, the plan). */
@@ -255,6 +256,7 @@ export function StatusBar() {
           { prio: 3 },
         )}
         <PlanBadge />
+        <VersionStatus />
       </div>
     </footer>
   );

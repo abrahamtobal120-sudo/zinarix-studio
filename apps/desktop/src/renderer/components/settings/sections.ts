@@ -232,6 +232,7 @@ export const SECTIONS: readonly SettingsSection[] = [
       [tab('copyAll'), undefined, 'copiar copy reporte report bug'],
       [tab('checkUpdates'), undefined, tab('searchUpdatesKeywords')],
       [t('exportDiagnostics'), undefined, tab('searchDiagnosticsKeywords')],
+      [tab('showVersion'), tab('showVersionHint'), tab('searchStatusKeywords')],
     ],
   },
 ];

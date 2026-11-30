@@ -3,12 +3,13 @@ import type { AboutInfo } from '../../../shared/api';
 import { ACCOUNT_URL } from '../../../shared/account';
 import { formatAbout } from '../../../shared/buildInfo';
 import { lang, t } from '../../i18n';
-import { api, setState, toast, useStore } from '../../store';
+import { api, setState, toast, updatePrefs, useStore } from '../../store';
 import { Button, PanelState, Skeleton } from '../../ui';
 import { CopyButton, SuccessCheck, announceFeedback, useFlash } from '../../ui/Feedback';
 import { Icon } from '../Icon';
 import { planLabel } from '../Plan';
 import { tab, type KeyAb } from './aboutStrings';
+import { Toggle } from './Toggle';
 import './about.css';
 
 /** One row of the detail table: its name, what it shows, what a click copies and its tooltip. */
@@ -222,6 +223,7 @@ type Load =
 export function AboutSection() {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const license = useStore((s) => s.license);
+  const showVersion = useStore((s) => s.prefs.showVersionInStatusBar);
   const read = useCallback(() => {
     setLoad({ kind: 'loading' });
     api()
@@ -286,6 +288,13 @@ export function AboutSection() {
       <div className="about-copy-all" data-setting={tab('copyAll')}>
         <CopyButton text={() => formatAbout(info)} label={tab('copyAll')} showLabel />
       </div>
+      {/* F7.2.2: the version at the end of the status bar opens this section. */}
+      <Toggle
+        label={tab('showVersion')}
+        hint={tab('showVersionHint')}
+        checked={showVersion}
+        onChange={(v) => void updatePrefs({ showVersionInStatusBar: v })}
+      />
 
       <h3>{tab('actions')}</h3>
       <Updates version={info.version} />
