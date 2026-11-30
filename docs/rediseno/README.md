@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 15      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 16      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **148** |
+|      | **Total**                                              | **167** | **149** |
 
 ---
 
@@ -1470,7 +1470,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
     - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
-  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`) y "Flags" con F7.4.6 (`e7cf9f2`) y "Herramientas" con F7.4.7 (`552912a`).
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`) y "Flags" con F7.4.6 (`e7cf9f2`) y "Herramientas" con F7.4.7 (`552912a`), que desde F7.4.8 (`e8e77f8`) termina con "Simular errores".
 
 - **2026-11-30 · F7.4.2 (`0fa63a3`):** el inspector de estado, la vista "Estado" del panel de desarrollador.
   - **`components/dev/sanitize.ts`:** `sanitize(valor)` hace una copia profunda que (a) cambia por `"•••"` el valor de toda clave cuyo nombre contenga `key`, `token`, `secret`, `password`, `auth`, `cookie`, `credential` o `license` (regla 4); (b) corta los textos de más de 500 caracteres y (c) las listas de más de 100, dejando `… (+N)`; (d) resume desde el 6.º nivel como `[Object(n)]` / `[Array(n)]`; (e) cambia funciones, `Map`, `Set`, instancias de clase, nodos del DOM y referencias circulares por su tipo. Además pasa cada texto **y cada nombre de clave** por `redact` (regla 2), así que una llave pegada en un campo normal sale como `[REDACTADO]`. `hideChatText()` deja los turnos y la cola de cada chat como conteo y los textos a medio enviar como su largo.
@@ -1647,6 +1647,31 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **"Recargar ventana"** recarga (sin archivos sin guardar no pregunta).
     - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 % (y en la confirmación), sin errores de página.
     - **Sin probar en la app:** "Reiniciar la app" (cerraría la sesión de Playwright). Lo cubre la prueba de la vista, y usa el `app.relaunch` que ya existía.
+
+- **2026-11-30 · F7.4.8 (`e8e77f8`):** simular errores, al final de la vista "Herramientas" (el panel tiene seis vistas fijas desde F7.4.1, así que no se añadió una séptima).
+  - **`components/dev/ErrorSimulator.tsx` (nuevo):** tres grupos con nombre. Cada fila dice qué debería verse (enlazado al botón con `aria-describedby`), y el botón lleva el nombre de la fila ("Hacer fallar: Barra lateral"). Lo que pasa se escribe debajo de la introducción y se anuncia.
+    - **Barreras de error:** barra lateral, editor, panel inferior, chat, un mensaje del chat, diálogos, Video Studio, barra de estado y toda la app. "Toda la app" pide confirmación (y avisa de los archivos sin guardar). Si la zona no está en pantalla, no falla nada y se dice.
+    - **Otros errores:** error en un manejador de clic, promesa rechazada sin capturar, trozo diferido que no carga (con `lazyNamed`: falla la primera carga y "Reintentar" carga), IPC lento (5 s), IPC que falla, y error y rechazo sin capturar en el proceso principal.
+    - **Estados:** cargando, vacío o error en el panel lateral durante 10 s; "Reintentar" del error o "Quitar el estado forzado" lo quitan antes.
+  - **`components/dev/devFaults.ts` (nuevo):** `devCrash` del plan y el estado forzado, en un store pequeño propio (`useSyncExternalStore`) en vez del de la app: así las ~30 barreras no se vuelven a dibujar con cada cambio del store grande, y `store.ts` (con cambios de otra sesión) no se tocó. No se puede fijar con el modo apagado, y lo que ya estaba fijado se ignora si se apaga. Del fallo solo se encarga **una** barrera, la primera que se dibuja con ese scope o prefijo (la de fuera si se anidan, el primer mensaje del chat), identificada por `useId` para que el reintento de React no la pierda. Se borra con "Reintentar", cuando la barrera se reinicia por `resetKey`, o a los 1,5 s si ninguna lo tomó.
+  - **`components/ErrorBoundary.tsx`:** entre la barrera y su zona va `DevFaultGate`, siempre presente para no volver a montar las zonas al cambiar el modo. Lanza un `SimulatedError` al dibujarse y, en las barreras `sidebar:*`, dibuja el estado forzado. `reportError` manda `<scope>:simulated` para estos errores. La vista compacta (un mensaje) solo ofrece "Reintentar" si el error es simulado; para un error real sigue sin reintento.
+  - **`shared/devSimulate.ts` (nuevo):** `SimulatedError`, `isSimulated` (también si va como `cause` de un `ChunkLoadError` o si llega por IPC solo con el mensaje), `simulatedScope` y `crashHits`.
+  - **`main/devTools.ts`:** `simulate` hace lo que dice cada tipo. Añadí el tipo `ipc-error` a `DEV_SIMULATE_KINDS` en `api.ts` (es el "IPC caído" de la tarea); como `handle()` no registra lo que lanza un manejador, `simulate` lo registra él como `main:ipc:simulated`. Los dos manejadores de proceso de `main.ts` usan `simulatedScope`. En `api.ts` y `main.ts`, que tienen cambios sin commit de otra sesión, entraron solo mis líneas (índice armado sobre HEAD).
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **El commit solo sobre HEAD (worktree):** typecheck limpio, 84 de 84 en `devMode`, `errorSimulator`, `toolsPanel`, `devPanel` e `ipc-contract`, y 29 de 29 en las pruebas que usan `ErrorBoundary` o `lazyNamed`.
+    - **`test/devMode.test.ts`** (7 pruebas nuevas): la marca y `crashHits`; `main-error` lanza después de responder; `main-rejection` deja una promesa rechazada sin escuchar; `slow-ipc` espera 5000 ms; `ipc-error` falla y queda en el registro como `main:ipc:simulated`; y nada con el modo apagado.
+    - **`test/ui/errorSimulator.test.tsx`** (14 pruebas, nuevo): una zona falla sola, se registra marcada, el foco va a "Reintentar" y este la recupera y borra el fallo; una sola barrera lo toma (la de fuera y el primer mensaje); una zona que no está en pantalla no falla después; nada con el modo apagado; "Toda la app" pregunta, y al confirmar sale la vista raíz con la versión y "Copiar detalle" (al cancelar, nada); el trozo diferido; la promesa; el error de un clic llega a la ventana y no a una barrera; los fallos de main y el IPC lento; y los estados forzados (los tres, "Reintentar", fin a los 10 s y nada con el modo apagado).
+    - **vitest entero:** pasan 4864 y fallan 4: las 3 de siempre (2 de `uiTokens` y PlatformIO, que necesita internet) y `core.test.ts › catalog › accepts hot updates…`, que da `fetch failed` en `packages/core`, que esta tarea no toca y la otra sesión tiene cambiado.
+  - **VA (app compilada, `%TEMP%\zs-f748\va.mjs`, 50 de 50):**
+    - **Modo apagado:** `dev:simulate` rechaza los 4 tipos con "dev mode is off".
+    - **Barreras con vista, con una conversación real con Ollama (`qwen2.5:1.5b`):** barra lateral, editor, panel inferior y chat muestran su vista de error dentro de su región (`data-region`) y no hay ninguna otra en la página; el foco va a "Reintentar", que la recupera (el editor vuelve con el panel de desarrollador abierto). "Un mensaje del chat" cambia solo el primer mensaje por "No se pudo mostrar este mensaje" (de los 2 mensajes queda 1 dibujado) y "Reintentar" lo devuelve.
+    - **Zonas silenciosas:** barra de estado (desaparece), diálogos y Video Studio muestran el aviso "Falló …" con "Reintentar", sin vista de error en ninguna zona; "Reintentar" las recupera.
+    - **Otros errores:** el clic y la promesa quedan en el registro como `renderer:window:simulated` y `renderer:promise:simulated` sin tirar ninguna zona. El trozo diferido muestra "No se pudo cargar este panel" solo en su hueco y "Reintentar" lo carga. El IPC lento responde en 5009 ms con el botón ocupado, y otra llamada hecha mientras tanto responde al momento. El IPC que falla se dice en la vista. El error y el rechazo de main quedan como `main:uncaughtException:simulated` y `main:unhandledRejection:simulated`, y la app sigue en la misma ventana, sin el diálogo de Electron.
+    - **Estados:** el esqueleto, el vacío "Nada que mostrar (simulado)" y el error con `role="alert"` y "Reintentar" salen en el panel lateral; "Reintentar" lo devuelve y el vacío se va solo a los 10 s.
+    - **Registro:** la vista "Registro" muestra los 14 ámbitos `…:simulated`, y uno nuevo sale en 115 ms (el criterio pendiente de F7.4.3).
+    - **Toda la app:** confirmación; la barrera raíz con "Zinarix Studio tuvo un error", la versión, "Recargar la ventana" y "Copiar detalle"; `renderer:app:simulated` en el registro; "Recargar la ventana" vuelve a la app.
+    - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 % (en la primera vuelta también con el error forzado, el trozo fallido y la barra lateral caída). Los únicos errores de página son los simulados a propósito.
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
 
@@ -4440,7 +4465,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   4. Sigue al final solo si el usuario está al final. Máximo 5000 líneas en memoria.
   5. Incluye también los errores del renderer que ya pasan por `reportError`.
 - **Aceptación:**
-  - [x] Provocar un error (con `F7.4.8`) lo muestra en menos de 1 s. (Comprobado con un error lanzado en la ventana: 71–79 ms. Con `F7.4.8` falta repetirlo cuando exista.)
+  - [x] Provocar un error (con `F7.4.8`) lo muestra en menos de 1 s. (Comprobado con un error lanzado en la ventana: 71–79 ms. Repetido con `F7.4.8`: un `dev:simulate('ipc-error')` sale en la vista en 115 ms.)
   - [x] Ninguna línea contiene una llave: prueba que escribe en el log una cadena con forma de llave (`sk-…`) y comprueba que llega redactada.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F7.4.2, F7.4.4–F7.4.9.
@@ -4528,7 +4553,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.8 — Simular errores
 
-- [ ] Hecha
+- [x] Hecha (e8e77f8) — verificada en la app compilada con Ollama (50 de 50; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.4.1, F2.1.2
 - **Archivos:** `components/dev/ErrorSimulator.tsx` (NUEVO), `components/ErrorBoundary.tsx`, `main/devTools.ts`
@@ -4539,9 +4564,9 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   4. Sección "Estados": forzar "cargando", "vacío" y "error" en el panel lateral activo durante 10 s (los paneles que usan `PanelState` leen un valor de depuración del store).
   5. Cada botón dice qué debería verse.
 - **Aceptación:**
-  - [ ] Cada botón de barrera muestra la vista de error **solo** en su zona y "Reintentar" la recupera.
-  - [ ] "Toda la app" muestra la barrera raíz con la versión y "Copiar detalle".
-  - [ ] Los errores simulados aparecen en el registro marcados como `simulated`.
+  - [x] Cada botón de barrera muestra la vista de error **solo** en su zona y "Reintentar" la recupera. (En la app, las 8 zonas: barra lateral, editor, panel inferior, chat y un mensaje con su vista en su región y ninguna otra; diálogos, Video Studio y barra de estado, que son silenciosas, con su aviso y "Reintentar".)
+  - [x] "Toda la app" muestra la barrera raíz con la versión y "Copiar detalle". (Después de una confirmación; "Recargar la ventana" vuelve a la app.)
+  - [x] Los errores simulados aparecen en el registro marcados como `simulated`. (Con el sufijo `:simulated` en el ámbito: los 14 tipos en la vista "Registro".)
 - **Prueba:** VB y VA.
 - **Paralelo con:** F7.4.2–F7.4.7, F7.4.9.
 - **Riesgo y reversa:** bajo (inactivo sin el modo). Reversa: `git revert`.
