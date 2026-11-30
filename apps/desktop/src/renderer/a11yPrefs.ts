@@ -23,11 +23,24 @@ export type HtmlAttrs = {
   style: Record<'--font-scale', string>;
 };
 
+/**
+ * Rediseño F6.3.1: the text size of Accessibility as a plain factor (80 % … 200 % → 0.8 … 2),
+ * the same one --font-scale holds for the stylesheets.
+ */
+export function fontScaleFactor(prefs: Pick<Prefs, 'fontScale'>): number {
+  const scale = Number.isFinite(prefs.fontScale) ? prefs.fontScale : 100;
+  return Math.min(200, Math.max(80, scale)) / 100;
+}
+
+/** A pixel font size (Monaco, xterm, canvases) scaled by the text size of Accessibility. */
+export function scaledFontSize(base: number, prefs: Pick<Prefs, 'fontScale'>): number {
+  return Math.round(base * fontScaleFactor(prefs));
+}
+
 /** Pure: the attributes and variables that a set of preferences puts on <html>. */
 export function htmlAttrs(prefs: A11yPrefs, system: SystemA11y): HtmlAttrs {
   const reduce =
     prefs.reduceMotion === 'on' || (prefs.reduceMotion === 'system' && system.reducedMotion);
-  const scale = Number.isFinite(prefs.fontScale) ? prefs.fontScale : 100;
   return {
     attrs: {
       'data-motion': reduce ? 'reduce' : 'full',
@@ -36,7 +49,7 @@ export function htmlAttrs(prefs: A11yPrefs, system: SystemA11y): HtmlAttrs {
       'data-targets': prefs.largeTargets ? 'large' : null,
       'data-dev': prefs.devMode ? 'on' : null,
     },
-    style: { '--font-scale': String(Math.min(200, Math.max(80, scale)) / 100) },
+    style: { '--font-scale': String(fontScaleFactor(prefs)) },
   };
 }
 

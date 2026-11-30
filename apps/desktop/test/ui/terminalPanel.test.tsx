@@ -33,7 +33,12 @@ const h = vi.hoisted(() => {
       next = 1;
     },
     emit: (ev: Ev) => listeners.forEach((l) => l(ev)),
-    state: { settings: { theme: 'dark' }, maximized: null, panelView: 'terminal' },
+    state: {
+      settings: { theme: 'dark' },
+      maximized: null,
+      panelView: 'terminal',
+      prefs: { fontScale: 100 },
+    },
   };
 });
 
@@ -181,6 +186,20 @@ describe('TerminalPanel (F4.4.1)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(h.terminal.kill).not.toHaveBeenCalled();
     expect(screen.queryByRole('tab', { name: /PowerShell/ })).toBeNull();
+  });
+
+  it('the text size of Accessibility sizes the terminal, and a change reaches open ones (F6.3.1)', async () => {
+    h.state.prefs.fontScale = 150;
+    const { rerender } = render(<TerminalPanel />);
+    const tab = await waitFor(() => sessionTab(/1: PowerShell/));
+    expect(h.xterms[0]!.options.fontSize).toBe(20); // 13 px × 1.5, rounded
+    h.state.prefs.fontScale = 200;
+    rerender(<TerminalPanel />);
+    expect(h.xterms[0]!.options.fontSize).toBe(26);
+    // No new session: the open one changed in place.
+    expect(h.terminal.create).toHaveBeenCalledTimes(1);
+    h.state.prefs.fontScale = 100;
+    fireEvent.keyDown(tab, { key: 'Delete' });
   });
 
   it('a theme change repaints open terminals with the tokens', async () => {

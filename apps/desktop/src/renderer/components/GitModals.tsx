@@ -3,6 +3,7 @@ import type { GitHubRepoView, GitHubStatus } from '../../shared/api';
 import { t } from '../i18n';
 import { languageFor, monaco } from '../monaco';
 import { api, openFile, setState, toast, useStore } from '../store';
+import { scaledFontSize } from '../a11yPrefs';
 import { openLink } from '../links';
 import { monacoTheme } from '../themes';
 import { Button, Field, IconButton, Input, PanelState, ProgressBar, SegmentedControl } from '../ui';
@@ -32,7 +33,8 @@ function CloseButton({ className, disabled }: { className?: string; disabled?: b
 export function GitDiff({ path, staged }: { path: string; staged: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const theme = useStore((s) => s.settings.theme);
-  const fontSize = useStore((s) => s.prefs.fontSize);
+  // Rediseño F6.3.1: the editor's size times the text size of Accessibility.
+  const fontSize = useStore((s) => scaledFontSize(s.prefs.fontSize, s.prefs));
   const [data, setData] = useState<{ before: string; after: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);

@@ -529,7 +529,7 @@
   /* The option buttons (Aa, ab, .*) are ui/IconButton with aria-pressed. */
   .sx-toggle {
     font:
-      600 11.5px ui-monospace,
+      600 calc(11.5px * var(--font-scale)) ui-monospace,
       monospace;
   }
   .sx-toggle[aria-pressed='true'] {

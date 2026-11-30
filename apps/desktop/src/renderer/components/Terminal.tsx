@@ -6,7 +6,8 @@ import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import type { ChatContext } from '../../shared/api';
 import { t } from '../i18n';
-import { api, attachToChat, setState, toast, toggleMaximized, useStore } from '../store';
+import { api, attachToChat, getState, setState, toast, toggleMaximized, useStore } from '../store';
+import { scaledFontSize } from '../a11yPrefs';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { DebugConsole, ProblemsView, useProblemCounts } from './Problems';
@@ -15,6 +16,11 @@ import { useDebug } from '../debug';
 import { tl } from '../layout/i18nLayout';
 import { Button, IconButton, Menu, Spinner, Tabs, Tooltip } from '../ui';
 import type { ButtonProps, MenuItem, TabItem } from '../ui';
+
+/** Rediseño F6.3.1: the terminal's 13 px times the text size of Accessibility. */
+export function termFontSize(prefs: { fontScale: number }): number {
+  return scaledFontSize(13, prefs);
+}
 
 /** Id of the view area under the bottom panel's header (the tabs point at it). */
 export const PANEL_VIEW_BODY = 'bottom-panel-view';
@@ -283,6 +289,7 @@ export function TerminalPanel() {
   const maximized = useStore((s) => s.maximized === 'panel');
   const view = useStore((s) => s.panelView);
   const panelOpen = useStore((s) => s.panelOpen);
+  const fontScale = useStore((s) => s.prefs.fontScale);
   const host = useRef<HTMLDivElement>(null);
   const [ids, setIds] = useState<number[]>([]);
   const isWindows = navigator.userAgent.includes('Windows');
@@ -316,7 +323,7 @@ export function TerminalPanel() {
       el.className = 'xterm-host';
       const xterm = new XTerm({
         fontFamily: "'JetBrains Mono', 'Cascadia Mono', 'Fira Code', Menlo, Consolas, monospace",
-        fontSize: 13,
+        fontSize: termFontSize(getState().prefs),
         lineHeight: 1.15,
         cursorBlink: true,
         cursorStyle: 'bar',
@@ -444,6 +451,17 @@ export function TerminalPanel() {
         firstCreate = null;
       });
   }, [panelOpen, create]);
+
+  // Rediseño F6.3.1: a change of the text size of Accessibility resizes the open terminals
+  // right away and measures the grid again (more or fewer columns), without reopening them.
+  useEffect(() => {
+    const size = termFontSize({ fontScale });
+    for (const term of terms.values()) {
+      if (term.xterm.options.fontSize === size) continue;
+      term.xterm.options.fontSize = size;
+      if (term.el.offsetParent) term.fit.fit();
+    }
+  }, [fontScale]);
 
   // A theme change (an extension theme too, which leaves settings.theme as it was) repaints the
   // open terminals with the new tokens.

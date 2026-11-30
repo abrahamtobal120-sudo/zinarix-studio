@@ -93,7 +93,7 @@ beforeEach(() => {
     removeItem: (k: string) => void mem.delete(k),
   });
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => fakeContext(fonts) as unknown as CanvasRenderingContext2D,
+    () => fakeContext(fonts) as never,
   );
   globalThis.ResizeObserver ??= class {
     observe() {}
@@ -167,10 +167,12 @@ describe('F6.2.6 useThrottled', () => {
 });
 
 describe('F6.2.6 serial plot', () => {
-  const data = (values: number[]): PlotData => ({
-    series: ['temp'],
-    samples: values.map((v, i) => ({ n: i, values: { temp: v } })),
-  });
+  // The plot reads only series and samples of the PlotData class.
+  const data = (values: number[]): PlotData =>
+    ({
+      series: ['temp'],
+      samples: values.map((v, i) => ({ n: i, values: { temp: v } })),
+    }) as unknown as PlotData;
 
   it('is an image whose name says min, max and last of each series, once a second', () => {
     vi.useFakeTimers();

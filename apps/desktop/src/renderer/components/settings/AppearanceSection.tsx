@@ -4,6 +4,7 @@ import { THEME_IDS } from '../../../shared/api';
 import { runCommand } from '../../commands';
 import { lang, t } from '../../i18n';
 import { setState, setTheme, updatePrefs, useStore } from '../../store';
+import { scaledFontSize } from '../../a11yPrefs';
 import { THEMES } from '../../themes';
 import {
   activeExtTheme,
@@ -246,7 +247,8 @@ export function AppearanceSection() {
       </SettingRow>
       <div
         className="font-sample"
-        style={{ fontFamily: prefs.fontFamily, fontSize: prefs.fontSize }}
+        // Rediseño F6.3.1: the sample shows the editor's size as it really looks (× fontScale).
+        style={{ fontFamily: prefs.fontFamily, fontSize: scaledFontSize(prefs.fontSize, prefs) }}
       >
         {'const saludo = (nombre) => `Hola, ${nombre}!`; // => != === 0x1F'}
       </div>

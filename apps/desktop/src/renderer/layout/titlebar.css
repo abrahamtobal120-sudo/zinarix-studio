@@ -17,6 +17,12 @@
     padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
     background: var(--activity);
     color: var(--fg-dim, var(--fg));
+    /* Rediseño F6.3.1: the bar's height is fixed (the system sets it for − □ ×); its text grows
+     * with the text size of Accessibility only as far as it fits. The caps reach the buttons of
+     * ui/ inside it too (their menus open in a portal, outside the bar). */
+    --text-sm: min(calc(12px * var(--font-scale)), calc(var(--titlebar-h) / 2));
+    --text-xs: min(calc(11px * var(--font-scale)), calc(var(--titlebar-h) * 0.44));
+    --text-2xs: min(calc(10px * var(--font-scale)), calc(var(--titlebar-h) * 0.4));
     font-size: var(--text-sm);
     border-bottom: 1px solid var(--border);
     -webkit-app-region: drag;

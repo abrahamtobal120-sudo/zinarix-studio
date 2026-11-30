@@ -11,8 +11,10 @@
   body {
     background: var(--bg);
     color: var(--fg);
+    /* Rediseño F6.3.1: 13 px times the text size of Accessibility; whatever inherits the body's
+     * size (the chat box, Git rows…) follows it too. */
     font:
-      13px/1.4 system-ui,
+      var(--text-base) / 1.4 system-ui,
       -apple-system,
       'Segoe UI',
       Ubuntu,

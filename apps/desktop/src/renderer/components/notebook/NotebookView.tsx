@@ -1,4 +1,5 @@
 import { useRovingGroup } from '../../a11y';
+import { scaledFontSize } from '../../a11yPrefs';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
 import { monaco } from '../../monaco';
@@ -544,8 +545,10 @@ function Cells({ doc }: { doc: NbDoc }) {
     e.preventDefault();
   };
 
+  // Rediseño F6.3.1: the editor's size times the text size of Accessibility.
+  const fontSize = scaledFontSize(prefs.fontSize, prefs);
   return (
-    <div className="nb-cells" ref={list} style={{ fontSize: prefs.fontSize }}>
+    <div className="nb-cells" ref={list} style={{ fontSize }}>
       {doc.cells.map((c, i) => (
         <Cell
           key={c.uid}
@@ -554,7 +557,7 @@ function Cells({ doc }: { doc: NbDoc }) {
           first={i === 0}
           last={i === doc.cells.length - 1}
           selected={doc.selected === c.uid}
-          fontSize={prefs.fontSize}
+          fontSize={fontSize}
           fontFamily={prefs.fontFamily}
           onKey={(e) => onKey(e, c)}
           onRun={() => run(c.uid, 'stay')}

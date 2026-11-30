@@ -35,10 +35,16 @@ import {
   nativeImage,
   protocol,
   safeStorage,
+  screen,
   session,
   shell,
 } from 'electron';
-import type { BaseWindow, IpcMainInvokeEvent, MenuItemConstructorOptions } from 'electron';
+import type {
+  BaseWindow,
+  IpcMainInvokeEvent,
+  MenuItemConstructorOptions,
+  Rectangle,
+} from 'electron';
 import { z } from 'zod';
 import type {
   AboutInfo,
@@ -228,6 +234,7 @@ import { isModelPath, sanitizeScene, type Scene3D } from '../shared/scene3d.js';
 import type { VideoProject } from '../shared/video.js';
 import type { VideoAgentResult } from '../shared/videoAgent.js';
 import { communityTransitions } from './video/communityTransitions.js';
+import { windowMinSize } from './windowMin.js';
 import { MEDIA_EXTENSIONS, PROJECT_EXT, mediaKindOf, validProject } from '../shared/video.js';
 
 let mcp: McpManager | undefined;
@@ -1065,7 +1072,27 @@ function setPrefs(patch: Partial<Prefs>): Prefs {
   if (patch.taskParallel !== undefined) tasks?.setMaxParallel(patch.taskParallel);
   if (patch.devMode === false) dev.disabled();
   applyZoom();
+  if (patch.fontScale !== undefined) applyMinSize();
   return next;
+}
+
+/** Rediseño F6.3.1: the minimum size of a window for the saved text size, on its screen. */
+function minSizeFor(bounds?: Rectangle): { width: number; height: number } {
+  const display = bounds ? screen.getDisplayMatching(bounds) : screen.getPrimaryDisplay();
+  return windowMinSize(prefs().fontScale, display.workAreaSize);
+}
+
+/** A change of the text size resizes every window's minimum right away (and grows a smaller one). */
+function applyMinSize(): void {
+  for (const w of wins.values()) {
+    if (w.win.isDestroyed()) continue;
+    const min = minSizeFor(w.win.getBounds());
+    w.win.setMinimumSize(min.width, min.height);
+    if (w.win.isMaximized() || w.win.isFullScreen()) continue;
+    const [width, height] = w.win.getSize() as [number, number];
+    if (width < min.width || height < min.height)
+      w.win.setSize(Math.max(width, min.width), Math.max(height, min.height));
+  }
 }
 
 /** Sizes every window's interface to the saved zoom (a percentage). */
@@ -6105,12 +6132,15 @@ async function createWindow(
   const light = theme === 'light' || theme.endsWith('-light');
   // A new window opens a little below and to the right of the one it came from.
   const pos = opts.near && !opts.near.win.isDestroyed() ? opts.near.win.getPosition() : null;
+  const min = minSizeFor(
+    opts.near && !opts.near.win.isDestroyed() ? opts.near.win.getBounds() : undefined,
+  );
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
     ...(pos ? { x: pos[0]! + 32, y: pos[1]! + 32 } : {}),
-    minWidth: 800,
-    minHeight: 500,
+    minWidth: min.width,
+    minHeight: min.height,
     title: APP_NAME,
     icon: iconPath(),
     show: false,

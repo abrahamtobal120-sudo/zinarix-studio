@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Prefs } from '../../shared/api';
+import { scaledFontSize } from '../a11yPrefs';
 import { attachDebugToEditor } from '../debug';
 import { attachGitGutter } from '../gitGutter';
 import { type EditorSplit, SPLIT_DEFAULT, ratioAt } from '../editorSplit';
@@ -27,7 +28,8 @@ const SIDE_PANEL = 'editor-side-tabpanel';
 
 export function prefOptions(p: Prefs): monaco.editor.IEditorOptions {
   return {
-    fontSize: p.fontSize,
+    // Rediseño F6.3.1: the editor's size times the text size of Accessibility.
+    fontSize: scaledFontSize(p.fontSize, p),
     fontFamily: p.fontFamily,
     wordWrap: p.wordWrap ? 'on' : 'off',
     minimap: { enabled: p.minimap },
