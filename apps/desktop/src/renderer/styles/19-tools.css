@@ -198,7 +198,7 @@
   }
   /* Rows that act as buttons (role="button"): visible keyboard focus. */
   [role='button']:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: 1px;
   }
 
@@ -346,7 +346,6 @@
   .offline-game-canvas {
     display: block;
     width: 100%;
-    outline: none;
     cursor: pointer;
     touch-action: none;
   }

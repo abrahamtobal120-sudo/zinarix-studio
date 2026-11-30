@@ -356,16 +356,12 @@
     padding-left: calc(var(--space-1-5) + var(--gm-depth, 0) * (var(--space-3) + var(--space-0-5)));
     cursor: pointer;
     white-space: nowrap;
-    outline: none;
   }
   .gm-tnode:hover {
     background: var(--hover);
   }
   .gm-tnode.on {
     background: var(--selection, var(--hover));
-  }
-  .gm-tnode:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--accent);
   }
   /* The fold button stays as narrow as the chevron so the tree keeps its indent. */
   .gm-twisty {

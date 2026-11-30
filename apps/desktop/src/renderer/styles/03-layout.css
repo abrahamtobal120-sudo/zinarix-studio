@@ -238,7 +238,6 @@
     border-radius: var(--radius-xs);
     cursor: pointer;
     white-space: nowrap;
-    outline: none;
     transition: background var(--motion-micro) var(--ease-standard);
   }
   /* Only the rows on screen are mounted (C5): each one is placed by its index. */
@@ -494,7 +493,8 @@
   }
   .sx-field:focus-within {
     border-color: var(--focus);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 25%, transparent);
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -1px;
   }
   .sx-field.error {
     border-color: var(--danger);
@@ -511,6 +511,7 @@
     background: transparent;
     color: var(--fg-strong);
   }
+  /* The box draws the ring (:focus-within above); the input inside is bare. */
   .sx-field .ui-input:focus-visible {
     outline: none;
     box-shadow: none;

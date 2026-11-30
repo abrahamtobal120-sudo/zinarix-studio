@@ -176,7 +176,7 @@
     cursor: default;
   }
   .settings-toggle input[type='checkbox']:not(.ui-switch):focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: 2px;
     box-shadow: none;
   }

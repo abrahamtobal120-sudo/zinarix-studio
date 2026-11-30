@@ -33,10 +33,6 @@
     background: var(--hover);
     border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
   }
-  .chat-list .chat-list-top-new:focus-visible {
-    outline: none;
-    box-shadow: var(--ring);
-  }
   .chat-list .chat-list-top-new .icon {
     color: var(--brand);
   }

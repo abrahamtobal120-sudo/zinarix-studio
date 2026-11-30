@@ -13,6 +13,7 @@
     color: var(--fg);
     font-size: var(--text-base);
     overflow: hidden;
+    /* Focused only to take the studio's keys; a ring round the whole window says nothing (F6.1.1). */
     outline: none;
     /* F5.2.5: hidden until it comes in (.vs-in), and clicks pass through while it leaves. */
     --m-scale: 0.985;
@@ -374,9 +375,6 @@
   .vs-sash.sash-x::after {
     inset: 0 -1.5px;
   }
-  .vs-sash.sash:focus-visible {
-    outline: none;
-  }
   .vs-soon {
     margin: auto;
     padding: 24px;
@@ -543,7 +541,6 @@
     border-radius: var(--radius-md);
     overflow: hidden;
     cursor: grab;
-    outline: none;
   }
   .vs-card:hover,
   .vs-card:focus-visible {

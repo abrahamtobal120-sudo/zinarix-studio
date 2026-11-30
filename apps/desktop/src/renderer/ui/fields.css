@@ -44,7 +44,6 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
     padding: 0 var(--space-6) 0 var(--space-2);
-    outline: none;
     cursor: pointer;
     transition: border-color var(--motion-micro) var(--ease-standard);
   }
@@ -91,7 +90,6 @@
     margin: 0;
     font: inherit;
     cursor: pointer;
-    outline: none;
   }
   .ui-checkbox:focus-visible,
   .ui-switch:focus-visible {

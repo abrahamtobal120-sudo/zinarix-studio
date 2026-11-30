@@ -242,7 +242,7 @@
     background: var(--sel-soft, var(--hover));
   }
   .rp-target:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: -2px;
   }
   .rp-target-icon,

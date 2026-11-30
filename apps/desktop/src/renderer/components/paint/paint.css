@@ -45,7 +45,6 @@
     min-width: 0;
     overflow: hidden;
     background: var(--bg-3);
-    outline: none;
     touch-action: none;
     cursor: crosshair;
   }

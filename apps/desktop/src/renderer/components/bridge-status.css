@@ -61,7 +61,6 @@
   .bridge-opt:hover,
   .bridge-opt:focus-visible {
     background: var(--hover);
-    outline: none;
   }
   .bridge-opt:disabled {
     opacity: 0.5;

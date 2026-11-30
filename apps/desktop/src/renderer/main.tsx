@@ -7,6 +7,7 @@ import './styles';
 import { readSystem } from './a11yPrefs';
 import { App } from './App';
 import { ErrorBoundary, reportError } from './components/ErrorBoundary';
+import { installFocusUnobscured } from './focusUnobscured';
 import { lang } from './i18n';
 import { TooltipProvider } from './ui/Tooltip';
 
@@ -21,6 +22,9 @@ document.documentElement.dataset.motion ??= readSystem().reducedMotion ? 'reduce
 // Errors outside React's render (event handlers, promises) leave a trace in the log file.
 window.addEventListener('error', (e) => reportError('window', e.error ?? e.message));
 window.addEventListener('unhandledrejection', (e) => reportError('promise', e.reason));
+
+// Toasts, banners and the help button step aside while the keyboard focus is under them (F6.1.1).
+installFocusUnobscured(document);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

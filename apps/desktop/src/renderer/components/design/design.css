@@ -47,9 +47,10 @@
     color: var(--brand);
   }
   .dz-ai:focus-within {
-    box-shadow: var(--ring);
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -1px;
   }
-  /* The pill is the field: the input inside draws no box of its own. */
+  /* The pill is the field (its :focus-within draws the ring): the input inside is bare. */
   .dz-ai .ui-input {
     flex: 1;
     min-width: 0;
@@ -214,10 +215,6 @@
   }
   .dz-layer.off {
     opacity: 0.45;
-  }
-  .dz-layer:focus-visible {
-    outline: none;
-    box-shadow: var(--ring);
   }
   .dz-layer-name {
     flex-shrink: 0;

@@ -78,8 +78,69 @@
 
   /* Visible focus on controls drawn by a sibling or without a native ring. */
   .offline-game-canvas:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: 2px;
+  }
+
+  /* F6.1.1: the ring of a row in a list is drawn inside it, so the next row and the edge of the
+     scroller do not cut it. The ring itself comes from the global rule (02-app.css). */
+  :is(
+    .tree-row,
+    .gm-tnode,
+    .dz-layer,
+    .nb-cell,
+    .bridge-opt,
+    .space-opt,
+    .ui-menu-item,
+    [role='treeitem'],
+    [role='option'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox']
+  ):focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+
+  /* F6.1.1, criterion 2.4.11: an element that gets the focus in a list with a fixed header is
+     scrolled clear of that header, not left under it. */
+  .sx-results,
+  .providers-scroll,
+  .mp-list,
+  .diff-review-files,
+  .nb-vars-list,
+  .sb-grid {
+    scroll-padding-top: calc(var(--row-h) + var(--space-1));
+  }
+  /* The timeline: the ruler (28 px) on top and the track names (156 px) on the left. */
+  .vs-tl-scroll {
+    scroll-padding: 32px 0 0 160px;
+  }
+
+  /* F6.1.1, criterion 2.4.11: what floats (toasts, the update and notice banners, the help
+     button) steps aside while the keyboard focus is under it (focusUnobscured.ts). A fade only:
+     nothing moves, and it comes back as soon as the focus leaves that spot. */
+  [data-focus-under] {
+    opacity: 0 !important;
+    transition: opacity var(--motion-short) var(--ease-standard);
+  }
+  [data-focus-under],
+  [data-focus-under] * {
+    pointer-events: none !important;
+  }
+
+  /* Windows contrast themes drop box-shadow and repaint borders: every focus, the fields and the
+     boxes that draw it for a bare input included, gets a ring in the system highlight color. */
+  @media (forced-colors: active) {
+    :focus-visible,
+    :is(
+      .browser-omni,
+      .browser-start-search,
+      .browser-panel-search,
+      .dz-ai,
+      .sx-field
+    ):focus-within {
+      outline: var(--focus-width) solid Highlight !important;
+    }
   }
 
   /* Severity badges: a faint tint of the severity color (set inline) with a border of that

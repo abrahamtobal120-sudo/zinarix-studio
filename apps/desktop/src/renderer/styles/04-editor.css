@@ -171,6 +171,7 @@
     width: 3px;
     background: var(--accent);
   }
+  /* The accent line (::after, above) is the focus: 3 px in --focus (F6.1.1). */
   .editor-split-handle:focus-visible {
     outline: none;
   }

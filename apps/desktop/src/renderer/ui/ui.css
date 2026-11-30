@@ -117,7 +117,6 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
     padding: var(--space-1-5) var(--space-2);
-    outline: none;
     transition: border-color var(--motion-micro) var(--ease-standard);
   }
   .ui-input::placeholder {
@@ -185,7 +184,7 @@
     border-bottom-color: var(--accent);
   }
   .ui-tabs-trigger:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: -2px;
   }
   .ui-tabs-trigger:disabled {
@@ -196,7 +195,7 @@
     padding-top: var(--space-3);
   }
   .ui-tabs-content:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
   }
 
   /* ---- Tooltip ---- */
@@ -234,7 +233,6 @@
     border-radius: var(--radius-xs);
     color: var(--fg);
     cursor: default;
-    outline: none;
     user-select: none;
   }
   .ui-menu-item[data-highlighted],
@@ -390,7 +388,7 @@
   }
   .ui-toast-action:focus-visible,
   .ui-toast-close:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
   }
 
   /* Badge, Kbd, Spinner and ProgressBar live in feedback.css (F1.4.9); Skeleton and EmptyState

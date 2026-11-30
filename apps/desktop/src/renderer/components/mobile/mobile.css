@@ -139,10 +139,6 @@
     align-items: center;
     justify-content: center;
     border-radius: var(--radius-md);
-    outline: none;
-  }
-  .mb-screen:focus-visible {
-    box-shadow: 0 0 0 var(--focus-width) var(--focus);
   }
   .mb-screen img {
     max-width: 100%;

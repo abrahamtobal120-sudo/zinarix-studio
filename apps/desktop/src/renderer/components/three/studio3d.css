@@ -117,7 +117,6 @@
     display: block;
     border-radius: var(--radius-xs);
     box-shadow: 0 0 0 1px var(--border);
-    outline: none;
   }
   .s3-canvas:focus-visible {
     outline: var(--focus-width) solid var(--focus);

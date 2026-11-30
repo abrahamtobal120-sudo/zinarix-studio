@@ -130,11 +130,12 @@
   .activity:active .icon {
     transform: scale(0.9);
   }
+  /* The ring is drawn by ::after, inside the button, so the bar's edge does not cut it (F6.1.1). */
   .activity:focus-visible {
     outline: none;
   }
   .activity:focus-visible::after {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: -1px;
   }
   .activity .activity-badge {
@@ -282,7 +283,6 @@
     height: 28px;
     padding: 0 6px;
     min-width: 0;
-    outline: none;
   }
   .sidebar select:focus {
     border-color: var(--focus);

@@ -53,6 +53,10 @@
   .browser-omni:hover {
     border-color: var(--fg-dim);
   }
+  .browser-omni:focus-within {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -1px;
+  }
   .browser-omni.editing {
     border-color: var(--brand);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent);
@@ -97,6 +101,7 @@
     font-size: var(--text-base);
     padding: 0;
     box-shadow: none;
+    /* The box draws the ring (.browser-omni:focus-within); the input inside is bare. */
     outline: none;
   }
   /* While the address is shown as host + path, the input stays focusable but out of sight. */
@@ -192,6 +197,8 @@
   }
   .browser-start-search:focus-within {
     border-color: var(--brand);
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -1px;
     box-shadow:
       0 0 0 3px color-mix(in srgb, var(--brand) 25%, transparent),
       0 6px 24px color-mix(in srgb, var(--black) 25%, transparent);
@@ -207,6 +214,7 @@
     color: var(--fg-strong);
     font-size: var(--text-lg);
   }
+  /* The box draws the ring (:focus-within above); the input inside is bare. */
   .browser-start-search .ui-input[data-ui]:focus-visible {
     outline: none;
   }
@@ -380,7 +388,6 @@
   }
   .search-view .sx-fuzzy mark {
     background: transparent;
-    outline: none;
     color: var(--focus);
     font-weight: 700;
   }

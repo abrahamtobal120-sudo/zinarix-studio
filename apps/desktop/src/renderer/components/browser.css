@@ -262,6 +262,7 @@
     color: var(--fg-strong);
     font-size: var(--text-base);
   }
+  /* The box draws the ring (:focus-within above); the input inside is bare. */
   .browser-panel-search .ui-input[data-ui]:focus-visible {
     outline: none;
   }
