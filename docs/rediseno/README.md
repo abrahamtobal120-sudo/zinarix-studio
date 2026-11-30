@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24     |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15     |
 | 3    | Layout y navegación                                    | 11      | 11     |
-| 4    | Rediseño panel por panel                               | 41      | 30     |
+| 4    | Rediseño panel por panel                               | 41      | 31     |
 | 5    | Animaciones y microinteracciones                       | 20      | 8      |
 | 6    | Accesibilidad extra                                    | 22      | 1      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5      |
 | 8    | QA y documentación                                     | 11      | 0      |
 | 9    | Release                                                | 5       | 0      |
-|      | **Total**                                              | **167** | **94** |
+|      | **Total**                                              | **167** | **95** |
 
 ---
 
@@ -587,6 +587,18 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Tamaño:** unas 585 líneas cambiadas en `GitPanel.tsx` sin contar espacios, más que el límite de 300; el resto es reindentación de las listas dentro de sus estados. Se entrega entera porque quedó verificada.
   - **VA:** app compilada sobre un repositorio real con un `origin` local, una rama más, un stash y tres cambios; 35 de 35 en los cuatro temas sin errores de página: esqueleto con el estado retrasado, cabecera de 4 botones, grupo de 4 radios, letras M/U/D y tachado (con captura en gris), preparar un archivo, Ctrl+Enter hace el commit de verdad (comprobado con `git log`), → lleva a Historial con el foco, esqueleto del historial retrasado sin "no hay commits", historial forzado a fallar y "Reintentar", rama actual con su palabra, stash con su entrada y forzado vacío, menú "Más" y "Actualizar ramas remotas", fallos de GitHub y del fetch forzados en línea y "Reintentar" que los quita, y el estado forzado a fallar. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** `test/git.test.ts`, `test/gitGutter.test.ts`, `test/ui/serviceErrors.test.tsx` y la nueva `test/ui/gitPanel.test.tsx` (9 casos) pasan. typecheck, eslint y prettier bien en lo tocado; vitest 2953 bien y 7 en rojo, los mismos de D.3.
+
+- **2026-11-29 · F4.8.1 (E.1, `4d81750`):** Panel de Edición.
+  - **Cinta (A-04):** Archivo / Inicio / Vista son `ui/Tabs` con flechas; la cinta es su `tabpanel` (`panelId`), ya no un `toolbar` sin teclas. Un clic (o Enter) en la pestaña elegida la pliega y la despliega, como antes, y el doble clic también. Los botones grandes son `Button` con `pressed`; los que tenían un `title` distinto del nombre lo muestran en `Tooltip`. B, I, U y S son `IconButton`. El botón de la cinta se define una vez fuera del render: antes era un componente nuevo en cada render y perdía el foco al pulsarlo.
+  - **Estados:** sin carpeta, sin páginas y proyecto de escritorio son `PanelState` vacío con sus acciones; abrir la sesión muestra esqueleto, y un fallo es `PanelState` de error con el motivo plegado y "Reintentar" (antes solo "Salir"). Las capas muestran esqueleto mientras carga la página, no "Esta página está vacía.". En `LiveSetup`, un `Spinner` con texto mientras se busca cómo arrancar el proyecto.
+  - **Guardado (paso 3):** "Guardado ✓ / Guardando… / No se pudo guardar" está en `role="status"`. La barra de estado usa `IconButton` con atajo, `Select` para la lista de pasos e `Input type="range"`.
+  - **Capas (paso 4):** la flecha es un `IconButton` ("Plegar"/"Desplegar", fuera del orden de Tab: las flechas del árbol ya abren y cierran) y el ojo también. Las teclas sobre el ojo ya no seleccionan la fila (antes Enter en el ojo seleccionaba y no ocultaba).
+  - **Propiedades:** cada fila era un `<label>` que envolvía sus controles, así que un clic en "Tamaño" pulsaba el "−" y bajaba la letra. Ahora es un grupo con nombre y cada `Select` lleva el suyo. La alineación es un `SegmentedControl`; negrita, cursiva y subrayado, `IconButton` con `pressed`; los "−"/"+" dicen "Tamaño: menos/más". `LiveProps`: `Textarea` con nombre (antes solo `placeholder`), ideas y migas con `Button`.
+  - **Textos:** "Sistema", "página" y "Página …" pasan a claves; 12 claves nuevas.
+  - **CSS:** `design.css` sin `padding`, `margin`, `gap` ni `border-radius` en px; fuera `.dz-spinner` y su animación (lista base de `uiTokens` regenerada), las reglas de `select`/`input`/`textarea`/`button` del panel y `.dz-tabs > button`. Las migas usan `--info`.
+  - **Tamaño:** unas 410 líneas cambiadas en `DesignPanel.tsx` sin contar espacios, más que el límite de 300; el resto es reindentación de la cinta. Se entrega entera porque quedó verificada.
+  - **VA:** app compilada sobre un proyecto HTML de dos páginas; 37 de 37 en los cuatro temas sin errores de página: esqueleto con la sesión retrasada, fallo forzado con "Reintentar", "sin páginas" forzado, árbol de capas, → y ← en la cinta con el foco, pliegue con un clic, flecha y ojo de las capas, clic en "Tamaño" que no toca el archivo, "Tamaño: más" que escribe `font-size` en `index.html`, "Guardado ✓" en el `status`, alineación como grupo de radio y "Deshacer" que deja el archivo igual. Audit en 4 temas: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** `test/design.test.ts` y la nueva `test/ui/designPanel.test.tsx` (7 casos) pasan. typecheck, eslint y prettier bien en lo tocado; vitest 2960 bien y 7 en rojo, los mismos de D.3.
 
 ---
 
@@ -1916,7 +1928,7 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
 
 #### F4.8.1 — Panel de Edición
 
-- [ ] Hecha
+- [x] Hecha (4d81750)
 - **Agente:** COMP
 - **Depende de:** F1.4.3, F1.4.8
 - **Archivos:** `components/DesignPanel.tsx`, `components/design/Properties.tsx`, `components/design/LiveProps.tsx`, `components/design/LiveSetup.tsx`, `components/design/design.css`
@@ -1927,9 +1939,9 @@ Fase 1 (subfase 1.4) y Fase 2 (subfase 2.2). La subfase 4.3 necesita además `F3
   4. Los `span` con clic del árbol de capas (`DesignPanel.tsx:1110`) pasan a botones.
   5. Los estados existentes (sin carpeta, error, cargando, sin páginas) usan `PanelState`.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM.
-  - [ ] La cinta se recorre con flechas.
-  - [ ] `test/design.test.ts` pasa.
+  - [x] Criterios comunes de RM. (`grep` en 0 en los cuatro archivos; la excepción es el `<iframe>` del lienzo y los `title=` que quedan son props, rutas o textos que no se ven enteros. Estados forzados en la app: cargando (esqueleto), error al abrir con "Reintentar" y sin páginas; las capas muestran esqueleto hasta que la página responde. Audit en 4 temas: 0 sin nombre y 0 de contraste.)
+  - [x] La cinta se recorre con flechas. (`ui/Tabs`; ← y → probadas en la app con el foco en la pestaña.)
+  - [x] `test/design.test.ts` pasa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases.
 - **Riesgo y reversa:** medio (archivo de 1137 líneas; parte en `a`/`b` si hace falta). Reversa: `git revert`.
