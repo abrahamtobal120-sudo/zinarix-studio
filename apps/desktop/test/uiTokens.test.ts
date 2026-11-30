@@ -257,6 +257,94 @@ describe('ui tokens: motion, color and radius guards (F1.2.6)', () => {
   });
 });
 
+// Redesign F5.5.1 guard: nothing animates layout. A transition or @keyframes that moves a box's
+// size or place makes the browser lay the page out again every frame; use transform and opacity.
+// The exception list stays empty: an entry needs a comment saying why and the orchestrator's OK.
+const LAYOUT_PROP =
+  /^(?:width|height|min-width|min-height|max-width|max-height|top|left|right|bottom|inset(?:-[\w-]+)?|margin(?:-[\w-]+)?|padding(?:-[\w-]+)?|flex-basis|grid-template(?:-[\w-]+)?)$/;
+const LAYOUT_EXCEPTIONS: string[] = [];
+
+/** Splits a value on the commas that are not inside parentheses. */
+function topCommas(value: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < value.length; i++) {
+    const c = value[i];
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    else if (c === ',' && depth === 0) {
+      out.push(value.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(value.slice(start));
+  return out.map((s) => s.trim()).filter(Boolean);
+}
+
+/** Every `@keyframes` block of a renderer CSS file, as [file:line name, body], matching braces. */
+function allKeyframes(): [string, string][] {
+  const out: [string, string][] = [];
+  for (const file of cssFiles(ROOT)) {
+    const src = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) =>
+      c.replace(/[^\n]/g, ' '),
+    );
+    for (const m of src.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)) {
+      let depth = 1;
+      let i = m.index + m[0].length;
+      const start = i;
+      for (; i < src.length && depth > 0; i++) {
+        if (src[i] === '{') depth++;
+        else if (src[i] === '}') depth--;
+      }
+      const line = src.slice(0, m.index).split('\n').length;
+      out.push([
+        `${relative(ROOT, file).replaceAll('\\', '/')}:${line} ${m[1]}`,
+        src.slice(start, i - 1),
+      ]);
+    }
+  }
+  return out;
+}
+
+describe('nothing animates layout (F5.5.1)', () => {
+  it('the exception list is empty', () => {
+    expect(LAYOUT_EXCEPTIONS).toEqual([]);
+  });
+
+  it('no transition names width, height, top, left, right, bottom, margin, padding, flex-basis or grid-template', () => {
+    const shorthand = declarations(/(?<![\w-])transition\s*:([^;}]*)/g).flatMap(([loc, text]) =>
+      topCommas(text.replace(/^transition\s*:/, ''))
+        .map((part) => part.split(/\s+/)[0]!)
+        .filter((prop) => LAYOUT_PROP.test(prop))
+        .map((prop) => `${loc} ${prop} (${text.trim()})`),
+    );
+    const longhand = declarations(/(?<![\w-])transition-property\s*:([^;}]*)/g).flatMap(
+      ([loc, text]) =>
+        topCommas(text.replace(/^transition-property\s*:/, ''))
+          .filter((prop) => LAYOUT_PROP.test(prop))
+          .map((prop) => `${loc} ${prop} (${text.trim()})`),
+    );
+    const bad = [...shorthand, ...longhand].filter(
+      (b) => !LAYOUT_EXCEPTIONS.some((e) => b.startsWith(e)),
+    );
+    expect(bad, 'Animate transform/opacity instead of layout').toEqual([]);
+  });
+
+  it('no @keyframes of the renderer contains a layout property', () => {
+    const frames = allKeyframes();
+    expect(frames.length).toBeGreaterThan(13);
+    const bad = frames
+      .flatMap(([where, body]) =>
+        [...new Set([...body.matchAll(/([\w-]+)\s*:/g)].map((m) => m[1]!))]
+          .filter((p) => LAYOUT_PROP.test(p))
+          .map((p) => `${where}: ${p}`),
+      )
+      .filter((b) => !LAYOUT_EXCEPTIONS.some((e) => b.startsWith(e)));
+    expect(bad, 'Animate transform/opacity instead of layout').toEqual([]);
+  });
+});
+
 // Redesign F5.1.1: the motion library animates only what the compositor moves for free.
 describe('ui/motion.css (F5.1.1)', () => {
   const css = readFileSync(join(ROOT, 'ui', 'motion.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
