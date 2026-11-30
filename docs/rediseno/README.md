@@ -9,13 +9,13 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 1    | Fundaciones: tokens, temas y componentes base          | 24      | 24      |
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
-| 4    | Rediseño panel por panel                               | 41      | 40      |
+| 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 8       |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **104** |
+|      | **Total**                                              | **167** | **105** |
 
 ---
 
@@ -712,6 +712,13 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Fallo que encontré y arreglé:** las etiquetas de Entorno y Puerto salían centradas encima de su campo: `.hw-field` no decía `flex-direction` y heredaba la columna de `.ui-field`. Vuelven a la izquierda.
   - **VA:** app compilada con el Godot 4.7.2 portable (`ZINARIX_GODOT`; el estado y "Revisar scripts" corren de verdad) y el PlatformIO real para su estado; puertos, placas, librerías, trabajos y fallos simulados desde el proceso principal (sin placa ni red ni compilar). 145 de 145 en los cuatro temas sin errores de página: los estados de arriba, revisión real tras "Reintentar", sangría del árbol, flechas en las placas, etiquetas a la izquierda, medidores, ningún control suelto ni desbordamiento. Audit en 18 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
   - **Pruebas:** `test/ui/gamesPanel.test.tsx` suma 1 caso y `test/ui/hardwarePanel.test.tsx` 2 (8 en total); `games.test.ts`, `gamesPlay.test.ts`, `tscnRename.test.ts` y `platformio.test.ts` pasan. Typecheck sin errores, eslint y prettier pasan en lo tocado. vitest entero: 3138 bien y 2 en rojo, las conocidas de `optional-integrations.css`.
+
+- **2026-11-29 · F4.13.6e y F4.13.6f (F.7, `104cc2d` SketchUp y `1bde891` gráficos):** cierre de F4.13.6.
+  - **SketchUp (lo que ya estaba de `e46695f`):** sin controles sueltos y con `alt` en las miniaturas. Faltaban estados: un fallo al leer los archivos decía "Esta carpeta no tiene archivos .skp" (ahora error con "Reintentar" y carga visible); la malla exportada decía "Trabajando en SketchUp…" al cargar y su error no tenía "Reintentar"; la pestaña `.skp` con fallo no tenía "Reintentar"; "Elegir SketchUp…" decía "Ese programa no es SketchUp" si la llamada fallaba. "Sin carpeta", "sin modelos" y "sin mallas" son `PanelState` vacío; "Trabajando…" lleva `Spinner` y `role="status"`; "iso / front / top" salen de los textos.
+  - **Gráficos:** los 13 controles nativos pasan a `ui/` (paletas `IconButton` con `pressed` y nombre "Colores: …", plantillas `Button` con `pressed` y su tamaño a la vista, `Field`/`Input`/`Textarea`, tamaños del lienzo en `SegmentedControl` con flechas, ↻ como `IconButton`). La miniatura tiene `alt` ("Vista previa en colores …"). `graphics.css` sin px de espaciado y sin las reglas `.gp button` que pisaban a `ui/`. Diseños del proyecto con carga, vacío y error; "sin carpeta" con "Abrir carpeta…".
+  - **Fallos que encontré y arreglé:** (1) si no se podía listar la carpeta, "Crear" de gráficos suponía que no había archivos y podía escribir encima de un diseño existente; ahora falla con aviso y no escribe nada. (2) En los dos paneles, una lectura de archivos lenta podía pisar a una más nueva (la VA lo detectó); ahora solo cuenta la última. (3) Los campos de la caja de SketchUp cortaban "1000" en "100" en un panel estrecho (de `e46695f`); la etiqueta va en su propia fila.
+  - **VA:** app compilada; SketchUp no está instalado en este equipo, así que su estado, la lectura de `.skp` y "run" se simulan en el proceso principal; la lista de archivos y la malla STL son las reales, con fallos y esperas simulados envolviendo sus canales. Todas las comprobaciones en los cuatro temas sin errores de página: los estados de arriba, miniatura y versión del `.skp` tras "Reintentar", spinner mientras trabaja, captura con nombre, malla tras un fallo, paletas y plantillas marcadas, tamaños con flechas, "Crear" que no escribe sin lista y sí con ella, tarjetas sin encimarse, ningún control suelto ni desbordamiento. Audit en 13 pantallas por tema: 0 sin nombre, 0 de contraste y 0 recortados.
+  - **Pruebas:** nueva `test/ui/graphicsPanel.test.tsx` (3 casos, uno que un fallo al listar no escriba nada) y `test/ui/sketchupPanel.test.tsx` suma 1 (fallo al listar con "Reintentar"); las cinco de la aceptación pasan. Typecheck, eslint y prettier sin errores. vitest entero: 2 en rojo, las conocidas de `optional-integrations.css`.
 
 ---
 
@@ -2399,7 +2406,7 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
 
 #### F4.13.6 — CAD, juegos, hardware, móvil, SketchUp y gráficos
 
-- [ ] Hecha — a, b, c y e en `e46695f`, d en `128e223`; a terminada y verificada en la app (`2e3a522`, F.5); b y c terminadas y verificadas en la app (`b23b2a2`, `67d8f36`, F.6); e espera su VA y falta f (ver E)
+- [x] Hecha — a, b, c y e en `e46695f`, d en `128e223`; a (`2e3a522`, F.5), b y c (`b23b2a2`, `67d8f36`, F.6), e (`104cc2d`) y f (`1bde891`, F.7) terminadas y verificadas en la app (ver E)
 - **Agente:** COMP (nivel Económico tras la primera)
 - **Depende de:** F2.2.3, F2.2.5
 - **Archivos:** `components/cad/*.tsx` y `cad.css`; `components/games/*.tsx` y `games.css`; `components/hardware/*.tsx` y `hardware.css`; `components/mobile/*.tsx` y `mobile.css`; `components/sketchup/SketchupPanel.tsx` y `sketchup.css`; `components/graphics/GraphicsPanel.tsx` y `graphics.css`
@@ -2409,8 +2416,8 @@ Todas aplican RM y sustituyen sus líneas `git-clean` y sus textos de carga por 
   3. Las imágenes de contenido con `alt=""` reciben texto (`GraphicsPanel.tsx:199`, `SketchupPanel.tsx:66`).
   4. Los `span` con clic de `games/SceneView.tsx:443` pasan a botones.
 - **Aceptación:**
-  - [ ] Criterios comunes de RM en las seis carpetas.
-  - [ ] `test/cad.test.ts`, `test/games.test.ts`, `test/mobile.test.ts`, `test/sketchup.test.ts` y `test/graphics.test.ts` pasan.
+  - [x] Criterios comunes de RM en las seis carpetas. (`grep` en 0 en las seis; estados forzados en la app en a, b, c, e y f, ver E; móvil, `128e223`.)
+  - [x] `test/cad.test.ts`, `test/games.test.ts`, `test/mobile.test.ts`, `test/sketchup.test.ts` y `test/graphics.test.ts` pasan.
 - **Prueba:** VB y VA.
 - **Paralelo con:** resto de subfases; las seis carpetas pueden ir a seis agentes a la vez.
 - **Riesgo y reversa:** bajo. Reversa: `git revert` del commit de la carpeta afectada.
