@@ -467,6 +467,18 @@
     gap: 6px;
     padding: 6px 8px 0;
   }
+  /* F6.4.4: a thumbnail with its optional "Describe la imagen" field underneath. */
+  .chat-image-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 148px;
+  }
+  .chat-image-item .chat-image-desc {
+    width: 100%;
+    min-height: 24px;
+    font-size: var(--text-sm);
+  }
   .chat-image {
     position: relative;
     width: 56px;
@@ -511,5 +523,21 @@
   }
   .turn:focus-within .turn-actions {
     opacity: 1;
+  }
+
+  /* F6.4.4: pictures made by generate_image, named by the description that was asked for. */
+  .tool-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) var(--space-2) var(--space-2);
+  }
+  .tool-images img {
+    max-width: min(240px, 100%);
+    max-height: 240px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-4);
+    display: block;
   }
 }

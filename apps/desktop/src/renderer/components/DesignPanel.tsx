@@ -900,6 +900,11 @@ export function DesignPanel() {
               setStyle={setStyle}
               onEditText={() => send({ type: 'editText', src: sel.src })}
               onParent={(src) => send({ type: 'select', src })}
+              onAlt={(alt) => {
+                // Seen at once in the preview (and by its next selection), written to the file.
+                send({ type: 'alt', src: sel.src, alt });
+                void apply({ kind: 'setAlt', src: sel.src, alt });
+              }}
             />
           ) : (
             <div className="dz-muted dz-pad">{t('dzNothingSelected')}</div>

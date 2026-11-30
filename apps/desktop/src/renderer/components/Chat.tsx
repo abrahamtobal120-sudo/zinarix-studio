@@ -76,7 +76,7 @@ import { CompactCard, TurnView } from './chat/TurnView';
 import { announceAnswerEnd, announceAnswerStart, runTurnCommand } from './chat/chatA11y';
 import { listenMainAnnouncements, runAgentCommand } from './chat/agentA11y';
 import { handles, requestCloseChat, type ChatHandle } from './chat/handles';
-import { EDIT_TOOLS, stepsOf, type Turn, type TurnActions } from './chat/types';
+import { EDIT_TOOLS, imageAlt, stepsOf, type Turn, type TurnActions } from './chat/types';
 
 import {
   IMAGE_MIME,
@@ -745,7 +745,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         at: Date.now(),
         context: context.map((c) => c.source),
         ...(sentImages.length
-          ? { images: sentImages.map((im) => `data:${im.mediaType};base64,${im.data}`) }
+          ? {
+              images: sentImages.map((im) => `data:${im.mediaType};base64,${im.data}`),
+              // F6.4.4: each one named by its file and the user's description.
+              imageAlts: sentImages.map((im) => imageAlt(im.name, im.desc)),
+            }
           : {}),
         rid: requestId,
       },
@@ -1756,6 +1760,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         <PendingImages
           images={images}
           onRemove={(k) => setImages((cur) => cur.filter((_, j) => j !== k))}
+          onDescribe={(k, desc) =>
+            setImages((cur) => cur.map((im, j) => (j === k ? { ...im, desc } : im)))
+          }
         />
         <PendingAttachments attachments={attachments} />
         {tasksOpen && (

@@ -6,6 +6,7 @@ import {
   isTextNode,
   parseHtml,
   sanitizeInline,
+  setAlt,
   setStyle,
   setText,
   stripMarkers,
@@ -137,6 +138,49 @@ describe('edits', () => {
     );
     expect(() => setStyle(PAGE, idx('h1'), { color: 'red" onclick="x' })).toThrow(EditError);
     expect(() => setStyle(PAGE, idx('h1'), { position: 'fixed' })).toThrow(EditError);
+  });
+});
+
+describe('text alternative of images (F6.4.4)', () => {
+  it('setAlt replaces the alt of an image and keeps the rest of the file', () => {
+    const out = setAlt(PAGE, idx('img'), 'Taza de café con pan');
+    expect(out).toContain('<img src="foto.jpg" alt="Taza de café con pan"/>');
+    expect(out.replace('Taza de café con pan', 'Foto')).toBe(PAGE);
+  });
+
+  it('setAlt adds a missing alt, before the slash of a self-closed tag', () => {
+    const page = '<p>x</p><img src="a.png" /><img src=b.png>';
+    const img = parseHtml(page).filter((n) => n.tag === 'img');
+    expect(setAlt(page, img[0]!.index, 'A')).toBe(
+      '<p>x</p><img src="a.png" alt="A" /><img src=b.png>',
+    );
+    expect(setAlt(page, img[1]!.index, 'B')).toBe(
+      '<p>x</p><img src="a.png" /><img src=b.png alt="B">',
+    );
+  });
+
+  it('setAlt escapes quotes and tags, and keeps "" for a decorative image', () => {
+    const out = setAlt(PAGE, idx('img'), 'Dijo "hola" <b>\n y se fue');
+    expect(out).toContain('alt="Dijo &quot;hola&quot; &lt;b&gt; y se fue"');
+    expect(parseHtml(out).length).toBe(nodes.length);
+    expect(setAlt(PAGE, idx('img'), '  ')).toContain('<img src="foto.jpg" alt=""/>');
+  });
+
+  it('setAlt only works on images and caps the length', () => {
+    expect(() => setAlt(PAGE, idx('h1'), 'x')).toThrow(EditError);
+    expect(() => setAlt(PAGE, idx('img'), 'x'.repeat(1001))).toThrow(EditError);
+  });
+
+  it('applies as an operation, with a plain-words label', () => {
+    const src = `index.html#${idx('img')}`;
+    const out = applyOp(PAGE, { kind: 'setAlt', src, alt: 'Pan recién hecho' });
+    expect(out).toContain('alt="Pan recién hecho"');
+    expect(out).not.toContain(SRC_ATTR);
+    expect(opLabel({ kind: 'setAlt', src, alt: 'x' })).toBe('Cambió el texto alternativo');
+    expect(opLabel({ kind: 'setAlt', src, alt: '' })).toBe('Vació el texto alternativo');
+    expect(() =>
+      applyOp(PAGE, { kind: 'setAlt', src: `index.html#${idx('p')}`, alt: 'x' }),
+    ).toThrow(EditError);
   });
 });
 
@@ -379,6 +423,22 @@ describe('design session', () => {
     // A new change drops what could be redone.
     const r4 = await s.apply({ kind: 'setStyle', src, styles: { 'font-size': '30px' } });
     expect(r4.history.canRedo).toBe(false);
+  });
+
+  it('writes the text alternative of an image to the page and undoes it (F6.4.4)', async () => {
+    const files = fakeFiles({ 'index.html': PAGE });
+    const s = new DesignSession(files, 'zxp://w1');
+    await s.open();
+    const src = `index.html#${idx('img')}`;
+    const r = await s.apply({ kind: 'setAlt', src, alt: 'Taza humeante' });
+    expect(r).toMatchObject({ reload: false, file: 'index.html' });
+    expect(r.history.steps).toEqual(['Cambió el texto alternativo']);
+    expect(files.data['index.html']).toContain('<img src="foto.jpg" alt="Taza humeante"/>');
+    const u = await s.undo();
+    expect(u?.reload).toBe(true);
+    expect(files.data['index.html']).toBe(PAGE);
+    await s.redo();
+    expect(files.data['index.html']).toContain('alt="Taza humeante"');
   });
 
   it('a text edit that adds formatting asks the preview to reload', async () => {

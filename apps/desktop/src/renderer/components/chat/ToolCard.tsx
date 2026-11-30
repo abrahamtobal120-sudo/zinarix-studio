@@ -13,6 +13,7 @@ import { Markdown } from '../Markdown';
 import { QuestionCard } from '../AgentPlan';
 import type { ToolStep } from './types';
 import { ApprovalRow } from './ApprovalRow';
+import { GeneratedImages } from './GeneratedImages';
 import { announceApproval, announceQuestion, announceToolEnd, approvalText } from './agentA11y';
 
 export const TOOL_ICON: Record<string, IconName> = {
@@ -407,6 +408,8 @@ export const ToolCard = memo(function ToolCard({
             ))}
         </div>
       )}
+      {/* F6.4.4: the pictures generate_image made, named by what was asked for. */}
+      <GeneratedImages step={step} />
       {step.status === 'approval' && step.name === 'ask_user' && p?.question && (
         <QuestionCard q={p.question} onAnswer={answerQuestion} />
       )}

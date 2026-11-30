@@ -5590,6 +5590,8 @@ function registerDesignIpc(): void {
   const op = z.union([
     z.object({ kind: z.literal('setText'), src, html: z.string().max(200_000) }),
     z.object({ kind: z.literal('setStyle'), src, styles: css }),
+    // F6.4.4: the text alternative of an image (htmlSource caps it at MAX_ALT).
+    z.object({ kind: z.literal('setAlt'), src, alt: z.string().max(4000) }),
   ]);
   handle('design:open', z.tuple([]), async (w) => {
     const session = new DesignSession(ws(w), `zxp://w${w.id}`);

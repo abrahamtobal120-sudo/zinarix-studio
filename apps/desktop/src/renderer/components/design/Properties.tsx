@@ -1,7 +1,16 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { DesignSelection, DesignSrc } from '../../../shared/design';
 import { t } from '../../i18n';
-import { Button, IconButton, Input, SegmentedControl, Select, Tooltip } from '../../ui';
+import {
+  Button,
+  Field,
+  IconButton,
+  Input,
+  SegmentedControl,
+  Select,
+  Textarea,
+  Tooltip,
+} from '../../ui';
 import { Icon } from '../Icon';
 import { tagName } from './names';
 
@@ -183,12 +192,58 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/**
+ * F6.4.4: the text alternative of an image. Written to the file when the field is left or
+ * on Enter (one Undo step per change, not per key), with a warning while it is empty.
+ */
+function AltField({ alt, onAlt }: { alt: string | null; onAlt: (alt: string) => void }) {
+  const [text, setText] = useState(alt ?? '');
+  useEffect(() => setText(alt ?? ''), [alt]);
+  const warnId = useId();
+  const commit = (raw: string) => {
+    const next = raw.replace(/\s+/g, ' ').trim();
+    // Leaving the field unchanged writes nothing (so no empty step in the Undo list).
+    if (next !== (alt ?? '').trim()) onAlt(next);
+  };
+  const empty = !(alt ?? '').trim();
+  return (
+    <div className="dz-alt">
+      <Field label={t('dzAlt')} help={t('dzAltHelp')}>
+        <Textarea
+          className="dz-alt-input"
+          rows={3}
+          maxLength={1000}
+          value={text}
+          aria-describedby={empty ? warnId : undefined}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={(e) => commit(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter saves (a text alternative is one line); Shift+Enter is not needed.
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commit((e.target as HTMLTextAreaElement).value);
+            }
+          }}
+        />
+      </Field>
+      {empty && (
+        <div className="dz-alt-warn" id={warnId}>
+          <Icon name="warning" size={13} />
+          <span>{alt === null ? t('dzAltMissing') : t('dzAltDecorative')}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Properties of the selected element, in plain words; each change is seen and saved at once. */
 export function Properties(props: {
   sel: DesignSelection;
   setStyle: SetStyle;
   onEditText: () => void;
   onParent: (src: DesignSrc) => void;
+  /** F6.4.4: writes the alt attribute of the selected image. */
+  onAlt: (alt: string) => void;
 }) {
   const { sel, setStyle } = props;
   const st = sel.style;
@@ -248,6 +303,12 @@ export function Properties(props: {
           </div>
         )}
       </div>
+
+      {isImage && (
+        <Section title={t('dzSecAlt')}>
+          <AltField alt={sel.alt ?? null} onAlt={props.onAlt} />
+        </Section>
+      )}
 
       {hasText && !isImage && (
         <Section

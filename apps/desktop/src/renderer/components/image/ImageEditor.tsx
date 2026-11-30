@@ -790,7 +790,15 @@ export function ImageEditor({
             className="ie-canvas-wrap"
             style={{ width: view.w, height: view.h, display: ready && drawn ? undefined : 'none' }}
           >
-            <canvas ref={canvasRef} style={{ width: view.w, height: view.h }} />
+            {/* F6.4.4: the picture is named by its file (and says when the original shows). */}
+            <canvas
+              ref={canvasRef}
+              style={{ width: view.w, height: view.h }}
+              role="img"
+              aria-label={ti(showOriginal ? 'canvasNameOriginal' : 'canvasName', {
+                name: path.split(/[\\/]/).pop() ?? path,
+              })}
+            />
             {cropDraft && !showOriginal && (
               <div
                 className="ie-crop-layer"

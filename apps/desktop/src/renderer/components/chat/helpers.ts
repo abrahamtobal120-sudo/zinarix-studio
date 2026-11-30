@@ -22,6 +22,8 @@ export interface PendingImage {
   /** base64, without the data: prefix */
   data: string;
   name: string;
+  /** F6.4.4: what the image shows, written by the user next to its thumbnail (optional). */
+  desc?: string;
 }
 export const IMAGE_MIME = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 export const MAX_CHAT_IMAGES = 6;

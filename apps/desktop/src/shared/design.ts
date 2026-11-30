@@ -35,6 +35,11 @@ export interface DesignSelection {
   parents: { src: DesignSrc; tag: string; text: string }[];
   /** Image address, when it is an image. */
   image?: string;
+  /**
+   * F6.4.4: the image's text alternative as written in the page (null: the attribute is
+   * missing; "" marks a decorative image). Only for images.
+   */
+  alt?: string | null;
   /** Short HTML of the element (for "Pedir a la IA"). */
   outer: string;
 }
@@ -64,6 +69,8 @@ export type DesignPreviewCmd =
   | { type: 'hover'; src: DesignSrc | null }
   | { type: 'style'; src: DesignSrc; styles: Record<string, string | null> }
   | { type: 'editText'; src: DesignSrc }
+  /** F6.4.4: show a new text alternative at once (the file is written by `setAlt`). */
+  | { type: 'alt'; src: DesignSrc; alt: string }
   | { type: 'format'; command: 'bold' | 'italic' | 'underline' | 'strikeThrough' }
   | { type: 'setHidden'; src: DesignSrc; hidden: boolean }
   | { type: 'mode'; mode: 'edit' | 'visitor' }
@@ -73,7 +80,9 @@ export type DesignPreviewCmd =
 /** One change to the project, written to its files (and undone as a whole). */
 export type DesignOp =
   | { kind: 'setText'; src: DesignSrc; html: string }
-  | { kind: 'setStyle'; src: DesignSrc; styles: Record<string, string | null> };
+  | { kind: 'setStyle'; src: DesignSrc; styles: Record<string, string | null> }
+  /** F6.4.4: the alt attribute of an <img> ("" keeps it, marking the image as decorative). */
+  | { kind: 'setAlt'; src: DesignSrc; alt: string };
 
 export type DesignKind =
   | 'html'

@@ -436,6 +436,28 @@ export function setStyle(
   return `${before} ${text}${selfClosed ? ' ' : ''}${src.slice(at)}`;
 }
 
+/** Longest text alternative the panel writes (a long description belongs in the page). */
+export const MAX_ALT = 1000;
+
+/**
+ * F6.4.4: sets the alt attribute of an <img>. "" is written as alt="" (a decorative image),
+ * never removed: an image without alt is read by its file name. Line breaks become spaces.
+ */
+export function setAlt(src: string, index: number, alt: string): string {
+  const n = nodeAt(src, index);
+  if (n.tag !== 'img') throw new EditError('Solo las imágenes tienen texto alternativo.');
+  const clean = alt.replace(/\s+/g, ' ').trim();
+  if (clean.length > MAX_ALT)
+    throw new EditError(`El texto alternativo pasa de ${MAX_ALT} caracteres.`);
+  const text = `alt="${escAttr(clean).replace(/>/g, '&gt;')}"`;
+  const attr = n.attrs.find((a) => a.name === 'alt');
+  if (attr) return src.slice(0, attr.span[0]) + text + src.slice(attr.span[1]);
+  const selfClosed = src[n.open[1] - 2] === '/';
+  const at = selfClosed ? n.open[1] - 2 : n.open[1] - 1;
+  const before = src.slice(0, at).replace(/\s+$/, '');
+  return `${before} ${text}${selfClosed ? ' ' : ''}${src.slice(at)}`;
+}
+
 /** Number of elements and their tags: an edit of text or style must keep both. */
 export function shape(src: string): string {
   return parseHtml(src)

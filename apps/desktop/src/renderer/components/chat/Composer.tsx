@@ -8,7 +8,7 @@ import { OfflineGames } from '../OfflineGames';
 import { ps } from '../PhasesPanel';
 import { tv } from '../video/strings';
 import type { TerminalSession } from '../Terminal';
-import { contextLabel } from './types';
+import { contextLabel, imageAlt } from './types';
 import {
   REASONING_KEY,
   ruleReason,
@@ -22,6 +22,7 @@ import {
   Badge,
   Button,
   IconButton,
+  Input,
   Menu,
   PanelState,
   Select,
@@ -190,26 +191,45 @@ export function Pill({
   );
 }
 
-/** Images waiting to be sent with the next message. */
+/**
+ * Images waiting to be sent with the next message. F6.4.4: each one has an optional
+ * "Describe la imagen" field; the description becomes its text alternative in the chat.
+ */
 export function PendingImages({
   images,
   onRemove,
+  onDescribe,
 }: {
   images: PendingImage[];
   onRemove: (index: number) => void;
+  onDescribe?: (index: number, desc: string) => void;
 }) {
   if (images.length === 0) return null;
   return (
     <div className="chat-images">
       {images.map((im, k) => (
-        <span key={k} className="chat-image" title={im.name}>
-          <img src={`data:${im.mediaType};base64,${im.data}`} alt={im.name} />
-          <IconButton
-            size="sm"
-            label={t('pillRemove', { name: im.name })}
-            icon={<Icon name="x" size={11} />}
-            onClick={() => onRemove(k)}
-          />
+        <span key={k} className="chat-image-item">
+          <span className="chat-image" title={im.name}>
+            <img src={`data:${im.mediaType};base64,${im.data}`} alt={imageAlt(im.name, im.desc)} />
+            <IconButton
+              size="sm"
+              label={t('pillRemove', { name: im.name })}
+              icon={<Icon name="x" size={11} />}
+              onClick={() => onRemove(k)}
+            />
+          </span>
+          {onDescribe && (
+            <Input
+              className="chat-image-desc"
+              value={im.desc ?? ''}
+              maxLength={250}
+              placeholder={t('chatImageDescribe')}
+              aria-label={t('chatImageDescribeLabel', { name: im.name })}
+              onChange={(e) => onDescribe(k, e.target.value)}
+              // Enter here must not send the message half described.
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+            />
+          )}
         </span>
       ))}
     </div>

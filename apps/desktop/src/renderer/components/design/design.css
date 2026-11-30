@@ -321,6 +321,27 @@
     line-height: 1.45;
     word-break: break-all;
   }
+  /* F6.4.4: text alternative of an image, with its warning while empty. */
+  .dz-alt {
+    padding: var(--space-1) var(--space-2) var(--space-2);
+  }
+  .dz-alt-input {
+    width: 100%;
+    resize: vertical;
+  }
+  .dz-alt-warn {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    margin-top: var(--space-1-5);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--warn);
+  }
+  .dz-alt-warn svg {
+    flex: none;
+    margin-top: 2px;
+  }
   .dz-sec {
     border-bottom: 1px solid var(--border);
   }

@@ -41,6 +41,8 @@ export interface Turn {
   context?: string[];
   /** Images sent with this message (data: URLs, shown as thumbnails). */
   images?: string[];
+  /** F6.4.4: the text alternative of each image ("name: description"), same order. */
+  imageAlts?: string[];
   /** Request of the exchange (question and answer share it): several can run at once. */
   rid?: string;
   /** Fase 3: answered in plan mode (it ends with a plan to approve), and the user's verdict. */
@@ -83,3 +85,17 @@ export const stepsOf = (turn: Turn, names: ReadonlySet<string>) =>
   (turn.parts ?? []).filter(
     (p): p is ToolStep => p.kind === 'tool' && names.has(p.name) && p.status === 'ok',
   ).length;
+
+/**
+ * F6.4.4: text alternative of an attached image: its file name and, when the user wrote one,
+ * the description ("gato.png: un gato dormido en el sofá").
+ */
+export function imageAlt(name: string, desc?: string): string {
+  const d = desc?.replace(/\s+/g, ' ').trim();
+  return d ? `${name}: ${d}` : name;
+}
+
+/** The alt of image k of a message; never empty (an old message has no names saved). */
+export function turnImageAlt(turn: Pick<Turn, 'imageAlts'>, k: number): string {
+  return turn.imageAlts?.[k]?.trim() || t('chatImageAlt', { n: k + 1 });
+}

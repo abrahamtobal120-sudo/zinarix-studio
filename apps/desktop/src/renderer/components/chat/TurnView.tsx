@@ -10,7 +10,14 @@ import { PlanBar } from '../AgentPlan';
 import { Badge, CopyButton } from '../../ui';
 import { ToolCard } from './ToolCard';
 import { turnLabel } from './chatA11y';
-import { EDIT_TOOLS, contextLabel, stepsOf, type Turn, type TurnActions } from './types';
+import {
+  EDIT_TOOLS,
+  contextLabel,
+  stepsOf,
+  turnImageAlt,
+  type Turn,
+  type TurnActions,
+} from './types';
 import './turns.css';
 
 /**
@@ -142,7 +149,8 @@ function TurnBody({
           {turn.images && turn.images.length > 0 && (
             <div className="turn-images">
               {turn.images.map((src, k) => (
-                <img key={k} src={src} alt="" />
+                // F6.4.4 (B-07): named by its file and the user's description, never alt="".
+                <img key={k} src={src} alt={turnImageAlt(turn, k)} />
               ))}
             </div>
           )}
