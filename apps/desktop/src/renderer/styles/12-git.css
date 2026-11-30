@@ -8,7 +8,7 @@
     top: 1px;
     min-width: 16px;
     height: 16px;
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     border-radius: var(--radius-md);
     /* --danger contrasts with --bg in every theme (>= 4.5:1), so --bg is the text color. */
     background: var(--danger);
@@ -27,17 +27,112 @@
   .git-panel .git-list {
     background: transparent;
   }
+  /* Source control on ui/Panel (F4.6.1): the body is a column, and each list scrolls on its own
+   (the history is virtualized on its own scroll box). */
+  .git-scm > .ui-panel-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .git-scm > .ui-panel-body > :not(.git-list) {
+    flex-shrink: 0;
+  }
+  /* Two rows under the header: the branch line, then the four views. */
+  .git-scm .ui-panel-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1-5);
+  }
+  .git-scm .git-branchbar {
+    padding: 0;
+  }
+  .git-views {
+    display: flex;
+  }
+  .git-views > .ui-segment {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .git-views .git-count {
+    margin-left: var(--space-1);
+  }
+  .git-scm .git-branch {
+    max-width: 60%;
+    min-width: 0;
+    padding: 0 var(--space-2);
+  }
+  .git-scm .git-branch > .ui-btn-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .git-empty-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .git-group-actions {
+    display: flex;
+    gap: var(--space-0-5);
+  }
+  /* A background read that failed (GitHub session, PR, quiet fetch): one line with a retry. */
+  .git-inline-error {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    margin: 0 var(--space-2) var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--danger);
+    border-radius: var(--radius-md);
+    font-size: var(--text-xs);
+  }
+  .git-inline-error > svg {
+    flex-shrink: 0;
+    color: var(--danger);
+  }
+  .git-inline-error-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  .git-inline-error-detail {
+    color: var(--fg-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .git-amend {
+    display: inline-flex;
+  }
+  .git-scm .git-filter {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) var(--space-2) var(--space-1-5) var(--space-3);
+  }
+  .git-scm .git-filter .ui-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .git-scm .git-list .ui-empty {
+    padding: var(--space-6) var(--space-4);
+  }
+  .git-busy .ui-spinner {
+    vertical-align: middle;
+  }
   .git-branchbar {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 0 8px 6px 12px;
+    gap: var(--space-1-5);
+    padding: 0 var(--space-2) var(--space-1-5) var(--space-3);
     flex-wrap: wrap;
   }
   .git-branch {
     background: var(--bg-3);
     border-radius: var(--radius-xs);
-    padding: 2px 8px;
+    padding: var(--space-0-5) var(--space-2);
     max-width: 50%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -53,94 +148,67 @@
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
-  .git-tabs {
-    display: flex;
-    gap: 2px;
-  }
-  .git-tabs button {
-    background: transparent;
-    font-size: var(--text-xs);
-    padding: 2px 6px;
-    border-radius: var(--radius-xs);
-    color: var(--fg-dim);
-  }
-  .git-tabs button.on {
-    background: var(--bg-4);
-    color: var(--fg);
-  }
   .git-connect {
-    margin: 0 10px 8px;
-    padding: 8px 10px;
+    margin: 0 var(--space-2) var(--space-2);
+    padding: var(--space-2);
     border: 1px dashed var(--border);
     border-radius: var(--radius-md);
   }
   .git-connect-title {
     font-size: var(--text-sm);
-    margin-bottom: 6px;
+    margin-bottom: var(--space-1-5);
   }
   .git-connect-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--space-1-5);
     flex-wrap: wrap;
   }
   .git-gh-hint {
-    margin: 0 10px 8px;
+    margin: 0 var(--space-2) var(--space-2);
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
   .git-commit {
-    padding: 0 10px 8px;
+    padding: var(--space-2) var(--space-2) var(--space-2);
   }
   .git-commit textarea {
     width: 100%;
     resize: vertical;
     font: inherit;
-    background: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    padding: 6px;
-  }
-  .git-commit textarea:focus {
-    outline: 1px solid var(--focus);
   }
   .git-commit-bar {
     display: flex;
-    gap: 6px;
+    gap: var(--space-1-5);
     align-items: center;
     flex-wrap: wrap;
-    margin-top: 6px;
-  }
-  /* The bar wraps: "Corregir último" moves to its own line instead of being cut at the edge
-   (.check's ellipsis never shows, its text is a bare flex item). */
-  .git-commit-bar .check {
-    flex: 0 0 auto;
+    margin-top: var(--space-1-5);
   }
   .git-group {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 6px 10px 2px 12px;
+    padding: var(--space-1-5) var(--space-2) var(--space-0-5) var(--space-3);
     font-size: var(--text-xs);
     font-weight: 600;
     color: var(--fg-dim);
   }
-  .git-group button {
+  /* Older panels (Supabase, Vercel…) still put plain buttons here; ui/ buttons size themselves. */
+  .git-group button:not(.ui-btn) {
     background: transparent;
     color: var(--fg-dim);
-    padding: 0 6px;
+    padding: 0 var(--space-1-5);
   }
   .git-count {
     background: var(--bg-4);
     border-radius: var(--radius-md);
-    padding: 0 6px;
+    padding: 0 var(--space-1-5);
     font-weight: 400;
   }
   .git-row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 2px 10px 2px 18px;
+    gap: var(--space-1-5);
+    padding: var(--space-0-5) var(--space-2) var(--space-0-5) var(--space-4);
     cursor: pointer;
     white-space: nowrap;
   }
@@ -166,17 +234,17 @@
   }
   .git-row-actions {
     display: none;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .git-row:hover .git-row-actions {
     display: flex;
   }
-  .git-row-actions button {
+  .git-row-actions button:not(.ui-btn) {
     background: transparent;
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     color: var(--fg-dim);
   }
-  .git-row-actions button:hover {
+  .git-row-actions button:not(.ui-btn):hover {
     color: var(--fg);
     background: var(--bg-4);
   }
@@ -201,11 +269,11 @@
   }
   .git-clean,
   .git-busy {
-    padding: 10px 14px;
+    padding: var(--space-2) var(--space-3);
     color: var(--fg-dim);
   }
   .git-commit-row {
-    padding: 5px 12px;
+    padding: var(--space-1) var(--space-3);
     cursor: pointer;
     border-bottom: 1px solid var(--border);
   }
@@ -222,18 +290,19 @@
     color: var(--fg-dim);
   }
   .git-refs {
-    margin-left: 6px;
+    margin-left: var(--space-1-5);
   }
   .git-ref {
     font-size: var(--text-xs);
     background: var(--bg-4);
     border-radius: var(--radius-md);
-    padding: 0 6px;
-    margin-right: 3px;
-    color: var(--focus);
+    padding: 0 var(--space-1-5);
+    margin-right: var(--space-0-5);
+    /* --info is the text color of the informative state; --focus gave 4.1:1 on --bg-4. */
+    color: var(--info);
   }
   .git-fetch {
-    margin: 8px 12px;
+    margin: var(--space-2) var(--space-3);
   }
   .git-diff-modal {
     width: min(1300px, 95vw);
@@ -265,7 +334,7 @@
     flex: 1;
     margin: 0;
     overflow: auto;
-    padding: 10px 14px;
+    padding: var(--space-2) var(--space-3);
     background: var(--code-bg);
     font:
       12px/1.45 'JetBrains Mono',
