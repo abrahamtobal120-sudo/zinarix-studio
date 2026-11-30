@@ -145,10 +145,8 @@ describe('Skeleton', () => {
     const props = [...frames.matchAll(/^\s*([a-z-]+):/gm)].map((m) => m[1]);
     expect(props.length).toBeGreaterThan(0);
     expect(props.every((p) => p === 'transform')).toBe(true);
-    // Both ways of asking for less motion: the system setting and the app's own attribute.
-    expect(sheet).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-motion='full'\]\) \.ui-skeleton::after \{\s*animation: none;/,
-    );
+    // F5.1.3: only the app's attribute decides (a11yPrefs.ts puts the system setting in it).
+    expect(sheet).not.toContain('prefers-reduced-motion');
     expect(sheet).toMatch(
       /:root\[data-motion='reduce'\] \.ui-skeleton::after \{\s*animation: none;/,
     );

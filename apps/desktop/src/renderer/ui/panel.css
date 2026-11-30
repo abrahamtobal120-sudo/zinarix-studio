@@ -160,11 +160,6 @@
   }
   /* Reduced motion: the block stays, the shine does not move. `data-motion` is the app's own
    * preference and wins over the system setting in both directions. */
-  @media (prefers-reduced-motion: reduce) {
-    :root:not([data-motion='full']) .ui-skeleton::after {
-      animation: none;
-    }
-  }
   :root[data-motion='reduce'] .ui-skeleton::after {
     animation: none;
   }

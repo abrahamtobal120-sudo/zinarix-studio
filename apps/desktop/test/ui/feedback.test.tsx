@@ -110,10 +110,9 @@ describe('ProgressBar', () => {
     }
   });
 
-  it('with reduced motion nothing travels, by the system setting or by data-motion', () => {
-    expect(sheet).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{\s*:root:not\(\[data-motion='full'\]\) \.ui-progress-fill \{\s*transition: none;/,
-    );
+  it('with reduced motion nothing travels (data-motion, which also carries the system setting)', () => {
+    // F5.1.3: only the attribute decides, so the preference 'off' wins over the system.
+    expect(sheet).not.toContain('prefers-reduced-motion');
     expect(rule(":root[data-motion='reduce'] .ui-progress-fill")).toContain('transition: none;');
     expect(
       rule(":root[data-motion='reduce'] .ui-progress.is-indeterminate .ui-progress-fill"),

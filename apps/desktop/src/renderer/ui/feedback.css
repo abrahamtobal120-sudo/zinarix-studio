@@ -79,15 +79,6 @@
       opacity: 1;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    :root:not([data-motion='full']) .ui-progress-fill {
-      transition: none;
-    }
-    :root:not([data-motion='full']) .ui-progress.is-indeterminate .ui-progress-fill {
-      transform: none;
-      animation: ui-progress-fade calc(var(--motion-long) * 4) ease-in-out infinite alternate;
-    }
-  }
   :root[data-motion='reduce'] .ui-progress-fill {
     transition: none;
   }

@@ -101,14 +101,32 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+  /* Reduced motion (F5.1.3): a11yPrefs.ts writes data-motion from the preference, and from the
+     system setting when the preference is 'system'. Everything else stops at once; left out are
+     the loading rings, the progress bars and the elements whose reduced form is a short fade
+     (ui/motion.css, ui/menu.css, ui/modal.css, ui/fields.css, the Video and 3D studios). */
+  html[data-motion='reduce']
+    *:not(
+      .m-spin,
+      .ui-spinner,
+      .ui-progress-fill,
+      .m-enter,
+      .m-exit,
+      .m-rise,
+      .m-pop,
+      .m-shake,
+      .ui-menu,
+      .ui-modal,
+      .ui-modal-backdrop,
+      .quick-pick,
+      .vs-root,
+      .s3-root
+    ),
+  html[data-motion='reduce'] *::before,
+  html[data-motion='reduce'] *:not(.ui-checkbox)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -4,6 +4,7 @@ import './monaco';
 import './ui/tokens.css';
 import './ui/motion.css';
 import './styles';
+import { readSystem } from './a11yPrefs';
 import { App } from './App';
 import { ErrorBoundary, reportError } from './components/ErrorBoundary';
 import { lang } from './i18n';
@@ -11,6 +12,11 @@ import { TooltipProvider } from './ui/Tooltip';
 
 // index.html says "es"; the page takes the language the UI is actually shown in.
 document.documentElement.lang = lang;
+
+// Until the preferences arrive (loadPrefs), reduced motion follows the system: the stylesheets only
+// read data-motion (F5.1.3), so without this a system that asks for less motion would get the full
+// animations of the first paint.
+document.documentElement.dataset.motion ??= readSystem().reducedMotion ? 'reduce' : 'full';
 
 // Errors outside React's render (event handlers, promises) leave a trace in the log file.
 window.addEventListener('error', (e) => reportError('window', e.error ?? e.message));

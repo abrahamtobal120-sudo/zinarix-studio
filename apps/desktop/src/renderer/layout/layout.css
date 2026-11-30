@@ -170,9 +170,7 @@
     height: 22px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .space-menu {
-      animation: none;
-    }
+  html[data-motion='reduce'] .space-menu {
+    animation: none;
   }
 }

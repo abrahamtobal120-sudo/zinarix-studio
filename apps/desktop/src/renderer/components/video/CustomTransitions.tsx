@@ -13,6 +13,7 @@ import {
   type TransitionDef,
 } from '../../../shared/videoTransitions';
 import { confirmDialog } from '../../confirm';
+import { reducedMotion } from '../../motion';
 import { api, toast } from '../../store';
 import { tv } from './strings';
 import {
@@ -48,7 +49,7 @@ export function LookSample({
     const el = ref.current;
     if (!el) return;
     const still = lookStyle(look(0.55));
-    if (!play || !el.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!play || !el.animate || reducedMotion()) {
       Object.assign(el.style, still);
       return;
     }

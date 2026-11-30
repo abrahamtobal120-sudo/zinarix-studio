@@ -163,14 +163,12 @@
     margin: 5px 12px;
     background: var(--border);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .activity.is-view::before,
-    .activity .icon {
-      transition: none;
-    }
-    .activity:active .icon {
-      transform: none;
-    }
+  html[data-motion='reduce'] .activity.is-view::before,
+  html[data-motion='reduce'] .activity .icon {
+    transition: none;
+  }
+  html[data-motion='reduce'] .activity:active .icon {
+    transform: none;
   }
   @media (max-height: 760px) {
     .activity {

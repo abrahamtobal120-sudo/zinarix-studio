@@ -138,10 +138,8 @@
       opacity: 0.25;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .vs-rec-bar.recording .vs-rec-dot {
-      animation: none;
-    }
+  html[data-motion='reduce'] .vs-rec-bar.recording .vs-rec-dot {
+    animation: none;
   }
   .vs-rec-bar button {
     padding: 3px 10px;

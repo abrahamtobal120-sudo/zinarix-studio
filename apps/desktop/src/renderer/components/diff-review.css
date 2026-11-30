@@ -171,9 +171,7 @@
   .rewind-options .ui-btn {
     justify-content: flex-start;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .diff-review * {
-      scroll-behavior: auto !important;
-    }
+  html[data-motion='reduce'] .diff-review * {
+    scroll-behavior: auto !important;
   }
 }

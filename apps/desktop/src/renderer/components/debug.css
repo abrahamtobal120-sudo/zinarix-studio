@@ -118,10 +118,8 @@
       opacity: 0.35;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .dbg-head-dot {
-      animation: none !important;
-    }
+  html[data-motion='reduce'] .dbg-head-dot {
+    animation: none !important;
   }
   .dbg-head-text {
     min-width: 0;

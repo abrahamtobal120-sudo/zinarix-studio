@@ -485,9 +485,7 @@
       opacity: 1;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .s3-splash {
-      display: none;
-    }
+  html[data-motion='reduce'] .s3-splash {
+    display: none;
   }
 }

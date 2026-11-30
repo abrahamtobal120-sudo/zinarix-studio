@@ -257,10 +257,8 @@
   .ui-menu.add-menu {
     width: min(340px, calc(100vw - 16px));
   }
-  @media (prefers-reduced-motion: reduce) {
-    .chat-input .chat-input-bar > .add-menu-btn .icon {
-      transition: none;
-    }
+  html[data-motion='reduce'] .chat-input .chat-input-bar > .add-menu-btn .icon {
+    transition: none;
   }
 
   /* ---------- send and stop ---------- */
