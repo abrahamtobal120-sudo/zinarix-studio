@@ -52,6 +52,8 @@ export interface Turn {
   summary?: boolean;
   /** Messages the summary replaces (those of earlier summaries included). */
   summaryOf?: number;
+  /** When it was written (ms), for its name in screen readers: "Tú, 14:32" (F6.2.2). */
+  at?: number;
 }
 
 /** What a message of the list can do; one stable object per chat (see `turnActions`). */

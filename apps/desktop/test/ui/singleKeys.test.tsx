@@ -166,7 +166,7 @@ describe('Settings → Shortcuts', () => {
 
   it('filters by the area where the shortcut acts', () => {
     view();
-    expect(screen.getAllByRole('row')).toHaveLength(1 + 2 + 8);
+    expect(screen.getAllByRole('row')).toHaveLength(1 + 2 + 11);
     fireEvent.click(screen.getByRole('radio', { name: 'Video Studio' }));
     const rows = screen.getAllByRole('row').slice(1);
     expect(rows).toHaveLength(5);

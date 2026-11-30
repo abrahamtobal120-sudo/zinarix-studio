@@ -49,6 +49,25 @@ export function localShortcuts(): LocalShortcut[] {
       label: L('Chat: detener la respuesta', 'Chat: stop the answer'),
       keys: 'Esc',
     },
+    // F6.2.2: moving between the messages of the chat (also from a message, not only the box).
+    {
+      id: 'chat.prevTurn',
+      when: 'chat',
+      label: L('Chat: ir al mensaje anterior', 'Chat: go to the previous message'),
+      keys: 'Alt+Up',
+    },
+    {
+      id: 'chat.nextTurn',
+      when: 'chat',
+      label: L('Chat: ir al mensaje siguiente', 'Chat: go to the next message'),
+      keys: 'Alt+Down',
+    },
+    {
+      id: 'chat.focusInput',
+      when: 'chat',
+      label: L('Chat: ir a la caja de mensaje', 'Chat: go to the message box'),
+      keys: 'Alt+End',
+    },
     {
       id: 'video.playPause',
       when: 'videoStudio',

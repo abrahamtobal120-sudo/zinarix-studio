@@ -9,6 +9,7 @@ import { Markdown } from '../Markdown';
 import { PlanBar } from '../AgentPlan';
 import { Badge, CopyButton } from '../../ui';
 import { ToolCard } from './ToolCard';
+import { turnLabel } from './chatA11y';
 import { EDIT_TOOLS, contextLabel, stepsOf, type Turn, type TurnActions } from './types';
 import './turns.css';
 
@@ -128,7 +129,13 @@ function TurnBody({
   const streamed = useRef(false);
   if (live) streamed.current = true;
   return (
-    <div className={`turn ${turn.role}`}>
+    // F6.2.2: one article per message, named "Tú, 14:32" / "<model>, 14:33", so the reader's
+    // keys (and Alt+↑ / Alt+↓) jump between messages; focusable from code, not by Tab.
+    <article
+      className={`turn ${turn.role}`}
+      aria-label={turnLabel(turn, defaultModel)}
+      tabIndex={-1}
+    >
       {turn.role === 'user' ? (
         <>
           <div className="turn-user">{turn.content}</div>
@@ -211,7 +218,9 @@ function TurnBody({
             </div>
           )}
           {turn.error && (
-            <div className="turn-error" role="alert">
+            // Said once, urgently, by the announcer when the answer fails (F6.2.2): an alert
+            // here would be read again, and on every opening of the conversation.
+            <div className="turn-error">
               <Icon name="warning" size={14} /> {turn.error}
               {NO_MODEL_ERROR.test(turn.error) && (
                 <button onClick={() => setState({ modal: { kind: 'models' } })}>
@@ -282,7 +291,7 @@ function TurnBody({
           )}
         </>
       )}
-    </div>
+    </article>
   );
 }
 

@@ -73,6 +73,7 @@ import {
 import { listTerminals, sendTerminalToChat, type TerminalSession } from './Terminal';
 import { ChatList, ChatStatus, chatStatusText, folderName } from './chat/ChatList';
 import { CompactCard, TurnView } from './chat/TurnView';
+import { announceAnswerEnd, announceAnswerStart, runTurnCommand } from './chat/chatA11y';
 import { handles, requestCloseChat, type ChatHandle } from './chat/handles';
 import { EDIT_TOOLS, stepsOf, type Turn, type TurnActions } from './chat/types';
 
@@ -512,10 +513,18 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         // for as long as the conversation is shown.
         const tid = `${data.conversation.id}:${n}:${m.ts}`;
         if (m.role === 'user')
-          return { id: tid, role: 'user', content: m.content, context: d.context, ...rid };
+          return {
+            id: tid,
+            role: 'user',
+            content: m.content,
+            context: d.context,
+            at: m.ts,
+            ...rid,
+          };
         return {
           ...rid,
           id: tid,
+          at: m.ts,
           role: 'assistant',
           content: m.content,
           parts: d.parts?.length ? d.parts : m.content ? [{ kind: 'text', text: m.content }] : [],
@@ -730,6 +739,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         id: newTurnId(),
         role: 'user',
         content: prompt,
+        at: Date.now(),
         context: context.map((c) => c.source),
         ...(sentImages.length
           ? { images: sentImages.map((im) => `data:${im.mediaType};base64,${im.data}`) }
@@ -742,6 +752,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         content: '',
         parts: [],
         rid: requestId,
+        at: Date.now(),
         ...(useAgent && agentRun === 'plan' ? { mode: 'plan' as const } : {}),
       },
     ]);
@@ -767,6 +778,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       off();
       // Cancelled (new chat, another conversation): leave the chat alone.
       if (!runs.current.delete(requestId)) return;
+      // F6.2.2: "Respuesta lista" (naming the chat when it is not the one in use), or the error.
+      announceAnswerEnd(
+        turnsNow.current.find((x) => x.rid === requestId && x.role === 'assistant'),
+        focusedChat() === id ? undefined : chatTab(id)?.title || undefined,
+      );
       setRunning((r) => r.filter((x) => x !== requestId));
       if (!runs.current.size) updateChat(id, { resume: undefined });
       void refreshSettings();
@@ -787,6 +803,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
           break;
         case 'start':
           if (e.conversationId) setConversationId(e.conversationId);
+          // F6.2.2: "<model> está respondiendo", only in the chat the user is in.
+          if (focusedChat() === id) announceAnswerStart(`${e.provider}/${e.model}`);
           break;
         case 'file_changed':
           void reloadFromDisk(e.path);
@@ -1238,6 +1256,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   const onInputKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     // F6.1.4: change mode, stop and send in parallel use the keys of Settings → Shortcuts.
     const local = localCommandFor(e.nativeEvent, 'chat');
+    // F6.2.2: Alt+↑ / Alt+↓ / Alt+End (before ↑ / ↓ walk through the prompts sent before).
+    if (!suggest && runTurnCommand(local, e.currentTarget)) {
+      e.preventDefault();
+      return;
+    }
     if (local === 'chat.cycleMode' && !suggest) {
       e.preventDefault();
       setChatMode(nextMode(chatMode), true);
@@ -1585,11 +1608,17 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       <div
         style={{ display: showHistory ? 'none' : undefined }}
         className="chat-scroll"
+        // F6.2.2: a log without a live region (it would read every token); the start, the end
+        // and the errors of an answer go through the announcer (chat/chatA11y.ts).
         role="log"
-        aria-live="polite"
-        aria-busy={Boolean(busy)}
         aria-label={t('chatMessages')}
         ref={scroller}
+        onKeyDown={(e) => {
+          // Alt+↑ / Alt+↓ / Alt+End from a message (the box handles its own keys).
+          if (e.defaultPrevented) return;
+          if (runTurnCommand(localCommandFor(e.nativeEvent, 'chat'), e.target as Element))
+            e.preventDefault();
+        }}
         onScroll={(e) => {
           const el = e.currentTarget;
           stick.current = nearEnd(el);
@@ -1765,6 +1794,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         />
         <textarea
           ref={textarea}
+          data-chat-input
           value={input}
           rows={3}
           placeholder={
