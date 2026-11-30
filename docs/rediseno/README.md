@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 11      |
+| 6    | Accesibilidad extra                                    | 22      | 12      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **127** |
+|      | **Total**                                              | **167** | **128** |
 
 ---
 
@@ -1091,6 +1091,26 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - vitest entero: pasan 4153 y fallan 6. Son las 3 de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet) y 3 del agente (`planMode`, `bestOfN`, `taskManager`), por los cambios sin commit de otra sesión en `main/agent.ts`.
   - **Archivos compartidos:** `TasksPanel.tsx` tiene cambios sin commit de otra sesión; en el commit solo entró el `role="tab"`.
   - **Queda para una persona:** con Narrador o NVDA, recorrer la transcripción con las flechas y oír cada palabra y si está elegida.
+- **2026-11-30 · F6.2.6 (`fd5bdce`):** tablas y gráficas.
+  - **Tablas (paso 1):** Sugerencias (`statsTitle`), Docker → espacio en disco (`diskTitle`) y el resultado de BigQuery ("Consulta SQL: <extracto de la consulta que lo produjo>") tienen `<caption className="ui-sr-only">` y todos sus `<th>` llevan `scope="col"` (a Docker le faltaba). Los títulos reusan textos que ya existían, sin tocar `i18n.ts`.
+  - **Gráficas (paso 2):** `useThrottled(value, ms = 1000)` nuevo en `a11y.ts`: el valor cambia como mucho una vez por segundo contando desde el montaje, y el último siempre llega.
+    - Gráfica serie: `role="img"` y nombre "Gráfica de los valores del monitor serie. temp: mínimo 20, máximo 24, último 24. hum: …", solo de las series visibles y con "en pausa" si está pausada.
+    - Monitores de video: el lienzo es `role="img"` con "Forma de onda: luma de 16 a 235, 0.5 % fuera de 16–235" (o "Sin imagen en el visor").
+  - **Letra (paso 3):** los dos lienzos dibujan a `10 px × --font-scale`. En la gráfica serie el margen de abajo crece con la letra, para que no se corten los números del eje X.
+  - **VB:**
+    - Typecheck en 0; eslint y prettier bien en lo tocado; la app compila.
+    - `test/ui/tablesCharts.test.tsx` nueva (7 pruebas): la guarda de tablas en todo el renderer (con casos rotos), `useThrottled` con reloj falso y las dos gráficas (nombre con resumen, como mucho uno por segundo, letra a 15 y 20 px).
+    - 74 pruebas relacionadas pasan (hardware, GCloud, Docker, video, a11yStatic, a11yNames).
+    - vitest entero: pasan 4184 y fallan 4. Son las 3 de siempre (2 de `uiTokens` y PlatformIO en internet) y `zzRjProbe.test.ts`, un archivo sin seguimiento que otra sesión creó mientras corrían las pruebas.
+  - **VA:** `%TEMP%\zs-f626\va.mjs` sobre la app compilada, 11 de 11 en dos vueltas, sin errores de página:
+    - con métricas sembradas, Ajustes → Inteligencia artificial tiene una tabla de nombre "Métrica de sugerencias" con 7 encabezados `scope="col"`, y el título no se ve;
+    - en Hardware, con un `platformio.ini` y datos serie enviados desde el proceso principal, la gráfica es una imagen con mín, máx y último de cada serie; con 20 líneas en 956 ms el nombre cambió una sola vez y al final llegó el último valor;
+    - con `--font-scale` en 1.5 la letra del lienzo pasa de 10 a 15 px.
+  - **No probado en la app:**
+    - Docker: el demonio no estaba encendido.
+    - BigQuery: necesita una cuenta de Google Cloud.
+    - Monitores de video: `Scopes` no se monta en ninguna parte (se creó en `7e0f209` y nada lo importa). Montarlo es una tarea aparte.
+  - **Quedan:** 10 tablas fuera de los archivos de la tarea siguen sin `<caption>` o sin `scope`. Están en `PENDING` de la guarda: `BestOfN`, `Markdown`, `Plan`, `Scanner`, `SecuritySection`, `SupabasePanel`, `Usage`, `NotebookView`, `KeysSection` y `VideoStudio`. Tres de ellas (`BestOfN`, `NotebookView` y `KeysSection`) tienen cambios sin commit de otra sesión. Falta oír las tablas y las gráficas con Narrador o NVDA.
 
 ---
 
@@ -3420,7 +3440,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.2.6 — Tablas y gráficas
 
-- [ ] Hecha
+- [x] Hecha (fd5bdce) — verificado con VB y VA (la VA cubre la tabla de Sugerencias y la gráfica serie; ver E)
 - **Agente:** A11Y
 - **Depende de:** F4.10.1, F4.12.2
 - **Archivos:** `components/video/Scopes.tsx`, `components/hardware/SerialPlot.tsx`, `components/SuggestionSettings.tsx`, `components/docker/DockerPanel.tsx`, `components/GCloudPanel.tsx`
@@ -3429,8 +3449,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. Las gráficas en lienzo (scopes de video, gráfica serie) reciben `role="img"` y un `aria-label` con un resumen que se actualiza como máximo una vez por segundo (mínimo, máximo y último valor).
   3. El tamaño de letra del lienzo de `Scopes.tsx:267` se calcula a partir de `--font-scale`.
 - **Aceptación:**
-  - [ ] Un lector de pantalla anuncia cada tabla con su título y sus columnas.
-  - [ ] Las dos gráficas tienen resumen textual.
+  - [x] Un lector de pantalla anuncia cada tabla con su título y sus columnas. (Las tres tablas de la tarea, comprobado en el árbol de accesibilidad de la app para Sugerencias; falta oírlo con Narrador o NVDA. Quedan 10 tablas fuera de estos archivos, en la lista de pendientes de la guarda.)
+  - [x] Las dos gráficas tienen resumen textual. (La gráfica serie, en la app; los monitores de video, solo en pruebas: `Scopes` no se monta en ninguna parte de la app.)
 - **Prueba:** VB y VA.
 - **Paralelo con:** F6.2.4, F6.2.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
