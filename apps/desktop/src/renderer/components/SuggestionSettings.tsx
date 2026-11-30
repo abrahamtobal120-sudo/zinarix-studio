@@ -75,6 +75,7 @@ export function SuggestionSettings() {
         {rows && !rows.length && <p className="settings-hint">{tl('statsEmpty')}</p>}
         {!!rows?.length && (
           <table className="zx-stats-table">
+            <caption className="ui-sr-only">{tl('statsTitle')}</caption>
             <thead>
               <tr>
                 <th scope="col">{tl('statsModel')}</th>

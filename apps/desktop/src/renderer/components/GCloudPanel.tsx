@@ -93,12 +93,14 @@ function useLoad<T>(load: (() => Promise<T>) | null, deps: unknown[]) {
   return { data, error, reload: () => setN((x) => x + 1) };
 }
 
-function Grid({ r }: { r: GCloudQueryResult }) {
+/** Query result table; the caption (for screen readers) names the query that made it. */
+function Grid({ r, sql }: { r: GCloudQueryResult; sql: string }) {
   if (!r.columns.length) return <PanelState kind="empty" title={t('gcDone', { ms: r.ms })} />;
   return (
     <>
       <div className="sb-grid">
         <table>
+          <caption className="ui-sr-only">{`${t('sbSqlLabel')}: ${sqlExcerpt(sql, 120)}`}</caption>
           <thead>
             <tr>
               {r.columns.map((c) => (
@@ -214,6 +216,7 @@ function BigQueryView({ project }: { project: string }) {
   const [tablesTry, setTablesTry] = useState(0);
   const [sql, setSql] = useState('');
   const [result, setResult] = useState<GCloudQueryResult | null>(null);
+  const [ranSql, setRanSql] = useState('');
   const [qErr, setQErr] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
 
@@ -241,6 +244,7 @@ function BigQueryView({ project }: { project: string }) {
     setQErr(null);
     try {
       setResult(await api().gcloud.query(project, sql));
+      setRanSql(sql);
     } catch (e) {
       setResult(null);
       setQErr(errText(e));
@@ -334,7 +338,7 @@ function BigQueryView({ project }: { project: string }) {
       </div>
       <p className="vc-hint">{t('gcBillHint')}</p>
       {qErr && <ErrorBox msg={qErr} />}
-      {result && <Grid r={result} />}
+      {result && <Grid r={result} sql={ranSql} />}
     </div>
   );
 }

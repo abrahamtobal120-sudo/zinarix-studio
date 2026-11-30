@@ -18,6 +18,7 @@ const es = {
   above: 'Sobre 235: {pct} %',
   skin: 'Piel',
   error: 'No se pudo calcular: {e}',
+  summary: '{kind}: luma de {min} a {max}, {pct} % fuera de 16–235',
 };
 
 const en: Record<ScopesKey, string> = {
@@ -37,6 +38,7 @@ const en: Record<ScopesKey, string> = {
   above: 'Above 235: {pct} %',
   skin: 'Skin',
   error: 'Could not compute: {e}',
+  summary: '{kind}: luma {min} to {max}, {pct} % outside 16–235',
 };
 
 export type ScopesKey = keyof typeof es;

@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 
 /**
@@ -321,4 +321,31 @@ export function arrowStep(e: {
     default:
       return null;
   }
+}
+
+/**
+ * `value`, but changing at most once every `ms`, counting from the mount (the latest value
+ * always lands, at the end of the wait). For text a screen reader reads from something that changes many times a second,
+ * like the summary of a live chart (F6.2.6).
+ */
+export function useThrottled<T>(value: T, ms = 1000): T {
+  const [shown, setShown] = useState(value);
+  // Mounting counts as the first change: the next one waits for the rest of that second.
+  const last = useRef(0);
+  if (!last.current) last.current = Date.now();
+  useEffect(() => {
+    if (Object.is(value, shown)) return;
+    const take = () => {
+      last.current = Date.now();
+      setShown(value);
+    };
+    const wait = last.current + ms - Date.now();
+    if (wait <= 0) {
+      take();
+      return;
+    }
+    const timer = window.setTimeout(take, wait);
+    return () => window.clearTimeout(timer);
+  }, [value, shown, ms]);
+  return shown;
 }

@@ -1097,12 +1097,13 @@ function Disk({ act, disabled }: { act: Act; disabled: boolean }) {
         <PanelState kind="loading" label={tk('loading')} rows={4} />
       ) : (
         <table className="dk-table">
+          <caption className="ui-sr-only">{tk('diskTitle')}</caption>
           <thead>
             <tr>
-              <th>{tk('dType')}</th>
-              <th>{tk('dTotal')}</th>
-              <th>{tk('dSize')}</th>
-              <th>{tk('dReclaim')}</th>
+              <th scope="col">{tk('dType')}</th>
+              <th scope="col">{tk('dTotal')}</th>
+              <th scope="col">{tk('dSize')}</th>
+              <th scope="col">{tk('dReclaim')}</th>
             </tr>
           </thead>
           <tbody>

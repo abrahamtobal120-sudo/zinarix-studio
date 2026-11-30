@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useThrottled } from '../../a11y';
 import { api, openFile, toast, useStore } from '../../store';
 import { Button, IconButton, Select, Tooltip } from '../../ui';
 import { Icon } from '../Icon';
@@ -61,6 +62,24 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
   const color = (name: string) =>
     colors[series.indexOf(name) % Math.max(1, colors.length)] ?? 'currentColor';
   const stats = useMemo(() => seriesStats(samples, series), [samples, series]);
+  // Text for screen readers: min, max and last value of each drawn series, refreshed at most
+  // once a second (a board can print dozens of lines a second).
+  const summary = useThrottled(
+    [
+      th('plot'),
+      ...(paused ? [th('plotPausedNote')] : []),
+      ...stats
+        .filter((st) => !hidden.has(st.name))
+        .map((st) =>
+          th('plotSeries', {
+            name: st.name,
+            min: fmt(st.min),
+            max: fmt(st.max),
+            last: fmt(st.last),
+          }),
+        ),
+    ].join('. '),
+  );
 
   useEffect(() => {
     const el = box.current;
@@ -89,10 +108,11 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
     const mono = cs.getPropertyValue('--font-mono').trim() || 'monospace';
     const { min, max } = plotRange(samples, shown);
     const ticks = niceTicks(min, max, Math.max(2, Math.floor(size.h / 40)));
-    g.font = `10px ${mono}`;
+    const fontPx = Math.round(10 * (parseFloat(cs.getPropertyValue('--font-scale')) || 1));
+    g.font = `${fontPx}px ${mono}`;
     const left = Math.min(70, Math.max(28, ...ticks.map((t) => g.measureText(fmt(t)).width + 8)));
     const top = 6;
-    const bottom = size.h - 16;
+    const bottom = size.h - fontPx - 6;
     const right = size.w - 6;
     plotX.current = { left, right };
     const yOf = (v: number) => bottom - ((v - min) / (max - min || 1)) * (bottom - top);
@@ -240,7 +260,7 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
         <canvas
           ref={canvas}
           style={{ width: size.w, height: size.h }}
-          aria-label={th('plot')}
+          aria-label={summary}
           role="img"
         />
         {!data.samples.length && <div className="hw-plotempty">{th('plotEmpty')}</div>}
