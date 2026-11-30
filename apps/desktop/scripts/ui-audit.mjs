@@ -4,7 +4,7 @@
 // text below WCAG contrast, text under 10.5 px ("tiny") and pointer targets under 24 px without
 // 24 px of room around them ("small", WCAG 2.5.8). Saves one screenshot per screen.
 // node scripts/ui-audit.mjs <out-dir> [theme...] [--font-scale <n>] [--size <w>x<h>] [--text-spacing]
-//                          [--large-targets]
+//                          [--large-targets] [--min-contrast <n>] [--forced-colors]
 //   theme: any theme id (dark light hc-dark hc-light…)
 //   --font-scale 200   Accessibility text size (prefs.fontScale, 80 … 200) set before the walk
 //   --size 1280x800    size of the page (window content); the window minimum is lowered for it,
@@ -13,8 +13,15 @@
 //                      word-spacing 0.16em, paragraph spacing 2em
 //   --large-targets    turns on the "large targets" preference; then every target must be 32 px
 //                      (no spacing exception: WCAG 2.5.5, AAA)
+//   --min-contrast 7   contrast normal text must reach (default 4.5, WCAG 1.4.3); large text
+//                      needs 4.5 at 7 (WCAG 1.4.6, AAA) and 3 otherwise. Exits with code 1
+//                      when a screen has "contrast".
+//   --forced-colors    emulates a Windows contrast theme (forced-colors: active) and counts the
+//                      controls left with nothing to see (no text, icon, border or outline):
+//                      "invisible". Exits with code 1 when a screen has one.
 // With --font-scale, --size or --text-spacing, exits with code 1 when a screen has "clipped",
-// "outside" or "overlap". Always exits with code 1 when a screen has "small".
+// "outside" or "overlap". Always exits with code 1 when a screen has "small", or "unframed": in
+// the themes hc-dark and hc-light, a control (not a row of a list or menu) without a line.
 import { _electron as electron } from 'playwright';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -40,6 +47,14 @@ const largeAt = argv.indexOf('--large-targets');
 const largeTargets = largeAt >= 0;
 if (largeTargets) argv.splice(largeAt, 1);
 const targetMin = largeTargets ? 32 : 24;
+const contrastArg = flag('--min-contrast');
+const minContrast = contrastArg === undefined ? 4.5 : Number(contrastArg);
+if (!(minContrast >= 3 && minContrast <= 21))
+  throw new Error('--min-contrast must be a number from 3 to 21');
+const minContrastBig = minContrast >= 7 ? 4.5 : 3;
+const forcedAt = argv.indexOf('--forced-colors');
+const forcedColors = forcedAt >= 0;
+if (forcedColors) argv.splice(forcedAt, 1);
 const size = sizeArg?.match(/^(\d+)x(\d+)$/)
   ? { width: Number(sizeArg.split('x')[0]), height: Number(sizeArg.split('x')[1]) }
   : undefined;
@@ -223,6 +238,8 @@ const app = await electron.launch({
 const appPid = app.process().pid;
 const win = await app.firstWindow();
 await win.setViewportSize?.({ width: 1440, height: 900 }).catch(() => {});
+// A Windows contrast theme, emulated for the page (it stays across reloads).
+if (forcedColors) await win.emulateMedia({ forcedColors: 'active' });
 /** Puts the page at --size: lowers the window minimum (as a screen that size would) and resizes. */
 const fitWindow = async () => {
   if (!size) return;
@@ -282,7 +299,7 @@ const cmd = (command) =>
 /** Everything measured in the page. */
 const inspect = () =>
   win.evaluate(() => {
-    const { targetMin, large } = window.__auditTargets;
+    const { targetMin, large, minContrast, minContrastBig, forced } = window.__auditTargets;
     const vis = (el) => {
       const r = el.getBoundingClientRect();
       if (r.width < 1 || r.height < 1) return false;
@@ -304,6 +321,12 @@ const inspect = () =>
         .join('')
         .trim();
     const parse = (c) => {
+      // color-mix() computes to color(srgb r g b / a), with channels from 0 to 1.
+      const srgb = c.match(/^color\(srgb ([^)]+)\)/);
+      if (srgb) {
+        const [r, g, b, a = 1] = srgb[1].split(/[ /]+/).filter(Boolean).map(Number);
+        return { r: r * 255, g: g * 255, b: b * 255, a };
+      }
       const m = c.match(/rgba?\(([^)]+)\)/);
       if (!m) return null;
       const [r, g, b, a = 1] = m[1]
@@ -420,6 +443,8 @@ const inspect = () =>
       small: [],
       sash: [],
       overlap: [],
+      invisible: [],
+      unframed: [],
     };
     for (const el of all) {
       const text = ownText(el);
@@ -472,7 +497,9 @@ const inspect = () =>
           const ratio = (a + 0.05) / (b + 0.05);
           const size = parseFloat(s.fontSize);
           const big = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
-          if (ratio < (big ? 3 : 4.5))
+          // A color sample (forced-color-adjust: none, inherited: 24-contrast.css) shows a real
+          // color as content, like a text style or a sticker in the color it will have.
+          if (ratio < (big ? minContrastBig : minContrast) && s.forcedColorAdjust !== 'none')
             found.contrast.push({
               at: path(el),
               text: text.slice(0, 40),
@@ -710,6 +737,55 @@ const inspect = () =>
           near: near ? path(near).split(' > ').slice(-2).join(' > ') : undefined,
         });
     }
+    // A line around a control: its own, or that of the box it fills (a bare input inside a
+    // framed address bar, the message box). Transparent lines do not count.
+    const line = (style, width, color) =>
+      style !== 'none' && style !== 'hidden' && parseFloat(width) > 0 && parse(color)?.a > 0;
+    const hasLine = (e) => {
+      const s = getComputedStyle(e);
+      return (
+        line(s.outlineStyle, s.outlineWidth, s.outlineColor) ||
+        ['Top', 'Right', 'Bottom', 'Left'].some((k) =>
+          line(s[`border${k}Style`], s[`border${k}Width`], s[`border${k}Color`]),
+        )
+      );
+    };
+    const framed = (el) => {
+      const r = el.getBoundingClientRect();
+      return [el, el.parentElement, el.parentElement?.parentElement].some((e) => {
+        if (!e || !hasLine(e)) return false;
+        if (e === el) return true;
+        // The frame is the control's own box (the input and the few buttons beside or under
+        // it): at most 3 times its area.
+        const b = e.getBoundingClientRect();
+        return b.width * b.height <= r.width * r.height * 3;
+      });
+    };
+    // Windows contrast themes paint every background in one system color: a control is still
+    // seen through its text, an icon or picture, or a line around it.
+    if (forced)
+      for (const el of boxes) {
+        const shown =
+          (el.innerText || el.value || '').trim() ||
+          [...el.querySelectorAll('svg, img, canvas, video')].some(vis);
+        if (!framed(el) && !shown)
+          found.invisible.push({ at: path(el), text: (nameOf(el) || '').slice(0, 40) });
+      }
+    // The app's high contrast themes (data-contrast="high"): every control has a line, text or
+    // not (README F6.3.5, step 2). Rows of lists and menus are left out: their list has it.
+    if (document.documentElement.dataset.contrast === 'high')
+      for (const el of boxes) {
+        if (
+          !el.matches(
+            'button, [role="button"], [role="tab"], [role="switch"], [role="checkbox"], ' +
+              '[role="radio"], input, select, textarea, summary',
+          ) ||
+          el.matches('[role="option"], [role="treeitem"], [role^="menuitem"], [role="separator"]')
+        )
+          continue;
+        if (!framed(el))
+          found.unframed.push({ at: path(el), text: (nameOf(el) || '').slice(0, 40) });
+      }
     // An <svg> either says what it shows (role="img" and a name) or hides itself as decoration.
     for (const svg of document.querySelectorAll('svg')) {
       if (svg.parentElement?.closest('svg')) continue;
@@ -750,12 +826,19 @@ const visit = async (name, act, wait = 900) => {
   await win.waitForTimeout(wait);
   await win.screenshot({ path: join(out, `${name}.png`) });
   // The target size the page is measured against (inspect() takes no arguments).
-  await win.evaluate((t) => (window.__auditTargets = t), { targetMin, large: largeTargets });
+  await win.evaluate((t) => (window.__auditTargets = t), {
+    targetMin,
+    large: largeTargets,
+    minContrast,
+    minContrastBig,
+    forced: forcedColors,
+  });
   const r = await inspect();
+  const themeHigh = await win.evaluate(() => document.documentElement.dataset.contrast === 'high');
   results.push({ screen: name, ...r });
   const n = (k) => r[k].length;
   console.log(
-    `${name.padEnd(28)} clip ${n('clipped')} txt ${n('badText')} unnamed ${n('unnamed')} title ${n('titleOnly')} svg ${n('svg')} img ${n('images')} out ${n('outside')} overlap ${n('overlap')} contrast ${n('contrast')} tiny ${n('tiny')} small ${n('small')} sash ${n('sash')}`,
+    `${name.padEnd(28)} clip ${n('clipped')} txt ${n('badText')} unnamed ${n('unnamed')} title ${n('titleOnly')} svg ${n('svg')} img ${n('images')} out ${n('outside')} overlap ${n('overlap')} contrast ${n('contrast')}${forcedColors ? ` inv ${n('invisible')}` : ''}${r.unframed.length || themeHigh ? ` unframed ${n('unframed')}` : ''} tiny ${n('tiny')} small ${n('small')} sash ${n('sash')}`,
   );
 };
 const esc = async () => {
@@ -777,11 +860,14 @@ for (const theme of themes) {
     scale: getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim(),
     target: getComputedStyle(document.documentElement).getPropertyValue('--target-min').trim(),
     size: `${innerWidth}x${innerHeight}`,
+    forced: matchMedia('(forced-colors: active)').matches,
   }));
   console.log(
     `theme ${theme}: --bg ${painted.bg}  --font-scale ${painted.scale || '1'}  page ${painted.size}` +
       `  --target-min ${painted.target}` +
-      (textSpacing ? '  text spacing 1.4.12' : ''),
+      (textSpacing ? '  text spacing 1.4.12' : '') +
+      (contrastArg ? `  contrast ${minContrast}:1` : '') +
+      (forcedColors ? `  forced-colors ${painted.forced}` : ''),
   );
   const p = (s) => `${theme}-${s}`;
   await visit(p('start'), async () => {});
@@ -944,13 +1030,35 @@ const outside = results.reduce((n, r) => n + r.outside.length, 0);
 const overlap = results.reduce((n, r) => n + r.overlap.length, 0);
 const small = results.reduce((n, r) => n + r.small.length, 0);
 const sash = results.reduce((n, r) => n + r.sash.length, 0);
+const contrast = results.reduce((n, r) => n + r.contrast.length, 0);
+const invisible = results.reduce((n, r) => n + r.invisible.length, 0);
+const unframed = results.reduce((n, r) => n + r.unframed.length, 0);
 console.log(
-  `clipped ${clipped}  outside ${outside}  overlap ${overlap}  small ${small}  (sash ${sash})`,
+  `clipped ${clipped}  outside ${outside}  overlap ${overlap}  small ${small}  contrast ${contrast}` +
+    (forcedColors ? `  invisible ${invisible}` : '') +
+    `  unframed ${unframed}` +
+    `  (sash ${sash})`,
 );
 for (const r of results)
-  for (const k of ['clipped', 'outside', 'overlap', 'small', 'sash'])
+  for (const k of [
+    'clipped',
+    'outside',
+    'overlap',
+    'small',
+    'sash',
+    ...(contrastArg ? ['contrast'] : []),
+    'invisible',
+    'unframed',
+  ])
     for (const x of r[k])
       console.log(
-        `  [${r.screen}] ${k}: ${x.at}  "${x.text ?? ''}"${x.size ? ' ' + x.size : ''}${x.near ? ` (junto a ${x.near})` : ''}`,
+        `  [${r.screen}] ${k}: ${x.at}  "${x.text ?? ''}"${x.size ? ' ' + x.size : ''}${x.ratio ? ` ${x.ratio}:1` : ''}${x.near ? ` (junto a ${x.near})` : ''}`,
       );
-process.exit((strict && clipped + outside + overlap > 0) || small > 0 ? 1 : 0);
+process.exit(
+  (strict && clipped + outside + overlap > 0) ||
+    small > 0 ||
+    (contrastArg && contrast > 0) ||
+    invisible + unframed > 0
+    ? 1
+    : 0,
+);

@@ -203,6 +203,13 @@
   }
 
   :root {
+    /* The contrast xterm keeps between a program's colors and the background (WCAG 1.4.3);
+     * the high contrast themes raise it to 7 (1.4.6). */
+    --term-min-contrast: 4.5;
+    /* How much of a provider's own color stays behind white initials (the rest is black):
+     * the high contrast themes darken it to reach 7:1. */
+    --id-fill-keep: 100%;
+
     /* ---- Spacing: 4 px base ---- */
     --space-0-5: 2px;
     --space-1: 4px;

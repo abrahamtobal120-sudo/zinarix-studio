@@ -210,6 +210,8 @@
   .git-row {
     display: flex;
     align-items: center;
+    /* F6.3.5: 24 px or more (--row-h has that floor), in every theme. */
+    min-height: var(--row-h);
     gap: var(--space-1-5);
     padding: var(--space-0-5) var(--space-2) var(--space-0-5) var(--space-4);
     cursor: pointer;

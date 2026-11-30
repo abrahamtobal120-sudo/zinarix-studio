@@ -21,7 +21,7 @@ import type { TransitionDef } from '../../../shared/videoTransitions';
 import type { AnimKind, TransitionKind, TransitionName } from '../../../shared/videoFx';
 import { isPackKind, PACK, PACK_GROUPS, type PackGroup } from '../../../shared/videoAnimPack';
 import { useEffect, useState } from 'react';
-import type { StickerGroup } from '../../../shared/videoFx';
+import { stickerPlate, type StickerGroup } from '../../../shared/videoFx';
 import {
   animLook,
   ANIM_KINDS,
@@ -137,7 +137,11 @@ export function StickersPanel() {
                 className="vs-sticker"
                 title={tv('addSticker')}
                 aria-label={`${tv('addSticker')} ${it}`}
-                style={g.id === 'emoji' ? undefined : { color }}
+                style={
+                  g.id === 'emoji'
+                    ? undefined
+                    : { color, ['--sticker-plate' as string]: stickerPlate(color) }
+                }
                 onClick={() => add(it, g.id)}
               >
                 {it}

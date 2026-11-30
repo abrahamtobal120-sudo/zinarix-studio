@@ -176,7 +176,11 @@ export function UsagePanel() {
             const name = nameOf(p);
             return (
               <span key={p}>
-                <i className="usage-swatch" style={{ background: color(p) }} aria-hidden="true">
+                <i
+                  className="usage-swatch"
+                  style={{ ['--swatch' as string]: color(p) }}
+                  aria-hidden="true"
+                >
                   {initial(name)}
                 </i>{' '}
                 {name}

@@ -99,7 +99,12 @@ vi.mock('../../src/renderer/debug', () => ({
     sel({ state: 'idle', console: [] }),
 }));
 
-import { TerminalPanel, termToken, xtermTheme } from '../../src/renderer/components/Terminal';
+import {
+  TerminalPanel,
+  termToken,
+  xtermMinContrast,
+  xtermTheme,
+} from '../../src/renderer/components/Terminal';
 
 beforeAll(() => {
   Element.prototype.scrollIntoView ??= () => {};
@@ -143,6 +148,14 @@ describe('terminal colors from tokens (M-09)', () => {
     expect(th.selectionBackground).toBe('#334455');
     // A missing token leaves xterm's own color.
     expect('blue' in th).toBe(false);
+  });
+
+  it('reads the contrast xterm keeps from --term-min-contrast (F6.3.5)', () => {
+    expect(xtermMinContrast()).toBe(4.5);
+    document.documentElement.style.setProperty('--term-min-contrast', '7');
+    expect(xtermMinContrast()).toBe(7);
+    document.documentElement.style.setProperty('--term-min-contrast', 'x');
+    expect(xtermMinContrast()).toBe(4.5);
   });
 });
 

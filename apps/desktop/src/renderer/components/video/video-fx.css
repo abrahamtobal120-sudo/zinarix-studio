@@ -321,17 +321,16 @@
     line-height: 1;
     border-radius: var(--radius-md);
     border: 1px solid transparent;
-    background: transparent;
+    /* The shapes take the chosen sticker colour (white by default) on a black or white plate
+       that it reads on (--sticker-plate, set by the panel; F6.3.5). Emojis have none. */
+    background: var(--sticker-plate, transparent);
     color: inherit;
     cursor: pointer;
     font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
-    /* The shapes take the chosen sticker colour (white by default): a thin outline keeps
-       them visible on the light theme too. */
-    filter: drop-shadow(0 0 1px color-mix(in srgb, var(--black) 60%, transparent));
   }
   .vs-sticker:hover,
   .vs-sticker:focus-visible {
-    background: var(--hover);
+    background: var(--sticker-plate, var(--hover));
     border-color: var(--border);
   }
 }

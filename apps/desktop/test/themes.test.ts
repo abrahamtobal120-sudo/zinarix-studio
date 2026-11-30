@@ -10,6 +10,7 @@ vi.mock('../src/renderer/monaco', () => ({ monaco: { editor: { defineTheme, setT
 const { CUSTOM_THEMES, REQUIRED_VARS, applyThemeColors, monacoTheme } =
   await import('../src/renderer/themes.js');
 const { THEME_IDS } = await import('../src/shared/api.js');
+const { PROVIDER_COLORS } = await import('../src/renderer/components/ProviderLogo.js');
 
 function luminance(hex: string): number {
   let h = hex.replace('#', '');
@@ -261,7 +262,60 @@ describe('high contrast themes', () => {
       expect(v['--elev']).toBe('none');
       expect(v['--shadow-color']).toBe('transparent');
     });
+
+    it(`${id} asks xterm to keep program colors at 7:1 (F6.3.5)`, () => {
+      expect(v['--term-min-contrast']).toBe('7');
+    });
+
+    it(`${id} keeps the text of solid fills and provider initials at 7:1 (F6.3.5)`, () => {
+      const on = v['--on-color'] ?? '#ffffff';
+      expect(contrast(on, v['--danger-solid']!), 'danger-solid').toBeGreaterThanOrEqual(HC);
+      expect(contrast(on, v['--success-solid']!), 'success-solid').toBeGreaterThanOrEqual(HC);
+      // color-mix(in srgb, <provider color> --id-fill-keep, black) under white initials.
+      const keep = parseFloat(v['--id-fill-keep']!) / 100;
+      for (const c of PROVIDER_COLORS) {
+        const dark =
+          '#' +
+          [1, 3, 5]
+            .map((i) =>
+              Math.round(parseInt(c.slice(i, i + 2), 16) * keep)
+                .toString(16)
+                .padStart(2, '0'),
+            )
+            .join('');
+        expect(contrast('#ffffff', dark), `${c} → ${dark}`).toBeGreaterThanOrEqual(HC);
+      }
+    });
   }
+
+  it('keep every Monaco token at 7:1 or more over its high contrast base (F6.3.5)', () => {
+    const src = readFileSync(
+      fileURLToPath(
+        new URL(
+          '../node_modules/monaco-editor/esm/vs/editor/standalone/common/themes.js',
+          import.meta.url,
+        ),
+      ),
+      'utf8',
+    );
+    for (const [base, id, bg] of [
+      ['hc_black', 'hc-dark', '#000000'],
+      ['hc_light', 'hc-light', '#ffffff'],
+    ] as const) {
+      const start = src.indexOf(`const ${base} =`);
+      const block = src.slice(start, src.indexOf('};', start));
+      const ours = new Map(
+        (CUSTOM_THEMES[id].rules ?? []).map((r) => [r.token, r.foreground] as const),
+      );
+      let n = 0;
+      for (const m of block.matchAll(/token: '([^']*)', foreground: '([0-9A-Fa-f]{6})'/g)) {
+        const fg = ours.get(m[1]!) ?? m[2]!;
+        expect(contrast(`#${fg}`, bg), `${id} ${m[1]} #${fg}`).toBeGreaterThanOrEqual(HC);
+        n++;
+      }
+      expect(n).toBeGreaterThan(20);
+    }
+  });
 
   it('use the high contrast themes of Monaco as their base', () => {
     expect(monacoTheme('hc-dark')).toBe('zs-hc-dark');
@@ -290,6 +344,8 @@ describe('applyThemeColors', () => {
       applyThemeColors('hc-dark');
       expect(root.dataset.theme).toBe('dark');
       expect(props.get('--bg')).toBe('#000000');
+      // F6.3.5: the high contrast themes mark <html> so every control gets a line.
+      expect(root.dataset.contrast).toBe('high');
       expect(props.get('--shadow')).toBe('none');
       expect(setTheme).toHaveBeenLastCalledWith('zs-hc-dark');
 
@@ -297,6 +353,7 @@ describe('applyThemeColors', () => {
       applyThemeColors('light');
       expect(root.dataset.theme).toBe('light');
       expect([...props.keys()]).toEqual(['--font-scale']);
+      expect(root.dataset.contrast).toBeUndefined();
       expect(props.get('--font-scale')).toBe('1.2');
     } finally {
       vi.unstubAllGlobals();

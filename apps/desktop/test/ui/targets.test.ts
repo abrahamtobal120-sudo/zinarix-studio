@@ -161,6 +161,16 @@ describe('24 px targets', () => {
       expect(audit).toContain(sel);
     expect(audit).toContain('elementFromPoint');
     expect(audit).toContain('--large-targets');
-    expect(audit).toMatch(/\|\| small > 0 \? 1 : 0/);
+    expect(audit).toMatch(/\|\|\s*small > 0\s*\|\|/);
+  });
+
+  it('ui-audit.mjs fails on contrast at --min-contrast, invisible and unframed controls (F6.3.5)', () => {
+    const audit = readFileSync(join(DESKTOP, 'scripts', 'ui-audit.mjs'), 'utf8');
+    expect(audit).toContain('--min-contrast');
+    expect(audit).toContain('--forced-colors');
+    expect(audit).toContain("emulateMedia({ forcedColors: 'active' })");
+    // color-mix() computes to color(srgb …): parsed, not skipped.
+    expect(audit).toContain('color\(srgb');
+    expect(audit).toMatch(/\(contrastArg && contrast > 0\)\s*\|\|\s*invisible \+ unframed > 0/);
   });
 });

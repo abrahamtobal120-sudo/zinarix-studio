@@ -248,6 +248,14 @@ export function xtermTheme(): ITheme {
   return out as ITheme;
 }
 
+/** The contrast xterm keeps for program colors: --term-min-contrast (7 in the high contrast themes). */
+export function xtermMinContrast(): number {
+  const v = Number(
+    getComputedStyle(document.documentElement).getPropertyValue('--term-min-contrast').trim(),
+  );
+  return v >= 1 && v <= 21 ? v : 4.5;
+}
+
 /** Sends text to the active terminal (used by "Run in terminal" in chat). */
 export let runInTerminal: (text: string) => Promise<void> = async () => {};
 /**
@@ -330,7 +338,7 @@ export function TerminalPanel() {
         allowProposedApi: false,
         theme: xtermTheme(),
         // Programs that print dim gray or yellow on our background stay readable.
-        minimumContrastRatio: 4.5,
+        minimumContrastRatio: xtermMinContrast(),
         scrollback: 5000,
       });
       const fit = new FitAddon();
@@ -467,7 +475,10 @@ export function TerminalPanel() {
   // open terminals with the new tokens.
   useEffect(() => {
     const onTheme = () => {
-      for (const term of terms.values()) term.xterm.options.theme = xtermTheme();
+      for (const term of terms.values()) {
+        term.xterm.options.theme = xtermTheme();
+        term.xterm.options.minimumContrastRatio = xtermMinContrast();
+      }
     };
     window.addEventListener(THEME_EVENT, onTheme);
     return () => window.removeEventListener(THEME_EVENT, onTheme);
@@ -479,7 +490,10 @@ export function TerminalPanel() {
       term.el.style.display = term.id === active ? 'block' : 'none';
     // Next frame: the app theme's CSS variables are set by a parent effect that runs after this one.
     requestAnimationFrame(() => {
-      for (const term of terms.values()) term.xterm.options.theme = xtermTheme();
+      for (const term of terms.values()) {
+        term.xterm.options.theme = xtermTheme();
+        term.xterm.options.minimumContrastRatio = xtermMinContrast();
+      }
     });
     const term = active ? terms.get(active) : undefined;
     if (term) {

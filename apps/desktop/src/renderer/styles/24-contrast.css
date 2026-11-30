@@ -49,23 +49,61 @@
       outline-offset: -2px;
     }
 
+    /* Separators: their line is a fill, which the system turns into the background. A frame
+     * marks the grab bar, and the hover / drag line takes the highlight color (system colors
+     * are kept as they are). Before :focus-visible, so the focus ring still wins. */
+    .sash {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+    .sash::after {
+      background: Highlight;
+    }
+
     /* Keyboard focus stays the strongest mark. */
     :focus-visible {
       outline: 2px solid Highlight;
       outline-offset: 1px;
     }
+  }
 
-    /* Real colors are the content here: color samples and the video picture. */
-    input[type='color'],
-    .theme-preview,
-    .vs-fx-swatch,
-    .hw-swatch,
-    .ie-swatch-pick,
-    .pv-swatches > *,
-    .q3-swatches > *,
-    .vs-canvas {
-      forced-color-adjust: none;
-    }
+  /* Real colors are the content here: color samples (a text style, a sticker in its color) and
+   * the video picture. Outside a Windows contrast theme the property does nothing, so the list
+   * lives here once: ui-audit.mjs leaves their text out of "contrast" (F6.3.5). */
+  input[type='color'],
+  .theme-preview,
+  .vs-fx-swatch,
+  .vs-sticker,
+  .hw-swatch,
+  .ie-swatch-pick,
+  .pv-swatches > *,
+  .q3-swatches > *,
+  .vs-canvas {
+    forced-color-adjust: none;
+  }
+
+  /* The app's high contrast themes (hc-dark, hc-light; themes.ts sets data-contrast): every
+   * control has a line, like in a Windows contrast theme. Specificity 0, so any rule of a
+   * component (a chosen swatch, a pressed tab) still wins; never on the focused control, whose
+   * ring (@layer base) a features rule would hide. Rows of lists and menus are left out: the
+   * list around them has the line. An outline, not a border: no box changes size. */
+  :where(:root[data-contrast='high'])
+    :where(
+      button,
+      [role='button'],
+      [role='tab'],
+      [role='switch'],
+      [role='checkbox'],
+      [role='radio'],
+      input:not([type='hidden']),
+      select,
+      textarea,
+      summary
+    ):where(
+      :not(:focus-visible, [role='option'], [role='treeitem'], [role^='menuitem'], .ui-sr-only)
+    ) {
+    outline: 1px solid var(--border);
+    outline-offset: -1px;
   }
 
   /* "More contrast" without a forced palette: stronger borders and no shadows. !important

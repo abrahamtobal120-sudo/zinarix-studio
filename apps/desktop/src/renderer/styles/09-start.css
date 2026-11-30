@@ -364,6 +364,8 @@
   /* The fill is the provider's own color, not a theme one: white text in every theme (the
      high contrast dark theme turns --on-color black for its light fills). */
   .plogo.initials {
+    /* --plogo-c comes from the component; the high contrast themes darken it (--id-fill-keep). */
+    background: color-mix(in srgb, var(--plogo-c) var(--id-fill-keep), var(--black));
     color: var(--white);
     font-weight: 700;
     box-shadow: none;

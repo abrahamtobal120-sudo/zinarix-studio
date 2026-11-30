@@ -452,6 +452,8 @@
     width: 14px;
     height: 14px;
     margin-right: var(--space-0-5);
+    /* --swatch comes from the component; the high contrast themes darken it (--id-fill-keep). */
+    background: color-mix(in srgb, var(--swatch) var(--id-fill-keep), var(--black));
     color: var(--white);
     font-size: var(--text-2xs);
     font-style: normal;

@@ -381,11 +381,27 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       // The accent is already a text color here (14.6:1 on black); no mix with --fg-strong.
       '--accent-text': '#ffd400',
       '--ring': '0 0 0 2px var(--focus)',
+      // xterm lifts any program color under 7:1 (WCAG 1.4.6).
+      '--term-min-contrast': '7',
+      // Provider colors behind white initials go 30 % darker: 8.4:1 or more (WCAG 1.4.6).
+      '--id-fill-keep': '70%',
       // No shadows: the borders separate the surfaces.
       '--shadow-color': 'transparent',
       '--shadow': 'none',
       '--elev': 'none',
     },
+    // Monaco's own hc-black leaves these tokens under 7:1 (its comments: 5.3:1);
+    // the same hues, darker or lighter, reach it (F6.3.5).
+    rules: [
+      { token: 'invalid', foreground: 'ffa3a3' },
+      { token: 'comment', foreground: '7ca668' },
+      { token: 'tag.id.pug', foreground: '8fb3e8' },
+      { token: 'tag.class.pug', foreground: '8fb3e8' },
+      { token: 'string.sql', foreground: 'ff8c8c' },
+      { token: 'operator.sql', foreground: 'a8b8c8' },
+      { token: 'operator.swift', foreground: 'b0b0b0' },
+      { token: 'predefined.sql', foreground: 'ff8cff' },
+    ],
     editor: {
       'editor.background': '#000000',
       'editor.foreground': '#ffffff',
@@ -426,11 +442,38 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--brand-2': '#0000c8',
       '--brand-grad': grad('#0000c8', '#0000c8'),
       '--accent-text': '#0000c8',
+      // Solid fills with white text: the theme's own dark red and green (10:1 and more).
+      '--danger-solid': '#8f0000',
+      '--success-solid': '#004d14',
       '--ring': '0 0 0 2px var(--focus)',
+      '--term-min-contrast': '7',
+      '--id-fill-keep': '70%',
       '--shadow-color': 'transparent',
       '--shadow': 'none',
       '--elev': 'none',
     },
+    // Monaco's own hc-light leaves these tokens under 7:1 (its comments: 5.1:1);
+    // the same hues, darker or lighter, reach it (F6.3.5).
+    rules: [
+      { token: 'invalid', foreground: '8f0000' },
+      { token: 'variable.predefined', foreground: '2b3f7a' },
+      { token: 'constant', foreground: '990000' },
+      { token: 'comment', foreground: '005a00' },
+      { token: 'number', foreground: '05603e' },
+      { token: 'annotation', foreground: '4d4d4d' },
+      { token: 'type', foreground: '005555' },
+      { token: 'tag.id.pug', foreground: '2b4a80' },
+      { token: 'tag.class.pug', foreground: '2b4a80' },
+      { token: 'metatag', foreground: 'a00000' },
+      { token: 'metatag.content.html', foreground: '8f0000' },
+      { token: 'metatag.html', foreground: '4d4d4d' },
+      { token: 'metatag.xml', foreground: '4d4d4d' },
+      { token: 'string.sql', foreground: '8f0000' },
+      { token: 'keyword.flow', foreground: '7a0099' },
+      { token: 'operator.sql', foreground: '4a5560' },
+      { token: 'operator.swift', foreground: '4d4d4d' },
+      { token: 'predefined.sql', foreground: '800080' },
+    ],
     editor: {
       'editor.background': '#ffffff',
       'editor.foreground': '#000000',
@@ -539,6 +582,9 @@ export function applyThemeColors(id: ThemeId): void {
   const th = extTheme ?? THEMES[id] ?? THEMES.dark;
   const root = document.documentElement;
   root.dataset.theme = th.dark ? 'dark' : 'light';
+  // The high contrast themes draw a line around every control (24-contrast.css, F6.3.5).
+  if (!extTheme && (id === 'hc-dark' || id === 'hc-light')) root.dataset.contrast = 'high';
+  else delete root.dataset.contrast;
   // Only the previous theme's variables: the style attribute also carries other settings
   // (--font-scale), which a theme change must not wipe.
   for (const k of appliedVars) root.style.removeProperty(k);
