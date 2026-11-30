@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 6       |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 7       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **139** |
+|      | **Total**                                              | **167** | **140** |
 
 ---
 
@@ -1416,6 +1416,23 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Acciones** (diálogo de guardar y navegador externo simulados en el proceso principal): "Sitio web" abre zinarix-studio.vercel.app; "Exportar diagnóstico" escribe el archivo con el commit; "Buscar actualizaciones" respondió de verdad "Tienes la versión más reciente (0.6.6)."; "Licencias" y "Novedades" abren sus diálogos.
     - **Búsqueda:** "acerca", "versión", "commit" y "actualizaciones" llevan a la sección, resaltan la fila y dejan el foco en su control. Sin errores de página.
   - **Quedan:** que una persona la recorra con NVDA o Narrador (M.7). Si se abren Novedades o Licencias desde la sección, Ajustes se cierra (hay un solo diálogo a la vez).
+
+- **2026-11-30 · F7.2.2 (`f223f11`):** llegar a "Acerca de" desde todas partes.
+  - **Comando `help.about`** ("Acerca de Zinarix Studio", en `commands.ts`): llama a `goToSetting('about')`, así que abre Ajustes en "Acerca de" y, si Ajustes ya está abierto en otra sección, lo lleva a esa.
+  - **Menú Ayuda → "Acerca de Zinarix Studio"** (`main.ts`): envía `help.about` a la ventana desde la que se usó. Solo sin ninguna ventana abierta (macOS) queda el diálogo nativo, ahora sin el botón "Licencias", que necesitaba una ventana.
+  - **Barra de estado** (`layout/VersionStatus.tsx`, nuevo, último elemento de la barra de la derecha): con `prefs.showVersionInStatusBar`, "v0.7.0", con " •" (oculto al lector) si el canal no es `stable`. Su nombre es "Versión 0.7.0. Abrir Acerca de", o "Versión 0.7.0, canal Beta. Abrir Acerca de". Al pulsarlo (o con Enter) corre `help.about`. Lee `app.about()` una vez por ventana, y solo con la preferencia encendida.
+  - **El interruptor** "Mostrar la versión en la barra de estado" está en "Acerca de", bajo "Copiar detalle". El buscador lo encuentra con "barra de estado" y "status bar".
+  - **Textos:** en `aboutStrings.ts` (es/en), como en F7.2.1, con `channelText()` para el nombre del canal.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila. El commit, solo sobre HEAD (worktree), pasa typecheck y 50 de 50 pruebas de Ajustes y "Acerca de".
+    - **`test/ui/aboutReach.test.tsx`** (12 pruebas, nuevo): el comando y su nombre; abre "Acerca de" con Ajustes cerrado y lo cambia con Ajustes abierto; el menú envía `help.about` y deja el diálogo nativo solo sin ventana; sin la preferencia no hay versión (ni llamada a `app.about()`); con ella "v0.7.0" y el clic abre la sección; el punto y el canal en beta; apagarla la quita; es el último elemento de la barra; el interruptor cambia la preferencia; y la búsqueda.
+    - **vitest entero:** pasan 4631 y fallan solo las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet).
+  - **VA (app compilada, `%TEMP%\zs-f722\va.mjs`, 18 de 18):**
+    - **Menú real:** el clic en el elemento del menú de la aplicación (`Menu.getApplicationMenu()`) abre "Acerca de" con Ajustes cerrado y con Ajustes abierto en Apariencia, sin diálogo nativo.
+    - **Paleta:** "Acerca de Zinarix" da "Acerca de Zinarix Studio" y Enter abre la sección.
+    - **Barra de estado:** sin la preferencia no hay versión. Con el interruptor aparece "v0.6.6 •" (desde el código el canal es Desarrollo) como último elemento, con el nombre "Versión 0.6.6, canal Desarrollo (desde el código). Abrir Acerca de". Un clic y Enter sobre ella abren "Acerca de". Tras reiniciar sigue ahí y el interruptor sigue encendido; al apagarlo desaparece y, tras otro reinicio, sigue sin estar.
+    - **Medición:** con el `inspect()` de `ui-audit.mjs`, "Acerca de" (con el interruptor) y el elemento de la barra dan 0 en los 10 temas al 100 % y al 200 % (1280×800). El elemento cabe en la barra y mide lo mismo que los demás (23 px en una barra de 24 al 100 %, como los otros; `ui-audit` lo acepta por la excepción de espaciado). Sin errores de página.
+  - **Quedan:** el caso sin ventanas (diálogo nativo) solo se comprueba en la prueba, porque en Windows la app se cierra al cerrar su última ventana. En alto contraste claro, el `ui/Switch` encendido se ve como una media luna (es de `ui/Switch`, compartido por todas las secciones; no se tocó aquí).
 
 ---
 
@@ -4082,7 +4099,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 
 #### F7.2.2 — Llegar a "Acerca de" desde todas partes
 
-- [ ] Hecha
+- [x] Hecha (f223f11) — verificada en la app compilada (18 de 18; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.2.1, F3.1.6
 - **Archivos:** `main/main.ts` (elemento de menú "Acerca de", 5770–5782), `commands.ts`, `layout/StatusBar.tsx`, `i18n.ts`
@@ -4091,8 +4108,8 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
   2. El elemento de menú Ayuda → "Acerca de" envía ese comando en lugar de abrir el diálogo nativo. Si no hay ninguna ventana abierta, conserva el diálogo nativo.
   3. Barra de estado: con `prefs.showVersionInStatusBar`, un elemento "v0.7.0" al final (con un punto si el canal no es `stable`); al pulsarlo abre "Acerca de". El interruptor de esta preferencia va en la sección "Acerca de".
 - **Aceptación:**
-  - [ ] Ayuda → "Acerca de" abre la sección.
-  - [ ] La versión aparece en la barra de estado solo con la preferencia activa.
+  - [x] Ayuda → "Acerca de" abre la sección.
+  - [x] La versión aparece en la barra de estado solo con la preferencia activa.
 - **Prueba:** VB y VA.
 - **Paralelo con:** todo lo que no toque `main/main.ts`.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
