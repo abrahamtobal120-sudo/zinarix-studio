@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 16      |
+| 5    | Animaciones y microinteracciones                       | 20      | 17      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **113** |
+|      | **Total**                                              | **167** | **114** |
 
 ---
 
@@ -815,6 +815,23 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - Cuadros (rAF): con animación, 0 de ~590 por encima de 20 ms (máximo 19 ms, mediana 17,7 en esta pantalla). La misma respuesta sin animación dio 2 o 3 por encima de 20 ms, así que la animación no añade cuadros lentos. Sin `long-animation-frame` con animación. Sin errores de página.
   - **A mano con Ollama (`qwen2.5:1.5b`):** la respuesta real a "guía larga de Git" no terminó, porque el modelo se quedó repitiendo; corté a los 13 min con 6372 palabras y 980 bloques. En todo ese tiempo, 1 de 45605 cuadros pasó de 20 ms (máximo 28 ms), el primer bloque siguió siendo el mismo y ningún bloque ya escrito cambió. El fin del streaming con un modelo real queda sin ver; con la respuesta simulada se comprobó.
   - **VB:** eslint y prettier bien en lo tocado. Typecheck: solo falla `main.ts` (`openUnity`), que es trabajo sin commit de otra sesión. Nueva `test/markdownStream.test.ts` (6 pruebas, jsdom) y `nearEnd` en `chatStream.test.ts`; `multi-ai.test.ts` pasa. vitest entero: 3286 pasan y 4 en rojo: las 2 conocidas de `optional-integrations.css`, `ipc-contract` por `cad:pickPython` (canal nuevo sin commit de otra sesión en `main.ts`) y la búsqueda real de PlatformIO en internet.
+
+- **2026-11-30 · F5.3.4 (`071a29c`):** todo anima solo `transform` y `opacity`, con la biblioteca de `ui/motion.css`.
+  - **Tarjeta:** la que aparece mientras el agente trabaja (estado "Trabajando" o "Esperando" al montarse) entra con `m-rise-in` (4 px, `--motion-short`); las del historial no se animan. El icono de estado (`StatusIcon`, `useStatusChange` en `ToolCard.tsx`) hace un fundido cruzado: el viejo sale con `m-fade-out` en la misma celda de una rejilla y se quita en su `animationend`. Al terminar bien, la marca entra con `m-fade-in` + `m-pop` (`--motion-medium`, `--ease-spring`); al fallar delante del usuario, la tarjeta hace `m-shake` una vez (`tool-card-failed`). Una tarjeta dibujada ya fallida no se sacude.
+  - **Aprobación:** la fila entra con `m-rise-in` y el borde late dos veces (`m-pulse` de `--motion-long` en `::after`, con `pointer-events: none`), luego se funde y queda el borde fijo de `.tool-card.approval`. No mueve el foco.
+  - **Detalle:** `.tool-body` entra con `m-fade-in`; la altura cambia de golpe.
+  - **Revisión de cambios:** cada bloque lleva `--hunk-i` (su lugar entre todos los archivos, tope 9) y entra con `m-rise-in` 20 ms después del anterior (`--hunk-step`). "Rechazar" atenúa las líneas (opacidad 0,7 con transición) y marca el bloque con borde y barra a la izquierda en `--danger`, junto al botón pulsado y las líneas tachadas. "Aceptar" hace `m-pop` en su marca cada vez que se pulsa. En la app los botones dicen "Aceptar" y "Rechazar" (`reviewKeep`, `reviewUndo`), no "Conservar" y "Deshacer" como en el plan.
+  - **Reducir animaciones:** la tarjeta, la fila, el realce, el detalle, el icono y los bloques del diff no se animan; el `m-pop` de "Aceptar" queda en el fundido de `ui/motion.css`.
+  - **VA (22 de 22, dos veces):** agente simulado con una tarjeta que termina bien, una que pide aprobación y una que falla, y la revisión con 2 archivos y 13 bloques:
+    - entrada con `m-rise-in` de 140 ms; fundido cruzado del icono en la misma celda, `m-pop` en la marca y el icono viejo quitado;
+    - fila con `m-rise-in`, realce `m-pulse` ×2 y luego `m-fade-out`, foco en la caja de mensaje todo el tiempo, y al acabar opacidad 0 con el borde fijo;
+    - `m-shake` una vez al fallar;
+    - tamaño de cada tarjeta medido en cada cuadro: solo cambia de golpe al cambiar de estado, nunca durante una animación; al desplegar, la altura es la misma en los 15 cuadros siguientes;
+    - retrasos de los bloques 0, 20, …, 180, 180, 180, 180 ms; "Rechazar" pasa por opacidad 0,82 hacia 0,7 y marca; "Aceptar" hace `m-pop` sin cambiar el alto;
+    - 33 tarjetas: desplazar 4 veces de punta a punta da mediana 17,6 ms y p95 18,6 ms, con 2 o 3 cuadros por encima de 20 ms: uno o dos al empezar el primer recorrido (el peor, entre 98 y 163 ms) y alguno suelto de 21 a 23 ms. Con "reducir" (sin animaciones) pasa lo mismo, 121 ms al empezar, así que ese salto no viene de las animaciones;
+    - con `data-motion="reduce"`, nada se anima. Sin errores de página.
+  - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. Nueva `test/ui/agentMotion.test.tsx` (8 pruebas); `toolCard` y `diffReview` pasan. vitest entero: 3317 pasan y 3 en rojo, ninguno de este cambio: las 2 conocidas de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
+  - `ToolCard.tsx` tiene cambios sin commit de otra sesión (`apply_patch`, `patchFiles`); en el commit solo entraron los de F5.3.4.
 
 ---
 
@@ -2825,7 +2842,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.3.4 — Diffs y tarjetas del agente
 
-- [ ] Hecha
+- [x] Hecha (071a29c) — verificado
 - **Agente:** ANIM
 - **Depende de:** F5.1.2, F4.2.1, F4.2.2
 - **Archivos:** `components/chat/ToolCard.tsx`, `components/DiffReview.tsx`, `components/diff-review.css`, `styles/08-agent.css`
@@ -2835,8 +2852,8 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   3. Diff: los bloques entran escalonados (20 ms entre cada uno, hasta 10). Al pulsar "Deshacer", el bloque se atenúa y se marca; al pulsar "Conservar", `m-pop` en su marca.
   4. Desplegar el detalle de una tarjeta: el contenido aparece con fundido; la altura cambia de golpe.
 - **Aceptación:**
-  - [ ] Ninguna de estas animaciones cambia el tamaño de la tarjeta cuadro a cuadro.
-  - [ ] Con 30 tarjetas en pantalla el desplazamiento sigue fluido.
+  - [x] Ninguna de estas animaciones cambia el tamaño de la tarjeta cuadro a cuadro.
+  - [x] Con 30 tarjetas en pantalla el desplazamiento sigue fluido.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F5.3.1–F5.3.3, F5.3.5.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
