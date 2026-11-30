@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 16      |
+| 6    | Accesibilidad extra                                    | 22      | 17      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **132** |
+|      | **Total**                                              | **167** | **133** |
 
 ---
 
@@ -1238,6 +1238,27 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - El tema de contraste real de Windows lo tiene que poner una persona: aquí se emuló con `forced-colors` (no cambié el tema del equipo).
     - En las capturas, la barra de título y la de actividad salen grises en `hc-dark`: es la zona transparente de la ventana en la captura y ya estaba antes.
     - La pegatina roja (#ff3b30) y la azul (#0a84ff) dan 5,6:1 sobre su placa negra. Son muestras de color, fuera de "contrast".
+- **2026-11-30 · F6.4.1 (`0daffe7`):** texto alternativo y descripción en los medios de video.
+  - **Paso 1 (`shared/video.ts`):** `MediaItem` gana `alt?` (hasta 250 caracteres) y `description?` (hasta 5000), los dos opcionales. `toStored` y `fromStored` ya copiaban los campos tal cual; `validProject` rechaza un tipo que no sea texto o uno más largo. Ayudantes nuevos:
+    - `setMediaText`: cambia solo lo que se le da y quita un texto vacío.
+    - `mediaLabel`: el `alt`, o el nombre del archivo si no hay.
+    - `mediaSeenAt`: el medio del clip de arriba que se ve en un instante. Salta los títulos, que son texto dibujado; un clip compuesto arriba tapa lo de abajo.
+  - **Paso 2 (Inspector):** sección "Accesibilidad" con "Texto alternativo" y "Descripción larga", con su ayuda enlazada por `aria-describedby`. Escribir se junta en un solo paso de deshacer por campo. Los textos son del archivo, así que valen para todos sus clips (lo dice la ayuda).
+    - Para poder escribirlos sin poner el archivo en la línea de tiempo, pulsar una tarjeta de la biblioteca (o Espacio sobre ella) la elige y el Inspector muestra el archivo. Es `mediaSel` en `videoStore.ts`, solo en memoria; manda el clip elegido si lo hay.
+  - **Paso 3 (biblioteca):** cada tarjeta es `role="group"` con el `alt` (o el nombre del archivo) como nombre, y sus datos y la marca como descripción. Sin `alt` muestra "Sin texto alternativo" con icono y palabras, en `--warn` (de 4,9:1 a 11,4:1 sobre `--bg-3` en los 8 temas con color propio).
+    - Video Studio coge las teclas en la fase de captura, así que Espacio sobre una tarjeta reproducía y Supr nunca llegaba a quitar el archivo. Ahora deja Enter, Espacio y Supr a un elemento enfocado con `data-vs-keys`, como ya hacía con las listas. Las teclas que vienen de los botones de dentro de la tarjeta ya no llegan a la tarjeta.
+  - **Paso 4 (visor):** el lienzo pasa a `role="img"` y su nombre es `mediaLabel` del medio visto en el cursor de reproducción. Sin nada que ver, queda "Zinarix Video Studio".
+  - **VB:**
+    - eslint y prettier bien en lo tocado; la app compila. Typecheck: un solo error, en `test/chatHistorySearch.test.ts`, un archivo nuevo de otra sesión.
+    - **`test/video.test.ts`** (4 pruebas nuevas): abre un proyecto guardado sin los campos, guarda y vuelve a abrir por el mismo camino que `main` (archivo, `validProject` y `fromStored`), edita, quita y recorta los textos, rechaza tipos y largos malos, y nombra el visor saltando títulos. Pasan las 25, con el bloque de FFmpeg.
+    - **vitest entero:** pasan 4424 y fallan 3, las de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet).
+  - **`smoke:video`** (`scripts/video-e2e.mjs`, con 5 comprobaciones nuevas): 30 de 30 sobre la app compilada.
+    - Sin `alt`, la tarjeta avisa y la tarjeta y el visor se llaman `sample.mp4`.
+    - Escrito en el Inspector del clip, el texto nombra la tarjeta y el visor, y la marca se va.
+    - Espacio sobre la tarjeta la elige y el Inspector muestra el mismo texto. Este paso falló en la primera vuelta (Espacio reproducía) y es lo que llevó al arreglo de `data-vs-keys`.
+    - El `.zvproj` guardado lleva `alt` y `description`.
+    - Tras cerrar el estudio y abrir `demo.zvproj` desde el explorador, la tarjeta y los dos campos tienen los textos.
+  - **Quedan:** usar el texto y la descripción al exportar (subtítulos y audiodescripción) es F6.4.2. Falta que una persona lo oiga con un lector de pantalla.
 
 ---
 
@@ -3676,7 +3697,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.4.1 — Texto alternativo y descripción en los medios
 
-- [ ] Hecha
+- [x] Hecha (0daffe7) — verificado con VB y `smoke:video` (30 de 30, también guardar, cerrar y abrir; ver E)
 - **Agente:** A11Y
 - **Depende de:** F4.9.2
 - **Archivos:** `shared/video.ts` (`MediaItem`, 42–66), `components/video/MediaLibrary.tsx`, `components/video/Inspector.tsx`, `components/video/strings.ts`, `test/video.test.ts`
@@ -3686,8 +3707,8 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   3. Biblioteca: cada tarjeta usa `alt` como nombre accesible (si no hay, el nombre del archivo) y muestra una marca si falta.
   4. El lienzo del visor usa como nombre el `alt` del clip que se está viendo.
 - **Aceptación:**
-  - [ ] Los campos se guardan en el proyecto y sobreviven a cerrar y abrir.
-  - [ ] `test/video.test.ts` pasa, con un caso que abre un proyecto sin los campos.
+  - [x] Los campos se guardan en el proyecto y sobreviven a cerrar y abrir.
+  - [x] `test/video.test.ts` pasa, con un caso que abre un proyecto sin los campos.
 - **Prueba:** VB; `smoke:video`.
 - **Paralelo con:** F6.4.2–F6.4.4.
 - **Riesgo y reversa:** bajo (campos opcionales). Reversa: `git revert`.
