@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 14      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 15      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **147** |
+|      | **Total**                                              | **167** | **148** |
 
 ---
 
@@ -1470,7 +1470,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Panel:** pestaña del editor "Panel de desarrollador", región con nombre, cabecera completa, las 6 vistas en orden; flechas y Enter cambian de vista; "Herramientas" se elige desde "Más secciones". Se abre también con el atajo (vuelve a la última vista), con "Más" → Herramientas y desde la paleta, que muestra el atajo. El proceso principal responde con el modo activo.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, el panel da 0 en los 10 temas al 100 % y al 200 % (1280×800). La primera vuelta marcó la insignia por su letra de 10 px; se le dio `--text-sm` en `dev.css`, como en "Acerca de".
     - **Apagar:** pide confirmación; "Cancelar" no cambia nada; "Desactivar" (con la galería abierta) apaga el modo sin reiniciar, cierra el panel y la galería, se anuncia, el proceso principal vuelve a rechazar `dev:*`, y el atajo, "Más" y la paleta ya no tienen nada. Con el modo encendido de nuevo y el panel abierto, "Desactivar" en "Acerca de" también cierra la pestaña. Tras reiniciar sigue apagado. Sin errores de página.
-  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`) y "Flags" con F7.4.6 (`e7cf9f2`).
+  - **Quedan:** el contenido de las seis vistas (F7.4.2 a F7.4.9). "Estado" llegó con F7.4.2 (`0fa63a3`), "Registro" con F7.4.3 (`8c1c98a`), "Rendimiento" con F7.4.4 (`272d9d7`) y "Peticiones de IA" con F7.4.5 (`3676a3c`) y "Flags" con F7.4.6 (`e7cf9f2`) y "Herramientas" con F7.4.7 (`552912a`).
 
 - **2026-11-30 · F7.4.2 (`0fa63a3`):** el inspector de estado, la vista "Estado" del panel de desarrollador.
   - **`components/dev/sanitize.ts`:** `sanitize(valor)` hace una copia profunda que (a) cambia por `"•••"` el valor de toda clave cuyo nombre contenga `key`, `token`, `secret`, `password`, `auth`, `cookie`, `credential` o `license` (regla 4); (b) corta los textos de más de 500 caracteres y (c) las listas de más de 100, dejando `… (+N)`; (d) resume desde el 6.º nivel como `[Object(n)]` / `[Array(n)]`; (e) cambia funciones, `Map`, `Set`, instancias de clase, nodos del DOM y referencias circulares por su tipo. Además pasa cada texto **y cada nombre de clave** por `redact` (regla 2), así que una llave pegada en un campo normal sale como `[REDACTADO]`. `hideChatText()` deja los turnos y la cola de cada chat como conteo y los textos a medio enviar como su largo.
@@ -1619,6 +1619,34 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Apagar y reiniciar:** "Desactivar modo desarrollador" quita el contador, pero `prefs.flags` sigue en `{ perfOverlay: true }`. Con el modo encendido otra vez y la app reiniciada, el contador vuelve.
     - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 %, sin errores de página. La primera vuelta marcó la insignia "Cambiado" por su letra de 10 px; se le dio `--text-sm` (`.dev-flag-mark`), como a la insignia de la cabecera.
     - **Para tener en cuenta:** el contador tapa un trozo de la barra de estado abajo a la izquierda; no toma el ratón, así que no estorba al clic, pero se ve encima.
+
+- **2026-11-30 · F7.4.7 (`552912a`):** las herramientas del panel de desarrollador, la vista "Herramientas".
+  - **`components/dev/ToolsPanel.tsx` (nuevo):** cuatro grupos con nombre (región con título): "DevTools", "Restablecer", "Ventana y app" y "Carpetas". Un fallo es una alerta ("No se pudo: <acción>.", anunciada como urgente), nunca un éxito en silencio.
+    - **Restablecer:** tres botones de peligro, cada uno con su descripción y con una confirmación (`confirmDialog`, `alertdialog`) que dice exactamente qué se borra y qué no.
+      - **Caché:** `clearCache()` y `clearCodeCaches({})` de la sesión de la ventana, la de la app. El navegador integrado vive en otra partición y no se toca.
+      - **Distribución:** `forgetSavedLayout()` (nuevo en `layout/layoutStore.ts`) borra `zs.layout`, las tres claves de antes de la Fase 17 y `SAVED_SIZE_KEYS` (anchos de las vistas previas de Markdown y CAD y la posición de la burbuja de ayuda), y deja de guardar, porque el `beforeunload` volvía a escribir la distribución. Después `dev:reset('layout')` recarga la ventana. Si hay archivos sin guardar, la confirmación dice cuántos se pierden.
+      - **Preferencias de interfaz:** `UI_RESET_KEYS` en `main/devTools.ts`, una lista cerrada: las claves de la tabla 0.7 menos `devMode`, más `uiZoom` y `windowEffects`. El tema vuelve a `dark`. Todas las ventanas reciben `settings:changed`. `devMode` queda fuera para no cerrar el panel en el que está la persona; para eso está "Desactivar modo desarrollador".
+    - **Ventana y app:** "Recargar ventana" (pregunta solo si hay archivos sin guardar) y "Reiniciar la app" (`app.relaunch`, con el aviso de archivos sin guardar que ya tenía el cierre).
+    - **Carpetas:** "Abrir carpeta de datos" (canal nuevo `dev:openDataFolder`, `userData`) y "Abrir carpeta de registros" (`dev:openLogFolder`).
+  - **`main/devTools.ts`:** `openDevTools`, `reset` y `openDataFolder`, detrás de la guarda del modo como los demás. Lo de Electron llega en `DevToolsDeps` (`openDevTools`, `clearCache`, `reload`, `resetUi`, `dataDir`). Sin una dependencia, la acción falla en vez de no hacer nada.
+  - **`main/main.ts`:** las dependencias, el canal `dev:openDataFolder` y el elemento "Herramientas de desarrollo" del menú Ver. Ahora sale también empaquetada si `prefs().devMode` es verdadero. `setPrefs` reconstruye el menú al cambiar el modo en la app empaquetada y, al apagarlo, cierra DevTools de todas las ventanas. Además del menú, se tocaron el canal nuevo (`api.ts`, `preload.ts`) y `setPrefs`; en esos archivos, que tienen cambios sin commit de otra sesión, entraron solo mis líneas (el índice se armó sobre HEAD).
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **El commit solo sobre HEAD (worktree):** typecheck limpio y 103 de 103 en `devMode`, `toolsPanel`, `ipc-contract`, `devPanel`, `flagsPanel` y `layout`.
+    - **`test/devMode.test.ts`** (5 pruebas nuevas, y `openDataFolder` en las de la guarda): la lista cerrada (nada de atajos, modelos ni `devMode`, y una copia de los valores por defecto); `reset('prefs')` con preferencias cambiadas deja igual cada clave fuera de la lista; cada acción va a su dependencia y a la ventana que la pide; con el modo apagado nada se borra ni se abre; y un fallo llega al panel.
+    - **`test/ui/toolsPanel.test.tsx`** (8 pruebas, nuevo): los grupos y los botones con nombre; DevTools, reiniciar y carpetas; cada restablecer pregunta, dice qué borra y "Cancelar" no hace nada; confirmar las preferencias llama a main y lo anuncia; la distribución borra sus claves (y no otras) antes de la recarga; y el fallo como alerta urgente.
+    - **`test/ipc-contract.test.ts`:** la guarda de endurecimiento pedía `app.isPackaged ? []`; ahora pide `app.isPackaged && prefs().devMode !== true ? []`.
+    - **vitest entero:** pasan 4844 y fallan 3, las de siempre (2 de `uiTokens` y PlatformIO en internet).
+  - **VA (app compilada, `%TEMP%\zs-f747\va.mjs`, 25 de 25):**
+    - **Modo apagado:** los 5 canales (`openDevTools`, `openDataFolder` y los tres `reset`) rechazan con "dev mode is off", y DevTools no se abre.
+    - **Menú:** sin empaquetar tiene "Herramientas de desarrollo". Con `app.isPackaged` forzado a verdadero, no lo tiene con el modo apagado y sí con el modo activo. Apagar el modo con DevTools abierto lo quita del menú y cierra DevTools. No se probó en un instalador real (Smart App Control bloquea las compilaciones sin firmar).
+    - **Vista:** los 4 grupos con nombre. "Abrir DevTools" abre DevTools de esa ventana. Las dos carpetas piden abrir `userData` y su carpeta `logs` (con `shell.openPath` interceptado para no abrir el Explorador).
+    - **Caché:** la confirmación dice qué borra y que no toca el navegador integrado. "Cancelar" no hace nada. Al confirmar, `getCacheSize()` de la sesión pasa de 794 584 a 0 bytes, y se anuncia "Caché borrada".
+    - **Preferencias:** antes, una conversación real con Ollama (`qwen2.5:1.5b`), un proveedor con llave (en el almacén `file`), un atajo propio, `helperModel` y `fontSize` cambiados, y tema `nord`, `uiZoom` 125, `fontScale` 130, foco grueso, objetivos grandes, anuncios completos, versión en la barra y `perfOverlay`. Después de confirmar, todo lo de la interfaz está por defecto y el tema es `dark`. El modo sigue activo y el panel abierto. Las llaves, la conversación, el atajo, los modelos y `fontSize` son idénticos a los de antes, y se anuncia.
+    - **Distribución:** con Zen guardado y un ancho de vista previa, la confirmación dice qué borra y que recarga. Al confirmar, la ventana se recarga sin Zen y sin esos valores.
+    - **"Recargar ventana"** recarga (sin archivos sin guardar no pregunta).
+    - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 % (y en la confirmación), sin errores de página.
+    - **Sin probar en la app:** "Reiniciar la app" (cerraría la sesión de Playwright). Lo cubre la prueba de la vista, y usa el `app.relaunch` que ya existía.
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
 
@@ -4479,7 +4507,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.7 — Herramientas: DevTools y restablecer
 
-- [ ] Hecha
+- [x] Hecha (552912a) — verificada en la app compilada con Ollama (25 de 25; 0 en `inspect()` en los 10 temas al 100 % y al 200 %; ver E)
 - **Agente:** DEV
 - **Depende de:** F7.4.1
 - **Archivos:** `components/dev/ToolsPanel.tsx` (NUEVO), `main/devTools.ts`, `main/main.ts` (solo el elemento de menú de la línea 5724)
@@ -4492,8 +4520,8 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   3. "Recargar ventana" y "Reiniciar la app" (con el aviso de archivos sin guardar que ya existe).
   4. "Abrir carpeta de datos" y "Abrir carpeta de registros".
 - **Aceptación:**
-  - [ ] En la app empaquetada, DevTools se abre solo con el modo activo.
-  - [ ] "Restablecer preferencias de interfaz" no borra ninguna llave ni conversación (comprobarlo antes y después).
+  - [x] En la app empaquetada, DevTools se abre solo con el modo activo (en la app compilada con `app.isPackaged` forzado a verdadero: el elemento de menú sale y se va con el modo, y apagarlo cierra DevTools; los canales `dev:*` rechazan con el modo apagado).
+  - [x] "Restablecer preferencias de interfaz" no borra ninguna llave ni conversación (comprobado antes y después en la app: las mismas llaves, la misma conversación de Ollama, atajos y modelos).
 - **Prueba:** VB; a mano.
 - **Paralelo con:** F7.4.2–F7.4.6, F7.4.8, F7.4.9. **No** con otra que toque `main/main.ts`.
 - **Riesgo y reversa:** medio (acciones de borrado: por eso la confirmación y la lista cerrada). Reversa: `git revert`.
