@@ -10,12 +10,12 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 2    | Estabilidad: barreras de error, bugs críticos y render | 15      | 15      |
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
-| 5    | Animaciones y microinteracciones                       | 20      | 18      |
+| 5    | Animaciones y microinteracciones                       | 20      | 19      |
 | 6    | Accesibilidad extra                                    | 22      | 1       |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **115** |
+|      | **Total**                                              | **167** | **116** |
 
 ---
 
@@ -850,6 +850,15 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **A mano:** un arrastre de verdad desde el Explorador de Windows (carpeta e imagen) no se puede hacer desde el script: queda para una persona, junto con la sensación de la respiración.
   - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. Nueva `test/ui/dragDrop.test.tsx` (14 pruebas, jsdom). vitest entero: 3331 pasan y 3 en rojo, ninguno de este cambio: las 2 conocidas de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
   - `03-layout.css` e `i18n.ts` tienen cambios sin commit de otra sesión; en el commit solo entraron los de F5.4.2.
+- **2026-11-30 · F5.4.3 (`a6f427d`):** `ui/Feedback.tsx` (nuevo, exportado en `ui/index.ts` y con su sección en la galería) y estilos en `ui/feedback.css`.
+  - **`useFlash()`:** devuelve `[estado, disparar, clave]`; `disparar('ok' | 'error')` deja el estado 1,2 s (`FLASH_MS`) y otro disparo reinicia la espera. La clave cambia en cada disparo para volver a lanzar la animación.
+  - **`CopyButton`:** al copiar, el icono pasa a una `SuccessCheck` dentro de `.ui-copy-mark` con `m-pop` (`--motion-medium`, `--ease-spring`), el nombre y el texto pasan a "Copiado" y se anuncia por una región `aria-live="polite"` propia (`announceFeedback`, hasta que exista el anunciador central de F6.2.1). Si el portapapeles falla: icono de aviso en `--danger`, `m-shake` y "No se pudo copiar" (`copyFailed`, nueva). El `<button>` nunca se vuelve a montar (solo su contenido), así que el foco no se pierde. Es un `<button>` nativo y no `IconButton` para conservar el aspecto de la barra en que está (texto visible en el código y en las acciones; `title` lleva el nombre para cuando la barra estrecha oculta la etiqueta).
+  - **`SuccessCheck`:** un trazo con `pathLength=1` que se dibuja con `stroke-dashoffset` (`ui-check-draw`, `--motion-medium`). `test/ui/feedback.test.tsx` admite ahora `stroke-dashoffset` en los `@keyframes` de `feedback.css`: solo repinta un SVG pequeño y no toca el layout.
+  - **Dónde se usa:** "Copiar" de las respuestas (`TurnView.tsx`) y de los bloques de código (`Markdown.tsx`). Se quitó `actions.copy` (`Chat.tsx`, `chat/types.ts`) y con él el toast "Copiado", que ahora da el propio botón.
+  - **Reducir animaciones:** la marca solo se funde (`ui/motion.css`) y el trazo sale ya dibujado.
+  - **VA (21 de 21 dos veces, 19 de 19 con `reduce`):** respuesta simulada con un bloque de código en la app compilada: el portapapeles recibe el código y la respuesta; texto, `title` y nombre pasan a "Copiado"; la marca corre `m-pop` con `cubic-bezier(0.34, 1.4, 0.64, 1)` y 0,22 s y el trazo `ui-check-draw`; la región dice "Copiado"; vuelve a "Copiar" con el icono a los 1220–1237 ms del clic; con Enter el foco sigue en el botón antes y después; no sale toast; un fallo del portapapeles muestra "No se pudo copiar", `m-shake` y se anuncia; dos copias seguidas vuelven a lanzar la marca. El alto del botón no cambia (el ancho sí, de 64 a 73 px, por el texto). Sin errores de página.
+  - **VB:** typecheck en 0; eslint y prettier bien en lo tocado. Nueva `test/ui/copyFeedback.test.tsx` (7 pruebas, en lugar de ampliar `primitives.test.tsx`); `feedback` y `gallery` pasan. vitest entero: 3362 pasan y 4 en rojo ajenos a este cambio (las 2 conocidas de `optional-integrations.css`, la búsqueda real de PlatformIO en internet e `ipc-contract` por el canal `agents:list` sin commit de otra sesión); los otros 2 que salieron (`feedback` y `gallery`) eran de este cambio y se arreglaron.
+  - `i18n.ts` y `chat/types.ts` tienen cambios sin commit de otra sesión; en el commit solo entraron los de F5.4.3.
 
 ---
 
@@ -2937,7 +2946,7 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
 
 #### F5.4.3 — Éxito y error
 
-- [ ] Hecha
+- [x] Hecha (a6f427d) — verificado en la app
 - **Agente:** ANIM
 - **Depende de:** F5.1.2, F1.4.9
 - **Archivos:** `ui/Feedback.tsx` (NUEVO), `ui/feedback.css`, `ui/index.ts`, `components/chat/TurnView.tsx` (acciones de copiar, 238–271), `components/Markdown.tsx` (botón de copiar código), `test/ui/primitives.test.tsx`
@@ -2947,8 +2956,8 @@ Un sistema de movimiento único, a 60 fps, que use solo `transform` y `opacity`,
   3. `SuccessCheck`: marca que se dibuja con `stroke-dashoffset` (para guardar, commit hecho, exportación lista).
   4. Usa `CopyButton` en las acciones de copiar de los turnos y en los bloques de código.
 - **Aceptación:**
-  - [ ] Copiar un bloque de código muestra la marca y vuelve al icono original tras 1,2 s.
-  - [ ] Prueba: el nombre accesible cambia a "Copiado" y vuelve.
+  - [x] Copiar un bloque de código muestra la marca y vuelve al icono original tras 1,2 s.
+  - [x] Prueba: el nombre accesible cambia a "Copiado" y vuelve.
 - **Prueba:** VB y VA.
 - **Paralelo con:** F5.4.1, F5.4.2.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
