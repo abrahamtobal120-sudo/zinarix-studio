@@ -11,11 +11,11 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 3    | Layout y navegación                                    | 11      | 11      |
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
-| 6    | Accesibilidad extra                                    | 22      | 10      |
+| 6    | Accesibilidad extra                                    | 22      | 11      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 5       |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **126** |
+|      | **Total**                                              | **167** | **127** |
 
 ---
 
@@ -1063,6 +1063,34 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - `test/ui/a11yNames.test.ts` nueva (3 pruebas): todo `<svg>` de un `.tsx` del renderer es `aria-hidden` o `role="img"`/`"group"` con nombre, todo `<img>` lleva `alt`, y las dos capas de los lienzos son `aria-hidden`.
     - vitest entero: pasan 3606 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
   - **Queda:** el dibujo del editor vectorial vive en un shadow root que el script no recorre. Los temas claro y de alto contraste no cambian los nombres; no se corrió la auditoría en ellos.
+- **2026-11-30 · F6.2.5 (`53ea0f4`):** roles corregidos (M-11).
+  - **Revisión de roles (`test/ui/ariaRoles.ts`, nuevo):** cuatro reglas: un `tablist` tiene `tab`; un `tab` no tiene ningún control dentro; un `option` vive en un `listbox`; un `menuitem*` vive en un `menu` o un `menubar`. Se aplican de dos maneras:
+    - **Sobre el código:** `sourceRoleProblems` lee cada `.tsx` con el parser de TypeScript. Sigue la fila hasta su contenedor aunque la pinte una función auxiliar, un arreglo (`rows.push(renderRow(i))` en `Search.tsx`) o un componente.
+    - **Sobre el DOM pintado:** `domRoleProblems`, para `ui/`, cuyos roles vienen de Radix o de un contexto.
+  - **Pestañas (paso 1):** Browser, Terminal, el editor, el chat y Diseño usan `ui/Tabs`, que pone el botón de cerrar al lado del `tab`. No quedaba ningún control dentro de un `tab`.
+    - `browserPane.test.tsx` y `terminalPanel.test.tsx` lo comprueban sobre las pestañas pintadas.
+    - `Timeline.tsx:1077-1086` era el menú del clip, que ya es `ContextMenu` (F4.9.2). El clip es `role="button"` y sus asas de recorte no tienen rol; el teclado de la línea de tiempo es F6.4.3.
+    - El cuestionario ya usaba `radiogroup`/`radio` y `group`/`checkbox` bien.
+  - **Lo que salió:** `TasksPanel.tsx` ponía `role: 'tab'` dentro del spread `tabProps`, y la revisión no lo veía. Ahora `role="tab"` va escrito en cada botón.
+  - **Transcripción (paso 2):** la lista de palabras de `AiPanel` es un `listbox` completo:
+    - una sola parada de Tab, con `aria-activedescendant` (puede tener miles de palabras);
+    - ←/→ van palabra a palabra, ↑/↓ a la palabra más cercana de la línea de arriba o de abajo, e Inicio/Fin a los extremos;
+    - Mayús extiende la selección desde la palabra donde empezó, también con el ratón;
+    - Enter o Espacio van a la palabra, y Supr corta lo elegido;
+    - la palabra activa tiene anillo mientras la lista tiene el foco;
+    - la ayuda describe la lista (`aria-describedby`) y menciona las flechas, y una palabra cortada se nombra "… (cortada)".
+  - **Video Studio:** con el foco en un `listbox`, Enter, Espacio, Supr y Retroceso son de la lista. Antes el estudio, que escucha primero, reproducía o borraba el clip, y la lista nunca cortaba con Supr.
+  - **VB:**
+    - Typecheck en 0 en lo tocado (los errores de `riskClassifier.test.ts` son de cambios sin commit de otra sesión en `main/agent.ts`). eslint y prettier bien en lo tocado; la app compila.
+    - `a11yStatic.test.tsx` pasa de 9 a 17 pruebas:
+      - la revisión del código en todo el renderer fuera de `ui/`, sin excepciones;
+      - 6 patrones rotos que debe atrapar y 5 válidos que no;
+      - `ui/` pintado (Tabs con cierre, List, SegmentedControl y Menu abierto);
+      - 3 pruebas del teclado de la transcripción.
+    - La revisión del código también pasa sobre el renderer de HEAD con lo del commit.
+    - vitest entero: pasan 4153 y fallan 6. Son las 3 de siempre (2 de `uiTokens`/`optional-integrations.css` y PlatformIO en internet) y 3 del agente (`planMode`, `bestOfN`, `taskManager`), por los cambios sin commit de otra sesión en `main/agent.ts`.
+  - **Archivos compartidos:** `TasksPanel.tsx` tiene cambios sin commit de otra sesión; en el commit solo entró el `role="tab"`.
+  - **Queda para una persona:** con Narrador o NVDA, recorrer la transcripción con las flechas y oír cada palabra y si está elegida.
 
 ---
 
@@ -3376,7 +3404,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
 
 #### F6.2.5 — Roles corregidos
 
-- [ ] Hecha
+- [x] Hecha (53ea0f4) — verificado con VB (el archivo es `test/ui/a11yStatic.test.tsx`)
 - **Agente:** A11Y
 - **Depende de:** las tareas de la Fase 4 del archivo correspondiente
 - **Archivos:** `components/Browser.tsx` (454), `components/Terminal.tsx` (446), `components/video/Timeline.tsx` (1077–1086), `components/video/AiPanel.tsx` (284–292), `components/Questionnaire.tsx`, `test/ui/a11yStatic.test.ts`
@@ -3385,7 +3413,7 @@ Subfases 1.3, 1.4 y 1.5. La subfase 6.4 necesita la 4.9; la 6.5 necesita `F4.11.
   2. La lista de palabras de la transcripción (`AiPanel.tsx:284-292`) recibe flechas, como un `listbox` completo.
   3. Añade a `test/ui/a11yStatic.test.ts` comprobaciones estáticas: `role="tablist"` tiene hijos `role="tab"`; todo `role="option"` vive dentro de un `listbox`; todo `role="menuitem*"` vive dentro de un `menu`.
 - **Aceptación:**
-  - [ ] Las comprobaciones estáticas pasan sin excepciones.
+  - [x] Las comprobaciones estáticas pasan sin excepciones.
 - **Prueba:** VB.
 - **Paralelo con:** F6.2.4, F6.2.6.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
