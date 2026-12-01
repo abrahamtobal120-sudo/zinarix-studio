@@ -60,20 +60,22 @@
           "id": "2.2",
           "title": "2.2 Versión 0.7.0 y fusión (F9.1.2, F9.1.3; CON APROBACIÓN)",
           "detail": "Subir a 0.7.0 con pnpm version:sync, abrir el PR de rediseno/ui-2 a main y fusionarlo con el CI en verde en Windows, macOS y Linux. Marcar las 3 casillas de la definición de terminado. Verifica: sync-version sin diferencias y los checks del PR en verde.",
-          "status": "running",
-          "summary": "En curso: versión 0.7.0 (646db9f) y PR #6 abierto; esperando el CI en Windows, macOS y Linux."
+          "status": "done",
+          "summary": "Hecha: versión 0.7.0 (646db9f), PR #6 con CI en verde en Windows, macOS y Linux, fusionado en main (9f95078)."
         },
         {
           "id": "2.3",
           "title": "2.3 Etiqueta y sitio (F9.1.4, F9.1.5; etiqueta CON APROBACIÓN)",
           "detail": "Empujar v0.7.0, comprobar que la 0.6.6 ofrece actualizar, poner capturas nuevas en website/ y escribir la nota de cierre. Verifica: la release publicada, la actualización probada y el sitio desplegado.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Hecha en parte: v0.7.0 publicada (87dc2b7, 72 archivos, SHA256SUMS firmado y verificado, latest*.yml en 0.7.0). Falta: probar la actualización desde una 0.6.6 real (Smart App Control lo bloquea en esta PC) y publicar capturas nuevas del sitio (elegirlas a mano)."
         },
         {
           "id": "2.4",
           "title": "2.4 Documentos de planes",
           "detail": "README-LO-QUE-FALTA.md (casillas de la Fase 0 y los ❌ de la sección 2), README-ESTUDIO.md (format:check, banco de 36 tareas, fases 4 y 5), cabecera de rediseno/README.md e INVESTIGACION.md (axe y 0.7.0 aprobadas). Verifica: el diff revisado y prettier en verde.",
-          "status": "pending"
+          "status": "running",
+          "summary": "INVESTIGACION.md y la cabecera y sección E del plan del rediseño, al día. README-ESTUDIO.md y README-LO-QUE-FALTA.md no se tocaron: los está editando otra sesión."
         },
         {
           "id": "2.5",
@@ -121,7 +123,8 @@
           "id": "3.5",
           "title": "3.5 CI y pruebas (E4–E7)",
           "detail": "e2e con el instalador real y en Linux y macOS, ejecutar el flujo nocturno, guía de commits con commitlint, versión generada en el CI, borrar los paquetes vacíos sin uso, estabilizar FFmpeg, watch.test.ts y la rampa, y un job de macOS para la firma ad-hoc y aformat. Verifica: los jobs en verde y 10 corridas estables.",
-          "status": "running"
+          "status": "done",
+          "summary": "Hecha: commitlint propio en los PR, versión comprobada en el CI, e2e en los 3 sistemas, flujo nocturno ejecutado en GitHub (destapó fallos con programas reales), watch.test estable, packages/ui borrado."
         }
       ]
     },

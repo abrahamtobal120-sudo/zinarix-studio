@@ -4,6 +4,7 @@ import { ACCOUNT_URL } from '../../../shared/account';
 import { formatAbout } from '../../../shared/buildInfo';
 import { initialUnlock, message, tap, type UnlockState } from '../../../shared/devUnlock';
 import { announce } from '../../announce';
+import { needsRestart } from '../../errText';
 import { commands, runCommand } from '../../commands';
 import { lang, t } from '../../i18n';
 import { api, setState, toast, updatePrefs, useStore } from '../../store';
@@ -275,6 +276,15 @@ function Updates({ version }: { version: string }) {
   );
 }
 
+async function relaunch() {
+  try {
+    await api().app.relaunch();
+  } catch {
+    // An app that old may not restart itself either: the user closes and opens it.
+    toast(tab('restartManual'));
+  }
+}
+
 type Load =
   { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; info: AboutInfo };
 
@@ -326,12 +336,28 @@ export function AboutSection() {
         </div>
       </div>
     );
-  if (load.kind === 'error')
+  if (load.kind === 'error') {
+    // The window is newer than the running app (it was rebuilt or updated while open): retrying
+    // cannot help, only a restart does.
+    const stale = needsRestart(load.message);
     return (
       <div className="about-section">
-        <PanelState kind="error" message={tab('loadFailed')} detail={load.message} onRetry={read} />
+        <PanelState
+          kind="error"
+          message={tab('loadFailed')}
+          detail={stale ? tab('restartBody') : load.message}
+          onRetry={read}
+          action={
+            stale ? (
+              <Button variant="primary" onClick={() => void relaunch()}>
+                {tab('restartNow')}
+              </Button>
+            ) : undefined
+          }
+        />
       </div>
     );
+  }
 
   const info = load.info;
   const exportDiagnostics = async () => {

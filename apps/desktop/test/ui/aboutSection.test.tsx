@@ -49,6 +49,7 @@ const INFO: AboutInfo = {
 
 let about: () => Promise<AboutInfo>;
 let checkUpdates: () => Promise<boolean>;
+let relaunched = 0;
 const clipboard: string[] = [];
 const external: string[] = [];
 
@@ -60,6 +61,7 @@ beforeEach(() => {
   clipboard.length = 0;
   external.length = 0;
   about = async () => INFO;
+  relaunched = 0;
   checkUpdates = async () => false;
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
@@ -70,6 +72,7 @@ beforeEach(() => {
     {
       about: () => about(),
       checkUpdates: () => checkUpdates(),
+      relaunch: async () => void (relaunched += 1),
       openExternal: async (url: string) => void external.push(url),
       chrome: async () => ({}),
     },
@@ -182,6 +185,21 @@ describe('Settings → About', () => {
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: t('panelRetry') }));
     expect(await screen.findByRole('table', { name: tab('details') })).toBeTruthy();
+  });
+
+  it('an app older than its window asks for a restart instead of showing the raw error', async () => {
+    about = () =>
+      Promise.reject(
+        new Error(
+          "Error invoking remote method 'app:about': Error: No handler registered for 'app:about'",
+        ),
+      );
+    open();
+    render(<SettingsPanel />);
+    expect(await screen.findByText(tab('restartBody'))).toBeTruthy();
+    expect(screen.queryByText(/No handler registered/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: tab('restartNow') }));
+    await waitFor(() => expect(relaunched).toBe(1));
   });
 
   it('the skeleton says it is loading', async () => {
