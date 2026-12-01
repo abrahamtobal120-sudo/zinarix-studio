@@ -355,7 +355,7 @@ const es = {
   phoneAppSteps:
     'Escanea este código con el celular para descargarla. Android pedirá permitir instalar apps de esta fuente la primera vez.',
   phoneAppStepsLocal:
-    'Escanea este código con el celular conectado a la misma red Wi-Fi: la descarga sale de esta computadora. Android pedirá permitir instalar apps de esta fuente la primera vez.',
+    'Escanea este código con el celular: la descarga sale de esta computadora (por el enlace de internet cifrado, o por la red Wi-Fi si permitiste el navegador sin cifrar). Android pedirá permitir instalar apps de esta fuente la primera vez.',
   phoneAppSave: 'Guardar APK',
   phoneAppSaved: 'APK guardada',
   phoneAppIos:
@@ -363,7 +363,7 @@ const es = {
   phoneOff: 'Apagado',
   phoneLan: 'Misma red Wi-Fi',
   phoneScanLan:
-    'Con el celular en la misma red Wi-Fi, escanea el código con la cámara o abre esta dirección:',
+    'Con el celular en la misma red Wi-Fi, pega este enlace en la app Zinarix Remote (o compártelo con ella). Lleva la huella del certificado de esta computadora: la app no acepta otro.',
   phoneScanRemote: 'Escanea el código con la cámara del celular o envíate este enlace:',
   phoneRemoteOn: 'Activar acceso desde cualquier lugar',
   phoneRemoteOff: 'Desactivar acceso desde cualquier lugar',
@@ -419,6 +419,20 @@ const es = {
     '{n} celular(es) conectado(s). Puedes agregar la página a la pantalla de inicio para usarla como app.',
   phoneFirewall:
     'Si el celular no abre la página, permite el puerto en el firewall de esta computadora.',
+  phoneCertFp: 'Huella del certificado: {fp}',
+  phoneSecurityTitle: 'Cifrado en la red local',
+  phoneSecurityHint:
+    'En la red local la app Zinarix Remote se conecta por HTTPS con un certificado propio de esta computadora, fijado al emparejar. El navegador del celular usa el enlace de "Acceso desde cualquier lugar".',
+  phoneLanBrowser: 'Permitir navegador en la red local sin cifrar (no recomendado)',
+  phoneLanBrowserHint:
+    'El modo anterior: cualquiera en la misma Wi-Fi puede leer los chats, copiar la sesión del celular o cambiar la página.',
+  phoneLanBrowserOn: 'Sin cifrar en esta red: {url}',
+  phoneRegenCert: 'Regenerar certificado',
+  phoneRegenCertHint:
+    'Crea un certificado nuevo. Todos los celulares tendrán que emparejarse otra vez con el enlace nuevo y el PIN.',
+  phoneRegenCertConfirm:
+    '¿Regenerar el certificado? Se desconectan todos los celulares y cambia el enlace de internet.',
+  phoneRegenCertDone: 'Certificado nuevo. Vuelve a emparejar los celulares.',
   phonePaired: 'Celular conectado a Zinarix',
   phoneRemote: 'Acceso desde cualquier lugar',
   phoneRemoteHint:
@@ -3186,7 +3200,7 @@ const en: Record<Key, string> = {
   phoneAppSteps:
     'Scan this code with the phone to download it. The first time, Android asks to allow installing apps from this source.',
   phoneAppStepsLocal:
-    'Scan this code with the phone on the same Wi-Fi: it downloads from this computer. The first time, Android asks to allow installing apps from this source.',
+    'Scan this code with the phone: it downloads from this computer (through the encrypted internet link, or over the Wi-Fi if you allowed the browser without encryption). The first time, Android asks to allow installing apps from this source.',
   phoneAppSave: 'Save APK',
   phoneAppSaved: 'APK saved',
   phoneAppIos:
@@ -3194,7 +3208,7 @@ const en: Record<Key, string> = {
   phoneOff: 'Off',
   phoneLan: 'Same Wi-Fi',
   phoneScanLan:
-    'With the phone on the same Wi-Fi network, scan the code with the camera or open this address:',
+    "With the phone on the same Wi-Fi network, paste this link into the Zinarix Remote app (or share it with the app). It carries this computer's certificate fingerprint: the app accepts no other.",
   phoneScanRemote: "Scan the code with the phone's camera or send yourself this link:",
   phoneRemoteOn: 'Turn on access from anywhere',
   phoneRemoteOff: 'Turn off access from anywhere',
@@ -3247,6 +3261,20 @@ const en: Record<Key, string> = {
   phoneWaiting: 'Waiting for a phone to connect…',
   phoneConnected: '{n} phone(s) connected. Add the page to the home screen to use it as an app.',
   phoneFirewall: "If the phone can't open the page, allow the port in this computer's firewall.",
+  phoneCertFp: 'Certificate fingerprint: {fp}',
+  phoneSecurityTitle: 'Encryption on the local network',
+  phoneSecurityHint:
+    'On the local network the Zinarix Remote app connects over HTTPS with this computer\'s own certificate, pinned when pairing. The phone\'s browser uses the "Access from anywhere" link.',
+  phoneLanBrowser: 'Allow the browser on the local network without encryption (not recommended)',
+  phoneLanBrowserHint:
+    "The old mode: anyone on the same Wi-Fi can read the chats, copy the phone's session or change the page.",
+  phoneLanBrowserOn: 'Unencrypted on this network: {url}',
+  phoneRegenCert: 'Regenerate certificate',
+  phoneRegenCertHint:
+    'Creates a new certificate. Every phone will have to pair again with the new link and the PIN.',
+  phoneRegenCertConfirm:
+    'Regenerate the certificate? Every phone is disconnected and the internet link changes.',
+  phoneRegenCertDone: 'New certificate. Pair the phones again.',
   phonePaired: 'Phone connected to Zinarix',
   phoneRemote: 'Access from anywhere',
   phoneRemoteHint:

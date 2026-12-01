@@ -10,7 +10,13 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import type { Server as HttpsServer } from 'node:https';
+import { createServer as createNetServer } from 'node:net';
+import type { Server as NetServer, Socket } from 'node:net';
 import { hostname, networkInterfaces } from 'node:os';
+import { dirname, join } from 'node:path';
+import { TLSSocket } from 'node:tls';
 import { z } from 'zod';
 import type {
   PhoneAction,
@@ -26,7 +32,9 @@ import type {
 import { THEME_IDS, UI_ZOOM_STEPS } from '../../shared/api.js';
 import { PairingGuard, sameSecret } from './pairing.js';
 import type { PairChannel, PinCheck } from './pairing.js';
-import { phoneLang, phonePage } from './phonePage.js';
+import { createPhoneCert, loadPhoneCert } from './phoneCert.js';
+import type { PhoneCert } from './phoneCert.js';
+import { lanNotice, phoneLang, phonePage } from './phonePage.js';
 import { Tunnel } from './tunnel.js';
 import { beaconError, RELAY_PAGE, relayLink, type PhoneBeacon } from './phoneBeacon.js';
 
@@ -292,11 +300,19 @@ interface Saved {
    * on the computer is only given to the phones when the user turned it on there.
    */
   allow?: Partial<PhoneAllow>;
+  /**
+   * D1 transition (off by default): the browser of a phone on the same Wi-Fi may still use the
+   * page and the API over plain http, like before 0.7. Without it the LAN only speaks HTTPS
+   * with the pinned certificate (the Android app) and plain http gets a notice.
+   */
+  lanBrowser?: boolean;
 }
 
 /** Where the state is kept, and how the tunnel token is sealed (Electron safeStorage). */
 export interface PhoneStore {
   file: () => string;
+  /** The server's key and certificate (default: phone-cert.json next to `file`). */
+  cert?: () => string;
   seal?: (plain: string) => string;
   open?: (sealed: string) => string;
 }
@@ -309,16 +325,32 @@ export interface PairRequest {
 }
 
 /**
- * Remote control from a phone on the same network: a small page served over HTTP. The phone
- * pairs once with a PIN shown on the computer and gets a token; with it, it sees the chats
- * and sends messages, approvals and stops, which go to the window that started it.
+ * Remote control from a phone on the same network. The phone pairs once with a PIN shown on
+ * the computer and gets a token; with it, it sees the chats and sends messages, approvals and
+ * stops, which go to the window that started it.
+ *
+ * D1 (docs/seguridad/TLS-CELULAR.md): on the network the server speaks HTTPS with its own
+ * certificate (phoneCert.ts), whose SHA-256 travels in the pairing link: the Android app only
+ * accepts that one. One port answers both protocols (the first byte tells a TLS handshake
+ * from plain http): plain http is for the tunnel, which reaches the server from this same
+ * computer, and on the network it only gets a notice (unless the user allowed the browser on
+ * the local network without encryption).
  *
  * Optionally also from anywhere: a Cloudflare tunnel gives a public https address. Pairing
  * through it needs, besides the PIN, a long random key that only travels in the link the
  * user copies (after the #, so it is not even sent to Cloudflare in the URL).
  */
 export class PhoneRemote {
-  private server: Server | null = null;
+  /** The port: hands each connection to `tls` or `plain` by its first byte. */
+  private server: NetServer | null = null;
+  private tls: HttpsServer | null = null;
+  private plain: Server | null = null;
+  /**
+   * Every open connection and where it went ('tls' / 'plain'; null until its first byte). The
+   * inner servers never listen themselves, so their closeAllConnections() does not see them.
+   */
+  private conns = new Map<Socket, 'tls' | 'plain' | null>();
+  private cert: PhoneCert | null = null;
   private host = '';
   private pin = '';
   /** Wrong PINs per channel, and the lock after too many (see pairing.ts). */
@@ -486,6 +518,58 @@ export class PhoneRemote {
     return this.status();
   }
 
+  /** D1 transition: the phone's browser on the same Wi-Fi over plain http (off by default). */
+  setLanBrowser(on: boolean): PhoneStatus {
+    const s = this.state();
+    if (on) s.lanBrowser = true;
+    else delete s.lanBrowser;
+    this.save();
+    if (!on) {
+      // A browser already open over plain http stops at once.
+      for (const st of this.streams) if (!(st.req.socket instanceof TLSSocket)) st.end();
+      this.drop('plain');
+    }
+    this.wake();
+    return this.status();
+  }
+
+  private certFile(): string | null {
+    if (this.store?.cert) return this.store.cert();
+    const f = this.store?.file();
+    return f ? join(dirname(f), 'phone-cert.json') : null;
+  }
+
+  /** The server's certificate: made the first time, then the saved one. */
+  private loadCert(fresh = false): PhoneCert {
+    const file = this.certFile();
+    if (file) return (this.cert = loadPhoneCert(file, lanAddresses(), fresh));
+    // No data folder (tests): one in memory.
+    if (fresh || !this.cert) this.cert = createPhoneCert(lanAddresses());
+    return this.cert;
+  }
+
+  /**
+   * A new certificate (Settings → Celular → "Regenerar certificado"): every phone has to pair
+   * again (the old fingerprint no longer matches, and the pairings are dropped too).
+   */
+  regenerateCert(): PhoneStatus {
+    const cert = this.loadCert(true);
+    if (this.tls) {
+      this.tls.setSecureContext({ key: cert.key, cert: cert.cert });
+      this.drop('tls');
+    }
+    return this.forget(null);
+  }
+
+  /** Closes the open connections of one kind (all with no kind; plain spares the tunnel's). */
+  private drop(kind?: 'tls' | 'plain'): void {
+    for (const [sock, k] of this.conns) {
+      if (kind && k !== kind) continue;
+      if (kind === 'plain' && /^(127\.|::1$|::ffff:127\.)/.test(sock.remoteAddress ?? '')) continue;
+      sock.destroy();
+    }
+  }
+
   /** Called when the terminal is turned off for the phones (main closes the phone's shells). */
   onTerminalOff?: () => void;
   /**
@@ -522,15 +606,27 @@ export class PhoneRemote {
       fixedHost: s.fixed?.host,
       autostart: !!s.enabled,
       allow: this.allowed(),
+      lanBrowser: !!s.lanBrowser,
     };
     if (!this.server) return { running: false, phones: 0, ...common };
     const r = this.remote;
     const ip = lanAddress();
+    const where = ip ? `${ip}:${this.port}` : this.host;
+    const fp = this.cert?.fingerprint ?? '';
     return {
       running: true,
-      url: `http://${ip ? `${ip}:${this.port}` : this.host}`,
+      // For the Android app: the address and, after #, the certificate it must accept.
+      url: `https://${where}/#fp=${fp}`,
+      fingerprint: fp,
+      browserUrl: s.lanBrowser ? `http://${where}` : undefined,
+      // Downloaded by the phone's browser: never over plain http on the network unless the
+      // user allowed it (anyone on the Wi-Fi could swap it); through the tunnel it is https.
       apkUrl: this.hasApk()
-        ? `http://${ip ? `${ip}:${this.port}` : this.host}${APK_PATH}`
+        ? r?.url
+          ? `${r.url}${APK_PATH}`
+          : s.lanBrowser
+            ? `http://${where}${APK_PATH}`
+            : undefined
         : undefined,
       pin: this.pin,
       phones: s.devices!.length,
@@ -566,7 +662,34 @@ export class PhoneRemote {
         phones: 0,
         error: 'Esta computadora no está conectada a una red (Wi-Fi o cable).',
       };
-    const server = createServer((req, res) => void this.route(req, res));
+    const cert = this.loadCert();
+    const handler = (req: IncomingMessage, res: ServerResponse) => void this.route(req, res);
+    const tls = createHttpsServer({ key: cert.key, cert: cert.cert }, handler);
+    const plain = createServer(handler);
+    // Idle connections close after 2 minutes (event streams send a ping every 20 s).
+    tls.timeout = plain.timeout = 120_000;
+    // Handshakes that never finish (or garbage) do not reach the log as errors.
+    tls.on('tlsClientError', () => undefined);
+    const conns = this.conns;
+    const server = createNetServer((sock) => {
+      conns.set(sock, null);
+      sock.on('error', () => sock.destroy());
+      sock.once('close', () => conns.delete(sock));
+      // Nothing said within 10 s: drop it.
+      const quiet = () => sock.destroy();
+      sock.setTimeout(10_000, quiet);
+      sock.once('data', (first: Buffer) => {
+        sock.setTimeout(0);
+        sock.off('timeout', quiet);
+        sock.pause();
+        sock.unshift(first);
+        // 0x16: a TLS handshake record. Anything else is treated as plain http.
+        const kind = first[0] === 0x16 ? 'tls' : 'plain';
+        if (conns.has(sock)) conns.set(sock, kind);
+        (kind === 'tls' ? tls : plain).emit('connection', sock);
+        process.nextTick(() => sock.resume());
+      });
+    });
     const port = await new Promise<number>((ok, fail) => {
       const listen = (p: number) => {
         const onError = (e: NodeJS.ErrnoException) =>
@@ -587,6 +710,8 @@ export class PhoneRemote {
       this.save();
     }
     this.server = server;
+    this.tls = tls;
+    this.plain = plain;
     this.port = port;
     this.host = `${ip}:${port}`;
     this.newPin();
@@ -714,8 +839,11 @@ export class PhoneRemote {
     this.snapshot = null;
     this.wake();
     this.server?.close();
-    this.server?.closeAllConnections();
+    this.drop();
+    this.conns.clear();
     this.server = null;
+    this.tls = null;
+    this.plain = null;
     return this.status();
   }
 
@@ -824,6 +952,30 @@ export class PhoneRemote {
       // The tunnel reaches the server from this same computer: everything local is "remote".
       const viaTunnel = /^(127\.|::1$|::ffff:127\.)/.test(req.socket.remoteAddress ?? '');
       const url = new URL(req.url ?? '/', `http://${this.host}`);
+      // D1: on the network, plain http only gets the notice (never the page or any data)
+      // unless the user allowed the browser on the local network without encryption.
+      const secure = req.socket instanceof TLSSocket;
+      const lanBrowser = !!this.state().lanBrowser;
+      if (!secure && !viaTunnel && !lanBrowser) {
+        if (url.pathname.startsWith('/api/'))
+          return end(res, 426, {
+            error:
+              'Conexión sin cifrar: abre Zinarix con la app Zinarix Remote o con el enlace de internet.',
+            https: true,
+          });
+        return this.notice(req, res);
+      }
+      // The panel over HTTPS on the network is for the Android app (it pins the certificate);
+      // a browser would have to click through a "not secure" warning: it gets the notice too.
+      if (
+        secure &&
+        !viaTunnel &&
+        !lanBrowser &&
+        req.method === 'GET' &&
+        url.pathname === '/' &&
+        !/ZinarixRemote\//.test(String(req.headers['user-agent'] ?? ''))
+      )
+        return this.notice(req, res);
       if (req.method === 'GET' && url.pathname === '/') {
         const nonce = randomBytes(16).toString('base64');
         res.writeHead(200, {
@@ -1008,6 +1160,25 @@ export class PhoneRemote {
     } catch {
       end(res, 400, { error: 'bad request' });
     }
+  }
+
+  /** D1: what a browser on the network sees instead of the panel (see lanNotice). */
+  private notice(req: IncomingMessage, res: ServerResponse): void {
+    const nonce = randomBytes(16).toString('base64');
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': `default-src 'none'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+    });
+    // The tunnel's address without the key: a browser already paired there goes on working,
+    // a new one still needs the full link from the computer.
+    res.end(
+      lanNotice(nonce, phoneLang(req.headers['accept-language']), {
+        tunnel: this.remote?.url,
+      }),
+    );
   }
 
   /** Turned off on the computer (Configuración → Celular): the phone explains where. */

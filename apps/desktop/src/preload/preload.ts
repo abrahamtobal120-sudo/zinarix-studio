@@ -475,6 +475,8 @@ const api: OmniApi = {
     forget: call('phone:forget') as OmniApi['phone']['forget'],
     fixed: call('phone:fixed') as OmniApi['phone']['fixed'],
     allow: call('phone:allow') as OmniApi['phone']['allow'],
+    lanBrowser: call('phone:lanBrowser') as OmniApi['phone']['lanBrowser'],
+    regenerateCert: call('phone:regenerateCert') as OmniApi['phone']['regenerateCert'],
     push: call('phone:push') as OmniApi['phone']['push'],
     appInfo: call('phone:appInfo') as OmniApi['phone']['appInfo'],
     saveApp: call('phone:saveApp') as OmniApi['phone']['saveApp'],

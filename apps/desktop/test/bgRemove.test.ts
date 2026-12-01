@@ -17,7 +17,12 @@ import {
 import { applyEdit, cleanEdit, describeEdit, type Rgba } from '../src/shared/imageEdit.js';
 import { BgRemoveService, bgViaProcess, type BgRunner } from '../src/main/media/bgRemove.js';
 import { runBgModel } from '../src/main/media/bgWorker.js';
-import { ImageService, cutoutName, imagePreview, runImageTool } from '../src/main/media/imageTools.js';
+import {
+  ImageService,
+  cutoutName,
+  imagePreview,
+  runImageTool,
+} from '../src/main/media/imageTools.js';
 import { findFfmpeg } from '../src/main/video/video.js';
 import { TOOLS } from '../src/main/agent.js';
 
@@ -150,7 +155,7 @@ describe.skipIf(!modelDir)('background removal with the real model (ONNX Runtime
       const s = new BgRemoveService(
         join(appRoot, 'dist/bgremove'),
         join(root, 'm'),
-        bgViaProcess(process.execPath, worker),
+        bgViaProcess(worker),
       );
       const mask = await s.mask(photo(), 'fast');
       expect(mask[120 * 360 + 180]).toBeGreaterThan(200);

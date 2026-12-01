@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,7 +20,9 @@ import {
   validProjectDir,
   validScene,
 } from '../src/shared/games.js';
-import { GodotService, LSP_TCP_BRIDGE } from '../src/main/games/godot.js';
+import { GodotService } from '../src/main/games/godot.js';
+import { LspHost } from '../src/main/lsp/lsp.js';
+import { WS_URI } from '../src/shared/lsp.js';
 import { gamePreview, runGameTool } from '../src/main/games/gameTools.js';
 import { WebGameServers } from '../src/main/games/webGame.js';
 import { DebugManager, setGodotLocator } from '../src/main/debug/manager.js';
@@ -380,72 +381,37 @@ describe('real Godot', () => {
     expect(Buffer.from(r.image!.data, 'base64').subarray(1, 4).toString()).toBe('PNG');
   }, 180_000);
 
-  it('serves GDScript completion through the headless editor and the TCP bridge', async (ctx) => {
+  it('serves GDScript completion through the headless editor (the LSP client joins its port)', async (ctx) => {
     if (!haveGodot) ctx.skip();
     const root = tmp();
     await live.create(root, 'lsp', 'godot-platformer', 'LSP');
     const abs = join(root, 'lsp');
     const port = await live.lspPort(abs);
-    const bridge = spawn(process.execPath, ['-e', LSP_TCP_BRIDGE, String(port)], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-    });
+    const host = new LspHost(
+      {
+        diagnostics: () => undefined,
+        status: () => undefined,
+        applyEdit: () => Promise.resolve(false),
+      },
+      {
+        enabled: () => true,
+        commands: () => ({}),
+        special: (command) =>
+          Promise.resolve(command === '@godot' ? { tcp: port } : { missing: '' }),
+      },
+    );
     try {
-      let buf = Buffer.alloc(0);
-      const msgs: Record<string, unknown>[] = [];
-      bridge.stdout.on('data', (d: Buffer) => {
-        buf = Buffer.concat([buf, d]);
-        for (;;) {
-          const i = buf.indexOf('\r\n\r\n');
-          if (i < 0) break;
-          const n = Number(/Content-Length: (\d+)/i.exec(buf.subarray(0, i).toString())![1]);
-          if (buf.length < i + 4 + n) break;
-          msgs.push(
-            JSON.parse(buf.subarray(i + 4, i + 4 + n).toString()) as Record<string, unknown>,
-          );
-          buf = buf.subarray(i + 4 + n);
-        }
-      });
-      const send = (m: unknown) => {
-        const b = Buffer.from(JSON.stringify(m));
-        bridge.stdin.write(`Content-Length: ${b.length}\r\n\r\n`);
-        bridge.stdin.write(b);
-      };
-      const wait = async (pred: (m: Record<string, unknown>) => boolean) => {
-        for (let t = 0; t < 150; t++) {
-          const m = msgs.find(pred);
-          if (m) return m;
-          await new Promise((r) => setTimeout(r, 100));
-        }
-        throw new Error(`no answer; got ${msgs.map((m) => m.method ?? m.id).join(',')}`);
-      };
-      const uri = (p: string) => `file:///${join(abs, p).replace(/\\/g, '/').replace(/^\//, '')}`;
-      send({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'initialize',
-        params: { processId: null, rootUri: uri(''), capabilities: {} },
-      });
-      const init = await wait((m) => m.id === 1);
-      expect(JSON.stringify(init)).toContain('completionProvider');
-      send({ jsonrpc: '2.0', method: 'initialized', params: {} });
+      host.setRoot(abs);
       const text = 'extends CharacterBody2D\n\nfunc _ready() -> void:\n\tmove_and\n';
-      send({
-        jsonrpc: '2.0',
-        method: 'textDocument/didOpen',
-        params: {
-          textDocument: { uri: uri('player.gd'), languageId: 'gdscript', version: 1, text },
-        },
+      await host.open('player.gd', 'gdscript', text);
+      const comp = await host.request('player.gd', 'textDocument/completion', {
+        textDocument: { uri: `${WS_URI}player.gd` },
+        position: { line: 3, character: 9 },
       });
-      send({
-        jsonrpc: '2.0',
-        id: 2,
-        method: 'textDocument/completion',
-        params: { textDocument: { uri: uri('player.gd') }, position: { line: 3, character: 9 } },
-      });
-      const comp = await wait((m) => m.id === 2);
+      expect(host.status('gdscript')?.state).toBe('ready');
       expect(JSON.stringify(comp)).toContain('move_and_slide');
     } finally {
-      bridge.kill();
+      await host.dispose();
       live.dispose();
     }
   }, 180_000);

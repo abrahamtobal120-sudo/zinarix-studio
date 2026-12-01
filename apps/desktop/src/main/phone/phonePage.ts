@@ -301,6 +301,64 @@ export function phoneLang(accept: string | undefined): PhoneLang {
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+const NOTICE_TEXT = {
+  es: {
+    title: 'Usa una conexión cifrada',
+    why: 'En la red local, Zinarix Studio ya no abre el panel sin cifrar: cualquiera en la misma Wi-Fi podría leerlo o cambiarlo.',
+    app: 'En Android: instala la app Zinarix Remote y pega en ella el enlace de Configuración → Celular → Misma red Wi-Fi de la computadora.',
+    appLink: 'Descargar Zinarix Remote',
+    net: 'En el navegador (también iPhone): en la computadora activa Configuración → Celular → Acceso desde cualquier lugar y abre ese enlace.',
+    tunnel: 'Abrir la dirección de internet de esta computadora',
+    old: 'Para volver al modo anterior (no recomendado): Configuración → Celular → "Permitir navegador en la red local sin cifrar".',
+  },
+  en: {
+    title: 'Use an encrypted connection',
+    why: 'On the local network, Zinarix Studio no longer opens the panel unencrypted: anyone on the same Wi-Fi could read or change it.',
+    app: 'On Android: install the Zinarix Remote app and paste into it the link from Settings → Phone → Same Wi-Fi on the computer.',
+    appLink: 'Download Zinarix Remote',
+    net: 'In the browser (iPhone too): on the computer turn on Settings → Phone → Access from anywhere and open that link.',
+    tunnel: "Open this computer's internet address",
+    old: 'To go back to the old mode (not recommended): Settings → Phone → "Allow the browser on the local network without encryption".',
+  },
+} as const;
+
+/**
+ * D1: what a browser gets on the local network instead of the panel (docs/seguridad/
+ * TLS-CELULAR.md). Static: no script, no data. `tunnel`: the computer's https address without
+ * the pairing key (a browser paired there before goes on working).
+ */
+export function lanNotice(nonce: string, lang: PhoneLang = 'es', opts: { tunnel?: string } = {}) {
+  const T = NOTICE_TEXT[lang] ?? NOTICE_TEXT.es;
+  const tunnel = opts.tunnel && /^https:\/\//.test(opts.tunnel) ? opts.tunnel : '';
+  return `<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zinarix Studio</title>
+<style nonce="${esc(nonce)}">
+body{margin:0;padding:24px 20px;font:15px/1.5 system-ui,sans-serif;background:#131417;color:#d4d6dc}
+main{max-width:520px;margin:0 auto}
+h1{font-size:20px;color:#fff;margin:0 0 12px}
+p{margin:0 0 14px}
+a{display:inline-block;margin:0 0 16px;padding:10px 14px;border-radius:10px;background:#2b6cff;color:#fff;text-decoration:none}
+small{color:#9a9ca3}
+</style>
+</head>
+<body>
+<main>
+<h1>${esc(T.title)}</h1>
+<p>${esc(T.why)}</p>
+<p>${esc(T.app)}</p>
+<a href="${esc(APP_APK)}" rel="noreferrer">${esc(T.appLink)}</a>
+<p>${esc(T.net)}</p>
+${tunnel ? `<a href="${esc(tunnel)}/" rel="noreferrer">${esc(T.tunnel)}</a>` : ''}
+<p><small>${esc(T.old)}</small></p>
+</main>
+</body>
+</html>`;
+}
+
 export function phonePage(
   nonce: string,
   lang: PhoneLang = 'es',
@@ -811,7 +869,9 @@ async function poll(gen) {
   }
 }
 function connect() {
-  if (location.protocol === 'https:') return void poll(++polling);
+  // Through Cloudflare (https with a name): long polling. On the Wi-Fi (an address, also over
+  // the pinned HTTPS of the Android app) the event stream.
+  if (location.protocol === 'https:' && !/^[0-9.]+$/.test(location.hostname)) return void poll(++polling);
   if (es) es.close();
   es = new EventSource('/api/events?token=' + encodeURIComponent(token));
   es.onopen = () => setOnline(true);

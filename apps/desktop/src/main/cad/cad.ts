@@ -19,6 +19,7 @@ import {
   type ScadParam,
 } from '../../shared/cad.js';
 import { taskEnv } from '../../shared/sandbox.js';
+import { runWorker, type ForkUtility } from '../worker/run.js';
 import type { WasmRequest, WasmResponse } from './cadWorker.js';
 
 export interface NativeScad {
@@ -69,45 +70,26 @@ export type BuiltinRunner = (
 const MAX_FILES = 300;
 const MAX_BYTES = 150 * 1024 * 1024;
 
-/** Runs dist/main/cadWorker.mjs as a Node process (Electron with ELECTRON_RUN_AS_NODE). */
-export function builtinViaProcess(
-  exe: string,
-  script: string,
-  env: Record<string, string> = {},
-): BuiltinRunner {
-  return (req, signal, timeoutMs) =>
-    new Promise((resolveP, reject) => {
-      const p = spawn(exe, [script], {
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...taskEnv(process.env), ...env },
-      });
-      const out: Buffer[] = [];
-      let err = '';
-      const kill = () => p.kill('SIGKILL');
-      const timer = setTimeout(kill, timeoutMs);
-      signal.addEventListener('abort', kill, { once: true });
-      p.stdout.on('data', (d: Buffer) => out.push(d));
-      p.stderr.on('data', (d: Buffer) => (err = (err + d.toString()).slice(-4000)));
-      p.on('error', (e) => (clearTimeout(timer), reject(e)));
-      p.on('close', (code) => {
-        clearTimeout(timer);
-        signal.removeEventListener('abort', kill);
-        if (signal.aborted) return reject(new Error('Cancelado.'));
-        try {
-          resolveP(JSON.parse(Buffer.concat(out).toString('utf8')) as WasmResponse);
-        } catch {
-          reject(
-            new Error(
-              code === null
-                ? `OpenSCAD tardó más de ${Math.round(timeoutMs / 1000)} s y se detuvo.`
-                : `El OpenSCAD incluido falló (código ${code}): ${err.trim().slice(-400)}`,
-            ),
-          );
-        }
-      });
-      p.stdin.end(JSON.stringify(req));
+/**
+ * Runs dist/openscad/cadWorker.mjs in its own process: an Electron utility process when `fork`
+ * is given (the app), a Node child process otherwise (the tests).
+ */
+export function builtinViaProcess(script: string, fork?: ForkUtility): BuiltinRunner {
+  return async (req, signal, timeoutMs) => {
+    const r = await runWorker<WasmResponse>(script, req, {
+      serviceName: 'Zinarix OpenSCAD',
+      timeoutMs,
+      signal,
+      fork,
     });
+    if (r.ok) return r.value;
+    if (r.why === 'aborted') throw new Error('Cancelado.');
+    if (r.why === 'timeout')
+      throw new Error(`OpenSCAD tardó más de ${Math.round(timeoutMs / 1000)} s y se detuvo.`);
+    throw new Error(
+      `El OpenSCAD incluido falló (código ${r.code ?? '?'}): ${r.stderr.trim().slice(-400)}`,
+    );
+  };
 }
 
 /** Where OpenSCAD usually is, in order. */

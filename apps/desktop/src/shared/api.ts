@@ -1597,8 +1597,17 @@ export const REMOTE_APP_APK =
 
 export interface PhoneStatus {
   running: boolean;
-  /** Address to open on the phone (http://<LAN IP>:<port>). */
+  /**
+   * Link for the Android app on the same network: https://<LAN IP>:<port>/#fp=<SHA-256 of the
+   * server's certificate>. The app only accepts that certificate (D1).
+   */
   url?: string;
+  /** SHA-256 of the server's certificate (64 hex), the one `url` carries. */
+  fingerprint?: string;
+  /** Plain http address for a browser on the same network, only when `lanBrowser` is on. */
+  browserUrl?: string;
+  /** The browser on the local network may use plain http (D1 transition; off by default). */
+  lanBrowser?: boolean;
   /** Download of the Android app from this computer (when this Zinarix ships it). */
   apkUrl?: string;
   /** Code the phone asks for once; changes after too many wrong tries. */
@@ -2730,6 +2739,10 @@ export interface OmniApi {
     fixed(tunnel: { host: string; token: string } | null): Promise<PhoneStatus>;
     /** What the phones may use besides the chats (files, terminal, git). */
     allow(allow: PhoneAllow): Promise<PhoneStatus>;
+    /** Lets a browser on the same network use plain http (not recommended; D1 transition). */
+    lanBrowser(on: boolean): Promise<PhoneStatus>;
+    /** New certificate for the server: every phone has to pair again. */
+    regenerateCert(): Promise<PhoneStatus>;
     /** What the phone should show now (sent while the remote runs). */
     push(snapshot: PhoneSnapshot): Promise<void>;
     /** The Android app shipped with this Zinarix (null: this build has none). */
@@ -3376,6 +3389,8 @@ export const CHANNELS = [
   'phone:forget',
   'phone:fixed',
   'phone:allow',
+  'phone:lanBrowser',
+  'phone:regenerateCert',
   'phone:push',
   'phone:appInfo',
   'phone:saveApp',

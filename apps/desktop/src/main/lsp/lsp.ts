@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import { connect, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { LspCandidate, LspStatus } from '../../shared/lsp.js';
@@ -106,9 +107,16 @@ const CLIENT_CAPABILITIES = {
   window: { workDoneProgress: true, showMessage: {} },
 };
 
-/** One language server process (JSON-RPC over stdio). */
+/**
+ * How to reach a language server: a program spoken to over stdio, or (Godot's GDScript server,
+ * inside a headless editor) a TCP port on this PC, joined directly from here.
+ */
+export type LspLaunch = { exe: string; args: string[] } | { tcp: number };
+
+/** One language server (JSON-RPC over a process's stdio or a local TCP socket). */
 class LspClient {
   private proc?: ChildProcess;
+  private sock?: Socket;
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
   private reader = new MessageReader();
@@ -118,28 +126,51 @@ class LspClient {
   onExit?: (code: number | null, stderr: string) => void;
 
   constructor(
-    private readonly exe: string,
-    private readonly args: string[],
+    private readonly launch: LspLaunch,
     private readonly root: string,
     private readonly sink: LspEventSink,
     private readonly languageId: string,
-    /** Extra environment (a TCP bridge runs Electron as Node). */
-    private readonly extraEnv: Record<string, string> = {},
   ) {
     this.ready = this.start();
   }
 
-  private async start(): Promise<void> {
+  private onData = (d: Buffer): void => {
+    let msgs: unknown[];
+    try {
+      msgs = this.reader.push(d);
+    } catch {
+      return;
+    }
+    for (const m of msgs) this.dispatch(m as Record<string, unknown>);
+  };
+
+  private exited(code: number | null, stderr: string): void {
+    for (const p of this.pending.values()) {
+      clearTimeout(p.timer);
+      p.reject(new Error('language server exited'));
+    }
+    this.pending.clear();
+    if (!this.stopping) this.onExit?.(code, stderr);
+  }
+
+  private startSocket(port: number): void {
+    const sock = connect(port, '127.0.0.1');
+    this.sock = sock;
+    let error = '';
+    sock.on('data', this.onData);
+    sock.on('error', (e) => (error = e.message));
+    sock.on('close', () => this.exited(null, error));
+  }
+
+  private startProcess(exe: string, args: string[]): void {
     const win = process.platform === 'win32';
     // npm shims (.cmd/.bat) need a shell on Windows; quote the path (it may have spaces).
-    const shell = win && /\.(cmd|bat)$/i.test(this.exe);
+    const shell = win && /\.(cmd|bat)$/i.test(exe);
     const q = (s: string) => (/[\s"&|<>^%]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-    const proc = spawn(shell ? q(this.exe) : this.exe, shell ? this.args.map(q) : this.args, {
+    const proc = spawn(shell ? q(exe) : exe, shell ? args.map(q) : args, {
       cwd: this.root,
       // The shim calls `node` by bare name: cmd.exe must not pick one from the project.
-      env: shell
-        ? { ...childEnv(process.env), ...NO_CWD_EXE_SEARCH, ...this.extraEnv }
-        : { ...childEnv(process.env), ...this.extraEnv },
+      env: shell ? { ...childEnv(process.env), ...NO_CWD_EXE_SEARCH } : childEnv(process.env),
       shell,
       windowsHide: true,
     });
@@ -148,26 +179,16 @@ class LspClient {
     proc.stderr?.on('data', (d: Buffer) => {
       stderr = (stderr + d.toString('utf8')).slice(-4000);
     });
-    proc.stdout?.on('data', (d: Buffer) => {
-      let msgs: unknown[];
-      try {
-        msgs = this.reader.push(d);
-      } catch {
-        return;
-      }
-      for (const m of msgs) this.dispatch(m as Record<string, unknown>);
-    });
+    proc.stdout?.on('data', this.onData);
     proc.on('error', (e) => {
       stderr += `\n${e.message}`;
     });
-    proc.on('exit', (code) => {
-      for (const p of this.pending.values()) {
-        clearTimeout(p.timer);
-        p.reject(new Error('language server exited'));
-      }
-      this.pending.clear();
-      if (!this.stopping) this.onExit?.(code, stderr);
-    });
+    proc.on('exit', (code) => this.exited(code, stderr));
+  }
+
+  private async start(): Promise<void> {
+    if ('tcp' in this.launch) this.startSocket(this.launch.tcp);
+    else this.startProcess(this.launch.exe, this.launch.args);
     const result = (await this.request(
       'initialize',
       {
@@ -186,9 +207,15 @@ class LspClient {
   }
 
   private write(msg: unknown): void {
-    const stdin = this.proc?.stdin;
-    if (!stdin || stdin.destroyed) return;
-    stdin.write(encodeMessage(msg));
+    const out = this.sock ?? this.proc?.stdin;
+    if (!out || out.destroyed) return;
+    out.write(encodeMessage(msg));
+  }
+
+  /** The server is still there (the process runs / the socket is open). */
+  private get alive(): boolean {
+    if (this.sock) return !this.sock.destroyed;
+    return !!this.proc && this.proc.exitCode === null;
   }
 
   request(method: string, params: unknown, timeout = REQUEST_TIMEOUT): Promise<unknown> {
@@ -279,8 +306,7 @@ class LspClient {
   async stop(): Promise<void> {
     if (this.stopping) return;
     this.stopping = true;
-    const proc = this.proc;
-    if (!proc || proc.exitCode !== null) return;
+    if (!this.alive) return;
     try {
       await Promise.race([
         this.request('shutdown', null, 2000).then(() => this.notify('exit', null)),
@@ -290,7 +316,10 @@ class LspClient {
       // already gone or not answering
     }
     setTimeout(() => {
-      if (proc.exitCode === null) proc.kill();
+      if (!this.alive) return;
+      // A socket is just closed (GodotService owns the editor behind it); a process is ended.
+      if (this.sock) this.sock.destroy();
+      else this.proc?.kill();
     }, 1000);
   }
 
@@ -323,12 +352,9 @@ export interface LspHostOptions {
   /**
    * Servers Zinarix starts itself (candidates whose command starts with "@", e.g. "@godot":
    * Godot's GDScript server runs inside a headless editor and speaks TCP). Returns the
-   * process to spawn, or a message when it can't (shown as "missing").
+   * process to spawn or the port to join, or a message when it can't (shown as "missing").
    */
-  special?: (
-    command: string,
-    root: string,
-  ) => Promise<{ exe: string; args: string[]; env?: Record<string, string> } | { missing: string }>;
+  special?: (command: string, root: string) => Promise<LspLaunch | { missing: string }>;
 }
 
 /**
@@ -499,7 +525,7 @@ export class LspHost {
     const root = this.root;
     this.setStatus(s, { state: 'starting', label: r.label, server: r.name, detail: undefined });
     s.starting = (async () => {
-      let spec: { exe: string; args: string[]; env?: Record<string, string> };
+      let spec: LspLaunch;
       if ('special' in r) {
         const got = await this.opts.special!(r.special, root).catch((e: Error) => ({
           missing: e.message,
@@ -515,14 +541,7 @@ export class LspHost {
         spec = got;
       } else spec = r;
       if (this.root !== root) return undefined;
-      const client = new LspClient(
-        spec.exe,
-        spec.args,
-        root,
-        this.clientSink,
-        lspLanguageId(language),
-        spec.env,
-      );
+      const client = new LspClient(spec, root, this.clientSink, lspLanguageId(language));
       client.onExit = (code, stderr) => this.crashed(language, client, code, stderr);
       try {
         await client.ready;

@@ -108,7 +108,10 @@ final class Computers {
     }
 
     static boolean same(Link a, Link b) {
-        return a != null && b != null && a.uri.toString().equals(b.uri.toString());
+        if (a == null || b == null) return false;
+        // A computer on the Wi-Fi paired again (new certificate): the new link replaces the old.
+        if (a.pin != null && b.pin != null) return a.sameComputer(b);
+        return a.uri.toString().equals(b.uri.toString());
     }
 
     private static void write(SharedPreferences p, List<Saved> list) {

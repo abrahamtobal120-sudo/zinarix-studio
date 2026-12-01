@@ -153,6 +153,7 @@
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/failed_title"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/failed_title"
@@ -171,6 +172,7 @@
             android:textSize="15sp" />
 
         <TextView
+            android:id="@+id/failed_auto"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"

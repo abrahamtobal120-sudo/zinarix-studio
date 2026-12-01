@@ -104,6 +104,16 @@ export function PhoneSection() {
           ))}
         </div>
         <p className="settings-hint">{note}</p>
+        {where === 'lan' && status.fingerprint && (
+          <p className="settings-hint" title={status.fingerprint}>
+            {t('phoneCertFp', {
+              fp: status.fingerprint
+                .slice(0, 16)
+                .toUpperCase()
+                .replace(/(..)(?!$)/g, '$1:'),
+            })}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -208,6 +218,8 @@ export function PhoneSection() {
       {status.running && <PhoneDevices status={status} />}
 
       {status.running && <PhoneAllowCard status={status} />}
+
+      {status.running && <PhoneSecurityCard status={status} />}
 
       {status.running && <BotsSection pin={status.pin} />}
     </>
@@ -370,6 +382,55 @@ function PhoneAllowCard({ status }: { status: PhoneStatus }) {
         checked={allow.config !== false}
         onChange={(config) => void set({ config })}
       />
+    </div>
+  );
+}
+
+/**
+ * D1: the LAN goes over HTTPS with a certificate pinned at pairing. The old plain-http mode for
+ * the browser (opt-in, with a warning while it is on) and a new certificate (every phone pairs
+ * again).
+ */
+function PhoneSecurityCard({ status }: { status: PhoneStatus }) {
+  const [busy, setBusy] = useState(false);
+  const setLanBrowser = async (on: boolean) => {
+    setState({ phone: await api().phone.lanBrowser(on) });
+  };
+  const regenerate = async () => {
+    if (!(await confirmDialog(t('phoneRegenCertConfirm'), { danger: true }))) return;
+    setBusy(true);
+    try {
+      setState({ phone: await api().phone.regenerateCert() });
+      toast(t('phoneRegenCertDone'));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="phone-card phone-devices">
+      <div className="phone-devices-head">
+        <b>{t('phoneSecurityTitle')}</b>
+      </div>
+      <p className="dim small">{t('phoneSecurityHint')}</p>
+      <Toggle
+        label={t('phoneLanBrowser')}
+        hint={t('phoneLanBrowserHint')}
+        checked={!!status.lanBrowser}
+        onChange={(on) => void setLanBrowser(on)}
+      />
+      {status.lanBrowser && status.browserUrl && (
+        <p className="phone-error small" role="status">
+          <Icon name="warning" size={13} /> {t('phoneLanBrowserOn', { url: status.browserUrl })}
+        </p>
+      )}
+      <p className="dim small">{t('phoneRegenCertHint')}</p>
+      <div className="phone-card-foot">
+        <Button variant="danger" disabled={busy} onClick={() => void regenerate()}>
+          {t('phoneRegenCert')}
+        </Button>
+      </div>
     </div>
   );
 }

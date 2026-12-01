@@ -27,6 +27,8 @@ import android.os.SystemClock;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.Uri;
+import android.net.http.SslCertificate;
+import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -46,6 +48,7 @@ import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -62,7 +65,11 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
 import java.lang.ref.WeakReference;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -109,6 +116,8 @@ public class MainActivity extends Activity {
     private Link link;
     private boolean resumed;
     private boolean loadFailed;
+    /** D1: the computer showed a certificate other than the paired one (pair again). */
+    private boolean certBad;
     private boolean working;
     private int lastWaiting;
     private int notifyId = 1;
@@ -304,6 +313,8 @@ public class MainActivity extends Activity {
             web.clearHistory();
             status(false, 0, "");
         }
+        // Certificates accepted for the previous link are not remembered for this one.
+        if (web != null && (link == null || !link.uri.equals(l.uri))) web.clearSslPreferences();
         link = l;
         prefs().edit().putString(KEY_LINK, l.uri.toString()).apply();
         Computers.remember(prefs(), l);
@@ -479,6 +490,7 @@ public class MainActivity extends Activity {
         web.setVisibility(View.VISIBLE);
         watchNet(false);
         loadFailed = false;
+        certBad = false;
         ui.removeCallbacks(tooSlow);
         ui.postDelayed(tooSlow, LOAD_LIMIT_MS);
         web.loadUrl(link.uri.toString());
@@ -486,18 +498,40 @@ public class MainActivity extends Activity {
 
     /** The "could not open" screen stays; the panel replaces it as soon as it loads. */
     private void retryQuietly() {
-        if (link == null || web == null || failed.getVisibility() != View.VISIBLE) return;
+        if (link == null || web == null || failed.getVisibility() != View.VISIBLE || certBad) return;
         loadFailed = false;
         web.loadUrl(link.uri.toString());
     }
 
     private void showFailed() {
+        ui.removeCallbacks(tooSlow);
         loading.setVisibility(View.GONE);
+        TextView title = findViewById(R.id.failed_title);
         TextView why = findViewById(R.id.failed_text);
-        why.setText(link != null && link.lan ? R.string.failed_lan : R.string.failed_remote);
+        Button change = findViewById(R.id.change);
+        title.setText(certBad ? R.string.cert_title : R.string.failed_title);
+        why.setText(certBad ? R.string.cert_changed
+                : link != null && link.lan ? R.string.failed_lan : R.string.failed_remote);
+        change.setText(certBad ? R.string.cert_pair_again : R.string.change);
+        findViewById(R.id.failed_auto).setVisibility(certBad ? View.GONE : View.VISIBLE);
         failed.setVisibility(View.VISIBLE);
         if (web != null) web.setVisibility(View.GONE);
-        watchNet(true);
+        // A wrong certificate does not fix itself: no retries in the background.
+        watchNet(!certBad);
+    }
+
+    /** The certificate the WebView was shown (null if it cannot be read). */
+    private static X509Certificate x509(SslCertificate c) {
+        if (c == null) return null;
+        if (Build.VERSION.SDK_INT >= 29) return c.getX509Certificate();
+        byte[] der = SslCertificate.saveState(c).getByteArray("x509-certificate");
+        if (der == null) return null;
+        try {
+            return (X509Certificate) CertificateFactory.getInstance("X.509")
+                    .generateCertificate(new ByteArrayInputStream(der));
+        } catch (CertificateException | ClassCastException e) {
+            return null;
+        }
     }
 
     /** While the panel could not open: try again when the network comes back, and every 20 s. */
@@ -594,6 +628,29 @@ public class MainActivity extends Activity {
                 if (!req.isForMainFrame()) return;
                 loadFailed = true;
                 showFailed();
+            }
+
+            /**
+             * D1: the computer on the Wi-Fi has its own certificate, which no authority signs.
+             * It is accepted only if its SHA-256 is the one of the pairing link (and only for
+             * that address); anything else is refused before a single byte is sent.
+             */
+            @SuppressLint("WebViewClientOnReceivedSslError") // proceeds only for the pinned certificate
+            @Override
+            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError err) {
+                Link l = link;
+                Uri u = err == null || err.getUrl() == null ? null : Uri.parse(err.getUrl());
+                if (l != null && l.pin != null && u != null && l.allows(u)
+                        && Pin.matches(x509(err.getCertificate()), l.pin)) {
+                    handler.proceed();
+                    return;
+                }
+                handler.cancel();
+                if (l != null && l.pin != null) {
+                    certBad = true;
+                    loadFailed = true;
+                    showFailed();
+                }
             }
 
             @Override

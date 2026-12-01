@@ -1,13 +1,13 @@
 /**
  * Fase 7: the built-in OpenSCAD (WebAssembly, GPL-2.0-or-later). build.mjs bundles it into
  * dist/openscad/cadWorker.mjs, which ships as a separate program next to the app (like FFmpeg:
- * resources/openscad with its license, notice and source). It runs as its own Node process
- * (Electron with ELECTRON_RUN_AS_NODE), so a long render never freezes the app and can be killed. It reads one
- * JSON request on stdin and writes one JSON answer on stdout. No network, no disk writes:
+ * resources/openscad with its license, notice and source). It runs as its own process (an
+ * Electron utility process, worker/run.ts), so a long render never freezes the app and can be
+ * killed. It takes one request and gives one answer (worker/serve.ts). No network, no disk writes:
  * the model's files arrive in the request and live in WebAssembly's memory.
  */
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { isWorkerMain, serveOnce } from '../worker/serve.js';
 
 export interface WasmRequest {
   /** Path inside the virtual disk -> base64 bytes (the model and the files it uses). */
@@ -92,19 +92,11 @@ export async function runScadWasm(req: WasmRequest): Promise<WasmResponse> {
   return { rc, log: log.join('\n'), ...(output !== undefined && rc === 0 ? { output } : {}) };
 }
 
-// Run as a process: one request on stdin, one answer on stdout.
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const chunks: Buffer[] = [];
-  process.stdin.on('data', (d: Buffer) => chunks.push(d));
-  process.stdin.on('end', () => {
-    void (async () => {
-      let res: WasmResponse;
-      try {
-        res = await runScadWasm(JSON.parse(Buffer.concat(chunks).toString('utf8')) as WasmRequest);
-      } catch (e) {
-        res = { rc: 1, log: `ERROR: ${(e as Error).message}` };
-      }
-      process.stdout.write(JSON.stringify(res), () => process.exit(0));
-    })();
-  });
-}
+// Run as a program (a utility process in the app): one request in, one answer out.
+if (isWorkerMain(import.meta.url))
+  serveOnce<WasmRequest, WasmResponse>((req) =>
+    runScadWasm(req).catch((e: unknown) => ({
+      rc: 1,
+      log: `ERROR: ${(e as Error).message}`,
+    })),
+  );

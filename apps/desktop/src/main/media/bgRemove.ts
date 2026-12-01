@@ -4,7 +4,6 @@
  * folder and checked against its SHA-256 before use. The model runs in bgWorker (its own
  * process); the pure pre/post-processing is in shared/bgRemove.ts.
  */
-import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createWriteStream, statSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
@@ -17,51 +16,28 @@ import {
   type BgModelState,
 } from '../../shared/bgRemove.js';
 import type { Rgba } from '../../shared/imageEdit.js';
-import { taskEnv } from '../../shared/sandbox.js';
+import { runWorker, type ForkUtility } from '../worker/run.js';
 import type { BgRequest, BgResponse } from './bgWorker.js';
 
 export type BgRunner = (req: BgRequest, signal?: AbortSignal) => Promise<BgResponse>;
 
-/** Runs dist/bgremove/bgWorker.mjs as a Node process (Electron with ELECTRON_RUN_AS_NODE). */
-export function bgViaProcess(
-  exe: string,
-  script: string,
-  env: Record<string, string> = {},
-): BgRunner {
-  return (req, signal) =>
-    new Promise((done, fail) => {
-      const p = spawn(exe, [script], {
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'pipe'],
-        env: { ...taskEnv(process.env), ...env },
-      });
-      const out: Buffer[] = [];
-      let err = '';
-      const kill = () => p.kill('SIGKILL');
-      const timer = setTimeout(kill, 180_000);
-      signal?.addEventListener('abort', kill, { once: true });
-      p.stdout.on('data', (d: Buffer) => out.push(d));
-      p.stderr.on('data', (d: Buffer) => (err = (err + d.toString()).slice(-4000)));
-      p.stdin.on('error', () => {});
-      p.on('error', (e) => (clearTimeout(timer), fail(e)));
-      p.on('close', (code) => {
-        clearTimeout(timer);
-        signal?.removeEventListener('abort', kill);
-        if (signal?.aborted) return fail(new Error('Cancelado.'));
-        try {
-          done(JSON.parse(Buffer.concat(out).toString('utf8')) as BgResponse);
-        } catch {
-          fail(
-            new Error(
-              code === null
-                ? 'Quitar el fondo tardó demasiado y se detuvo.'
-                : `El modelo falló (código ${code}): ${err.trim().slice(-400)}`,
-            ),
-          );
-        }
-      });
-      p.stdin.end(JSON.stringify(req));
+/**
+ * Runs dist/bgremove/bgWorker.mjs in its own process: an Electron utility process when `fork`
+ * is given (the app), a Node child process otherwise (the tests).
+ */
+export function bgViaProcess(script: string, fork?: ForkUtility): BgRunner {
+  return async (req, signal) => {
+    const r = await runWorker<BgResponse>(script, req, {
+      serviceName: 'Zinarix quitar fondo',
+      timeoutMs: 180_000,
+      signal,
+      fork,
     });
+    if (r.ok) return r.value;
+    if (r.why === 'aborted') throw new Error('Cancelado.');
+    if (r.why === 'timeout') throw new Error('Quitar el fondo tardó demasiado y se detuvo.');
+    throw new Error(`El modelo falló (código ${r.code ?? '?'}): ${r.stderr.trim().slice(-400)}`);
+  };
 }
 
 export class BgRemoveService {

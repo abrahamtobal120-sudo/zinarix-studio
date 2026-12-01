@@ -1,14 +1,15 @@
 /**
  * Fase 1B: runs a background-removal model (ONNX) with ONNX Runtime Web (WebAssembly, MIT).
  * build.mjs bundles it into dist/bgremove/bgWorker.mjs next to ORT's WebAssembly files; it runs
- * as its own Node process (Electron with ELECTRON_RUN_AS_NODE) so a slow model never freezes the
- * app and can be killed. Reads one JSON request on stdin and writes one JSON answer on stdout.
+ * as its own process (an Electron utility process, worker/run.ts) so a slow model never freezes
+ * the app and can be killed. It takes one request and gives one answer (worker/serve.ts).
  * No network: the model file is on disk and the picture arrives already prepared.
  */
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isWorkerMain, serveOnce } from '../worker/serve.js';
 
 export interface BgRequest {
   /** Absolute path of the .onnx file. */
@@ -47,18 +48,10 @@ export async function runBgModel(req: BgRequest, wasmDir: string): Promise<BgRes
   };
 }
 
-async function main(): Promise<void> {
-  const chunks: Buffer[] = [];
-  for await (const c of process.stdin) chunks.push(c as Buffer);
-  let res: BgResponse;
-  try {
-    const req = JSON.parse(Buffer.concat(chunks).toString('utf8')) as BgRequest;
-    res = await runBgModel(req, dirname(fileURLToPath(import.meta.url)));
-  } catch (err) {
-    res = { error: err instanceof Error ? err.message : String(err) };
-  }
-  process.stdout.write(JSON.stringify(res), () => process.exit(0));
-}
-
-// Only when run as the program (the tests import runBgModel).
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) void main();
+// Only when run as the program (a utility process in the app; the tests import runBgModel).
+if (isWorkerMain(import.meta.url))
+  serveOnce<BgRequest, BgResponse>((req) =>
+    runBgModel(req, dirname(fileURLToPath(import.meta.url))).catch((err: unknown) => ({
+      error: err instanceof Error ? err.message : String(err),
+    })),
+  );

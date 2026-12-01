@@ -69,14 +69,6 @@ export interface GodotFrame {
 
 const OUT_KEEP = 512 * 1024;
 
-/**
- * Godot's GDScript language server runs inside a (headless) Godot editor and speaks TCP: this
- * tiny bridge, run as Node (Electron with ELECTRON_RUN_AS_NODE), joins the LSP client's
- * stdio to that port. Argument: the port.
- */
-export const LSP_TCP_BRIDGE =
-  "const s=require('net').connect(+process.argv[1],'127.0.0.1');process.stdin.pipe(s);s.pipe(process.stdout);" +
-  "s.on('error',e=>{process.stderr.write(String(e));process.exit(1)});s.on('close',()=>process.exit(0));process.stdin.on('end',()=>s.end());";
 const SKIP_DIRS = new Set([
   '.godot',
   '.import',

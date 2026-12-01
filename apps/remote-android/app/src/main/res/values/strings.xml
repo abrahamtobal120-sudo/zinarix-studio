@@ -29,6 +29,9 @@
     <string name="forget_text">Se quita de esta lista. Para que este celular ya no tenga acceso, quítalo también en la computadora (Configuración → Celular).</string>
     <string name="forget">Olvidar</string>
     <string name="cancel">Cancelar</string>
+    <string name="cert_title">Volver a emparejar</string>
+    <string name="cert_changed">La computadora presentó un certificado distinto al de cuando la emparejaste, así que la app no se conectó. Puede ser que regeneraste el certificado en Zinarix o que alguien en la red se esté haciendo pasar por ella. Vuelve a emparejar: copia otra vez el enlace de Configuración → Celular → Misma red Wi-Fi.</string>
+    <string name="cert_pair_again">Volver a emparejar</string>
     <string name="failed_auto">Se vuelve a conectar sola en cuanto la computadora responda.</string>
     <string name="share_first">Primero conecta una computadora. Después podrás compartirle textos a la IA desde otras apps.</string>
     <string name="work_channel">IA trabajando</string>

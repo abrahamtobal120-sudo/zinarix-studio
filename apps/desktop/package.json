@@ -85,7 +85,7 @@
       "package.json"
     ],
     "electronFuses": {
-      "runAsNode": true,
+      "runAsNode": false,
       "enableCookieEncryption": true,
       "enableNodeOptionsEnvironmentVariable": false,
       "enableNodeCliInspectArguments": false,

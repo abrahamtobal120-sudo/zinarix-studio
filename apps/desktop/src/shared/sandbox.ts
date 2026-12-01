@@ -228,56 +228,12 @@ export function bwrapArgs(p: SandboxPaths): string[] {
   // The proxy's socket is the only way out of the network namespace.
   if (p.proxy?.socket) args.push('--bind', p.proxy.socket, p.proxy.socket);
   args.push('--unshare-net', '--unshare-ipc', '--die-with-parent', '--new-session');
-  // With the bridge, a pid namespace too: when the command ends, the bridge goes with it.
+  // With the proxy's socket, a pid namespace too: what joins it ends with the command.
   if (p.proxy?.socket) args.push('--unshare-pid');
   args.push('--setenv', 'TMPDIR', p.tmp);
   if (p.proxy)
     for (const [k, v] of Object.entries(proxyEnv(p.proxy.port))) args.push('--setenv', k, v);
   return args;
-}
-
-/**
- * Linux, with the allow-list proxy: a small Node script that runs inside the sandbox, listens
- * on 127.0.0.1:<port> (loopback is up in bwrap's network namespace), forwards every
- * connection to the proxy's unix socket, and then runs the command (its exit code is passed
- * on). argv: <port> <socket> <file> <args...>.
- */
-export const BRIDGE_JS = [
-  "const net = require('net'), cp = require('child_process');",
-  'const [port, sock, file, ...args] = process.argv.slice(1);',
-  'const s = net.createServer((c) => {',
-  '  const u = net.connect(sock);',
-  "  c.on('error', () => u.destroy()); u.on('error', () => c.destroy());",
-  '  c.pipe(u).pipe(c);',
-  '});',
-  "s.on('error', (e) => { console.error('proxy bridge: ' + e.message); process.exit(125); });",
-  "s.listen(Number(port), '127.0.0.1', () => {",
-  '  const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;',
-  "  const ch = cp.spawn(file, args, { stdio: 'inherit', env });",
-  "  for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => ch.kill(sig));",
-  "  ch.on('error', () => process.exit(127));",
-  "  ch.on('exit', (code, sig) => process.exit(code ?? (sig ? 128 : 1)));",
-  '});',
-].join('\n');
-
-/** The whole bwrap command line (after `bwrap`). With the proxy, the bridge runs first with
- * `node` (Electron's own binary as Node) and starts the shell. */
-export function bwrapCommand(p: SandboxPaths, command: string, node: string): string[] {
-  const shell = ['/bin/bash', '-lc', command];
-  if (!p.proxy?.socket) return [...bwrapArgs(p), '--', ...shell];
-  return [
-    ...bwrapArgs(p),
-    '--setenv',
-    'ELECTRON_RUN_AS_NODE',
-    '1',
-    '--',
-    node,
-    '-e',
-    BRIDGE_JS,
-    String(p.proxy.port),
-    p.proxy.socket,
-    ...shell,
-  ];
 }
 
 /** A string literal for a sandbox-exec (SBPL) profile. */

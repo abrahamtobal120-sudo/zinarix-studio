@@ -38,6 +38,7 @@ import {
   screen,
   session,
   shell,
+  utilityProcess,
 } from 'electron';
 import type {
   BaseWindow,
@@ -122,7 +123,7 @@ import {
   widgetUrlIssue,
   type WidgetTarget,
 } from '../shared/automations.js';
-import { LspHost } from './lsp/lsp.js';
+import { LspHost, type LspLaunch } from './lsp/lsp.js';
 import { Knowledge } from './knowledge.js';
 import type { RemoteNotice } from '../shared/plans.js';
 import { DOWNLOAD_URL, isActivated } from '../shared/plans.js';
@@ -148,9 +149,10 @@ import { rasterSvg } from './media/svgRaster.js';
 import { NotebookKernels } from './notebook/jupyter.js';
 import { DockerService } from './docker/docker.js';
 import { PlatformioService } from './hardware/platformio.js';
-import { GodotService, LSP_TCP_BRIDGE } from './games/godot.js';
+import { GodotService } from './games/godot.js';
 import { CadService, builtinViaProcess } from './cad/cad.js';
 import { BgRemoveService, bgViaProcess } from './media/bgRemove.js';
+import type { ForkUtility } from './worker/run.js';
 import { BG_MODELS, type BgStatusView } from '../shared/bgRemove.js';
 import { BlenderModelService } from './studio3d/blenderModel.js';
 import { SketchupService } from './sketchup/sketchup.js';
@@ -165,7 +167,12 @@ import {
   type SkpInfoView,
 } from '../shared/sketchup.js';
 import { SlicerService } from './cad/slicer.js';
-import { PrinterClient, PrinterStore, normalizePrinterUrl, printerFileName } from './cad/printers.js';
+import {
+  PrinterClient,
+  PrinterStore,
+  normalizePrinterUrl,
+  printerFileName,
+} from './cad/printers.js';
 import { TokenStore } from './token-store.js';
 import { IntegrationService } from './integrations/service.js';
 import { INTEGRATION_IDS, type IntegrationId } from '../shared/integrations.js';
@@ -2267,10 +2274,14 @@ function registerIpc(): void {
   handle('integrations:oauthStart', z.tuple([integrationId]), (_w, id) => {
     void shell.openExternal(integrations.optional.oauthStart(id));
   });
-  handle('integrations:oauthFinish', z.tuple([integrationId, z.string().max(4000)]), async (_w, id, back) => {
-    await integrations.optional.oauthFinish(id, back);
-    return integrations.status();
-  });
+  handle(
+    'integrations:oauthFinish',
+    z.tuple([integrationId, z.string().max(4000)]),
+    async (_w, id, back) => {
+      await integrations.optional.oauthFinish(id, back);
+      return integrations.status();
+    },
+  );
   // Google Cloud: the same OAuth client as Gmail, asking for the cloud-platform scope.
   const gcloud = new GCloud(app.getPath('userData'), mail.google);
   ai.agent.gcloud = gcloud;
@@ -3248,6 +3259,15 @@ function registerIpc(): void {
       return phoneOwner === w ? status : { running: false, phones: 0, allow: status.allow };
     },
   );
+  handle('phone:lanBrowser', z.tuple([z.boolean()]), (w, on) => {
+    const status = phone.setLanBrowser(on);
+    return phoneOwner === w || !phoneOwner ? status : { running: false, phones: 0 };
+  });
+  // D1: a new certificate for the phone server; every phone pairs again.
+  handle('phone:regenerateCert', z.tuple([]), (w) => {
+    const status = phone.regenerateCert();
+    return phoneOwner === w || !phoneOwner ? status : { running: false, phones: 0 };
+  });
   handle('phone:push', z.tuple([PhoneSnapshot]), (w, snapshot) => {
     if (!phoneOwner || phoneWin() !== w) return;
     phoneSnap = snapshot;
@@ -3967,7 +3987,7 @@ function godot(): GodotService {
 async function godotLspServer(
   command: string,
   root: string,
-): Promise<{ exe: string; args: string[]; env?: Record<string, string> } | { missing: string }> {
+): Promise<LspLaunch | { missing: string }> {
   if (command !== '@godot') return { missing: '' };
   const g = godot();
   const st = await g.status();
@@ -3975,13 +3995,13 @@ async function godotLspServer(
     return { missing: 'Instala Godot 4 (godotengine.org) y elígelo en Más → Juegos' };
   const project = existsSync(join(root, 'project.godot')) ? '' : (await g.scan(root)).godot[0]?.dir;
   if (project === undefined) return { missing: 'No hay un project.godot en la carpeta abierta' };
-  const port = await g.lspPort(project ? join(root, project) : root);
-  return {
-    exe: process.execPath,
-    args: ['-e', LSP_TCP_BRIDGE, String(port)],
-    env: { ELECTRON_RUN_AS_NODE: '1' },
-  };
+  // The editor serves GDScript's language server on a local port: the client joins it directly.
+  return { tcp: await g.lspPort(project ? join(root, project) : root) };
 }
+
+/** Helper programs run as Electron utility processes (Fase 3.3: the RunAsNode fuse is off). */
+const forkUtility: ForkUtility = (modulePath, args, options) =>
+  utilityProcess.fork(modulePath, args, options);
 
 /** Fase 1B (plan de funciones): background removal on this PC (resources/bgremove). */
 let bgService: BgRemoveService | undefined;
@@ -3993,9 +4013,7 @@ function bgRemove(): BgRemoveService {
   return (bgService ??= new BgRemoveService(
     dir,
     join(app.getPath('userData'), 'models'),
-    existsSync(worker)
-      ? bgViaProcess(process.execPath, worker, { ELECTRON_RUN_AS_NODE: '1' })
-      : null,
+    existsSync(worker) ? bgViaProcess(worker, forkUtility) : null,
   ));
 }
 
@@ -4042,9 +4060,7 @@ function cad(): CadService {
     : join(appRoot, 'dist', 'openscad', 'cadWorker.mjs');
   return (cadService ??= new CadService(
     join(app.getPath('userData'), 'openscad.json'),
-    existsSync(worker)
-      ? builtinViaProcess(process.execPath, worker, { ELECTRON_RUN_AS_NODE: '1' })
-      : null,
+    existsSync(worker) ? builtinViaProcess(worker, forkUtility) : null,
   ));
 }
 
