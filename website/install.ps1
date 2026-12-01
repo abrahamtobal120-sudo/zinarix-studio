@@ -32,7 +32,7 @@ function InsecureOrFail($m) {
 # half is below. Once it is set, the checksums are only trusted if the signature is valid
 # (fail-closed): a file swapped in the GitHub release cannot come with a matching signature.
 # Until the owner pastes the real key (docs/release-signing.md), signatures are not checked.
-$MinisignPubKey = 'REPLACE_WITH_MINISIGN_PUBLIC_KEY'
+$MinisignPubKey = 'RWRNlLpnAVFVPbwX+65Ai62xCzzfoF/TyFUp833rESez866U0cJLYSAf'
 $SigningEnabled = $MinisignPubKey.StartsWith('RW')
 
 # Ed25519 signature check (RFC 8032, section 5.1.7) in plain PowerShell: Windows ships no
