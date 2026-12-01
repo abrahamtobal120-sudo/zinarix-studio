@@ -83,7 +83,8 @@ async function reviewInEditor(run, project, fail) {
   const editor = win.locator('.monaco-editor', { hasText: 'cuatro' }).first();
   await editor.waitFor({ state: 'visible', timeout: 20_000 });
   await editor.locator('.view-line').first().click();
-  await win.keyboard.press('Control+A');
+  // Monaco's select-all is Cmd+A on macOS (Ctrl+A goes to the start of the line there).
+  await win.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
   await menuKey(run, 'CmdOrCtrl+K');
   const ask = win.locator('.ai-edit input');
   await ask.waitFor({ state: 'visible', timeout: 10_000 });
@@ -127,7 +128,7 @@ async function splitEditor(run, project, fail) {
   if (!box || !main || box.width < 120 || main.width < 120 || box.height < 100)
     return fail(`the split editors have no room: ${JSON.stringify({ box, main })}`);
   await side.locator('.view-line').first().click();
-  await win.keyboard.press('Control+Home');
+  await win.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home');
   await win.keyboard.type('LADO ');
   // One document, two views: the main editor shows what was typed in the side one.
   await win
@@ -1179,13 +1180,19 @@ async function smoke(project) {
         fail(`the extensions test failed: ${String(e).slice(0, 300)}`),
       );
     if (!problems.length) {
-      // C2: viewers and studios are separate chunks loaded the first time they are shown.
-      await win.locator('.tree-row', { hasText: 'pieza.stl' }).first().click();
-      await win
-        .locator('.cad-model canvas')
-        .first()
-        .waitFor({ state: 'visible', timeout: 20_000 })
-        .catch(() => fail('the 3D model viewer (lazy chunk) did not load'));
+      // C2: viewers and studios are separate chunks loaded the first time they are shown. The 3D
+      // viewer needs WebGL, which a virtual screen without a GPU (Linux CI) does not have.
+      const webgl = await win.evaluate(
+        () => !!document.createElement('canvas').getContext('webgl2'),
+      );
+      if (webgl) {
+        await win.locator('.tree-row', { hasText: 'pieza.stl' }).first().click();
+        await win
+          .locator('.cad-model canvas')
+          .first()
+          .waitFor({ state: 'visible', timeout: 20_000 })
+          .catch(() => fail('the 3D model viewer (lazy chunk) did not load'));
+      } else console.log('- the 3D model viewer is not checked: no WebGL here');
       await win.keyboard.press('Control+Shift+V');
       await win
         .locator('.vs-root.vs-in')
