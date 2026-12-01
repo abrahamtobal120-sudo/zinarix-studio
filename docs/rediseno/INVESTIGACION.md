@@ -376,6 +376,6 @@ Ideas tomadas de VS Code, Cursor, Zed, Linear, Raycast y Arc, por conocimiento g
 Ninguna bloquea el arranque; el README trae una decisión por defecto para cada una.
 
 1. **C-04** hay que reproducirlo con el ratón real antes de darlo por cierto (tarea `F2.2.2`).
-2. **Dependencia nueva `axe-core`** para las pruebas de accesibilidad (tarea `F8.1.2`): requiere tu aprobación.
-3. **Número de la versión del rediseño:** el plan propone `0.7.0`.
+2. ~~**Dependencia nueva `axe-core`** para las pruebas de accesibilidad (tarea `F8.1.2`): requiere tu aprobación.~~ **Aprobada el 2026-11-25** como dependencia de desarrollo; instalada (4.14.1) y en uso desde el 2026-11-30 (`scripts/a11y-axe.mjs`, paso del CI de Windows).
+3. ~~**Número de la versión del rediseño:** el plan propone `0.7.0`.~~ **Aprobado el 2026-11-25:** `0.7.0`.
 4. **Pruebas con lectores de pantalla reales** (NVDA, Narrador, VoiceOver): una IA no puede oírlas; el plan deja una lista para que alguien la recorra (tarea `F8.3.2`).
