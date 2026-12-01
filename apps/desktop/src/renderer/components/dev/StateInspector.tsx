@@ -184,8 +184,10 @@ export function StateInspector({ showChats, onShowChats }: StateInspectorProps) 
   const refresh = useCallback(() => {
     const n = ++taken.current;
     const at = new Date();
-    api()
-      .dev.redact(stateSnapshot(showChats))
+    // Inside a promise: a missing or throwing bridge becomes the panel's error, not an
+    // unhandled exception (tests whose window.omni has no `dev` failed the whole run on CI).
+    Promise.resolve()
+      .then(() => api().dev.redact(stateSnapshot(showChats)))
       .then(
         (data) => {
           if (n !== taken.current) return; // a newer snapshot is on its way
