@@ -5,6 +5,7 @@ import { Button, Checkbox, IconButton, Input, PanelState, ProgressBar, Tooltip }
 import { api, newRequestId, toast, useStore } from '../store';
 import { askAgent } from './Chat';
 import { Icon, type IconName } from './Icon';
+import { tcap } from '../tableStrings';
 
 type Sev = FindingView['severity'];
 const SEV_ORDER: Sev[] = ['crítico', 'alto', 'medio', 'bajo'];
@@ -355,11 +356,12 @@ function ScanTab() {
                 {h.reverse && <span className="dim"> · {h.reverse}</span>}
               </div>
               <table className="scan-table">
+                <caption className="ui-sr-only">{tcap('ports', { host: h.host })}</caption>
                 <thead>
                   <tr>
-                    <th>{t('scannerPort')}</th>
-                    <th>{t('scannerServiceCol')}</th>
-                    <th>{t('scannerVersion')}</th>
+                    <th scope="col">{t('scannerPort')}</th>
+                    <th scope="col">{t('scannerServiceCol')}</th>
+                    <th scope="col">{t('scannerVersion')}</th>
                   </tr>
                 </thead>
                 <tbody>

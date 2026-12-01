@@ -16,23 +16,6 @@ vi.mock('monaco-editor', () => ({}));
 
 const RENDERER = join(__dirname, '../../src/renderer');
 
-/**
- * Tables not yet given a caption and scoped headers (outside F6.2.6, which covers the five
- * files of the task). Shrink this list; never grow it.
- */
-const PENDING = new Set([
-  'components/BestOfN.tsx',
-  'components/Markdown.tsx',
-  'components/Plan.tsx',
-  'components/Scanner.tsx',
-  'components/SecuritySection.tsx',
-  'components/SupabasePanel.tsx',
-  'components/Usage.tsx',
-  'components/notebook/NotebookView.tsx',
-  'components/settings/KeysSection.tsx',
-  'components/video/VideoStudio.tsx',
-]);
-
 function tsxFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);
@@ -120,7 +103,7 @@ describe('F6.2.6 data tables', () => {
     ).toEqual([]);
   });
 
-  it('every <table> of the renderer has a caption and scoped headers (but the pending ones)', () => {
+  it('every <table> of the renderer has a caption and scoped headers, with no exceptions', () => {
     const bad: string[] = [];
     const seen = new Set<string>();
     for (const f of tsxFiles(RENDERER)) {
@@ -128,20 +111,19 @@ describe('F6.2.6 data tables', () => {
       const src = readFileSync(f, 'utf8');
       if (!/<table\b/.test(src)) continue;
       seen.add(rel);
-      if (PENDING.has(rel)) continue;
       for (const p of tableProblems(src)) bad.push(`${rel}:${p}`);
     }
     expect(bad).toEqual([]);
-    // The five files of the task are covered, and nothing stale stays in the pending list.
+    // The files of F6.2.6 and of the ten tables fixed later are all seen.
     for (const f of [
       'components/SuggestionSettings.tsx',
       'components/docker/DockerPanel.tsx',
       'components/GCloudPanel.tsx',
-    ]) {
-      expect(seen.has(f)).toBe(true);
-      expect(PENDING.has(f)).toBe(false);
-    }
-    for (const f of PENDING) expect(seen.has(f), f).toBe(true);
+      'components/Markdown.tsx',
+      'components/Usage.tsx',
+      'components/video/VideoStudio.tsx',
+    ])
+      expect(seen.has(f), f).toBe(true);
   });
 });
 

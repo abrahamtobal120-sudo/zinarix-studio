@@ -17,6 +17,7 @@ import { api, refreshSettings, setState } from '../store';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
 import { ModalCloseButton } from '../ui/Modal';
+import { tcap } from '../tableStrings';
 function tokens(n: number): string {
   if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1000) return `${Math.round(n / 1000)}k`;
@@ -198,6 +199,7 @@ export function UsagePanel() {
         <PanelState kind="empty" icon={<Icon name="chart" size={20} />} title={t('usageNoSpend')} />
       ) : asTable ? (
         <table className="usage-table usage-days">
+          <caption className="ui-sr-only">{tcap('usageDays')}</caption>
           <thead>
             <tr>
               <th scope="col">{t('usageDay')}</th>
@@ -260,14 +262,23 @@ export function UsagePanel() {
         <PanelState kind="empty" icon={<Icon name="chart" size={20} />} title={t('usageNone')} />
       ) : (
         <table className="usage-table">
+          <caption className="ui-sr-only">{tcap('usageProviders')}</caption>
           <thead>
             <tr>
-              <th>{t('provider')}</th>
-              <th className="num">{t('usageRequests')}</th>
-              <th className="num">{t('usageTokIn')}</th>
-              <th className="num">{t('usageTokOut')}</th>
-              <th className="num">{t('cost')}</th>
-              <th>{t('monthlyBudget')}</th>
+              <th scope="col">{t('provider')}</th>
+              <th scope="col" className="num">
+                {t('usageRequests')}
+              </th>
+              <th scope="col" className="num">
+                {t('usageTokIn')}
+              </th>
+              <th scope="col" className="num">
+                {t('usageTokOut')}
+              </th>
+              <th scope="col" className="num">
+                {t('cost')}
+              </th>
+              <th scope="col">{t('monthlyBudget')}</th>
             </tr>
           </thead>
           <tbody>

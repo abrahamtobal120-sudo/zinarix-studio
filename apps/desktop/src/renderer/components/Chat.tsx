@@ -72,6 +72,7 @@ import {
 } from '../../shared/agentModes';
 import { listTerminals, sendTerminalToChat, type TerminalSession } from './Terminal';
 import { ChatList, ChatStatus, chatStatusText, folderName } from './chat/ChatList';
+import { passThroughTracker } from './chat/passThrough';
 import { CompactCard, TurnView } from './chat/TurnView';
 import { announceAnswerEnd, announceAnswerStart, runTurnCommand } from './chat/chatA11y';
 import { listenMainAnnouncements, runAgentCommand } from './chat/agentA11y';
@@ -1262,6 +1263,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     for (const rid of running) void api().ai.abort(rid);
   };
 
+  // Shift+Tab leaves the box when the focus came in from Tab / F6 (passThrough.ts).
+  const passThrough = useRef(passThroughTracker());
   const onInputKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     // F6.1.4: change mode, stop and send in parallel use the keys of Settings → Shortcuts.
     const local = localCommandFor(e.nativeEvent, 'chat');
@@ -1270,7 +1273,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       e.preventDefault();
       return;
     }
-    if (local === 'chat.cycleMode' && !suggest) {
+    if (local === 'chat.cycleMode' && !suggest && !passThrough.current.passing) {
       e.preventDefault();
       setChatMode(nextMode(chatMode), true);
       return;
@@ -1828,9 +1831,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
           aria-controls={suggest ? suggestId : undefined}
           aria-activedescendant={suggest ? suggestOptionId(suggestId, suggest.index) : undefined}
           onChange={(e) => {
+            passThrough.current.typed();
             setInput(e.target.value);
             updateSuggest(e.target.value, e.target.selectionStart);
           }}
+          onFocus={() => passThrough.current.focused()}
           onBlur={() => setTimeout(() => setSuggest(null), 150)}
           onKeyDown={onInputKey}
           onPaste={(e) => {

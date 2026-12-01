@@ -423,6 +423,9 @@ export function GitPanel() {
         key={`${isStaged ? 's' : 'u'}:${f.path}`}
         className="git-row"
         title={f.from ? `${f.from} → ${f.path}` : f.path}
+        // Its own short name: read whole, the row said its three buttons too ("README.md Abrir
+        // archivo Descartar cambios Preparar (stage) modificado"). They follow with Tab.
+        aria-label={[name, b.word, dir].filter(Boolean).join(', ')}
         {...pressable(() => setState({ modal: { kind: 'diff', path: f.path, staged: isStaged } }))}
       >
         <span className="git-icon">{fileIcon(f.path)}</span>
@@ -636,7 +639,11 @@ export function GitPanel() {
             <>
               {t(viewLabel[v])}
               {v === 'changes' && st.files.length > 0 && (
-                <span className="git-count">{st.files.length}</span>
+                <>
+                  {/* Without it a screen reader says "Cambios2". */}
+                  <span className="ui-sr-only">, </span>
+                  <span className="git-count">{st.files.length}</span>
+                </>
               )}
             </>
           ),

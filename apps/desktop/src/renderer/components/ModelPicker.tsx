@@ -640,6 +640,25 @@ export function ModelPicker({
                     id={optionId(i)}
                     role="option"
                     aria-selected={on}
+                    // A short name, the numbers as its description: read whole, the row was one
+                    // long sentence ("MO demo en uso Local Mock · demo Gratis Gratis Usar").
+                    aria-label={[
+                      r.label,
+                      r.providerName,
+                      r.ref === effective && t('inUse'),
+                      r.local && t('fLocal'),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                    aria-description={[
+                      `${t('context')} ${fmtCtx(r.context)}`,
+                      r.local
+                        ? t('free')
+                        : `${t('priceIn')} ${fmtPrice(r.inputPrice)}, ${t('priceOut')} ${fmtPrice(r.outputPrice)}`,
+                      caps(r),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
                     tabIndex={on ? 0 : -1}
                     className={`mp-row ${on ? 'active' : ''} ${r.ref === effective ? 'current' : ''} ${r.connected ? '' : 'locked'}`}
                     onMouseEnter={() => setIndex(i)}

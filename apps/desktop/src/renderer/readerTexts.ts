@@ -25,3 +25,9 @@ export function nameDiffSides(
 export function folderOpenedText(name: string): string {
   return lang === 'en' ? `Folder open: ${name}` : `Carpeta abierta: ${name}`;
 }
+
+/** Name of the code editor for screen readers (Monaco's own is "Editor content", in English). */
+export function editorAriaLabel(path?: string): string {
+  const name = lang === 'en' ? 'Code editor' : 'Editor de código';
+  return path ? `${name}: ${path}` : name;
+}

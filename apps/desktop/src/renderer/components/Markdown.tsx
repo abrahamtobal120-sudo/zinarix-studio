@@ -10,6 +10,7 @@ import { Icon } from './Icon';
 import { runInTerminal } from './Terminal';
 import { CopyButton } from '../ui/Feedback';
 import { flagOn } from '../flagSource';
+import { tcap } from '../tableStrings';
 
 /**
  * Minimal, injection-safe Markdown: builds React elements (no innerHTML), so model output
@@ -78,10 +79,13 @@ export const Markdown = memo(function Markdown({
       push('table', lines.slice(start, i).join('\n'), () => (
         <div className="md-table">
           <table>
+            <caption className="ui-sr-only">
+              {tcap('markdown', { cols: head.map((c) => c.replace(/[*_`~]/g, '')).join(', ') })}
+            </caption>
             <thead>
               <tr>
                 {head.map((c, j) => (
-                  <th key={j}>
+                  <th key={j} scope="col">
                     <div className="md-cell">{inline(c)}</div>
                   </th>
                 ))}

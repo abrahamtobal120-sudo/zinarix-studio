@@ -8,6 +8,7 @@ import { getState, updatePrefs, useStore } from '../../store';
 import { Icon } from '../Icon';
 import { Button, IconButton, Input, SegmentedControl, Switch } from '../../ui';
 import { tks } from './keysStrings';
+import { tcap } from '../../tableStrings';
 
 type ZoneFilter = 'all' | 'global' | KeyZone;
 
@@ -185,6 +186,7 @@ export function KeysSection({
         {status}
       </p>
       <table className="keys-table">
+        <caption className="ui-sr-only">{tcap('keysTable')}</caption>
         <thead>
           <tr>
             <th scope="col">{t('setKeysColCommand')}</th>

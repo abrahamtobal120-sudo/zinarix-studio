@@ -3,7 +3,8 @@
  * the recording bar. C2: the studio itself (timeline, viewer, panels, three.js) is loaded the
  * first time it opens.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { coverBehind } from '../../coverBehind';
 import { lazyNamed } from '../../lazy';
 import { Icon } from '../Icon';
 import { Studio3DHost } from '../three/Host3D';
@@ -46,11 +47,21 @@ export function VideoStudioHost() {
     }
     setShown(false);
   }, [open, minimized]);
+  // The studio covers the app: what is behind it leaves the Tab order and the screen reader
+  // (Shift+Tab from the first control of the studio used to land on the chat or the status bar).
+  const hostRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!open || minimized || !host) return;
+    const made = coverBehind(host);
+    return () => made.forEach((el) => (el.inert = false));
+  }, [open, minimized, mounted]);
   return (
     <>
       {mounted && (
         // data-out: leaving (video.css); data-min: to the pill, so it shrinks toward it.
         <div
+          ref={hostRef}
           className="vs-host"
           data-out={open && !minimized ? undefined : ''}
           data-min={minimized ? '' : undefined}

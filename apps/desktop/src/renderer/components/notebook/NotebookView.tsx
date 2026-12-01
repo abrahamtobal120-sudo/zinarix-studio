@@ -50,6 +50,7 @@ import {
 } from './notebookModel';
 import { tn, type KeyNb } from './notebookStrings';
 import './notebook.css';
+import { tcap } from '../../tableStrings';
 
 /**
  * Jupyter notebook view (Fase 2A del plan de funciones): code and text cells, run one or all
@@ -185,12 +186,13 @@ function VariablesPanel({ doc }: { doc: NbDoc }) {
           <PanelState kind="empty" icon={<Icon name="play" size={18} />} title={tn('varsEmpty')} />
         ) : (
           <table className="nb-vars-table">
+            <caption className="ui-sr-only">{tcap('variables')}</caption>
             <thead>
               <tr>
-                <th>{tn('varsName')}</th>
-                <th>{tn('varsType')}</th>
-                <th>{tn('varsSize')}</th>
-                <th>{tn('varsValue')}</th>
+                <th scope="col">{tn('varsName')}</th>
+                <th scope="col">{tn('varsType')}</th>
+                <th scope="col">{tn('varsSize')}</th>
+                <th scope="col">{tn('varsValue')}</th>
               </tr>
             </thead>
             <tbody>

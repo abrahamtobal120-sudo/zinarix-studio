@@ -1,6 +1,7 @@
 import { Tooltip as R } from 'radix-ui';
 import { createContext, useContext } from 'react';
 import type { ReactElement, ReactNode } from 'react';
+import { isFocusReturn } from './focusReturn';
 import { Kbd } from './Kbd';
 import { portalContainer } from './portal';
 import './tooltip.css';
@@ -80,7 +81,15 @@ export function Tooltip({ content, shortcut, side = 'top', children }: TooltipPr
   if (content === null || content === undefined || content === '') return children;
   const tip = (
     <R.Root>
-      <R.Trigger asChild>{children}</R.Trigger>
+      <R.Trigger
+        asChild
+        // Not when a dialog gives the focus back (focusReturn.ts).
+        onFocus={(e) => {
+          if (isFocusReturn(e.currentTarget)) e.preventDefault();
+        }}
+      >
+        {children}
+      </R.Trigger>
       <R.Portal container={portalContainer()}>
         <TooltipBody content={content} shortcut={shortcut} side={side} />
       </R.Portal>

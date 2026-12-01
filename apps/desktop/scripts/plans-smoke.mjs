@@ -63,31 +63,58 @@ const errors = [];
 win.on('pageerror', (e) => errors.push(e.message));
 await win.waitForSelector('.tree-row');
 
-// 1. charging off
-await win.waitForSelector('.onboarding', { timeout: 10000 });
+// 1. charging off. A fresh profile asks the first-run questionnaire first: skip it. The
+// "connect an AI" guide only shows with no models and no default model, and this computer may
+// have Ollama running, so the script hides both (as start-shot.mjs does).
+const quiz = win.locator('.onboarding.quiz');
+await quiz.waitFor({ timeout: 20000 });
+await quiz.getByRole('button', { name: /^(Saltar|Skip)$/ }).click();
+await quiz.waitFor({ state: 'detached', timeout: 5000 });
+await app.evaluate(({ ipcMain }) => {
+  for (const ch of ['ai:models', 'ai:settings']) {
+    const orig = ipcMain._invokeHandlers.get(ch);
+    ipcMain.removeHandler(ch);
+    ipcMain.handle(ch, async (e, ...a) => {
+      const v = await orig(e, ...a);
+      return ch === 'ai:models' ? { ...v, models: [] } : { ...v, defaultModel: null };
+    });
+  }
+});
+await win.evaluate(() => localStorage.removeItem('zs.onboarded'));
+await win.reload();
+await win.waitForSelector('.tree-row');
+await win.waitForSelector('.onboarding:not(.quiz)', { timeout: 20000 });
 ok(true, 'la guía de inicio aparece la primera vez');
 await win.screenshot({ path: join(out, 'onboarding-1.png') });
 await win.locator('.onb-nav .ui-btn-primary').click();
 await win.locator('.onb-nav .ui-btn-primary').click();
 await win.waitForTimeout(300);
 ok(
-  /gratis|free/i.test(await win.locator('.onboarding').textContent()),
+  /gratis|free/i.test(await win.locator('.onboarding:not(.quiz)').textContent()),
   'la guía dice que todo es gratis',
 );
 await win.screenshot({ path: join(out, 'onboarding-3.png') });
 await win.locator('.onb-nav button:not(.ui-btn-primary)').first().click(); // back
 await win.locator('.onb-nav button:not(.ui-btn-primary)').first().click(); // back
 await win.locator('.onb-nav .ui-btn-ghost').click(); // skip
+await win
+  .locator('.onboarding:not(.quiz)')
+  .waitFor({ state: 'detached', timeout: 5000 })
+  .catch(() => {});
 ok((await win.locator('.onboarding').count()) === 0, 'la guía se puede saltar');
 let st = await win.evaluate(() => window.omni.license.status());
 ok(st.plan === 'open' && st.features.maxChats > 10, 'sin cobro: todo abierto');
 ok((await win.locator('.plan-badge').count()) === 0, 'sin cobro no se ve ningún plan');
 // (the built-in shortcuts are menu accelerators, which synthetic keys do not reach)
-const plus = () => win.locator('.chat-tabs-bar button[title*="Ctrl+Alt+N"]').click();
+const plus = () =>
+  win
+    .locator('.chat-tabs-bar')
+    .getByRole('button', { name: /^(Nuevo chat en paralelo|New parallel chat)/ })
+    .click();
 for (let i = 0; i < 3; i++) await plus();
 await win.waitForTimeout(300);
 ok(
-  (await win.locator('.chat-tab').count()) === 4 &&
+  (await win.locator('[id^="chat-pane-"]').count()) === 4 &&
     (await win.locator('.plan-panel.upgrade').count()) === 0,
   'sin cobro se abren chats sin límite',
 );
@@ -155,13 +182,16 @@ ok(
 );
 await win.screenshot({ path: join(out, 'billing-on.png') });
 
-const chats = () => win.locator('.chat-tab').count();
+const chats = () => win.locator('[id^="chat-pane-"]').count();
 ok((await chats()) > 2, 'los chats que ya estaban abiertos se conservan');
 await plus();
 await win.waitForSelector('.plan-panel.upgrade', { timeout: 5000 });
 ok(true, 'un chat más allá del plan gratis ofrece Pro');
 await win.screenshot({ path: join(out, 'upgrade.png') });
-await win.locator('.plan-panel.upgrade .ui-btn-ghost').click();
+await win
+  .locator('.plan-panel.upgrade')
+  .getByRole('button', { name: /^(Ahora no|Not now)$/ })
+  .click();
 
 // 3. agents are never limited: hand the conversation to another AI
 const before = await chats();

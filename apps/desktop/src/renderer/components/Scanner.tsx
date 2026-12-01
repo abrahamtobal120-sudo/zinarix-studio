@@ -6,6 +6,7 @@ import { Button, Checkbox, Field, Input, ProgressBar, SegmentedControl, Tooltip 
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
 import { ModalCloseButton } from '../ui/Modal';
+import { tcap } from '../tableStrings';
 
 const presets = (): { id: string; label: string; ports?: string }[] => [
   { id: 'top', label: t('scanTop100'), ports: undefined },
@@ -220,11 +221,12 @@ export function Scanner() {
                 {h.reverse && <span className="dim"> · {h.reverse}</span>}
               </div>
               <table className="scan-table">
+                <caption className="ui-sr-only">{tcap('ports', { host: h.host })}</caption>
                 <thead>
                   <tr>
-                    <th>{t('scannerPort')}</th>
-                    <th>{t('scannerServiceCol')}</th>
-                    <th>{t('scannerVersion')}</th>
+                    <th scope="col">{t('scannerPort')}</th>
+                    <th scope="col">{t('scannerServiceCol')}</th>
+                    <th scope="col">{t('scannerVersion')}</th>
                   </tr>
                 </thead>
                 <tbody>

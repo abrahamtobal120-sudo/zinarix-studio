@@ -64,6 +64,7 @@ import {
   type StudioTab,
 } from './videoStore';
 import { projectDuration } from '../../../shared/video';
+import { tcap } from '../../tableStrings';
 
 const TABS: { id: StudioTab; key: VideoKey; icon: IconName; phase?: number; soon?: VideoKey }[] = [
   { id: 'media', key: 'tabMedia', icon: 'folder' },
@@ -615,6 +616,13 @@ function ShortcutsDialog() {
   return (
     <Modal layer="studio" size="sm" title={tv('shortcuts')} onClose={() => setV({ dialog: null })}>
       <table className="vs-shortcuts">
+        <caption className="ui-sr-only">{tcap('shortcuts')}</caption>
+        <thead className="ui-sr-only">
+          <tr>
+            <th scope="col">{tcap('action')}</th>
+            <th scope="col">{tcap('keys')}</th>
+          </tr>
+        </thead>
         <tbody>
           {SHORTCUTS.map(([k, combo]) => (
             <tr key={k}>

@@ -37,6 +37,7 @@ import {
   Tabs,
   Textarea,
 } from '../ui';
+import { tcap } from '../tableStrings';
 
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
@@ -185,6 +186,7 @@ function Grid({ r }: { r: SupabaseQueryResult }) {
     <>
       <div className="sb-grid">
         <table>
+          <caption className="ui-sr-only">{tcap('queryResult', { n: r.total })}</caption>
           <thead>
             <tr>
               {r.columns.map((c) => (
@@ -1202,6 +1204,9 @@ function SupabaseBody({ reset }: { reset: () => void }) {
                               {preview.cols && (
                                 <div className="sb-grid">
                                   <table>
+                                    <caption className="ui-sr-only">
+                                      {tcap('columns', { table: `${tb.schema}.${tb.name}` })}
+                                    </caption>
                                     <thead>
                                       <tr>
                                         <th scope="col">{t('sbColName')}</th>

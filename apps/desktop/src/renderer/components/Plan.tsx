@@ -25,6 +25,7 @@ import { Button, IconButton } from '../ui/Button';
 import { Field, Input } from '../ui/Input';
 import { StepProgress, useStepTitle } from './onbSteps';
 import { openProviders } from './providersNav';
+import { tcap } from '../tableStrings';
 
 const close = () => setState({ modal: null });
 const buy = () => void api().app.openExternal(getState().license.buyUrl);
@@ -100,11 +101,14 @@ function ProTable() {
       .join(' ');
   return (
     <table className="plan-table">
+      <caption className="ui-sr-only">{tcap('plans')}</caption>
       <thead>
         <tr>
-          <th />
+          <th scope="col">
+            <span className="ui-sr-only">{tcap('feature')}</span>
+          </th>
           {COLUMNS.map((c) => (
-            <th key={c.id} className={cls(c)}>
+            <th key={c.id} scope="col" className={cls(c)}>
               {c.label()}
             </th>
           ))}

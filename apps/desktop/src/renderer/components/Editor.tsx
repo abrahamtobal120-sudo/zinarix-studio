@@ -48,6 +48,7 @@ import { SideEditor, prefOptions } from './EditorSplit';
 import { SymbolCrumbs } from './SymbolCrumbs';
 import { Button, ContextMenu, IconButton, Tabs, Tooltip } from '../ui';
 import type { MenuItem } from '../ui';
+import { editorAriaLabel } from '../readerTexts';
 
 // C2: loaded the first time they are shown (see lazy.tsx).
 const PlaygroundPane = lazyNamed(() => import('./Playground'), 'PlaygroundPane');
@@ -186,6 +187,7 @@ export function EditorArea() {
       padding: { top: 6 },
       // Breakpoints and the debugger's current line.
       glyphMargin: true,
+      ariaLabel: editorAriaLabel(),
     });
     const dbg = attachDebugToEditor(ed);
     // Fase 8: next-edit prediction (Tab jumps / applies).
@@ -223,6 +225,7 @@ export function EditorArea() {
     const doc = active ? getDoc(active) : undefined;
     doc?.model.updateOptions({ tabSize: getState().prefs.tabSize });
     ed.setModel(doc?.model ?? null);
+    ed.updateOptions({ ariaLabel: editorAriaLabel(active ?? undefined) });
     if (doc?.viewState) ed.restoreViewState(doc.viewState);
     else if (doc?.cursor) {
       // A tab brought back from the last session: put the cursor where it was.

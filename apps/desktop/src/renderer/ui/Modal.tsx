@@ -18,6 +18,7 @@ import {
 import { IconButton } from './Button';
 import { portalContainer } from './portal';
 import './modal.css';
+import { returnFocus } from './focusReturn';
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -245,7 +246,7 @@ export function Modal({
       const i = stack.indexOf(me);
       if (i >= 0) stack.splice(i, 1);
       // Back to where the user was (if it is still there).
-      if (before && before.isConnected && before !== document.body) before.focus();
+      if (before && before.isConnected && before !== document.body) returnFocus(before);
     };
   }, [before, isOpen]);
 
