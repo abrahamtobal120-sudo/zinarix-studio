@@ -12,10 +12,10 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 4    | Rediseño panel por panel                               | 41      | 41      |
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
-| 7    | Versión detallada y modo desarrollador                 | 18      | 17      |
+| 7    | Versión detallada y modo desarrollador                 | 18      | 18      |
 | 8    | QA y documentación                                     | 11      | 0       |
 | 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **150** |
+|      | **Total**                                              | **167** | **151** |
 
 ---
 
@@ -1697,6 +1697,34 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **"Ver contenido":** la pestaña "zinarix-diagnostico.json" con el JSON; escribir no cambia nada y sale el aviso en español; se anuncia.
     - **Guardar:** cancelar deja el diálogo abierto; guardar propone `zinarix-diagnostico-2026-11-30.json`, avisa y anuncia dónde quedó. **Abriendo el archivo guardado:** JSON válido con las 9 secciones; no aparecen ninguna de las dos llaves, el mensaje del chat, la marca del archivo, `plan-secreto`, la ruta del proyecto, la carpeta personal ni el correo (en todas sus formas); la línea plantada se lee "fallo con [REDACTADO] y [REDACTADO] en <carpeta>/…"; sin "Incluir atajos" no hay `keybindings`; trae la versión, las peticiones con sus tokens, el error plantado, el registro, el sistema y la instantánea de "Rendimiento".
     - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 %, en la vista y en el diálogo (40 recorridos; la última vuelta, tras `828e66d`, repetida en alto contraste claro al 200 %). Sin errores de página.
+
+- **2026-11-30 · F7.4.10 (`03b777d`):** revisión de seguridad del modo desarrollador.
+  - **Pruebas de las seis reglas** (`test/devMode.test.ts`, 25 nuevas, más `redact` en las de cada método):
+    - **1, nada sale de la PC:** ningún archivo del modo (main, shared y `components/dev/`) usa `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon`, `openExternal` ni `net.request`, ni importa `http`, `https`, `net`, `tls` o `electron`; el panel solo llama a `dev.*`, `app.relaunch` y `on`; el paquete solo se escribe donde se eligió (nada al previsualizar).
+    - **2, todo por `redact`:** una llave con forma de OpenAI y otra sin forma conocida (registrada con `registerSecret`, como las del almacén), sembradas en el registro (escrito y seguido en vivo), una petición, el estado y el paquete, no salen en `logTail`, los eventos `dev:log`, `requests`, `metrics`, `redact` ni el paquete; la línea sembrada sí llega, tapada.
+    - **3, lista cerrada:** ningún campo se llama como cabecera, cuerpo, URL, prompt o mensaje, y de una petición que los trae no se guarda nada de ellos.
+    - **4, claves secretas:** las ocho palabras, en mayúsculas y en medio del nombre.
+    - **5, `dev:*` solo con el modo en main:** cada canal `dev:*` de `CHANNELS` se registra una sola vez y solo en `main.ts`, cada manejador empieza con `devGuard()`, `devGuard` lee `prefs()` del proceso principal, y el preload expone exactamente esos canales sin comprobación propia.
+    - **6, nada nuevo para el agente:** solo 18 archivos conocidos leen `devMode` (el modo, su panel, sus menús, el esquema y la API), ninguno del agente, herramientas ni aprobaciones; en `main.ts`, solo las 6 líneas conocidas; ni `packages/` ni el CLI lo leen; los flags son los tres de la interfaz y no los lee código del agente; el teléfono no puede encender el modo ni un flag (`PhoneConfigPatchSchema` es `strict`).
+    - **Modo apagado (paso 3):** ningún canal responde ni manda eventos, no se guarda ninguna petición, todo flag vale su valor por defecto aunque se haya guardado el contrario (`perfOverlay` es `false`), y el panel (y con él `PerfMonitor`) solo se monta con `devMode`.
+  - **Dos fugas encontradas y arregladas:**
+    - **"Estado" mostraba una llave del almacén** pegada en una preferencia de texto (`fontFamily`): `sanitize` corre en la ventana, cuyo `redact` solo conoce la forma de las llaves. Ahora `StateInspector` pasa cada instantánea por el canal nuevo `dev:redact` (`DevTools.redact`, con `devGuard()` como los demás) antes de dibujarla o copiarla; mientras tanto muestra "Leyendo el estado…" y, si falla, "No se pudo leer el estado" con "Reintentar". Pruebas nuevas en `devSanitize.test.ts`: nada se dibuja ni se copia antes de esa pasada, y un fallo nunca muestra la instantánea sin pasar.
+    - **"Peticiones de IA" mostraba el modelo sin redactar** (el paquete sí lo tapaba): `pickEntry` pasa los textos por `redact` antes de cortarlos (cortada, media llave ya no se reconoce) y `requests()` vuelve a pasar proveedor, modelo y servidor al leerlos (por una llave registrada después).
+  - **`docs/rediseno/MODO-DESARROLLADOR.md` (nuevo, paso 4):** cómo se activa, cómo se abre el panel, qué muestra y qué no cada pestaña, cómo se apaga y qué pasa al apagarlo, el paquete de diagnóstico, las seis reglas con su prueba, y la revisión a mano con sus límites conocidos.
+  - **`api.ts`, `preload.ts` y `main.ts`** tienen cambios sin commit de otra sesión; entraron solo las líneas de `dev:redact`.
+  - **VB:**
+    - Typecheck limpio, y eslint y prettier bien en lo tocado. La app compila.
+    - **El commit solo sobre HEAD (worktree):** typecheck limpio y 171 de 171 en `devMode`, `devSanitize`, `devPanel`, `requestsViewer`, `ipc-contract`, `flags`, `flagsPanel`, `toolsPanel` y `errorSimulator`. El aviso de prettier en `main.ts` ya estaba en HEAD.
+    - **vitest entero:** pasan 4929 y fallan las 2 de siempre de `uiTokens`.
+  - **Revisión a mano (app compilada, `%TEMP%\zs-f7410\va.mjs`, 35 de 35):**
+    - **Preparación:** una llave falsa sin forma conocida conectada a mistral (en el almacén), otra con forma de OpenAI, las dos pegadas en `fontFamily` y escritas en `main.log` y en el registro de la ventana, y una conversación real con Ollama (`qwen2.5:1.5b`).
+    - **Estado:** el árbol expandido, con y sin "Mostrar contenido de chats", no muestra ninguna llave (`fontFamily` se ve "Consolas, [REDACTADO], [REDACTADO]"); "Copiar rama como JSON" en las tres raíces y con los chats visibles deja el portapapeles sin llaves. Antes del arreglo, el árbol mostraba la del almacén.
+    - **Registro:** la línea sembrada se ve "fallo con [REDACTADO] y [REDACTADO]"; la lista, su detalle y "Copiar selección" con Ctrl+A, sin llaves.
+    - **Rendimiento, Peticiones de IA, Flags y Herramientas:** cada vista y cada "Copiar" (instantánea y JSON de las peticiones, más el detalle de una petición), sin llaves.
+    - **Paquete:** "Ver contenido" y el archivo guardado, abierto a mano: JSON válido con las 9 secciones, sin llaves, rutas, nombre de usuario ni correos.
+    - **Red:** ninguna petición de la ventana (fuera de sus propios archivos `app://`) ni `fetch` del proceso principal durante todo el recorrido del panel.
+    - **Modo apagado**, con el botón del panel y su confirmación: los 12 canales `dev:*` rechazan con "dev mode is off"; el panel se cierra; Ctrl+Alt+Shift+D no lo abre; sin `data-dev`; el contador de fps no sale aunque `perfOverlay` esté guardado (con el modo encendido sí salía); una conversación con el modo apagado no deja ninguna petición en la cola. En una vuelta anterior, con el modo apagado solo en el proceso principal (la ventana aún lo creía encendido), los canales también rechazaron todo: la ventana no puede saltarse la guarda. Sin errores de página.
+    - **Límites que quedan** (anotados en el documento): las preferencias numéricas con "key" o "token" en el nombre se tapan igual; el registro muestra rutas locales (en el paquete se acortan); y `dev:redact` podría confirmar una llave que alguien ya conoce, nunca revelarla.
 
 ## Fase 1 — Fundaciones: tokens, temas y componentes base
 
@@ -4617,7 +4645,7 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
 
 #### F7.4.10 — Revisión de seguridad del modo desarrollador
 
-- [ ] Hecha
+- [x] Hecha (03b777d) — revisión a mano en la app compilada con Ollama (35 de 35); encontró y arregló dos fugas de una llave del almacén (ver E)
 - **Agente:** QA (nivel Potente)
 - **Depende de:** F7.4.2–F7.4.9
 - **Archivos:** `test/devMode.test.ts`, `docs/rediseno/MODO-DESARROLLADOR.md` (NUEVO)
@@ -4627,8 +4655,8 @@ Todas las tareas de esta subfase escriben solo en `components/dev/` y en `main/d
   3. Comprueba que con el modo apagado: no hay canales `dev:*` que respondan, no hay perfiladores montados, no hay cola de peticiones y los flags valen su valor por defecto.
   4. Escribe `docs/rediseno/MODO-DESARROLLADOR.md`: cómo se desbloquea, qué muestra cada pestaña, qué **no** muestra, cómo apagarlo y qué contiene el paquete de diagnóstico.
 - **Aceptación:**
-  - [ ] Las seis reglas tienen prueba automática y pasan.
-  - [ ] La respuesta del agente incluye la lista de comprobaciones manuales con su resultado.
+  - [x] Las seis reglas tienen prueba automática y pasan. (`test/devMode.test.ts`, "security review of developer mode (F7.4.10)", un bloque por regla más "with the mode off"; las reglas 3 y 4 también en sus pruebas de F7.4.5 y `devSanitize.test.ts`.)
+  - [x] La respuesta del agente incluye la lista de comprobaciones manuales con su resultado. (También queda en `docs/rediseno/MODO-DESARROLLADOR.md`, "Revisión de seguridad".)
 - **Prueba:** VB; revisión manual.
 - **Paralelo con:** Fase 8.
 - **Riesgo y reversa:** ninguno (pruebas y documentación).
