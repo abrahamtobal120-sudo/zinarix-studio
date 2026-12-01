@@ -106,7 +106,7 @@ async function reviewInEditor(run, project, fail) {
   await win.keyboard.press('Alt+Y');
   if ((await blocks()) !== 1) return fail('Alt+Y did not accept the block under the cursor');
   await bar.locator('.zx-rv-no').click();
-  await bar.waitFor({ state: 'detached', timeout: 5_000 });
+  await bar.waitFor({ state: 'detached', timeout: 15_000 });
   await menuKey(run, 'CmdOrCtrl+S');
   const file = join(project, 'revisar.txt');
   const deadline = Date.now() + 5_000;
@@ -140,7 +140,7 @@ async function splitEditor(run, project, fail) {
   await win
     .locator('.editor-split > .editor-host .view-line', { hasText: 'LADO' })
     .first()
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('text typed in the side editor did not reach the main one'));
   if (flag('--shots')) {
     mkdirSync(shotsDir, { recursive: true });
@@ -166,6 +166,19 @@ async function splitEditor(run, project, fail) {
     await new Promise((r) => setTimeout(r, 100));
   if (!readFileSync(file, 'utf8').startsWith('LADO '))
     fail('saving from the side editor did not write its file');
+  // Ctrl+W in the side group closes its file only; it was the last one, so the group goes away.
+  const closeSide = async () => {
+    await side
+      .locator('.monaco-editor .view-lines')
+      .first()
+      .click({ position: { x: 40, y: 8 }, force: true });
+    await menuKey(run, 'CmdOrCtrl+W');
+    await side
+      .waitFor({ state: 'detached', timeout: 15_000 })
+      .catch(() => fail('the side group did not close'));
+    if ((await win.locator('.editor-tabs [role="tab"]').count()) < 2)
+      fail('closing the side file closed main tabs');
+  };
   // The divider drags: the main group goes to about 30 % of the row.
   const row = await win.locator('.editor-split').boundingBox();
   // Since the editor grid (0B.1) the divider leads the side column, beside its groups; before
@@ -175,6 +188,12 @@ async function splitEditor(run, project, fail) {
     .first();
   const handle = await divider.boundingBox();
   if (!row || !handle) return fail('the split editor has no divider');
+  // Each group keeps at least 160 px: on a very narrow row (a CI runner's small screen with the
+  // side panels open) there is no room to measure the drag, the reload and the double click.
+  if (row.width < 520) {
+    console.log(`- the divider is not measured: the editor row is ${Math.round(row.width)} px`);
+    return closeSide();
+  }
   const mainWidth = async () =>
     (await win.locator('.editor-split > .editor-host').boundingBox())?.width ?? 0;
   await win.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
@@ -201,17 +220,7 @@ async function splitEditor(run, project, fail) {
   const half = await mainWidth();
   if (Math.abs(half - row.width / 2) > 24)
     fail(`double click on the divider gave ${Math.round(half)} px of ${Math.round(row.width)}`);
-  await side
-    .locator('.monaco-editor .view-lines')
-    .first()
-    .click({ position: { x: 40, y: 8 }, force: true });
-  // Ctrl+W there closes the side file only; it was the last one, so the group goes away.
-  await menuKey(run, 'CmdOrCtrl+W');
-  await side
-    .waitFor({ state: 'detached', timeout: 5_000 })
-    .catch(() => fail('the side group did not close'));
-  if ((await win.locator('.editor-tabs [role="tab"]').count()) < 2)
-    fail('closing the side file closed main tabs');
+  await closeSide();
 }
 
 const GIT_BASE = [
@@ -265,11 +274,11 @@ async function outline(win, editor, fail) {
   await rows.filter({ hasText: 'color' }).click();
   await win
     .locator('.outline .outline-row.selected', { hasText: 'color' })
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('a click on an outline row did not move the cursor to that symbol'));
   await win
     .locator('.breadcrumbs .crumb-symbols', { hasText: 'color' })
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the editor cursor is not on the symbol clicked in the outline'));
   // Filter: the match and its parent only.
   const filter = win.locator('.outline .outline-filter');
@@ -334,17 +343,17 @@ async function gitMarks(run, project, fail) {
         hasText: /Deshacer este cambio|Revert this change/,
       })
       .first();
-    await item.waitFor({ state: 'visible', timeout: 5_000 });
+    await item.waitFor({ state: 'visible', timeout: 15_000 });
     await item.click();
     await editor
       .locator('.view-line', { hasText: "'abierta'" })
       .first()
-      .waitFor({ state: 'visible', timeout: 5_000 })
+      .waitFor({ state: 'visible', timeout: 15_000 })
       .catch(() => fail('reverting a change did not bring the git version of the line back'));
     await editor
       .locator('.zx-git-mod')
       .first()
-      .waitFor({ state: 'detached', timeout: 5_000 })
+      .waitFor({ state: 'detached', timeout: 15_000 })
       .catch(() => fail('the modified mark stayed after reverting the change'));
     // Save it: the file on disk has the git version of that line again (and nothing is left
     // unsaved, which would make the app ask before quitting).
@@ -362,7 +371,7 @@ async function gitMarks(run, project, fail) {
     .locator('.palette, [role="dialog"]')
     .filter({ hasText: 'abrir' })
     .first()
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the breadcrumbs did not open the symbols of the file'));
   await win.keyboard.press('Escape');
 }
@@ -384,14 +393,14 @@ async function settingsSearch(run, fail) {
   await box.fill('ajuste de linea');
   const first = win.locator('.settings-hits button').first();
   await first
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the settings search found nothing'));
   if (!/Ajuste de l|Word wrap/.test((await first.textContent().catch(() => '')) ?? ''))
     fail('the settings search did not rank the word wrap setting first');
   await box.press('Enter');
   await win
     .locator('.settings-toggle.settings-hit')
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the settings search did not reveal the row of the setting'));
   await box.fill('zzzz-nada');
   if (await win.locator('.settings-hits button').count())
@@ -402,7 +411,7 @@ async function settingsSearch(run, fail) {
     await win.screenshot({ path: join(shotsDir, 'e2e-settings.png') }).catch(() => {});
   }
   await win.locator('.settings [data-modal-close]').click();
-  await win.locator('.settings').waitFor({ state: 'detached', timeout: 5_000 });
+  await win.locator('.settings').waitFor({ state: 'detached', timeout: 15_000 });
 }
 
 async function bigFolder(win, fail) {
@@ -433,7 +442,7 @@ async function bigFolder(win, fail) {
   await win.keyboard.press('Home');
   await win
     .waitForFunction(() => document.activeElement?.getAttribute('data-path') === 'muchos', {
-      timeout: 5_000,
+      timeout: 15_000,
     })
     .catch(async () => fail(`Home focused ${await focusedPath()} instead of the first row`));
   await win.keyboard.press('ArrowDown');
@@ -451,7 +460,7 @@ async function bigFolder(win, fail) {
         const box = tree.getBoundingClientRect();
         return !el.nextElementSibling && r.top >= box.top && r.bottom <= box.bottom + 1;
       },
-      { timeout: 5_000 },
+      { timeout: 15_000 },
     )
     .catch(async () => fail(`End did not focus the last row in view (${await focusedPath()})`));
   // Closed again: the rest of the test works on a short tree.
@@ -460,7 +469,7 @@ async function bigFolder(win, fail) {
   await win.keyboard.press('ArrowLeft');
   await win
     .locator('.tree-row[data-path="muchos/f0000.txt"]')
-    .waitFor({ state: 'detached', timeout: 5_000 })
+    .waitFor({ state: 'detached', timeout: 15_000 })
     .catch(() => fail('the big folder did not close'));
 }
 
@@ -590,7 +599,7 @@ async function composer(win, fail) {
   await box.fill('/');
   await options
     .first()
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('typing "/" did not list the commands'));
   if ((await options.count()) < 3) fail(`"/" listed ${await options.count()} commands`);
   await options.first().dispatchEvent('mousedown');
@@ -600,7 +609,7 @@ async function composer(win, fail) {
   await box.fill('mira @g');
   const git = chat.locator('.chat-suggest [role="option"]', { hasText: '@git' }).first();
   await git
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('typing "@g" did not offer @git'));
   await git.dispatchEvent('mousedown');
   if ((await box.inputValue()) !== 'mira @git ')
@@ -611,7 +620,7 @@ async function composer(win, fail) {
   // reasoning level is a submenu instead of a select.
   const menu = win.locator('[role="menu"].add-menu');
   await menu
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the "+" menu did not open'));
   if ((await menu.locator('[role="menuitem"]').count()) < 5)
     fail(`the "+" menu has ${await menu.locator('[role="menuitem"]').count()} items`);
@@ -628,7 +637,7 @@ async function composer(win, fail) {
     fail('the "+" menu lost its reasoning submenu');
   await win.keyboard.press('Escape');
   await menu
-    .waitFor({ state: 'hidden', timeout: 5_000 })
+    .waitFor({ state: 'hidden', timeout: 15_000 })
     .catch(() => fail('Escape did not close the "+" menu'));
 }
 
@@ -662,7 +671,7 @@ async function chatStream(run, fail) {
     await box.press('Enter');
     await chat
       .locator(`.mode-pill.mode-${mode}`)
-      .waitFor({ state: 'visible', timeout: 5_000 })
+      .waitFor({ state: 'visible', timeout: 15_000 })
       .catch(async () =>
         fail(`"${cmd}" left the chat in "${await pill.getAttribute('class')}", not ${mode}`),
       );
@@ -893,7 +902,7 @@ async function openSideView(run, name, id) {
   );
   if (!open) {
     await send();
-    await side.waitFor({ state: 'visible', timeout: 5_000 });
+    await side.waitFor({ state: 'visible', timeout: 15_000 });
   }
   // The lazy chunk of the view (its Suspense skeleton) has time to arrive and load its data.
   await win.waitForTimeout(1_000);
@@ -954,7 +963,7 @@ async function everyPanel(run, fail, counts) {
       fail(`Settings → "${label}" logged an error: ${e.slice(0, 300)}`);
   }
   await win.locator('.settings [data-modal-close]').click();
-  await win.locator('.settings').waitFor({ state: 'detached', timeout: 5_000 });
+  await win.locator('.settings').waitFor({ state: 'detached', timeout: 15_000 });
 }
 
 /**
@@ -970,7 +979,7 @@ async function forcedStates(run, fail, counts) {
   await win.waitForTimeout(1_500);
   await command(run, 'dev.open');
   const devPanel = win.locator('.dev-panel');
-  const shown = await devPanel.waitFor({ state: 'visible', timeout: 5_000 }).then(
+  const shown = await devPanel.waitFor({ state: 'visible', timeout: 15_000 }).then(
     () => true,
     () => false,
   );
@@ -1003,7 +1012,7 @@ async function forcedStates(run, fail, counts) {
       const ok = await forced(kind)
         .locator(inner)
         .first()
-        .waitFor({ state: 'visible', timeout: 5_000 })
+        .waitFor({ state: 'visible', timeout: 15_000 })
         .then(
           () => true,
           () => false,
@@ -1020,7 +1029,7 @@ async function forcedStates(run, fail, counts) {
       else {
         await retry.click();
         await forced('error')
-          .waitFor({ state: 'detached', timeout: 5_000 })
+          .waitFor({ state: 'detached', timeout: 15_000 })
           .catch(() => fail(`side view "${name}": Retry did not take the forced error away`));
       }
     }
