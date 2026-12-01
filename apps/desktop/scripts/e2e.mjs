@@ -896,7 +896,9 @@ async function openSideView(run, name, id) {
   // The command arrives through IPC: the side bar still shows the previous view for a moment.
   await win.waitForTimeout(400);
   // A toggle that hit the view already shown closed it: once more opens it again.
-  const open = await side.waitFor({ state: 'visible', timeout: 3_000 }).then(
+  // Up to 10 s: on a slow runner the first send can take a few seconds to open the view, and
+  // sending it again then would close it.
+  const open = await side.waitFor({ state: 'visible', timeout: 10_000 }).then(
     () => true,
     () => false,
   );
