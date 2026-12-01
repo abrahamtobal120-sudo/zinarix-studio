@@ -61,7 +61,7 @@
     color: var(--fg);
   }
   .titlebar-menu:focus-visible {
-    outline: 2px solid var(--ring, var(--accent));
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: -2px;
   }
   /* Rediseño F3.1.4: the command center pill. TitleBar.tsx sets its left and width: centered

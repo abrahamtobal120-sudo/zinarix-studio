@@ -14,7 +14,12 @@ import {
 } from '../../../shared/videoMeter';
 import { getV, subscribeV } from './videoStore';
 
-type Bar = { l: HTMLDivElement | null; r: HTMLDivElement | null; db: HTMLElement | null };
+type Bar = {
+  l: HTMLDivElement | null;
+  r: HTMLDivElement | null;
+  db: HTMLElement | null;
+  meter?: HTMLElement | null;
+};
 const bars = new Map<string, Bar>();
 /** Shown level per bar side (falls slowly), and the loudest peak of the last 1.5 s. */
 const shown = new Map<string, { l: number; r: number; hold: number; holdAt: number }>();
@@ -25,7 +30,7 @@ const ZERO = (0 - METER_FLOOR_DB) / (METER_TOP_DB - METER_FLOOR_DB);
 
 export function MeterBar({ id, label }: { id: string; label: string }) {
   const set = (k: keyof Bar) => (el: HTMLElement | null) => {
-    const b = bars.get(id) ?? { l: null, r: null, db: null };
+    const b: Bar = bars.get(id) ?? { l: null, r: null, db: null };
     (b[k] as HTMLElement | null) = el;
     bars.set(id, b);
   };
@@ -37,6 +42,10 @@ export function MeterBar({ id, label }: { id: string; label: string }) {
       aria-label={label}
       aria-valuemin={METER_FLOOR_DB}
       aria-valuemax={METER_TOP_DB}
+      // The loop writes the held peak here as it changes (whole dB, so not every frame).
+      aria-valuenow={METER_FLOOR_DB}
+      aria-valuetext="−∞ dB"
+      ref={set('meter')}
     >
       <div className="vs-meter-chs" style={{ ['--meter-0db' as string]: `${ZERO * 100}%` }}>
         <div className="vs-meter-ch">
@@ -106,6 +115,14 @@ export function useMeterLoop(): void {
             'text',
           );
           b.db.classList.toggle('vs-meter-over', hold > 1);
+        }
+        if (b.meter) {
+          const db = toDb(hold);
+          const now = Number.isFinite(db) && db > METER_FLOOR_DB ? Math.round(db) : METER_FLOOR_DB;
+          if (b.meter.getAttribute('aria-valuenow') !== String(now)) {
+            b.meter.setAttribute('aria-valuenow', String(now));
+            b.meter.setAttribute('aria-valuetext', now > METER_FLOOR_DB ? `${now} dB` : '−∞ dB');
+          }
         }
       }
       if (moving) raf = requestAnimationFrame(tick);

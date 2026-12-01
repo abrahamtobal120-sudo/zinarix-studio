@@ -558,10 +558,16 @@ function defineMonacoThemes(): void {
   if (defined) return;
   defined = true;
   for (const [id, th] of Object.entries(THEMES)) {
+    const base = th.monacoBase ?? (th.dark ? 'vs-dark' : 'vs');
     monaco.editor.defineTheme(`zs-${id}`, {
-      base: th.monacoBase ?? (th.dark ? 'vs-dark' : 'vs'),
+      base,
       inherit: true,
-      rules: th.rules ?? [],
+      // vs-dark paints predefined variables ($Player in GDScript, `self`…) #4864aa: 2.9:1 on
+      // the dark editors (axe color-contrast, F8.1.2). A lighter blue of the same hue: 7:1.
+      rules: [
+        ...(base === 'vs-dark' ? [{ token: 'variable.predefined', foreground: '7aa8f0' }] : []),
+        ...(th.rules ?? []),
+      ],
       colors: th.editor,
     });
   }

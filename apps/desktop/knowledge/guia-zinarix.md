@@ -113,6 +113,23 @@ Abre los ajustes con **Archivo > Ajustes…** (Ctrl+,) o el icono de engranaje a
 
 **Ver > Agrandar todo** (Ctrl+=), **Ver > Achicar todo** (Ctrl+-) y **Ver > Tamaño real** (Ctrl+0). También en **Ajustes > Apariencia > Tamaño de la interfaz**.
 
+## Agrandar solo el texto
+
+**Ajustes > Accesibilidad > Tamaño del texto**: del 80 % al 200 %. Cambia el texto de toda la app, del editor y de la terminal, sin agrandar iconos ni márgenes. También en la Paleta de comandos (Ctrl+Shift+P): **Aumentar tamaño del texto** y **Reducir tamaño del texto** (de 10 en 10 %).
+
+## Accesibilidad
+
+**Archivo > Ajustes… > Accesibilidad** (o "Accesibilidad…" en la Paleta de comandos). Cada cambio se aplica al momento:
+
+- **Ver**: tamaño del texto, alto contraste (seguir al sistema, tema oscuro o claro de alto contraste), visión del color (protanopía, deuteranopía, tritanopía), anillo de foco grueso y objetivos grandes (botones de 32 px).
+- **Movimiento**: reducir animaciones (seguir al sistema, siempre o nunca).
+- **Teclado**: atajos de una sola tecla en los estudios (apágalos si usas dictado o lector de pantalla) y un enlace a los atajos.
+- **Lector de pantalla**: anuncios ninguno, breves o completos, con "Probar anuncio".
+- **Video**: subtítulos activados al exportar.
+- **Restablecer accesibilidad** vuelve todo a lo de fábrica (el tema no cambia).
+
+Teclas para moverse: **F6** / **Shift+F6** pasan a la zona siguiente o anterior; **Alt+↑** / **Alt+↓**, al mensaje anterior o siguiente del chat; **Alt+End** vuelve a la caja de mensaje; **Alt+A** va a la aprobación que espera el agente.
+
 ## Cambiar el idioma
 
 **Ajustes > Apariencia > Idioma**, o en la Paleta de comandos (Ctrl+Shift+P) busca "Idioma". La ventana se recarga. Hay español e inglés.
@@ -181,6 +198,16 @@ El icono del escudo abre el **Centro de seguridad**: revisa tu proyecto (secreto
 
 **Archivo > Nueva ventana** (Ctrl+Shift+N): cada ventana tiene su carpeta, navegador, terminales y chats.
 
+## Ver la versión exacta (Acerca de)
+
+**Archivo > Ajustes… > Acerca de** (la última sección). Arriba está la versión; debajo, la tabla **Detalle de esta versión**: versión, canal, edición, commit, fecha de build, Electron, Chromium, Node, V8, sistema operativo y arquitectura. **Copiar detalle** copia todo (pégalo al reportar un fallo); cada fila se copia sola también. Ahí mismo está **Buscar actualizaciones**.
+
+## Modo desarrollador
+
+- **Encender**: en **Ajustes > Acerca de**, pulsa 7 veces seguidas el número de versión (con el ratón o con Enter). Desde el 4.º toque te dice cuántos faltan.
+- **Qué ofrece**: un panel (Ctrl+Alt+Shift+D, o "Abrir panel de desarrollador" en la Paleta) con estado de la app, registro, rendimiento, peticiones de IA, flags experimentales y herramientas (DevTools, simular errores, paquete de diagnóstico). Nunca muestra llaves ni contraseñas y no envía nada.
+- **Apagar**: el botón **Desactivar modo desarrollador** del panel.
+
 ## Plan, licencia y actualizaciones
 
 - **Ayuda > Plan y licencia…**: ver tu plan o activar Zinarix Pro.
@@ -200,4 +227,5 @@ Es el botón redondo de la esquina de abajo a la derecha. Responde preguntas sob
 - **"No hay modelo" o el chat no responde**: conecta una IA en **IA > Proveedores y llaves…** o abre Ollama/LM Studio, y elige un modelo con Ctrl+Alt+M.
 - **"Abre una carpeta"**: muchas funciones necesitan un proyecto abierto: **Archivo > Abrir carpeta…**.
 - **No encuentro una función**: presiona Ctrl+Shift+P y escribe su nombre.
-- **La letra es muy chica**: Ctrl+= agranda todo.
+- **La letra es muy chica**: Ctrl+= agranda todo, o **Ajustes > Accesibilidad > Tamaño del texto** agranda solo el texto.
+- **¿Qué versión tengo?**: **Ajustes > Acerca de**, con **Copiar detalle**.

@@ -63,6 +63,11 @@ jobs:
       - name: End-to-end (Windows)
         if: runner.os == 'Windows'
         run: pnpm e2e
+      # axe-core (wcag2a/aa, 2.1 aa, 2.2 aa) on every screen of the UI audit, dark and light:
+      # fails on a "serious" or "critical" violation (Rediseño F8.1.2).
+      - name: Accessibility with axe (Windows)
+        if: runner.os == 'Windows'
+        run: node apps/desktop/scripts/a11y-axe.mjs "${{ runner.temp }}/axe"
       # The local launcher (pnpm desktop:install) installs and uninstalls cleanly on Windows.
       - name: Local launcher (Windows)
         if: runner.os == 'Windows'

@@ -399,6 +399,7 @@ export function Tabs({
                 {...((it.controls ?? panelId) ? { 'aria-controls': it.controls ?? panelId } : {})}
                 {...(it.id ? { id: it.id } : {})}
                 onKeyDown={(e) => onTabKeyDown(e, it)}
+                {...(it.closable ? { 'aria-keyshortcuts': 'Delete Control+W' } : {})}
                 ref={(el) => {
                   if (el) triggers.current.set(it.value, el);
                   else triggers.current.delete(it.value);
@@ -425,7 +426,10 @@ export function Tabs({
                   }
                   icon={<span aria-hidden="true">×</span>}
                   // Out of the Tab order: the keyboard closes with Delete or Ctrl+W on the tab.
+                  // Hidden from readers too: a tablist may hold only tabs (axe
+                  // aria-required-children); the tab says its keys in aria-keyshortcuts.
                   tabIndex={-1}
+                  aria-hidden="true"
                   disabled={it.disabled}
                   onClick={() => requestClose(it)}
                 />

@@ -19,11 +19,17 @@
 //   --forced-colors    emulates a Windows contrast theme (forced-colors: active) and counts the
 //                      controls left with nothing to see (no text, icon, border or outline):
 //                      "invisible". Exits with code 1 when a screen has one.
+//   --axe              also runs axe-core (wcag2a, wcag2aa, wcag21aa, wcag22aa) on every screen and
+//                      writes <out-dir>/axe.json; exits with code 1 on a "serious" or "critical"
+//                      violation (F8.1.2, see a11y-axe.mjs)
+//   --freeze           repeatable screenshots (F8.1.1, see visual-regression.mjs): no motion, no
+//                      text cursor, a fixed clock and fixed project / profile paths
 // With --font-scale, --size or --text-spacing, exits with code 1 when a screen has "clipped",
 // "outside" or "overlap". Always exits with code 1 when a screen has "small", or "unframed": in
 // the themes hc-dark and hc-light, a control (not a row of a list or menu) without a line.
 import { _electron as electron } from 'playwright';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -52,6 +58,12 @@ const minContrast = contrastArg === undefined ? 4.5 : Number(contrastArg);
 if (!(minContrast >= 3 && minContrast <= 21))
   throw new Error('--min-contrast must be a number from 3 to 21');
 const minContrastBig = minContrast >= 7 ? 4.5 : 3;
+const axeAt = argv.indexOf('--axe');
+const axeOn = axeAt >= 0;
+if (axeOn) argv.splice(axeAt, 1);
+const freezeAt = argv.indexOf('--freeze');
+const freeze = freezeAt >= 0;
+if (freeze) argv.splice(freezeAt, 1);
 const forcedAt = argv.indexOf('--forced-colors');
 const forcedColors = forcedAt >= 0;
 if (forcedColors) argv.splice(forcedAt, 1);
@@ -67,7 +79,14 @@ const themes = argv.slice(1).length ? argv.slice(1) : ['dark', 'light'];
 mkdirSync(out, { recursive: true });
 
 // A small project so every screen has something to show.
-const proj = mkdtempSync(join(tmpdir(), 'zs-audit-proj-'));
+// --freeze: the same paths every run (they show in the title bar and the panels).
+const fixedDir = (name) => {
+  const d = join(tmpdir(), 'zs-vr', name);
+  rmSync(d, { recursive: true, force: true });
+  mkdirSync(d, { recursive: true });
+  return d;
+};
+const proj = freeze ? fixedDir('demo') : mkdtempSync(join(tmpdir(), 'zs-audit-proj-'));
 const files = {
   'package.json': JSON.stringify(
     { name: 'demo', scripts: { test: 'vitest run', dev: 'vite' } },
@@ -222,13 +241,17 @@ for (const [p, c] of Object.entries(files)) {
     ]),
   );
 }
-const git = (...a) => execFileSync('git', a, { cwd: proj, stdio: 'ignore' });
+const gitDate = freeze
+  ? { GIT_AUTHOR_DATE: '2026-11-24T09:00:00', GIT_COMMITTER_DATE: '2026-11-24T09:00:00' }
+  : {};
+const git = (...a) =>
+  execFileSync('git', a, { cwd: proj, stdio: 'ignore', env: { ...process.env, ...gitDate } });
 git('init', '-q');
 git('-c', 'user.email=a@b.c', '-c', 'user.name=audit', 'add', '.');
 git('-c', 'user.email=a@b.c', '-c', 'user.name=audit', 'commit', '-qm', 'init');
 writeFileSync(join(proj, 'src/index.ts'), files['src/index.ts'] + '\nexport const two = 2;\n');
 
-const home = mkdtempSync(join(tmpdir(), 'zs-audit-home-'));
+const home = freeze ? fixedDir('home') : mkdtempSync(join(tmpdir(), 'zs-audit-home-'));
 const app = await electron.launch({
   executablePath: 'node_modules/electron/dist/electron',
   args: ['.', proj, `--user-data-dir=${join(home, 'ud')}`],
@@ -238,8 +261,13 @@ const app = await electron.launch({
 const appPid = app.process().pid;
 const win = await app.firstWindow();
 await win.setViewportSize?.({ width: 1440, height: 900 }).catch(() => {});
+/** The frozen clock of --freeze (the dates on screen: history, usage, "hace 2 min"). */
+const FROZEN = new Date('2026-11-25T10:00:00');
+if (freeze) await win.clock.setFixedTime(FROZEN);
 // A Windows contrast theme, emulated for the page (it stays across reloads).
 if (forcedColors) await win.emulateMedia({ forcedColors: 'active' });
+// --freeze: the system asks for reduced motion (the app follows it, as data-motion="reduce").
+if (freeze) await win.emulateMedia({ reducedMotion: 'reduce' });
 /** Puts the page at --size: lowers the window minimum (as a screen that size would) and resizes. */
 const fitWindow = async () => {
   if (!size) return;
@@ -263,9 +291,60 @@ const SPACING = `
     line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important;
   }
   :where(p:not(.monaco-editor *)) { margin-bottom: 2em !important; }`;
+/** --freeze: no blinking text cursors (inputs, Monaco, xterm) and no running animation. */
+const FREEZE_CSS = `
+  * { caret-color: transparent !important; }
+  .monaco-editor .cursors-layer, .xterm-cursor-layer, .xterm .xterm-cursor { visibility: hidden !important; }
+  *, *::before, *::after { animation-play-state: paused !important; animation-delay: -1ms !important; transition: none !important; }`;
 const setup = async () => {
   await fitWindow();
   if (textSpacing) await win.addStyleTag({ content: SPACING });
+  if (freeze) await win.addStyleTag({ content: FREEZE_CSS });
+};
+/** --axe: axe-core's source, injected into the page once per load. */
+const axeSource = axeOn
+  ? readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
+  : '';
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+const axeResults = [];
+const runAxe = async (name) => {
+  if (!(await win.evaluate(() => typeof window.axe === 'object'))) await win.evaluate(axeSource);
+  // With Mica / vibrancy the bars are see-through and the system's material shows behind the
+  // page, which axe cannot see (it assumes white: "1.4:1" on the title bar). Behind them goes
+  // the theme's background instead, as inspect() measures it.
+  await win.evaluate(() => {
+    if (document.getElementById('audit-axe-backdrop')) return;
+    const st = document.createElement('style');
+    st.id = 'audit-axe-backdrop';
+    st.textContent = 'html { background: var(--bg) !important; }';
+    document.head.append(st);
+  });
+  const r = await win.evaluate(
+    (tags) =>
+      window.axe
+        .run(document, { runOnly: { type: 'tag', values: tags }, resultTypes: ['violations'] })
+        .then((res) =>
+          res.violations.map((v) => ({
+            id: v.id,
+            impact: v.impact,
+            help: v.help,
+            nodes: v.nodes.slice(0, 8).map((n) => ({
+              target: n.target.join(' '),
+              html: n.html.slice(0, 160),
+              summary: (n.failureSummary ?? '').slice(0, 300),
+            })),
+            count: v.nodes.length,
+          })),
+        ),
+    AXE_TAGS,
+  );
+  axeResults.push({ screen: name, violations: r });
+  const grave = r.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+  if (r.length)
+    console.log(
+      `  axe ${name}: ${r.length} reglas (${grave.length} graves): ` +
+        r.map((v) => `${v.id}/${v.impact}×${v.count}`).join(', '),
+    );
 };
 if (fontScale !== undefined || largeTargets) {
   await win.waitForSelector('.status-bar', { timeout: 30000 });
@@ -451,8 +530,9 @@ const inspect = () =>
       const s = getComputedStyle(el);
       if (text) {
         if (
-          // Code on show (a value in the developer panel's state tree, a code block) may say null.
-          !el.closest('code, pre') &&
+          // Code on show (a value in the developer panel's state tree, a code block) may say null,
+          // and a decorative glyph hidden from readers (the notebook's "{x}") is not text.
+          !el.closest('code, pre, [aria-hidden="true"]') &&
           (/\b(undefined|NaN|\[object Object\]|null)\b/.test(text) ||
             /^[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)*\.[a-z]*[A-Z][a-zA-Z]*$/.test(text) ||
             /(^|[^$])\{\{?\w+\}?\}/.test(text))
@@ -836,6 +916,10 @@ const visit = async (name, act, wait = 900) => {
     forced: forcedColors,
   });
   const r = await inspect();
+  if (axeOn)
+    await runAxe(name).catch((e) =>
+      logs.push({ screen, type: 'axe', text: String(e).slice(0, 300) }),
+    );
   const themeHigh = await win.evaluate(() => document.documentElement.dataset.contrast === 'high');
   results.push({ screen: name, ...r });
   const n = (k) => r[k].length;
@@ -1027,6 +1111,18 @@ console.log(`\n${logs.length} console entries`);
 for (const l of logs)
   console.log(`[${l.screen}] ${l.type}: ${l.text.replace(/\s+/g, ' ').slice(0, 220)}`);
 console.log('report:', join(out, 'report.json'));
+let axeGrave = 0;
+if (axeOn) {
+  writeFileSync(
+    join(out, 'axe.json'),
+    JSON.stringify({ tags: AXE_TAGS, themes, screens: axeResults }, null, 1),
+  );
+  const all = axeResults.flatMap((x) => x.violations.map((v) => ({ ...v, screen: x.screen })));
+  axeGrave = all.filter((v) => v.impact === 'serious' || v.impact === 'critical').length;
+  console.log(
+    `axe: ${all.length} violaciones en ${axeResults.length} pantallas, ${axeGrave} graves (${join(out, 'axe.json')})`,
+  );
+}
 const clipped = results.reduce((n, r) => n + r.clipped.length, 0);
 const outside = results.reduce((n, r) => n + r.outside.length, 0);
 const overlap = results.reduce((n, r) => n + r.overlap.length, 0);
@@ -1060,7 +1156,8 @@ process.exit(
   (strict && clipped + outside + overlap > 0) ||
     small > 0 ||
     (contrastArg && contrast > 0) ||
-    invisible + unframed > 0
+    invisible + unframed > 0 ||
+    axeGrave > 0
     ? 1
     : 0,
 );

@@ -1098,7 +1098,9 @@ export function RunPanel() {
           <section className="rp-section">
             <h4 className="rp-section-title">{t('runTargets')}</h4>
             <p className="rp-section-help">{t('runTargetsHint')}</p>
-            <div className="rp-list" role="listbox" aria-label={t('runTargets')}>
+            {/* A list of rows, each a toggle button (choose) plus its Run button: an option of a
+                listbox may not hold a button (axe nested-interactive). */}
+            <div className="rp-list" role="list" aria-label={t('runTargets')}>
               {shownTasks.map((task, i) => {
                 const { icon } = taskKind(task);
                 const on = target === task;
@@ -1106,37 +1108,37 @@ export function RunPanel() {
                 return (
                   <div
                     key={taskKey(task)}
-                    role="option"
-                    aria-selected={on}
-                    tabIndex={0}
+                    role="listitem"
                     className={`rp-target ${on ? 'on' : ''}`}
                     title={describeTask(task)}
-                    onClick={() => pick(task)}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget) return;
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        pick(task);
-                      }
-                    }}
                   >
-                    <span className="rp-target-icon">
-                      <Icon name={icon} size={14} />
-                    </span>
-                    <span className="rp-target-text">
-                      <span className="rp-target-name">
-                        {taskName(task)}
-                        {i === 0 && <Badge tone="accent">{t('runSuggested')}</Badge>}
-                        {live && (
-                          <span
-                            className="rp-live-dot"
-                            role="img"
-                            aria-label={t('runStatusStarting')}
-                          />
-                        )}
+                    <button
+                      type="button"
+                      className="rp-target-pick"
+                      aria-pressed={on}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        pick(task);
+                      }}
+                    >
+                      <span className="rp-target-icon">
+                        <Icon name={icon} size={14} />
                       </span>
-                      <code className="rp-cmd">{task.command}</code>
-                    </span>
+                      <span className="rp-target-text">
+                        <span className="rp-target-name">
+                          {taskName(task)}
+                          {i === 0 && <Badge tone="accent">{t('runSuggested')}</Badge>}
+                          {live && (
+                            <span
+                              className="rp-live-dot"
+                              role="img"
+                              aria-label={t('runStatusStarting')}
+                            />
+                          )}
+                        </span>
+                        <code className="rp-cmd">{task.command}</code>
+                      </span>
+                    </button>
                     <IconButton
                       size="sm"
                       className="rp-target-go"

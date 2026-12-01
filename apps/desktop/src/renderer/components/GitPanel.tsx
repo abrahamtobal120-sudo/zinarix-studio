@@ -422,6 +422,7 @@ export function GitPanel() {
       <div
         key={`${isStaged ? 's' : 'u'}:${f.path}`}
         className="git-row"
+        data-git-row={`${isStaged ? 's' : 'u'}:${f.path}`}
         title={f.from ? `${f.from} → ${f.path}` : f.path}
         // Its own short name: read whole, the row said its three buttons too ("README.md Abrir
         // archivo Descartar cambios Preparar (stage) modificado"). They follow with Tab.
@@ -456,11 +457,24 @@ export function GitPanel() {
             size="sm"
             aria-label={isStaged ? t('gitUnstage') : t('gitStage')}
             icon={<span aria-hidden="true">{isStaged ? '−' : '+'}</span>}
-            onClick={() =>
-              void act('stage', () =>
+            onClick={async (e) => {
+              // The button leaves with its row: the focus goes to the same file in the other
+              // list (or the next row of this one), never to <body> (F8.3.1).
+              const list = e.currentTarget.closest('.git-row')?.parentElement;
+              const rows = [...(list?.querySelectorAll<HTMLElement>('[data-git-row]') ?? [])];
+              const at = rows.findIndex((r) => r.contains(e.currentTarget));
+              const next = rows[at + 1]?.dataset.gitRow ?? rows[at - 1]?.dataset.gitRow;
+              await act('stage', () =>
                 isStaged ? api().git.unstage([f.path]) : api().git.stage([f.path]),
-              )
-            }
+              );
+              requestAnimationFrame(() => {
+                const q = (k?: string) =>
+                  k
+                    ? document.querySelector<HTMLElement>(`[data-git-row="${CSS.escape(k)}"]`)
+                    : null;
+                (q(`${isStaged ? 'u' : 's'}:${f.path}`) ?? q(next))?.focus();
+              });
+            }}
           />
         </span>
         <span className={`git-badge ${b.cls}`} title={b.word}>

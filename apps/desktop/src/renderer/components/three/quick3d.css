@@ -89,7 +89,7 @@
   }
   .q3-sw.on {
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px var(--ring);
+    box-shadow: var(--ring);
   }
   .q3-custom {
     position: relative;

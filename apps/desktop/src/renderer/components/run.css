@@ -241,9 +241,31 @@
     border-color: color-mix(in srgb, var(--brand) 55%, var(--border));
     background: var(--sel-soft, var(--hover));
   }
-  .rp-target:focus-visible {
+  /* The row's choose button fills it (F8.1.2: an option may not hold the Run button). */
+  .rp-target-pick {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* The row draws the hover; the old rule for loose buttons (02-app.css) would paint this
+     one grey on top, under its dim text (axe color-contrast). */
+  .rp-target-pick:hover,
+  .rp-target-pick:active {
+    background: none;
+    transform: none;
+  }
+  .rp-target-pick:focus-visible {
     outline: var(--focus-width) solid var(--focus);
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
   .rp-target-icon,
   .rp-recent-icon {

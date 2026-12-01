@@ -907,10 +907,12 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    border-left: 1px solid var(--fg-dim);
-    opacity: 0.6;
+    /* Only the line is faint: an opacity on the whole tick took its time label to 4:1 in the
+       light themes (axe color-contrast, F8.1.2). */
+    border-left: 1px solid color-mix(in srgb, var(--fg-dim) 60%, transparent);
   }
   .vs-tick span {
+    color: var(--fg-dim);
     position: absolute;
     left: 4px;
     top: 3px;

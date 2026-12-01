@@ -158,7 +158,7 @@ describe('browser tabs (ui/Tabs)', () => {
     const mine = screen.getByRole('tab', { name: /Example Domain/ });
     fireEvent.keyDown(mine, { key: 'Delete' });
     expect(h.browser.closeTab).toHaveBeenLastCalledWith('u1');
-    fireEvent.click(screen.getByRole('button', { name: 'Close tab Docs' }));
+    fireEvent.click(screen.getByLabelText('Close tab Docs'));
     expect(h.browser.closeTab).toHaveBeenLastCalledWith('c1');
     fireEvent.mouseDown(screen.getByRole('tab', { name: /Docs/ }), { button: 1 });
     expect(h.browser.closeTab).toHaveBeenCalledTimes(3);

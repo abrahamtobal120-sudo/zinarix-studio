@@ -45,6 +45,10 @@ El script descarga la última versión desde GitHub Releases y comprueba su SHA-
 - **Editor completo** — Monaco, terminal integrada, búsqueda global, paleta de comandos, arrastrar y soltar carpetas.
 - **CLI `omni`** — los mismos modelos desde la terminal.
 
+## Accesibilidad
+
+Zinarix se puede usar solo con teclado y con lector de pantalla, y trae texto del 80 % al 200 %, temas de alto contraste, modos para daltonismo y animaciones reducidas (**Ajustes → Accesibilidad**). Qué criterios de WCAG 2.2 se cumplen, cómo se comprueban, la tabla de teclas y las limitaciones conocidas: [docs/rediseno/ACCESIBILIDAD.md](docs/rediseno/ACCESIBILIDAD.md). Los tokens, componentes y reglas de la interfaz: [docs/rediseno/SISTEMA-DE-DISENO.md](docs/rediseno/SISTEMA-DE-DISENO.md).
+
 ## Desarrollo
 
 Base experimental de VS Code: `pnpm code:prepare` incorpora el ZIP descargado y aplica la identidad de Zinarix; `pnpm code:status` muestra los requisitos. Consulta [la preparacion y el estado de la migracion](.md/es/code-oss.md).

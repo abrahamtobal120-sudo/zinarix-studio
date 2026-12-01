@@ -359,6 +359,9 @@ export function VectorEditor({ path }: { path: string }) {
           ref={stage}
           className={`vd-stage tool-${tool}`}
           tabIndex={0}
+          // A drawing surface driven by its own keys: an application, so a name is allowed and
+          // screen readers pass the keys through.
+          role="application"
           aria-label={tg('canvasLabel')}
           onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
           onDrop={onDrop}

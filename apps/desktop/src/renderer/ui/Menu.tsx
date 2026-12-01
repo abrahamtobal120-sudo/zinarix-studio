@@ -228,6 +228,9 @@ export function Menu({
           sideOffset={4}
           collisionPadding={8}
           aria-label={label}
+          // Radix names the menu after its trigger with aria-labelledby, which wins over
+          // aria-label: with a label of its own, drop that link so the label is the name.
+          {...(label ? { 'aria-labelledby': undefined } : {})}
         >
           <MenuItems items={items} parts={R} />
         </R.Content>

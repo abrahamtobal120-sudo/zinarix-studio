@@ -164,7 +164,7 @@ describe('TerminalPanel (F4.4.1)', () => {
     render(<TerminalPanel />);
     const tab = await waitFor(() => sessionTab(/1: PowerShell/));
     expect(tab.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('button', { name: /Close terminal 1: PowerShell/ })).toBeTruthy();
+    expect(screen.getByLabelText(/Close terminal 1: PowerShell/)).toBeTruthy();
     fireEvent.keyDown(tab, { key: 'Delete' });
     expect(h.terminal.kill).toHaveBeenCalledWith(1);
     expect(screen.queryByRole('tab', { name: /1: PowerShell/ })).toBeNull();

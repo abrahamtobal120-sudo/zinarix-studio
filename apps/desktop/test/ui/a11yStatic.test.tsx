@@ -7,6 +7,8 @@
 // F6.2.5 adds the role checks (problem M-11): a tablist has tabs, a tab holds no control, an
 // option lives in a listbox and a menuitem in a menu; and the transcript word list is a full
 // listbox with arrows.
+// F8.1.3 adds three scans of every .tsx of the renderer: no <img> without alt, no positive
+// tabIndex (it breaks the reading order of the Tab key) and no empty aria-label.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { ESLint } from 'eslint';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -22,6 +24,7 @@ import { Menu, SegmentedControl, Tabs } from '../../src/renderer/ui';
 import { List, ListRow } from '../../src/renderer/ui/ListRow';
 import { newProject } from '../../src/shared/video';
 import type { ColorGrade } from '../../src/shared/videoColor';
+import ts from 'typescript';
 import { domRoleProblems, sourceRoleProblems } from './ariaRoles';
 
 vi.hoisted(() => {
@@ -400,5 +403,114 @@ describe('transcript words: a full listbox (F6.2.5)', () => {
     // The cut splits the clip in two and the word stays on the list, struck out and named so.
     expect(getV().project.clips.length).toBe(2);
     expect(screen.getByRole('option', { name: ta('wordGone', { w: 'eh' }) })).toBeTruthy();
+  });
+});
+
+// ---------- F8.1.3: source scans ----------
+
+type AttrProblem = { where: string; problem: string };
+
+/** The literal values an attribute can take: a string, a number, or the branches of a ?: / ||. */
+function literals(e: ts.Expression | undefined): (string | number)[] {
+  if (!e) return [];
+  if (ts.isParenthesizedExpression(e)) return literals(e.expression);
+  if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) return [e.text];
+  if (ts.isNumericLiteral(e)) return [Number(e.text)];
+  if (ts.isPrefixUnaryExpression(e) && e.operator === ts.SyntaxKind.MinusToken)
+    return literals(e.operand).map((v) => (typeof v === 'number' ? -v : v));
+  if (ts.isConditionalExpression(e)) return [...literals(e.whenTrue), ...literals(e.whenFalse)];
+  if (
+    ts.isBinaryExpression(e) &&
+    [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(e.operatorToken.kind)
+  )
+    return [...literals(e.left), ...literals(e.right)];
+  return [];
+}
+
+/** The <img> with no alt, the positive tabIndex and the empty aria-label of one .tsx file. */
+function attrProblems(file: string, code: string): AttrProblem[] {
+  const sf = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const out: AttrProblem[] = [];
+  const at = (n: ts.Node) => `${file}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
+  const visit = (n: ts.Node) => {
+    if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) {
+      const tag = n.tagName.getText(sf);
+      const props = n.attributes.properties;
+      const spread = props.some((p) => ts.isJsxSpreadAttribute(p));
+      const attrs = props.filter(ts.isJsxAttribute);
+      const named = (name: string) => attrs.find((a) => a.name.getText(sf) === name);
+      const values = (a: ts.JsxAttribute): (string | number)[] => {
+        const init = a.initializer;
+        // A bare attribute (`<div aria-hidden>`) is `true`: nothing to check.
+        if (!init) return [];
+        if (ts.isStringLiteral(init)) return [init.text];
+        if (ts.isJsxExpression(init)) return literals(init.expression);
+        return [];
+      };
+      // A spread may carry the alt (a props object); only a tag with nothing to hide it counts.
+      if (tag === 'img' && !named('alt') && !spread)
+        out.push({ where: at(n), problem: '<img> sin alt (usa alt="" si es decorativa)' });
+      for (const a of attrs) {
+        const name = a.name.getText(sf);
+        if (name === 'tabIndex' || name === 'tabindex') {
+          if (values(a).some((v) => Number(v) > 0))
+            out.push({ where: at(a), problem: `${name} positivo` });
+        } else if (name === 'aria-label') {
+          if (values(a).some((v) => typeof v === 'string' && v.trim() === ''))
+            out.push({ where: at(a), problem: 'aria-label vacío' });
+        }
+      }
+    }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
+  return out;
+}
+
+describe('source scans: alt, tabIndex and aria-label (F8.1.3)', () => {
+  const rel = (f: string) => relative(RENDERER, f).split(sep).join('/');
+  const all = () =>
+    tsxFiles(RENDERER).flatMap((f) => attrProblems(rel(f), readFileSync(f, 'utf8')));
+
+  it('reads the whole renderer', () => {
+    expect(tsxFiles(RENDERER).length).toBeGreaterThan(100);
+  });
+
+  it('no <img> without alt', () => {
+    expect(all().filter((p) => p.problem.startsWith('<img>'))).toEqual([]);
+  });
+
+  it('no positive tabIndex', () => {
+    expect(all().filter((p) => p.problem.includes('positivo'))).toEqual([]);
+  });
+
+  it('no empty aria-label', () => {
+    expect(all().filter((p) => p.problem.startsWith('aria-label'))).toEqual([]);
+  });
+
+  it('the scans catch each broken pattern and let the right ones through', () => {
+    const bad = [
+      'const A = () => <img src="a.png" />;',
+      'const A = () => (\n  <img\n    className="x"\n    src={u}\n  />\n);',
+      'const A = () => <div tabIndex={1}>a</div>;',
+      'const A = () => <div tabIndex={on ? 2 : -1}>a</div>;',
+      'const A = () => <div tabindex="3">a</div>;',
+      'const A = () => <button aria-label="">a</button>;',
+      "const A = () => <button aria-label={''}>a</button>;",
+      "const A = () => <button aria-label={name || ''}>a</button>;",
+      'const A = () => <button aria-label={`  `}>a</button>;',
+    ];
+    for (const code of bad) expect(attrProblems('x.tsx', code), code).toHaveLength(1);
+    const ok = [
+      'const A = () => <img src="a.png" alt="" />;',
+      'const A = () => <img src="a.png" alt={name} />;',
+      'const A = () => <img {...p} />;',
+      'const A = () => <div tabIndex={0}>a</div>;',
+      'const A = () => <div tabIndex={-1}>a</div>;',
+      'const A = () => <div tabIndex={on ? 0 : -1}>a</div>;',
+      'const A = () => <button aria-label={name}>a</button>;',
+      'const A = () => <button aria-label={on ? "Sí" : "No"}>a</button>;',
+    ];
+    for (const code of ok) expect(attrProblems('x.tsx', code), code).toEqual([]);
   });
 });

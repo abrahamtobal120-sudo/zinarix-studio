@@ -67,6 +67,7 @@ function fakePrinter(opts: { connack?: number; state?: string } = {}) {
           send(Buffer.from([0x90, 3, p.body[0]!, p.body[1]!, 0]), true);
         } else if (p.type === B.PKT.PUBLISH) {
           const { topic, payload } = B.parsePublish(p);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON of any shape, read deep in the test
           const json = JSON.parse(payload.toString()) as Record<string, any>;
           got.push({ topic, json });
           const report = `device/${SERIAL}/report`;

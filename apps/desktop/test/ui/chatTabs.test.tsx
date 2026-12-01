@@ -130,12 +130,12 @@ describe('chat tabs on ui/Tabs', () => {
   it('a single chat has no close button; with two, each tab has one', () => {
     openChats('Solo');
     const { unmount } = render(<ChatPanel />);
-    expect(screen.queryByRole('button', { name: 'Close Solo' })).toBeNull();
+    expect(screen.queryByLabelText('Close Solo')).toBeNull();
     unmount();
     openChats('Otro');
     render(<ChatPanel />);
-    expect(screen.getByRole('button', { name: 'Close Solo' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Close Otro' })).toBeTruthy();
+    expect(screen.getByLabelText('Close Solo')).toBeTruthy();
+    expect(screen.getByLabelText('Close Otro')).toBeTruthy();
   });
 
   it('arrows move the focus without switching; Enter shows that chat', async () => {

@@ -105,6 +105,7 @@ describe('openapi specs', () => {
       enum: ['x', 'y'],
     });
     expect(resolveRef(spec, 'other.json#/x')).toBeUndefined();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON of any shape, read deep in the test
     const pet = deref(spec, { $ref: '#/components/schemas/Pet' }, 5) as Record<string, any>;
     expect(pet['x-ref']).toBe('Pet');
     expect(pet.properties.owner['x-ref']).toBe('Owner');
@@ -112,6 +113,7 @@ describe('openapi specs', () => {
       $ref: '#/components/schemas/Pet',
       'x-ciclo': true,
     });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON of any shape, read deep in the test
     const shallow = deref(spec, { $ref: '#/components/schemas/Pet' }, 1) as Record<string, any>;
     expect(shallow.properties.owner).toEqual({ $ref: '#/components/schemas/Owner' });
     expect(schemaSummary(spec, { $ref: '#/components/schemas/a~1b' })).toContain('"x"|"y"');

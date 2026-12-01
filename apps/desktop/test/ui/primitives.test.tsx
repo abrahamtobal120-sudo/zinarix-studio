@@ -518,7 +518,7 @@ describe('Tabs: close, extras and overflow', () => {
     const onClose = vi.fn();
     render(<Closable onClose={onClose} />);
     for (const tab of screen.getAllByRole('tab')) expect(tab.querySelector('button')).toBeNull();
-    const close = screen.getByRole('button', { name: 'Cerrar Archivo b' });
+    const close = screen.getByLabelText('Cerrar Archivo b');
     expect(close.closest('[role="tab"]')).toBeNull();
     expect(close.parentElement).toBe(screen.getAllByRole('tab')[1]!.parentElement);
     expect(close.getAttribute('tabindex')).toBe('-1');

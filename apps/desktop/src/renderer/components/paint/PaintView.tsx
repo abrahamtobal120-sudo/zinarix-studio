@@ -1487,6 +1487,9 @@ export function PaintView({
           ref={stage}
           className={`pv-stage tool-${st.space ? 'hand' : showTool}`}
           tabIndex={0}
+          // A drawing surface driven by its own keys: an application, so a name is allowed and
+          // screen readers pass the keys through.
+          role="application"
           aria-label={tg('paintCanvas')}
           onPointerDown={onDown}
           onPointerMove={onMove}
@@ -1751,19 +1754,12 @@ export function PaintView({
                 .map((l, i) => ({ l, i }))
                 .reverse()
                 .map(({ l, i }) => (
-                  // The row is a button (Enter or Space make it the active layer; F2 renames it,
-                  // like the double click). Keys on the eye or the name field stay theirs.
+                  // The row holds the eye and a button with the thumbnail and the name (Enter or
+                  // Space make it the active layer; F2 renames it, like the double click). A button
+                  // may not hold another, so the eye sits beside it (axe nested-interactive).
                   <div
                     key={l.id}
                     className={`pv-layer ${i === st.active ? 'on' : ''}`}
-                    aria-current={i === st.active ? 'true' : undefined}
-                    {...pressable<HTMLDivElement>(
-                      () => {
-                        st.active = i;
-                        bump();
-                      },
-                      { F2: () => setRenaming(l.id) },
-                    )}
                     onDoubleClick={() => setRenaming(l.id)}
                   >
                     <IconButton
@@ -1774,8 +1770,22 @@ export function PaintView({
                       pressed={!l.visible}
                       onClick={(e) => (e.stopPropagation(), setMeta({ visible: !l.visible }, i))}
                     />
-                    <Thumb canvas={l.canvas} tick={st.undo.length + st.redo.length} />
-                    {renaming === l.id ? (
+                    <div
+                      className="pv-layer-pick"
+                      aria-current={i === st.active ? 'true' : undefined}
+                      aria-label={l.name}
+                      {...pressable<HTMLDivElement>(
+                        () => {
+                          st.active = i;
+                          bump();
+                        },
+                        { F2: () => setRenaming(l.id) },
+                      )}
+                    >
+                      <Thumb canvas={l.canvas} tick={st.undo.length + st.redo.length} />
+                      {renaming !== l.id && <span className="pv-layer-name">{l.name}</span>}
+                    </div>
+                    {renaming === l.id && (
                       <Input
                         autoFocus
                         aria-label={tg('layerRename')}
@@ -1791,8 +1801,6 @@ export function PaintView({
                           if (e.key === 'Escape') setRenaming(null);
                         }}
                       />
-                    ) : (
-                      <span className="pv-layer-name">{l.name}</span>
                     )}
                     {l.blend !== 'normal' && (
                       <span className="pv-tag">{tg(`blend_${l.blend}` as KeyG)}</span>

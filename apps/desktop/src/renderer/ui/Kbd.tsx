@@ -44,7 +44,14 @@ export function Kbd({
   const parts = splitKeys(keys).map((k) => (mac ? (MAC_KEYS[k.toLowerCase()] ?? k) : k));
   const name = mac ? parts.map((k) => MAC_NAMES[k] ?? k).join('+') : keys;
   return (
-    <kbd data-ui="kbd" className={className ? `ui-kbd ${className}` : 'ui-kbd'} aria-label={name}>
+    // role="img": an aria-label on a bare <kbd> (no role) is not read by every screen reader;
+    // as an image the whole shortcut is one name, and the drawn keys stay hidden.
+    <kbd
+      data-ui="kbd"
+      role="img"
+      className={className ? `ui-kbd ${className}` : 'ui-kbd'}
+      aria-label={name}
+    >
       {parts.map((k, i) => (
         <span key={i} className="ui-kbd-key" aria-hidden="true">
           {k}

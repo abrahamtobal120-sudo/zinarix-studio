@@ -65,6 +65,7 @@ import {
 } from './videoStore';
 import { projectDuration } from '../../../shared/video';
 import { tcap } from '../../tableStrings';
+import { keepScrollRegionsReachable } from '../../scrollRegions';
 
 const TABS: { id: StudioTab; key: VideoKey; icon: IconName; phase?: number; soon?: VideoKey }[] = [
   { id: 'media', key: 'tabMedia', icon: 'folder' },
@@ -106,6 +107,12 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
   const tools = useV((s) => s.tools);
   const [layout, setLayout] = useState<Layout>(loadLayout);
   const [gone, setGone] = useState(!visible);
+
+  // A side panel that scrolls with only text in it gets a Tab stop (scrollRegions.ts).
+  useEffect(() => {
+    const el = root.current;
+    return el ? keepScrollRegionsReachable(el, '.vs-fx-panel') : undefined;
+  }, []);
 
   // Fade out, then take it out of the layout (it stays mounted).
   useEffect(() => {

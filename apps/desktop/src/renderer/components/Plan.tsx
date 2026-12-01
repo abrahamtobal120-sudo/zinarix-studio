@@ -26,6 +26,7 @@ import { Field, Input } from '../ui/Input';
 import { StepProgress, useStepTitle } from './onbSteps';
 import { openProviders } from './providersNav';
 import { tcap } from '../tableStrings';
+import { tnews, type NewsKey } from './newsStrings';
 
 const close = () => setState({ modal: null });
 const buy = () => void api().app.openExternal(getState().license.buyUrl);
@@ -363,14 +364,30 @@ export function introOnStart(version: string, hasModels: boolean): void {
     return setState({ modal: { kind: 'quiz' } });
   }
   const seen = stored(SEEN_VERSION_KEY);
+  const onboarded = stored(ONBOARDED_KEY) !== null;
   store(SEEN_VERSION_KEY, version);
-  if (!stored(ONBOARDED_KEY)) {
-    store(ONBOARDED_KEY, '1');
-    if (!hasModels) return setState({ modal: { kind: 'welcome' } });
+  if (!onboarded) store(ONBOARDED_KEY, '1');
+  const show = introToShow({ seen, version, onboarded, hasModels, usedBefore: USED_BEFORE });
+  if (show) setState({ modal: { kind: show } });
+}
+
+/**
+ * What to show on start (pure, F9.1.1): the guided setup for a first start without an AI;
+ * "what's new" once per version for someone who used Zinarix before; else nothing.
+ */
+export function introToShow(o: {
+  seen: string | null;
+  version: string;
+  onboarded: boolean;
+  hasModels: boolean;
+  usedBefore: boolean;
+}): 'welcome' | 'whatsNew' | null {
+  if (!o.onboarded) {
+    if (!o.hasModels) return 'welcome';
     // A brand-new install that already found an AI (local models): nothing is "new" yet.
-    if (!USED_BEFORE) return;
+    if (!o.usedBefore) return null;
   }
-  if (seen !== version && hasModels) setState({ modal: { kind: 'whatsNew' } });
+  return o.seen !== o.version && o.hasModels ? 'whatsNew' : null;
 }
 
 /** What comes after the questionnaire (the guided setup or what's new); none when repeated. */
@@ -579,13 +596,13 @@ export function Onboarding() {
   );
 }
 
-const NEWS: { icon: IconName; title: Key; body: Key; keys?: string }[] = [
-  { icon: 'message', title: 'newChats', body: 'newChatsBody', keys: 'Ctrl+Alt+N' },
-  { icon: 'columns', title: 'newSplit', body: 'newSplitBody', keys: 'Ctrl+Alt+D' },
-  { icon: 'window', title: 'newWindows', body: 'newWindowsBody', keys: 'Ctrl+Shift+N' },
-  { icon: 'globe', title: 'newBrowser', body: 'newBrowserBody' },
-  { icon: 'users', title: 'newDelegate', body: 'newDelegateBody' },
-  { icon: 'handoff', title: 'newHandoff', body: 'newHandoffBody' },
+/** 0.7.0: five points at most, each with the place or keys to try it (newsStrings.ts). */
+const NEWS: { icon: IconName; title: NewsKey; body: NewsKey; where: NewsKey }[] = [
+  { icon: 'palette', title: 'uiTitle', body: 'uiBody', where: 'uiWhere' },
+  { icon: 'eye', title: 'a11yTitle', body: 'a11yBody', where: 'a11yWhere' },
+  { icon: 'keyboard', title: 'keysTitle', body: 'keysBody', where: 'keysWhere' },
+  { icon: 'info', title: 'aboutTitle', body: 'aboutBody', where: 'aboutWhere' },
+  { icon: 'wrench', title: 'devTitle', body: 'devBody', where: 'devWhere' },
 ];
 
 /** First launch of a new version: what changed, with the shortcuts to try it. */
@@ -611,9 +628,9 @@ export function WhatsNew() {
               <Icon name={n.icon} size={18} />
             </span>
             <div>
-              <b>{t(n.title)}</b>
-              <p>{t(n.body)}</p>
-              {n.keys && <kbd>{n.keys}</kbd>}
+              <b>{tnews(n.title)}</b>
+              <p>{tnews(n.body)}</p>
+              <kbd>{tnews(n.where)}</kbd>
             </div>
           </div>
         ))}

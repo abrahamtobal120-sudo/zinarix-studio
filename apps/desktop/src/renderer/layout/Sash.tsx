@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 /** Pixels a separator moves per arrow key press. */
 const SASH_STEP = 16;
@@ -24,13 +24,39 @@ export function Sash({
   onDrag: (delta: number) => void;
 }) {
   const last = useRef(0);
+  const self = useRef<HTMLDivElement>(null);
+  // A focusable separator must say where it is (ARIA 1.2, axe "aria-required-attr"): its
+  // position along its container, in %, measured whenever the container or the layout changes.
+  const [now, setNow] = useState(50);
+  useLayoutEffect(() => {
+    const el = self.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const measure = () => {
+      const b = box.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const span = dir === 'x' ? b.width : b.height;
+      const at = dir === 'x' ? r.left - b.left : r.top - b.top;
+      setNow(span > 0 ? Math.max(0, Math.min(100, Math.round((at / span) * 100))) : 50);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    for (const sib of [el.previousElementSibling, el.nextElementSibling]) if (sib) ro.observe(sib);
+    return () => ro.disconnect();
+  }, [dir]);
   return (
     <div
+      ref={self}
       className={`sash sash-${dir}${className ? ` ${className}` : ''}`}
       role="separator"
       // A vertical bar (between columns) resizes horizontally, and the other way round.
       aria-orientation={dir === 'x' ? 'vertical' : 'horizontal'}
       aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={now}
       title={label}
       tabIndex={0}
       onKeyDown={(e) => {

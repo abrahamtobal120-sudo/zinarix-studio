@@ -104,7 +104,7 @@ describe('editor tabs (F3.2.3)', () => {
     expect(tabs[0]!.getAttribute('title')).toBe('src/a.ts');
     for (const tab of tabs) expect(tab.querySelector('button')).toBeNull();
     // Each close button is beside its tab, with a name.
-    expect(screen.getAllByRole('button', { name: /^Close / })).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^Close /)).toHaveLength(2);
   });
 
   it('arrow keys move the focus only; Enter brings the tab to the front', async () => {

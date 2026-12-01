@@ -26,11 +26,16 @@ export function Licenses() {
       <p>{t('licensesFfmpeg')}</p>
       <details open>
         <summary>{t('licensesFfmpegSource')}</summary>
-        <pre style={pre}>{ffmpegSource}</pre>
+        {/* A long text that scrolls: a Tab stop, so the keyboard can scroll it (WCAG 2.1.1). */}
+        <pre style={pre} tabIndex={0} aria-label={t('licensesFfmpegSource')}>
+          {ffmpegSource}
+        </pre>
       </details>
       <details>
         <summary>{t('licensesGpl')}</summary>
-        <pre style={pre}>{gplText}</pre>
+        <pre style={pre} tabIndex={0} aria-label={t('licensesGpl')}>
+          {gplText}
+        </pre>
       </details>
       <ThirdPartyNotices />
     </Modal>
