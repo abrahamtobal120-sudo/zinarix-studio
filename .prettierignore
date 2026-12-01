@@ -5,3 +5,6 @@ catalog/providers.json
 # Bench fixtures: some are about tabs and line endings, so they must stay byte for byte.
 evals/tasks
 evals/results
+
+# State the app writes itself (Modo Fases): not hand-edited.
+.zinarix/

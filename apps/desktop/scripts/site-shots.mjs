@@ -227,6 +227,21 @@ const step = async (name, fn) => {
   await win.waitForTimeout(300);
 };
 await win.waitForSelector('.tree-row');
+// The first-run questionnaire (and the welcome guide) come over a fresh profile, sometimes late:
+// skip them whenever they show, as a person who already set the app up.
+const skipIntro = async () => {
+  for (const name of [/^(Saltar|Skip)$/, /^(Omitir|Saltar guía|Skip)$/])
+    await win
+      .locator('.onboarding')
+      .getByRole('button', { name })
+      .first()
+      .click({ timeout: 300 })
+      .catch(() => {});
+};
+await win.waitForTimeout(1500);
+await skipIntro();
+const skipper = setInterval(() => void skipIntro(), 1500);
+process.on('exit', () => clearInterval(skipper));
 await win.locator('.tree-row', { hasText: 'src' }).first().click();
 await win.locator('.tree-row', { hasText: 'server.js' }).first().click();
 await win.waitForTimeout(700);

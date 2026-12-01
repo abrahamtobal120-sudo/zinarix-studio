@@ -121,7 +121,12 @@ import {
   runGraphicsTool,
 } from './media/graphicsTools.js';
 import type { Raster } from './media/svgRaster.js';
-import { DOCKER_TOOL_NAMES, DOCKER_TOOLS, dockerPreview, runDockerTool } from './docker/dockerTools.js';
+import {
+  DOCKER_TOOL_NAMES,
+  DOCKER_TOOLS,
+  dockerPreview,
+  runDockerTool,
+} from './docker/dockerTools.js';
 import {
   INTEGRATION_READ_ONLY,
   INTEGRATION_TOOL_NAMES,
@@ -136,7 +141,12 @@ import type { IntegrationId } from '../shared/integrations.js';
 import type { DockerService } from './docker/docker.js';
 import { PIO_TOOL_NAMES, PIO_TOOLS, pioPreview, runPioTool } from './hardware/platformioTools.js';
 import type { PlatformioService } from './hardware/platformio.js';
-import { MOBILE_TOOL_NAMES, MOBILE_TOOLS, mobilePreview, runMobileTool } from './mobile/mobileTools.js';
+import {
+  MOBILE_TOOL_NAMES,
+  MOBILE_TOOLS,
+  mobilePreview,
+  runMobileTool,
+} from './mobile/mobileTools.js';
 import { GAME_TOOL_NAMES, GAME_TOOLS, gamePreview, runGameTool } from './games/gameTools.js';
 import { CAD_TOOL_NAMES, CAD_TOOLS, cadPreview, runCadTool } from './cad/cadTools.js';
 import {

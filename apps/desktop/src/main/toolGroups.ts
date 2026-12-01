@@ -310,7 +310,9 @@ export const USE_TOOLS_TOOL: ToolDefinition = useToolsTool();
 export const GROUPS_PROMPT_PART = `- ${USE_TOOLS}: Zinarix can do much more than code (${GROUP_IDS.filter(
   // Groups of optional integrations are named only by use_tools, and only while they are on.
   (id) => !BY_ID.get(id)!.tools.every((t) => optionalToolService(t.name)),
-).join(', ')}), with tools kept in groups that are not loaded until needed. When a task needs one, call ${USE_TOOLS} with its id first (its description says what each group does); never tell the user something cannot be done before checking the groups.`;
+).join(
+  ', ',
+)}), with tools kept in groups that are not loaded until needed. When a task needs one, call ${USE_TOOLS} with its id first (its description says what each group does); never tell the user something cannot be done before checking the groups.`;
 
 /** ZINARIX_AGENT_TOOLS=all: every group loaded from the first step (how it was before). */
 export function allGroupsForced(): boolean {
