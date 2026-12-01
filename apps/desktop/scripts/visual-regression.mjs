@@ -2,7 +2,7 @@
 // cursor, a fixed clock and fixed paths) in four themes at 1440×900 and compares them pixel by
 // pixel with the references in docs/rediseno/capturas/.
 //   node scripts/visual-regression.mjs             compare; exit 1 when a screen differs in more
-//                                                  than 0.5 % of its pixels (or is missing)
+//                                                  than 0.05 % of its pixels (or is missing)
 //   node scripts/visual-regression.mjs --update    save the screens as the new references
 // Options: --themes dark,light   --out <dir> (default %TEMP%/zs-vr-run)   --only <text>
 // A failing screen gets <out>/diff/<name>.png: the reference dimmed, changed pixels in magenta.
@@ -33,8 +33,12 @@ const update = argv.includes('--update');
 const themes = opt('--themes', 'dark,light,hc-dark,hc-light').split(',');
 const out = resolve(opt('--out', join(tmpdir(), 'zs-vr-run')));
 const only = opt('--only', '');
-/** Share of the pixels of a screen that may differ. */
-export const LIMIT = 0.005;
+/**
+ * Share of the pixels of a screen that may differ. The plan said 0.5 %, but with --freeze two
+ * runs match exactly (0.000 % on all 308 screens) and an accent colour changed by a token moved
+ * only 0.36 % of the start screen: 0.05 % catches it with room to spare.
+ */
+export const LIMIT = 0.0005;
 /** A pixel differs when one channel moves more than this (anti-aliasing noise stays under it). */
 const TOLERANCE = 24;
 

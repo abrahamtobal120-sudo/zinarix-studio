@@ -233,8 +233,13 @@ if (
     .catch(() => false))
 )
   await cmd('view.explorer');
-await page.locator('.tree-row[data-path="a.ts"]').dblclick();
-await page.locator('.tree-row[data-path="b.md"]').dblclick();
+// A tooltip left open by the step before (the pointer rests on a button) can sit over the row:
+// close it and move the pointer away first.
+for (const f of ['a.ts', 'b.md']) {
+  await page.keyboard.press('Escape');
+  await page.mouse.move(2, 600);
+  await page.locator(`.tree-row[data-path="${f}"]`).dblclick({ force: true });
+}
 await page.waitForSelector('.monaco-editor', { timeout: 20000 });
 if (
   !(await page

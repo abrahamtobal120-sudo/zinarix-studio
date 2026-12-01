@@ -37,13 +37,6 @@
     width: 40px;
     height: 40px;
   }
-  .chat-hello {
-    margin: 0 0 2px;
-    padding-inline: 8px;
-    font-size: var(--text-md);
-    font-weight: 600;
-    color: var(--fg-strong);
-  }
   .chat-keys {
     display: flex;
     flex-wrap: wrap;

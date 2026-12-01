@@ -15,27 +15,6 @@
     align-items: center;
     flex-shrink: 0;
   }
-  .bicon {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--fg);
-    transition:
-      background var(--motion-short) var(--ease-standard),
-      color var(--motion-short) var(--ease-standard);
-  }
-  .bicon:hover:not(:disabled) {
-    background: var(--hover);
-    color: var(--fg-strong);
-  }
-  .bicon:disabled {
-    opacity: 0.3;
-    cursor: default;
-  }
   .browser-omni {
     position: relative;
     flex: 1;
@@ -356,35 +335,6 @@
   }
   .tab-globe {
     color: var(--brand);
-  }
-  /* Quick open (Ctrl+P) rows */
-  .qo-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    width: 100%;
-  }
-  .qo-icon {
-    width: 18px;
-    text-align: center;
-  }
-  .qo-name {
-    color: var(--fg-strong);
-    flex-shrink: 0;
-  }
-  .qo-dir {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: var(--fg-dim);
-    font-size: var(--text-sm);
-  }
-  .qo-name mark {
-    background: transparent;
-    color: var(--focus);
-    font-weight: 700;
   }
   .search-view .sx-fuzzy mark {
     background: transparent;

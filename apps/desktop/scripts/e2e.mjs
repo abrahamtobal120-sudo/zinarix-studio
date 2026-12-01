@@ -158,8 +158,11 @@ async function splitEditor(run, project, fail) {
     fail('saving from the side editor did not write its file');
   // The divider drags: the main group goes to about 30 % of the row.
   const row = await win.locator('.editor-split').boundingBox();
-  // Since the editor grid (0B.1) the divider leads the side column, beside its groups.
-  const divider = win.locator('.editor-split .editor-split-handle.is-col').first();
+  // Since the editor grid (0B.1) the divider leads the side column, beside its groups; before
+  // it, the divider sat inside the side group. Either layout passes.
+  const divider = win
+    .locator('.editor-split .editor-split-handle.is-col, .editor-side .editor-split-handle')
+    .first();
   const handle = await divider.boundingBox();
   if (!row || !handle) return fail('the split editor has no divider');
   const mainWidth = async () =>

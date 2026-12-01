@@ -1,0 +1,98 @@
+{
+  "task": "F8.2.1",
+  "date": "2026-11-30",
+  "commit": "5fb9845",
+  "machine": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 265",
+    "cores": 20,
+    "platform": "win32"
+  },
+  "note": "Medido sobre lo guardado (HEAD, worktree limpio), no sobre la copia de trabajo, que incluye funciones sin guardar de otra sesión (allí el arranque daba 1056 ms y el paquete +11.7 %). La línea base se volvió a medir hoy en la misma PC compilando 55137b8.",
+  "startup": {
+    "runs": 5,
+    "windowMsMedian": 325,
+    "readyMsMedian": 777,
+    "readyMsMin": 693,
+    "readyMsMax": 818,
+    "baselineToday": {
+      "windowMsMedian": 324,
+      "readyMsMedian": 667
+    },
+    "baselinePlan": 740,
+    "goalMs": 815,
+    "ok": true
+  },
+  "initialBundle": {
+    "rawKB": 6541.5,
+    "gzipKB": 1758.4,
+    "files": 17,
+    "baselineRawKB": 6180,
+    "baselineGzipKB": 1637.3,
+    "growthPct": 5.8,
+    "goalPct": 8,
+    "ok": true,
+    "proposal": "Lo más grande que entra al arranque y podría diferirse: la terminal (xterm, ~350 KB), importada de forma estática por 15 módulos; un terminalApi.ts ligero que la cargue al abrir el panel la sacaría del paquete inicial."
+  },
+  "animation": {
+    "scenarios": [
+      {
+        "id": "paneles",
+        "fps": 54.6,
+        "slowPct": 0,
+        "maxMs": 19.5
+      },
+      {
+        "id": "ajustes",
+        "fps": 54.5,
+        "slowPct": 0,
+        "maxMs": 19.4
+      },
+      {
+        "id": "paleta",
+        "fps": 54.3,
+        "slowPct": 0,
+        "maxMs": 19.4
+      },
+      {
+        "id": "pestanas-editor",
+        "fps": 54.6,
+        "slowPct": 0.6,
+        "maxMs": 24.4
+      },
+      {
+        "id": "cambio-chat",
+        "fps": 54.6,
+        "slowPct": 0.6,
+        "maxMs": 25.2
+      },
+      {
+        "id": "avisos",
+        "fps": 54.4,
+        "slowPct": 0,
+        "maxMs": 19.4
+      },
+      {
+        "id": "menu-mas",
+        "fps": 54.2,
+        "slowPct": 0,
+        "maxMs": 19.4
+      },
+      {
+        "id": "respuesta-3000",
+        "fps": 55.1,
+        "slowPct": 0.2,
+        "maxMs": 29.2
+      }
+    ],
+    "ok": true
+  },
+  "memoryAtRest": {
+    "seconds": 300,
+    "totalMB": 705.8,
+    "baselineTotalMB": 700.6,
+    "growthPct": 0.7,
+    "goalPct": 10,
+    "ok": true,
+    "note": "Copia de trabajo actual frente a 55137b8; suma del working set de todos los procesos (app.getAppMetrics)."
+  }
+}

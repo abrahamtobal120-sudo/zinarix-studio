@@ -1,7 +1,7 @@
 {
   "task": "F5.5.2",
-  "date": "2026-11-30T09:56:49.885Z",
-  "commit": "508f11f",
+  "date": "2026-12-01T02:29:19.587Z",
+  "commit": "5fb9845",
   "reduceMotion": false,
   "machine": {
     "cpu": "Intel(R) Core(TM) Ultra 7 265",
@@ -16,232 +16,105 @@
     {
       "id": "paneles",
       "name": "Abrir y cerrar la barra lateral, el panel y el chat",
-      "frames": 275,
-      "seconds": 5.5,
-      "fps": 49.9,
-      "slowFrames": 1,
-      "slowPct": 0.4,
-      "p95Ms": 18.2,
-      "longestMs": 411.4,
-      "longFrames": [
-        {
-          "ms": 411,
-          "after": "view.explorer",
-          "page": {
-            "ms": 418,
-            "script": 0,
-            "styleLayout": 1,
-            "source": ""
-          }
-        }
-      ],
+      "frames": 305,
+      "seconds": 5.6,
+      "fps": 54.6,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19.1,
+      "longestMs": 19.5,
+      "longFrames": [],
       "ok": true
     },
     {
       "id": "ajustes",
       "name": "Abrir y cerrar Ajustes",
-      "frames": 110,
-      "seconds": 2.9,
-      "fps": 38.1,
-      "slowFrames": 5,
-      "slowPct": 4.5,
-      "p95Ms": 19.1,
-      "longestMs": 367.2,
-      "longFrames": [
-        {
-          "ms": 358,
-          "after": "app.settings",
-          "page": {
-            "ms": 366,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        },
-        {
-          "ms": 367,
-          "after": "Esc",
-          "page": {
-            "ms": 378,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        },
-        {
-          "ms": 249,
-          "after": "Esc",
-          "page": {
-            "ms": 251,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        }
-      ],
+      "frames": 154,
+      "seconds": 2.8,
+      "fps": 54.5,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19,
+      "longestMs": 19.4,
+      "longFrames": [],
       "ok": true
     },
     {
       "id": "paleta",
       "name": "Abrir la paleta de comandos",
-      "frames": 122,
-      "seconds": 2.8,
-      "fps": 42.9,
-      "slowFrames": 3,
-      "slowPct": 2.5,
-      "p95Ms": 18.3,
-      "longestMs": 369.6,
-      "longFrames": [
-        {
-          "ms": 353,
-          "after": "palette",
-          "page": {
-            "ms": 359,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        },
-        {
-          "ms": 370,
-          "after": "Esc",
-          "page": {
-            "ms": 374,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        }
-      ],
+      "frames": 155,
+      "seconds": 2.9,
+      "fps": 54.3,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19,
+      "longestMs": 19.4,
+      "longFrames": [],
       "ok": true
     },
     {
       "id": "pestanas-editor",
       "name": "Cambiar de pestaña de editor",
-      "frames": 151,
-      "seconds": 3.2,
-      "fps": 47.8,
-      "slowFrames": 3,
-      "slowPct": 2,
-      "p95Ms": 18.6,
-      "longestMs": 280.3,
-      "longFrames": [
-        {
-          "ms": 248,
-          "after": "b.md",
-          "page": {
-            "ms": 248,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        },
-        {
-          "ms": 280,
-          "after": "a.ts",
-          "page": {
-            "ms": 294,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        }
-      ],
+      "frames": 167,
+      "seconds": 3.1,
+      "fps": 54.6,
+      "slowFrames": 1,
+      "slowPct": 0.6,
+      "p95Ms": 19,
+      "longestMs": 24.4,
+      "longFrames": [],
       "ok": true
     },
     {
       "id": "cambio-chat",
       "name": "Cambiar de chat",
-      "frames": 141,
-      "seconds": 3.1,
-      "fps": 46,
-      "slowFrames": 4,
-      "slowPct": 2.8,
-      "p95Ms": 18.6,
-      "longestMs": 301,
-      "longFrames": [
-        {
-          "ms": 301,
-          "after": "chat 2",
-          "page": {
-            "ms": 302,
-            "script": 0,
-            "styleLayout": 2,
-            "source": ""
-          }
-        },
-        {
-          "ms": 287,
-          "after": "chat 1",
-          "page": {
-            "ms": 296,
-            "script": 0,
-            "styleLayout": 2,
-            "source": ""
-          }
-        }
-      ],
+      "frames": 165,
+      "seconds": 3,
+      "fps": 54.6,
+      "slowFrames": 1,
+      "slowPct": 0.6,
+      "p95Ms": 19,
+      "longestMs": 25.2,
+      "longFrames": [],
       "ok": true
     },
     {
       "id": "avisos",
       "name": "Mostrar 3 avisos",
-      "frames": 96,
+      "frames": 92,
       "seconds": 1.7,
-      "fps": 56.2,
+      "fps": 54.4,
       "slowFrames": 0,
       "slowPct": 0,
-      "p95Ms": 18.4,
-      "longestMs": 19.1,
+      "p95Ms": 19.3,
+      "longestMs": 19.4,
       "longFrames": [],
       "ok": true
     },
     {
       "id": "menu-mas",
       "name": "Abrir el menú \"+\"",
-      "frames": 145,
+      "frames": 160,
       "seconds": 3,
-      "fps": 48.8,
-      "slowFrames": 1,
-      "slowPct": 0.7,
-      "p95Ms": 18.2,
-      "longestMs": 409.7,
-      "longFrames": [
-        {
-          "ms": 410,
-          "after": "Esc",
-          "page": {
-            "ms": 415,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        }
-      ],
+      "fps": 54.2,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19.1,
+      "longestMs": 19.4,
+      "longFrames": [],
       "ok": true
     },
     {
       "id": "respuesta-3000",
       "name": "Respuesta simulada de 3000 palabras",
-      "frames": 520,
-      "seconds": 9.4,
+      "frames": 510,
+      "seconds": 9.3,
       "fps": 55.1,
-      "slowFrames": 2,
-      "slowPct": 0.4,
-      "p95Ms": 18.2,
-      "longestMs": 301.8,
-      "longFrames": [
-        {
-          "ms": 302,
-          "after": "respuesta",
-          "page": {
-            "ms": 291,
-            "script": 0,
-            "styleLayout": 0,
-            "source": ""
-          }
-        }
-      ],
+      "slowFrames": 1,
+      "slowPct": 0.2,
+      "p95Ms": 18.9,
+      "longestMs": 29.2,
+      "longFrames": [],
       "ok": true
     }
   ],

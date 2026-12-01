@@ -1,11 +1,6 @@
 /* Part of the old styles.css, cut without reordering a rule. Layer `features`; the order of
  * the layers is declared once, at the top of ui/tokens.css. */
 @layer features {
-  /* ---------- agent ---------- */
-  .agent-toggle {
-    flex: 0 0 auto;
-    color: var(--fg);
-  }
   .chat-hints {
     width: 100%;
     max-width: 560px;
@@ -49,26 +44,6 @@
     .chat-empty .chat-mode-hint {
       display: none;
     }
-  }
-  .chat-suggestion {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    text-align: left;
-    padding: 6px 8px;
-    line-height: 1.35;
-    background: transparent;
-    border: 0;
-    border-radius: var(--radius-xs);
-    color: var(--fg);
-  }
-  .chat-suggestion .icon {
-    flex-shrink: 0;
-    color: var(--fg-dim);
-  }
-  .chat-suggestion:hover {
-    background: var(--hover);
-    color: var(--fg-strong);
   }
   .tool-card {
     border: 1px solid var(--border);

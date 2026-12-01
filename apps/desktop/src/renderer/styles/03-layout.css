@@ -56,18 +56,6 @@
   .center-max-panel > .editor-area {
     display: none;
   }
-  /* Toggle that makes an area fill the window. */
-  .max-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: transparent;
-    border: none;
-    color: var(--fg-dim);
-    padding: 4px 6px;
-    cursor: pointer;
-  }
   .max-btn:hover,
   .max-btn.on {
     color: var(--fg);
@@ -169,41 +157,6 @@
     width: 100%;
     margin-bottom: 10px;
   }
-  .run-section {
-    margin: 14px 0 4px;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--fg-dim);
-  }
-  .run-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 24px;
-    padding: 1px 4px;
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .run-row:hover {
-    background: var(--hover);
-  }
-  .run-go {
-    background: transparent;
-    padding: 0 4px;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    flex-shrink: 0;
-  }
-  .run-row:hover .run-go {
-    color: var(--fg-strong);
-  }
-  .run-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex-shrink: 0;
-    max-width: 100%;
-  }
   .run-badge {
     margin-left: 6px;
     padding: 1px 6px;
@@ -211,19 +164,6 @@
     font-size: var(--text-xs);
     background: var(--bg-4);
     color: var(--fg-dim);
-  }
-  .run-file {
-    margin-left: auto;
-    max-width: 45%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    direction: rtl;
-    text-align: right;
-    min-width: 0;
-    flex-shrink: 10;
-  }
-  .run-file:hover {
-    text-decoration: underline;
   }
   .tree {
     overflow: auto;

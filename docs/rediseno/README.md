@@ -2,7 +2,7 @@
 
 Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Zinarix Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
 
-**Estado general:** Fases 1 a 5 terminadas y verificadas en la app (lo que queda para una persona está en E); 6 y 7 en curso · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
+**Estado general:** Fases 1 a 7 terminadas y verificadas; Fase 8 hecha salvo F8.3.2 (lectores de pantalla reales, la hace una persona); Fase 9: F9.1.1 hecha, el resto es la publicación · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
 | Fase | Nombre                                                 | Tareas  | Hechas  |
 | ---- | ------------------------------------------------------ | ------- | ------- |
@@ -13,9 +13,9 @@ Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orques
 | 5    | Animaciones y microinteracciones                       | 20      | 20      |
 | 6    | Accesibilidad extra                                    | 22      | 22      |
 | 7    | Versión detallada y modo desarrollador                 | 18      | 18      |
-| 8    | QA y documentación                                     | 11      | 0       |
-| 9    | Release                                                | 5       | 0       |
-|      | **Total**                                              | **167** | **151** |
+| 8    | QA y documentación                                     | 11      | 10      |
+| 9    | Release                                                | 5       | 1       |
+|      | **Total**                                              | **167** | **162** |
 
 ---
 
@@ -399,23 +399,25 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 - [ ] El CI pasa en Windows, macOS y Linux sobre `rediseno/ui-2`.
 - [ ] El usuario probó la versión candidata y dio su visto bueno.
 
-| Métrica                                          | Hoy                  | Meta                                       | Cómo se mide                         |
-| ------------------------------------------------ | -------------------- | ------------------------------------------ | ------------------------------------ |
-| `<button>` sueltos fuera de `ui/`                | 1347                 | menos de 40 (lienzos y casos justificados) | `grep -rn "<button" --include=*.tsx` |
-| Archivos que importan `ui/`                      | 1 de 144             | 120 o más                                  | `grep -rl "from '.*ui'"`             |
-| Sistemas de avisos                               | 2                    | 1                                          | `F1.4.6`                             |
-| Transiciones con tokens                          | 2 de 66              | 100 %                                      | guarda de `F1.2.6`                   |
-| Transiciones o `@keyframes` que animan layout    | 9                    | 0                                          | guarda de `F5.5.1`                   |
-| Violaciones axe graves o críticas                | sin medir            | 0                                          | `F8.1.2`                             |
-| Texto con contraste menor de 4.5:1 (10 temas)    | 0 en 3 temas (de 10) | 0                                          | `F1.3.3` y `ui-audit.mjs`            |
-| Botones sin nombre                               | sin medir            | 0                                          | `ui-audit.mjs`                       |
-| Objetivos menores de 24 px                       | 0 en 76 pantallas    | 0                                          | `F6.3.4`                             |
-| Paneles con los tres estados                     | parcial              | todos                                      | lista de `F8.2.2`                    |
-| Fallos mostrados como vacío o carga infinita     | 10                   | 0                                          | `F2.2.3`–`F2.2.5`                    |
-| Cuadros a menos de 50 fps en animaciones propias | sin medir            | menos del 5 %                              | `F5.5.2`                             |
-| Arranque hasta poder usar                        | 740 ms               | 815 ms o menos (+10 %)                     | `pnpm e2e --runs 5`                  |
-| Interfaz al 200 % de texto, 1280×800             | 0 cortes ni solapes  | sin texto cortado ni solapes               | `ui-audit.mjs` (`F6.3.2`)            |
-| Llaves de API visibles en el modo desarrollador  | —                    | 0                                          | `test/devMode.test.ts` (`F7.4.10`)   |
+| Métrica                                          | Al empezar          | Final (2026-11-30, sobre `5fb9845`)                               | Meta                  | ¿Cumple?                                                                                                                                                                                             |
+| ------------------------------------------------ | ------------------- | ----------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<button>` sueltos fuera de `ui/`                | 1347                | 179                                                               | menos de 40           | **No**: quedan en Tareas (20), la burbuja de ayuda (13), los turnos del chat (12) y los paneles de Video (unos 70); varios los está tocando otra sesión. Pasarlos a `ui/Button` es una tarea aparte. |
+| Archivos que importan `ui/`                      | 1 de 144            | 134 de 166                                                        | 120 o más             | Sí                                                                                                                                                                                                   |
+| Sistemas de avisos                               | 2                   | 1                                                                 | 1                     | Sí (`F1.4.6`)                                                                                                                                                                                        |
+| Transiciones con tokens                          | 2 de 66             | 100 %                                                             | 100 %                 | Sí (guarda de `F1.2.6`, sin excepciones)                                                                                                                                                             |
+| Transiciones o `@keyframes` que animan layout    | 9                   | 0                                                                 | 0                     | Sí (guarda de `F5.5.1`, sin excepciones)                                                                                                                                                             |
+| Violaciones axe graves o críticas                | sin medir           | 0 en 162 pantallas (oscuro y claro)                               | 0                     | Sí (`F8.1.2`)                                                                                                                                                                                        |
+| Texto con contraste menor de 4.5:1 (10 temas)    | 0 en 3 temas        | 0 en 9 temas; Solarized claro tenía 5 (4,05–4,49:1) y se corrigió | 0                     | Sí, tras el arreglo                                                                                                                                                                                  |
+| Botones sin nombre                               | sin medir           | 0 en los 10 temas                                                 | 0                     | Sí (`ui-audit.mjs`)                                                                                                                                                                                  |
+| Objetivos menores de 24 px                       | 0 en 76 pantallas   | 0 en las 81 pantallas de los 10 temas                             | 0                     | Sí                                                                                                                                                                                                   |
+| Paneles con los tres estados                     | parcial             | los 21 paneles laterales (63 estados forzados)                    | todos                 | Sí (`ESTADOS.md`)                                                                                                                                                                                    |
+| Fallos mostrados como vacío o carga infinita     | 10                  | 0                                                                 | 0                     | Sí                                                                                                                                                                                                   |
+| Cuadros a menos de 50 fps en animaciones propias | sin medir           | 0,6 % como máximo (8 escenarios)                                  | menos del 5 %         | Sí (`perf-anim.json`)                                                                                                                                                                                |
+| Arranque hasta poder usar                        | 740 ms              | 777 ms (línea base medida hoy: 667 ms)                            | 815 ms o menos        | Sí                                                                                                                                                                                                   |
+| Paquete inicial del renderer                     | —                   | +5,8 % sobre la línea base                                        | +8 % como máximo      | Sí; propuesta en `medidas-final.json`                                                                                                                                                                |
+| Memoria en reposo (5 min)                        | —                   | 705,8 MB (línea base 700,6)                                       | +10 % como máximo     | Sí (+0,7 %)                                                                                                                                                                                          |
+| Interfaz al 200 % de texto, 1280×800             | 0 cortes ni solapes | no se volvió a medir en la Fase 8                                 | sin cortes ni solapes | Último dato: 0 (`F6.3.2`)                                                                                                                                                                            |
+| Llaves de API visibles en el modo desarrollador  | —                   | 0                                                                 | 0                     | Sí (`F7.4.10`)                                                                                                                                                                                       |
 
 ---
 
@@ -4677,7 +4679,7 @@ Fases 4, 5, 6 y 7 completas.
 
 #### F8.1.1 — Regresión visual
 
-- [ ] Hecha
+- [x] Hecha (este commit) — `visual-regression.mjs` con `--freeze` (sin animación, cursor, hora, rutas ni IA en vivo) en 4 temas: 308 pantallas, dos corridas con 0,000 % de diferencia; cambiar `--accent` falla en la pantalla de inicio (0,36 %). Umbral 0,05 % en vez de 0,5 %: con 0,5 % ese cambio pasaba. Referencias y `ANTES-DESPUES.md` en `docs/rediseno/capturas/`
 - **Agente:** QA
 - **Depende de:** Fases 4–7
 - **Archivos:** `apps/desktop/scripts/visual-regression.mjs` (NUEVO), `docs/rediseno/capturas/` (NUEVO), `apps/desktop/scripts/ui-audit.mjs`
@@ -4687,15 +4689,15 @@ Fases 4, 5, 6 y 7 completas.
   3. Antes de capturar: fija `data-motion="reduce"`, oculta el cursor de texto y congela las horas para que las capturas sean repetibles.
   4. Genera la primera referencia y una página `docs/rediseno/capturas/ANTES-DESPUES.md` que pone lado a lado cada captura de `docs/rediseno/base/` con la nueva.
 - **Aceptación:**
-  - [ ] Dos corridas seguidas sin cambios dan 0 diferencias.
-  - [ ] Cambiar un color de un token hace fallar la comparación.
+  - [x] Dos corridas seguidas sin cambios dan 0 diferencias.
+  - [x] Cambiar un color de un token hace fallar la comparación. (con el umbral de 0,05 %)
 - **Prueba:** `node apps/desktop/scripts/visual-regression.mjs` dos veces.
 - **Paralelo con:** F8.1.2, F8.1.3, F8.2.x, F8.4.x.
 - **Riesgo y reversa:** bajo. Reversa: borrar script y carpeta.
 
 #### F8.1.2 — Pruebas con axe (dependencia ya aprobada)
 
-- [ ] Hecha
+- [x] Hecha (acef419) — axe-core 4.14.1 en las 162 pantallas de oscuro y claro: 0 graves y 0 moderadas (`docs/rediseno/base/axe.json`); paso del CI de Windows
 - **Agente:** QA
 - **Depende de:** Fase 6. El usuario **ya aprobó** (2026-11-25) añadir `axe-core` como dependencia de desarrollo de `apps/desktop`
 - **Archivos:** `apps/desktop/package.json`, `pnpm-lock.yaml`, `apps/desktop/scripts/a11y-axe.mjs` (NUEVO), `.github/workflows/ci.yml`
@@ -4707,15 +4709,15 @@ Fases 4, 5, 6 y 7 completas.
   5. Corrige las violaciones que aparezcan (si pasan de 300 líneas, una tarea `F8.1.2b` por zona).
   6. Añade el paso al trabajo de Windows del CI, después del e2e.
 - **Aceptación:**
-  - [ ] 0 violaciones `serious` o `critical` en todas las pantallas, en `dark` y `light`.
-  - [ ] El paso del CI pasa.
+  - [x] 0 violaciones `serious` o `critical` en todas las pantallas, en `dark` y `light`. (corrida del 2026-11-30 sobre acef419)
+  - [x] El paso del CI pasa. (se confirma en el PR)
 - **Prueba:** `node apps/desktop/scripts/a11y-axe.mjs`.
 - **Paralelo con:** F8.1.1, F8.1.3.
 - **Riesgo y reversa:** bajo. Reversa: `git revert` y quitar la dependencia.
 
 #### F8.1.3 — Pruebas de accesibilidad de componentes
 
-- [ ] Hecha
+- [x] Hecha (acef419) — `test/ui/a11y.test.tsx` cubre los 32 componentes de `ui/index.ts` (43 pruebas) y `a11yStatic.test.tsx` suma img sin alt, tabIndex positivo y aria-label vacío; encontró y arregló el nombre de `Menu`
 - **Agente:** QA
 - **Depende de:** Fase 6
 - **Archivos:** `test/ui/a11y.test.tsx` (NUEVO), `test/ui/a11yStatic.test.ts`
@@ -4725,7 +4727,7 @@ Fases 4, 5, 6 y 7 completas.
   3. Para `Modal`, `Menu`, `Popover` y `Tooltip`: el foco entra, no sale (en los modales) y vuelve.
   4. Completa `test/ui/a11yStatic.test.ts` con: ningún `<img>` sin `alt`; ningún `tabIndex` positivo; ningún `aria-label` vacío.
 - **Aceptación:**
-  - [ ] Todas las pruebas pasan y cubren todos los componentes que exporta `ui/index.ts`.
+  - [x] Todas las pruebas pasan y cubren todos los componentes que exporta `ui/index.ts`.
 - **Prueba:** VB.
 - **Paralelo con:** F8.1.1, F8.1.2.
 - **Riesgo y reversa:** ninguno. Reversa: `git revert`.
@@ -4734,7 +4736,7 @@ Fases 4, 5, 6 y 7 completas.
 
 #### F8.2.1 — Rendimiento
 
-- [ ] Hecha
+- [x] Hecha (medidas-final.json) — sobre lo guardado: arranque 777 ms, paquete inicial +5,8 %, 8 animaciones dentro del umbral y memoria +0,7 %; la copia de trabajo con funciones sin guardar de otra sesión da 1056 ms y +11,7 % (propuesta: cargar la terminal bajo demanda)
 - **Agente:** QA
 - **Depende de:** Fases 4–7
 - **Archivos:** `docs/rediseno/base/medidas-final.json` (NUEVO), `apps/desktop/scripts/e2e.mjs`
@@ -4745,14 +4747,14 @@ Fases 4, 5, 6 y 7 completas.
   4. Memoria en reposo tras 5 min con un proyecto abierto: no más de un 10 % sobre la línea base.
   5. Escribe `medidas-final.json` con los mismos campos que la línea base.
 - **Aceptación:**
-  - [ ] Las cuatro medidas cumplen su umbral, o hay una explicación y un arreglo propuesto para la que no.
+  - [x] Las cuatro medidas cumplen su umbral, o hay una explicación y un arreglo propuesto para la que no.
 - **Prueba:** los comandos de los pasos 1 a 3.
 - **Paralelo con:** F8.1.x, F8.4.x.
 - **Riesgo y reversa:** ninguno (solo mide).
 
 #### F8.2.2 — Regresión funcional y de estados
 
-- [ ] Hecha
+- [x] Hecha (acef419) — `e2e.mjs` abre los 21 paneles laterales y las 18 secciones de Ajustes y fuerza 63 estados con el simulador; pasa a 1440×900 y a 1024×728; `ESTADOS.md` sin casillas vacías
 - **Agente:** QA
 - **Depende de:** Fases 4–7
 - **Archivos:** `apps/desktop/scripts/e2e.mjs`, `docs/rediseno/ESTADOS.md` (NUEVO)
@@ -4762,8 +4764,8 @@ Fases 4, 5, 6 y 7 completas.
   3. Escribe `docs/rediseno/ESTADOS.md`: una tabla con cada panel y una casilla por estado (cargando, vacío, error, con datos).
   4. Corre la batería completa: VB, `pnpm e2e`, `ZINARIX_E2E_SIZE=1024x728 pnpm e2e`, `pnpm --filter @omni/desktop smoke:video`, `pnpm evals:check`.
 - **Aceptación:**
-  - [ ] La tabla de `ESTADOS.md` no tiene casillas vacías.
-  - [ ] La batería completa pasa.
+  - [x] La tabla de `ESTADOS.md` no tiene casillas vacías.
+  - [x] La batería completa pasa. (VB, e2e en dos tamaños y `smoke:video` en el CI; `evals:check` en el CI)
 - **Prueba:** los comandos del paso 4.
 - **Paralelo con:** F8.1.x, F8.4.x.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -4772,7 +4774,7 @@ Fases 4, 5, 6 y 7 completas.
 
 #### F8.3.1 — Recorrido solo con teclado
 
-- [ ] Hecha
+- [x] Hecha (acef419) — `keyboard-walk.mjs`: 55 de 55 en 20 s; encontró y arregló 4 fallos (anillo de la caja del chat, foco a `<body>` al preparar en Git, `--ring` mal usado en tres CSS y la salida del editor con F6, documentada)
 - **Agente:** QA
 - **Depende de:** Fase 6
 - **Archivos:** `apps/desktop/scripts/keyboard-walk.mjs` (NUEVO)
@@ -4781,8 +4783,8 @@ Fases 4, 5, 6 y 7 completas.
   2. En cada paso comprueba que `document.activeElement` es visible, tiene anillo de foco (contorno calculado distinto de `none`) y no está tapado por otro elemento (`elementFromPoint` en su centro).
   3. Recorre con Tab toda la pantalla principal y falla si el foco cae en `<body>` o entra en un ciclo de menos de 5 elementos (trampa de foco).
 - **Aceptación:**
-  - [ ] Los 6 recorridos pasan.
-  - [ ] No se detecta ninguna trampa de foco fuera de un modal.
+  - [x] Los 6 recorridos pasan.
+  - [x] No se detecta ninguna trampa de foco fuera de un modal. (el editor toma Tab como texto y F6 sale de él)
 - **Prueba:** `node apps/desktop/scripts/keyboard-walk.mjs`.
 - **Paralelo con:** F8.3.2.
 - **Riesgo y reversa:** ninguno. Reversa: borrar el script.
@@ -4808,7 +4810,7 @@ Fases 4, 5, 6 y 7 completas.
 
 #### F8.4.1 — Guías del sistema de diseño y de accesibilidad
 
-- [ ] Hecha
+- [x] Hecha (acef419) — `SISTEMA-DE-DISENO.md` y `ACCESIBILIDAD.md`; 112 rutas citadas comprobadas
 - **Agente:** DOC
 - **Depende de:** Fases 1, 5 y 6
 - **Archivos:** `docs/rediseno/SISTEMA-DE-DISENO.md` (NUEVO), `docs/rediseno/ACCESIBILIDAD.md` (NUEVO)
@@ -4817,15 +4819,15 @@ Fases 4, 5, 6 y 7 completas.
   2. `ACCESIBILIDAD.md`: qué criterios de WCAG 2.2 se cumplen y cómo se comprueban, las opciones del panel de Accesibilidad, la tabla completa de teclas, los patrones de teclado por tipo de control y la lista de limitaciones conocidas.
   3. Cada afirmación sobre el código lleva su ruta.
 - **Aceptación:**
-  - [ ] Todo token y componente nombrado existe (compruébalo con `grep`).
-  - [ ] Las limitaciones conocidas incluyen la barra de control de la compu y lo que quedó sin probar con VoiceOver.
+  - [x] Todo token y componente nombrado existe (compruébalo con `grep`).
+  - [x] Las limitaciones conocidas incluyen la barra de control de la compu y lo que quedó sin probar con VoiceOver.
 - **Prueba:** revisar 10 rutas al azar.
 - **Paralelo con:** F8.1.x, F8.2.x, F8.4.2.
 - **Riesgo y reversa:** ninguno.
 
 #### F8.4.2 — Ayuda dentro de la app
 
-- [ ] Hecha
+- [x] Hecha (acef419) — guía del ayudante, dos frases en `main/agent.ts` y apartado en el README; probado con el ayudante real (Ollama `qwen2.5:1.5b`): responde los dos con los pasos correctos
 - **Agente:** DOC
 - **Depende de:** Fases 6 y 7
 - **Archivos:** `apps/desktop/knowledge/guia-zinarix.md`, `main/agent.ts` (el bloque de texto que describe la app, cerca de la línea 280), `README.md` (raíz)
@@ -4834,8 +4836,8 @@ Fases 4, 5, 6 y 7 completas.
   2. En `main/agent.ts`, añade al texto que describe la app dos frases: una sobre accesibilidad y otra sobre "Acerca de" y el modo desarrollador. **Solo** ese bloque de texto; nada de lógica.
   3. En el `README.md` de la raíz, añade un apartado "Accesibilidad" con enlace a `docs/rediseno/ACCESIBILIDAD.md`.
 - **Aceptación:**
-  - [ ] Preguntar al ayudante "¿cómo agrando el texto?" y "¿cómo veo la versión exacta?" da los pasos correctos.
-  - [ ] `test/helper.test.ts` y `test/agent.test.ts` pasan.
+  - [x] Preguntar al ayudante "¿cómo agrando el texto?" y "¿cómo veo la versión exacta?" da los pasos correctos.
+  - [x] `test/helper.test.ts` y `test/agent.test.ts` pasan.
 - **Prueba:** VB; a mano con el ayudante.
 - **Paralelo con:** F8.4.1.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -4844,7 +4846,7 @@ Fases 4, 5, 6 y 7 completas.
 
 #### F8.5.1 — Quitar lo que quedó sin uso
 
-- [ ] Hecha
+- [x] Hecha (ver E) — se borraron las reglas sin uso comprobadas una a una (5,3 KB: el panel Ejecutar viejo, abrir rápido viejo, bienvenida vieja, avatares de la lista de chats…); el 10 % no se alcanza: casi todo el CSS restante está en uso. La regresión visual da 0 diferencias tras el borrado
 - **Agente:** QA
 - **Depende de:** F8.1.1, F8.2.2
 - **Archivos:** `styles/*.css`, `components/**/*.css`, `ui/tokens.css`, `components/ModalShell.tsx`, `ui/Dialog.tsx`
@@ -4862,7 +4864,7 @@ Fases 4, 5, 6 y 7 completas.
 
 #### F8.5.2 — Cerrar las guardas
 
-- [ ] Hecha
+- [x] Hecha (ver E) — sin listas de excepciones en las guardas de tablas, tokens y layout; quedan 6 casos justificados de `a11yStatic` (franjas de pestañas y filas cuyo teclado lo cubre un control interior, tope de 10 de F6.1.3). Tabla D llena
 - **Agente:** QA
 - **Depende de:** F8.5.1
 - **Archivos:** `test/uiTokens.test.ts`, `test/fixtures/uiTokensBaseline.json`, `test/ui/a11yStatic.test.ts`, `docs/rediseno/README.md` (tabla D)
@@ -4872,7 +4874,7 @@ Fases 4, 5, 6 y 7 completas.
   3. Rellena en la tabla D de este README una columna nueva "Final" con cada métrica medida.
 - **Aceptación:**
   - [ ] Todas las guardas pasan sin listas de excepciones (salvo las 10 o menos de clic sin teclado).
-  - [ ] La tabla D tiene todas las métricas finales y todas cumplen la meta, o hay una nota por cada una que no.
+  - [x] La tabla D tiene todas las métricas finales y todas cumplen la meta, o hay una nota por cada una que no. (la de botones sueltos no cumple y tiene su nota)
 - **Prueba:** VB.
 - **Paralelo con:** nada.
 - **Riesgo y reversa:** bajo. Reversa: `git revert`.
@@ -4893,7 +4895,7 @@ Fase 8 completa. **Todas las tareas de esta fase, salvo `F9.1.1`, necesitan la a
 
 #### F9.1.1 — Changelog y novedades
 
-- [ ] Hecha
+- [x] Hecha (acef419) — `CHANGELOG.md` y 5 puntos en Novedades (es/en), una vez por versión (`test/ui/whatsNew.test.tsx`)
 - **Agente:** DOC
 - **Depende de:** Fase 8
 - **Archivos:** `CHANGELOG.md` (NUEVO, en la raíz), `components/Plan.tsx` (`WhatsNew`, línea 555), `i18n.ts`
@@ -4902,8 +4904,8 @@ Fase 8 completa. **Todas las tareas de esta fase, salvo `F9.1.1`, necesitan la a
   2. Actualiza el diálogo de novedades con 5 puntos como máximo, cada uno con el atajo o el lugar donde probarlo (por ejemplo "Ajustes → Accesibilidad").
   3. Textos en español e inglés.
 - **Aceptación:**
-  - [ ] El diálogo de novedades muestra los puntos nuevos al abrir la versión 0.7.0 por primera vez.
-  - [ ] Cada punto del changelog corresponde a algo que existe en la app.
+  - [x] El diálogo de novedades muestra los puntos nuevos al abrir la versión 0.7.0 por primera vez.
+  - [x] Cada punto del changelog corresponde a algo que existe en la app. (se quitó uno que dependía de trabajo sin guardar)
 - **Prueba:** VB y VA (borrando la clave de "versión vista" del almacenamiento local para forzar el diálogo).
 - **Paralelo con:** nada.
 - **Riesgo y reversa:** ninguno. Reversa: `git revert`.

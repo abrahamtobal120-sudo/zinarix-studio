@@ -268,6 +268,17 @@ if (freeze) await win.clock.setFixedTime(FROZEN);
 if (forcedColors) await win.emulateMedia({ forcedColors: 'active' });
 // --freeze: the system asks for reduced motion (the app follows it, as data-motion="reduce").
 if (freeze) await win.emulateMedia({ reducedMotion: 'reduce' });
+// --freeze: no live AI. A local Ollama would otherwise answer the code review the walk starts
+// and its text (different every run) would show on later screens. Its calls fail at once, the
+// same way on every run; the model list read at start stays as it was.
+if (freeze)
+  await app.evaluate(() => {
+    const real = globalThis.fetch;
+    globalThis.fetch = (url, ...rest) =>
+      /:(11434|1234)\//.test(String(url?.url ?? url))
+        ? Promise.reject(new Error('ui-audit --freeze: no live AI'))
+        : real(url, ...rest);
+  });
 /** Puts the page at --size: lowers the window minimum (as a screen that size would) and resizes. */
 const fitWindow = async () => {
   if (!size) return;

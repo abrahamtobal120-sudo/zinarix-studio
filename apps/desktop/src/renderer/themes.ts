@@ -264,9 +264,10 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--bg-4': '#ddd6c1',
       '--activity': '#e8e1cc',
       '--border': '#9f8d62',
-      '--fg': '#475b62',
-      // Dark enough for 4.5:1 on every surface (#54666d was 4.13:1 on --bg-4).
-      '--fg-dim': '#4f6067',
+      // Dark enough for 4.5:1 on every surface, hover fills and selected rows included
+      // (#475b62 / #4f6067 gave 4.05–4.49:1 there in the F8 audit; #54666d was 4.13:1 on --bg-4).
+      '--fg': '#3b4d53',
+      '--fg-dim': '#43555c',
       '--fg-strong': '#073642',
       '--accent': '#1f6fa8',
       '--accent-hover': '#1a5f91',

@@ -190,12 +190,6 @@
     text-align: inherit;
     transition: none;
   }
-  button.plain-btn:hover {
-    background: none;
-  }
-  button.plain-btn:active {
-    transform: none;
-  }
   /* Rows that act as buttons (role="button"): visible keyboard focus. */
   [role='button']:focus-visible {
     outline: var(--focus-width) solid var(--focus);

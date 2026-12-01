@@ -315,35 +315,12 @@
   .usage-budget input {
     width: 70px;
   }
-  .budget-bar {
-    position: relative;
-    display: block;
-    height: 20px;
-    background: var(--bg-4);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    cursor: pointer;
-  }
-  .budget-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: var(--ok);
-  }
-  .budget-fill.warn {
-    background: var(--warn);
-  }
-  .budget-fill.over {
-    background: var(--danger);
-  }
   .budget-text {
     position: relative;
     font-size: var(--text-xs);
     padding: 0 8px;
     line-height: 20px;
     color: var(--fg-strong);
-  }
-  .usage-empty {
-    padding: 20px 0;
   }
 
   /* ---------- provider logos ---------- */
