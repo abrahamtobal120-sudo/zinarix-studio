@@ -200,7 +200,12 @@ El icono del escudo abre el **Centro de seguridad**: revisa tu proyecto (secreto
 
 ## Ver la versión exacta (Acerca de)
 
-**Archivo > Ajustes… > Acerca de** (la última sección). Arriba está la versión; debajo, la tabla **Detalle de esta versión**: versión, canal, edición, commit, fecha de build, Electron, Chromium, Node, V8, sistema operativo y arquitectura. **Copiar detalle** copia todo (pégalo al reportar un fallo); cada fila se copia sola también. Ahí mismo está **Buscar actualizaciones**.
+Para ver qué versión de Zinarix Studio tienes:
+
+1. Abre **Archivo > Ajustes…** (o Ctrl+,).
+2. En la lista de secciones de la izquierda, elige **Acerca de** (es la última).
+3. Arriba se ve la versión (por ejemplo "Versión 0.7.0"). Debajo está la tabla **Detalle de esta versión**: versión, canal, edición, commit, fecha de build, Electron, Chromium, Node, V8, sistema operativo y arquitectura.
+4. **Copiar detalle** copia todo para pegarlo al reportar un fallo. Ahí mismo está **Buscar actualizaciones**.
 
 ## Modo desarrollador
 
