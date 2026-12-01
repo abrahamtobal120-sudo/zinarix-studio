@@ -8,9 +8,14 @@ import type { SettingEntry } from '../../settingsSearch';
 import type { State } from '../../store';
 // Not deferred: its name in the navigation comes from its own strings.
 import { AccountSection, ta } from '../AccountSection';
+import { tar } from './autoRulesStrings';
 import { accessibilityRows } from '../../a11ySettings';
 import { tax } from './a11yStrings';
 import { tab } from './aboutStrings';
+// Not deferred: the name of the section comes from its strings.
+import { tpl } from '../plugins/pluginStrings';
+import { tst } from '../plugins/storeStrings';
+import { tim } from './importStrings';
 import type { IconName } from '../Icon';
 
 /**
@@ -23,10 +28,18 @@ export type SectionId =
   /** Rediseño F6.5.1: every accessibility preference of table 0.7. */
   | 'accessibility'
   | 'editor'
+  /** 4.5a: import from VS Code, Cursor, Windsurf and JetBrains. */
+  | 'import'
   | 'ai'
+  /** Fase 1.5b: the rules of the "Auto" model. */
+  | 'autoModel'
   | 'memories'
   | 'docs'
   | 'mcp'
+  /** 4.3a: plugins (skills, commands, hooks, subagents and MCP from one folder or .zip). */
+  | 'plugins'
+  /** 4.3b: the plugin store (signed catalog). */
+  | 'store'
   | 'cloud'
   | 'integrations'
   | 'browser'
@@ -117,11 +130,63 @@ export const SECTIONS: readonly SettingsSection[] = [
     ],
   },
   {
+    id: 'autoModel',
+    label: () => tar('title'),
+    icon: 'sparkle',
+    Component: lazyNamed(() => import('./AutoRulesSection'), 'AutoRulesSection'),
+    search: () => [
+      [tar('title'), tar('intro'), 'auto modelo automático router reglas rules elegir modelo'],
+      [tar('local'), tar('localHint'), 'ollama local lm studio'],
+      [tar('exclude'), tar('excludeHint'), 'excluir exclude proveedor'],
+      [tar('budget'), tar('budgetHint'), 'presupuesto budget'],
+      [tar('tryTitle'), tar('tryHint'), 'probar test try'],
+    ],
+  },
+  {
     id: 'mcp',
     label: () => 'MCP',
     icon: 'plug',
     Component: lazyNamed(() => import('../McpSettings'), 'McpSection'),
     search: () => [['MCP', undefined, 'servers servidores tools herramientas plugins']],
+  },
+  {
+    id: 'import',
+    label: () => tim('title'),
+    icon: 'inbox',
+    Component: lazyNamed(() => import('./ImportSection'), 'ImportSection'),
+    search: () => [
+      [
+        tim('title'),
+        tim('hint'),
+        'importar import vscode vs code cursor windsurf jetbrains intellij pycharm webstorm migrar ajustes atajos keymap tema fragmentos snippets extensiones',
+      ],
+    ],
+  },
+  {
+    id: 'plugins',
+    label: () => tpl('title'),
+    icon: 'package',
+    Component: lazyNamed(() => import('../plugins/PluginsSection'), 'PluginsSection'),
+    search: () => [
+      [
+        tpl('title'),
+        tpl('hint'),
+        'plugin plugins claude code kiro power skills comandos hooks subagentes extensiones zip',
+      ],
+    ],
+  },
+  {
+    id: 'store',
+    label: () => tst('title'),
+    icon: 'download',
+    Component: lazyNamed(() => import('../plugins/PluginStore'), 'PluginStore'),
+    search: () => [
+      [
+        tst('title'),
+        tst('hint'),
+        'tienda store marketplace catálogo catalog instalar install mcp skills plugins github notion stripe',
+      ],
+    ],
   },
   {
     id: 'memories',

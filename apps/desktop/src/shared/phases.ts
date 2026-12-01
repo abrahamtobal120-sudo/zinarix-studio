@@ -294,22 +294,32 @@ const MARK: Record<SubStatus, string> = {
   skipped: '[-]',
 };
 
-/** The plan as a short checklist (what the agent sees of the whole). */
+/**
+ * The plan as a short checklist (what the agent sees of the whole). Only the phase of the current
+ * subphase is listed in full (with what its done subphases did); every other phase is one line,
+ * so the message stays small however long the plan is (it is sent once per subphase).
+ */
 export function planOutline(plan: PhasePlan, current?: string): string {
+  const here = current ? findSub(plan, current)?.phase : undefined;
   return plan.phases
-    .map(
-      (p) =>
+    .map((p, i) => {
+      const done = p.subphases.filter((s) => s.status === 'done' || s.status === 'skipped').length;
+      const all = p.subphases.length;
+      if (here !== undefined && i !== here)
+        return `Fase ${p.id}: ${p.title} — ${done === all ? 'hecha' : `${done}/${all}`}`;
+      return (
         `Fase ${p.id}: ${p.title}\n` +
         p.subphases
           .map(
             (s) =>
               `  ${MARK[s.status]} ${s.id} ${s.title}${s.id === current ? '   <== AHORA' : ''}` +
               (s.status === 'done' && s.summary
-                ? `\n      → ${s.summary.split('\n')[0]!.slice(0, 200)}`
+                ? `\n      → ${s.summary.split('\n')[0]!.slice(0, 160)}`
                 : ''),
           )
-          .join('\n'),
-    )
+          .join('\n')
+      );
+    })
     .join('\n');
 }
 
@@ -325,6 +335,7 @@ export function subphasePrompt(plan: PhasePlan, id: string, lang: 'es' | 'en' = 
   const { total } = phasesProgress(plan);
   const n = allSubs(plan).findIndex((s) => s.id === id) + 1;
   const retry = sub.status === 'failed' && sub.summary;
+  const lastOfPhase = ref.sub === phase.subphases.length - 1;
   if (lang === 'en')
     return `PHASES MODE — subphase ${sub.id} (${n} of ${total}) of the plan "${plan.title}" (from ${plan.source}).
 
@@ -337,7 +348,9 @@ ${planOutline(plan, id)}
 Rules:
 - Do ONLY this subphase. Do not start the next ones; earlier ones are already done (do not redo them).
 - Read ${plan.source} if you need the user's original words.
-- Check it works (build, tests or running it) before finishing.
+- Check it works (build, tests or running it) before finishing. Run only the tests of what you touched${lastOfPhase ? '; this is the last subphase of the phase, so also run the whole suite once' : ', not the whole suite'}.
+- In the built app check only what changed, with one theme: no full sweeps (every theme, 100 % and 200 %), long waits or real AI conversations unless this subphase is a QA pass or asks for them.
+- Save credits: read only the files you need, do not re-read files you already read in this turn, and keep the final answer short.
 - End your answer with one line: "${RESULT_OK}" and a one-sentence summary of what you changed, or "${RESULT_FAIL}: <reason>" if it could not be done.`;
   return `MODO FASES — subfase ${sub.id} (${n} de ${total}) del plan "${plan.title}" (de ${plan.source}).
 
@@ -350,7 +363,9 @@ ${planOutline(plan, id)}
 Reglas:
 - Haz SOLO esta subfase. No empieces las siguientes; las anteriores ya están hechas (no las rehagas).
 - Lee ${plan.source} si necesitas las palabras originales del usuario.
-- Verifica que funciona (compilar, pruebas o ejecutarlo) antes de terminar.
+- Verifica que funciona (compilar, pruebas o ejecutarlo) antes de terminar. Corre solo las pruebas de lo que tocaste${lastOfPhase ? '; es la última subfase de la fase, así que corre también la suite completa una vez' : ', no la suite completa'}.
+- En la app compilada comprueba solo lo que cambió, con un tema: nada de vueltas completas (todos los temas, 100 % y 200 %), esperas largas ni conversaciones reales con una IA, salvo que esta subfase sea de QA o lo pida.
+- Ahorra créditos: lee solo los archivos que necesitas, no vuelvas a leer lo que ya leíste en este turno y deja corta la respuesta final.
 - Termina tu respuesta con una línea: "${RESULT_OK}" y un resumen de una frase de lo que cambiaste, o "${RESULT_FAIL}: <motivo>" si no se pudo.`;
 }
 

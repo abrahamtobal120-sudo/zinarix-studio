@@ -1,7 +1,7 @@
 import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
-import { diskPath } from '../diskPath';
+import { workspaceDiskPath } from '../diskPath';
 import { t } from '../i18n';
 import { monaco } from '../monaco';
 import { registerInlineCompletions } from '../inline';
@@ -18,6 +18,9 @@ import {
   DEV_BUNDLE_TAB,
   DEV_TAB,
   GALLERY_TAB,
+  AGENTS_TAB,
+  GRAPH_TAB,
+  COLLECTIONS_TAB,
   PLAYGROUND_TAB,
   SECURITY_TAB,
   WHATSAPP_TAB,
@@ -36,16 +39,20 @@ import {
   useStore,
 } from '../store';
 import { BrowserPane } from './Browser';
+import { EditorDictation, attachDictationAction } from './chat/EditorDictation';
 import { Welcome } from './Chrome';
 import { FileViewerPane } from './FileViewers';
 import { tgm } from './games/gamesStrings';
 import { tg } from './graphics/graphicsStrings';
 import { isGcodePath, isScenePath, isSvgPath, setTabViewer } from '../store';
+import { isCadQuery } from '../../shared/cadquery';
 import { tc } from './cad/cadStrings';
 import { lazyNamed } from '../lazy';
 import { ErrorBoundary } from './ErrorBoundary';
-import { SideEditor, prefOptions } from './EditorSplit';
+import { SideGroups, prefOptions, tabDragOutside } from './EditorSplit';
+import { MAIN_GROUP } from '../editorSplit';
 import { SymbolCrumbs } from './SymbolCrumbs';
+import { isMarkdownPath, setMdPreview, toggleMdPreview, useMdPreviewOpen } from '../mdPreview';
 import { Button, ContextMenu, IconButton, Tabs, Tooltip } from '../ui';
 import type { MenuItem } from '../ui';
 import { editorAriaLabel } from '../readerTexts';
@@ -54,11 +61,16 @@ import { editorAriaLabel } from '../readerTexts';
 const PlaygroundPane = lazyNamed(() => import('./Playground'), 'PlaygroundPane');
 const WhatsAppPane = lazyNamed(() => import('./WhatsApp'), 'WhatsAppPane');
 const SecuritySection = lazyNamed(() => import('./SecuritySection'), 'SecuritySection');
+const AgentsBoard = lazyNamed(() => import('./AgentsBoard'), 'AgentsBoard');
+const ProjectGraph = lazyNamed(() => import('./ProjectGraph'), 'ProjectGraph');
+const CollectionsPanel = lazyNamed(() => import('./CollectionsPanel'), 'CollectionsPanel');
 const NotebookView = lazyNamed(() => import('./notebook/NotebookView'), 'NotebookView');
 const VectorEditor = lazyNamed(() => import('./vector/VectorEditor'), 'VectorEditor');
 const PaintView = lazyNamed(() => import('./paint/PaintView'), 'PaintView');
+const PhotoProjectView = lazyNamed(() => import('./image/PhotoProjectView'), 'PhotoProjectView');
 const SceneView = lazyNamed(() => import('./games/SceneView'), 'SceneView');
 const CadPreview = lazyNamed(() => import('./cad/CadPreview'), 'CadPreview');
+const MarkdownPreview = lazyNamed(() => import('./MarkdownPreview'), 'MarkdownPreview');
 const ModelView = lazyNamed(() => import('./cad/ModelView'), 'ModelView');
 const GcodeView = lazyNamed(() => import('./cad/GcodeView'), 'GcodeView');
 const SkpView = lazyNamed(() => import('./sketchup/SketchupPanel'), 'SkpView');
@@ -76,6 +88,9 @@ function tabIcon(path: string): ReactNode {
   if (path === PLAYGROUND_TAB) return <Icon name="beaker" size={13} />;
   if (path === GALLERY_TAB) return <Icon name="palette" size={13} />;
   if (path === DEV_TAB) return <Icon name="wrench" size={13} />;
+  if (path === AGENTS_TAB) return <Icon name="bot" size={13} />;
+  if (path === GRAPH_TAB) return <Icon name="compass" size={13} />;
+  if (path === COLLECTIONS_TAB) return <Icon name="layers" size={13} />;
   if (path !== BROWSER_TAB) return undefined;
   return (
     <svg className="tab-globe" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
@@ -106,7 +121,8 @@ function tabMenuItems(path: string): MenuItem[] {
   const tabs = getState().tabs;
   const at = tabs.findIndex((x) => x.path === path);
   if (at < 0) return [];
-  const root = getState().workspace?.root;
+  const ws = getState().workspace;
+  const root = ws?.root;
   const file = !path.startsWith('::');
   const others = () => getState().tabs.filter((x) => x.path !== path);
   return [
@@ -139,7 +155,7 @@ function tabMenuItems(path: string): MenuItem[] {
     {
       label: t('copyPath'),
       disabled: !file || !root,
-      onSelect: () => copyText(diskPath(root ?? '', path)),
+      onSelect: () => copyText(ws ? workspaceDiskPath(ws, path) : path),
     },
     { label: t('copyRelPath'), disabled: !file, onSelect: () => copyText(path) },
     {
@@ -158,8 +174,7 @@ export function EditorArea() {
   const maximized = useStore((s) => s.maximized === 'editor');
   const active = useStore((s) => s.active);
   const split = useStore((s) => s.split);
-  const splitRatio = useStore((s) => s.splitRatio);
-  const sideFocused = useStore((s) => s.editorFocus === 1 && !!s.split);
+  const mainFocused = useStore((s) => s.editorFocus === MAIN_GROUP);
   const host = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const activeTab = tabs.find((x) => x.path === active);
@@ -196,6 +211,8 @@ export function EditorArea() {
     const aiReview = attachInlineReview(ed);
     // B7: git marks beside the line numbers.
     const gitMarks = attachGitGutter(ed);
+    // 3.1b: "Dictar comentario" in the right-click menu.
+    const dictate = attachDictationAction(ed);
     editorRef.current = ed;
     attachEditor(ed);
     const sub = ed.onDidChangeCursorPosition((e) =>
@@ -209,6 +226,7 @@ export function EditorArea() {
       nextEdit.dispose();
       aiReview.dispose();
       gitMarks.dispose();
+      dictate.dispose();
       attachEditor(null);
       ed.dispose();
     };
@@ -256,12 +274,37 @@ export function EditorArea() {
   const hasWhatsAppTab = tabs.some((x) => x.path === WHATSAPP_TAB);
   const isPlayground = active === PLAYGROUND_TAB;
   const hasPlaygroundTab = tabs.some((x) => x.path === PLAYGROUND_TAB);
+  const isAgents = active === AGENTS_TAB;
+  const isGraph = active === GRAPH_TAB;
+  const isCollections = active === COLLECTIONS_TAB;
   const special =
-    isBrowser || isSecurity || isWhatsApp || isPlayground || isGallery || isDev || isDevBundle;
+    isBrowser ||
+    isSecurity ||
+    isWhatsApp ||
+    isPlayground ||
+    isGallery ||
+    isDev ||
+    isDevBundle ||
+    isAgents ||
+    isGraph ||
+    isCollections;
   const showEditor = Boolean(activeTab && !activeTab.notice && !activeTab.viewer && !special);
   // Fase 7: a .scad shows its 3D view beside the code (hidden per file until shown again).
   const [cadHidden, setCadHidden] = useState<ReadonlySet<string>>(new Set());
-  const isCad = showEditor && !!active && /\.scad$/i.test(active);
+  // Subfase 0C.6: so does a .py that imports CadQuery (followed while it is edited).
+  const [cqActive, setCqActive] = useState(false);
+  useEffect(() => {
+    const doc = active && /\.py$/i.test(active) ? getDoc(active) : undefined;
+    if (!doc) return setCqActive(false);
+    const check = () => setCqActive(isCadQuery(doc.model.getValue()));
+    check();
+    const sub = doc.model.onDidChangeContent(() => check());
+    return () => sub.dispose();
+  }, [active, tabs.length]);
+  const isCad = showEditor && !!active && (/\.scad$/i.test(active) || cqActive);
+  // Fase 2.2a: a .md can show its preview beside the code (per file, for the session).
+  const isMd = showEditor && isMarkdownPath(active);
+  const mdOpen = useMdPreviewOpen(active);
 
   /** The tab under an element of the bar; the .ui-tab boxes follow the order of `tabs`. */
   const tabAt = (target: EventTarget): string | null => {
@@ -294,8 +337,9 @@ export function EditorArea() {
   };
   return (
     <div className="editor-area" onKeyDown={moveKeys}>
+      <EditorDictation />
       {tabs.length > 0 && (
-        <div className="editor-tabbar">
+        <div className="editor-tabbar" data-editor-group={MAIN_GROUP} data-group-part="tabs">
           <ContextMenu items={tabMenu} label={t('edTabMenu')}>
             <div
               className="editor-tabs"
@@ -322,6 +366,7 @@ export function EditorArea() {
                 onValueChange={(path) => activate(path)}
                 onClose={(path) => void closeTab(path)}
                 onReorder={moveTab}
+                onDragOutside={tabDragOutside(MAIN_GROUP)}
                 overflow="menu"
                 activationMode="manual"
                 panelId={EDITOR_PANEL}
@@ -389,6 +434,20 @@ export function EditorArea() {
                 </Button>
               </Tooltip>
             )}
+            {/* Fase 2.2a: a Markdown file shows its preview (diagrams included) beside it. */}
+            {isMd && active && (
+              <Tooltip content={t('mdPreviewHint')}>
+                <Button
+                  size="sm"
+                  className="crumb-action"
+                  aria-pressed={mdOpen}
+                  start={<Icon name="eye" size={12} />}
+                  onClick={() => toggleMdPreview(active)}
+                >
+                  {t('mdPreview')}
+                </Button>
+              </Tooltip>
+            )}
             {/* Fase 7: a G-code open as text can go back to its layers. */}
             {!activeTab.viewer && !activeTab.notice && isGcodePath(activeTab.path) && (
               <Button
@@ -403,14 +462,26 @@ export function EditorArea() {
           </nav>
         )}
         <div
-          className={`editor-split ${split ? 'has-side' : ''} ${sideFocused ? 'side-focused' : ''}`}
+          className={`editor-split${split ? ' has-side' : ''}${split && mainFocused ? ' main-focused' : ''}`}
           style={{ display: showEditor ? 'flex' : 'none' }}
         >
           <div
             className="editor-host"
             ref={host}
-            style={split ? { flexGrow: splitRatio } : undefined}
+            data-editor-group={MAIN_GROUP}
+            data-group-part="body"
+            data-grid-item={0}
+            style={split ? { flexGrow: split.main } : undefined}
           />
+          {isMd && active && mdOpen && (
+            <ErrorBoundary scope="editor:mdPreview" resetKey={active}>
+              <MarkdownPreview
+                key={active}
+                path={active}
+                onClose={() => setMdPreview(active, false)}
+              />
+            </ErrorBoundary>
+          )}
           {isCad && active && !cadHidden.has(active) && (
             <ErrorBoundary scope="editor:cad" resetKey={active}>
               <CadPreview
@@ -436,7 +507,7 @@ export function EditorArea() {
               {tc('show')}
             </Button>
           )}
-          {split && <SideEditor split={split} />}
+          {split && <SideGroups grid={split} />}
         </div>
         {activeTab?.notice && <div className="notice-pane">{activeTab.notice}</div>}
         {/* One barrier per viewer tab: a broken viewer clears when another tab is shown. */}
@@ -447,6 +518,8 @@ export function EditorArea() {
             <VectorEditor key={activeTab.path} path={activeTab.path} />
           ) : activeTab?.viewer === 'paint' ? (
             <PaintView key={activeTab.path} path={activeTab.path} />
+          ) : activeTab?.viewer === 'photo' ? (
+            <PhotoProjectView key={activeTab.path} path={activeTab.path} />
           ) : activeTab?.viewer === 'scene' ? (
             <SceneView key={activeTab.path} path={activeTab.path} />
           ) : activeTab?.viewer === 'model' ? (
@@ -489,6 +562,21 @@ export function EditorArea() {
         {isDevBundle && devMode && (
           <ErrorBoundary scope="editor:dev-bundle">
             <BundleView />
+          </ErrorBoundary>
+        )}
+        {isAgents && (
+          <ErrorBoundary scope="editor:agents">
+            <AgentsBoard />
+          </ErrorBoundary>
+        )}
+        {isGraph && (
+          <ErrorBoundary scope="editor:graph">
+            <ProjectGraph />
+          </ErrorBoundary>
+        )}
+        {isCollections && (
+          <ErrorBoundary scope="editor:collections">
+            <CollectionsPanel />
           </ErrorBoundary>
         )}
         {!activeTab && <Welcome />}

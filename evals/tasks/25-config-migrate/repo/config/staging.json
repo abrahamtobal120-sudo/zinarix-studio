@@ -1,0 +1,6 @@
+{
+  "db_host": "db.staging.internal",
+  "db_port": 6432,
+  "db_name": "shop_staging",
+  "debug": false
+}

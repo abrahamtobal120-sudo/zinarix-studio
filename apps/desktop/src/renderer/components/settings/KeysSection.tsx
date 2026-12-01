@@ -3,6 +3,7 @@ import { commands, defaultKeys, type Command } from '../../commands';
 import { t } from '../../i18n';
 import { confirmDialog } from '../../confirm';
 import { comboFromEvent, isSingleKeyCombo, keymapExport, keymapImport } from '../../keys';
+import { openKeybindingsJson } from '../../keybindings';
 import type { KeyZone } from '../../localShortcuts';
 import { getState, updatePrefs, useStore } from '../../store';
 import { Icon } from '../Icon';
@@ -103,6 +104,15 @@ export function KeysSection({
     <>
       <h3>{t('shortcuts')}</h3>
       <p className="dim small">{t('setKeysHint')}</p>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="keys-json"
+        start={<Icon name="code" size={13} />}
+        onClick={() => void openKeybindingsJson()}
+      >
+        {t('editKeysAsJson')}
+      </Button>
       <div className="keys-single">
         <Switch
           checked={!singleOff}

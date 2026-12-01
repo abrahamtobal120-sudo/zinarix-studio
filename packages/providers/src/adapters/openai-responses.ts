@@ -5,6 +5,7 @@ import { parseSse, safeJson } from '../sse.js';
 import { decodeText, isPdf, isTextual, schemaName, unsupportedPart } from '../parts.js';
 import type { ProviderAdapter, ProviderConfig } from '../types.js';
 import { openAiCompatible, testViaModelsOrChat } from './openai-compatible.js';
+import { isOpenAiApi, openAiCacheKey } from '../promptCache.js';
 
 /** Converts the normalized history into Responses API `instructions` + `input` items. */
 export function toResponsesInput(messages: ChatMessage[]): {
@@ -132,6 +133,12 @@ async function* chat(
         }
       : {}),
   };
+  // A1: OpenAI caches the prefix by itself; the key keeps every step of a run (same system
+  // prompt and tools) on the same cache. Only OpenAI's own API knows the field.
+  if (isOpenAiApi(cfg.baseUrl)) {
+    const key = openAiCacheKey(instructions, body.tools);
+    if (key) body.prompt_cache_key = key;
+  }
   const res = await request(cfg, { method: 'POST', path: '/responses', body, signal });
 
   // output_index -> function call identity

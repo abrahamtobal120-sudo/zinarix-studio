@@ -1,10 +1,17 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { AudioSummaryHost } from './audioSummary/AudioSummary';
+import { McpAskHost } from './mcpAsk/McpAsk';
 import type { CustomProviderSpec, OmniApi, ProviderView } from '../../shared/api';
 import { t } from '../i18n';
 import { openLink } from '../links';
 import { confirmDialog } from '../confirm';
 import { monaco } from '../monaco';
 import { proposeEdit } from '../inlineReview';
+import { errText } from '../errText';
+import { identifiersIn, insertDictation } from '../../shared/dictation';
+import { DictationButton } from './chat/DictationButton';
+import { tdict } from './chat/dictationStrings';
+import { isDictationKey, useDictation, useDictationHold } from './chat/useDictation';
 import {
   api,
   chooseModel,
@@ -115,6 +122,8 @@ export function Modals() {
       {modal?.kind === 'whatsNew' && <WhatsNew />}
       {modal?.kind === 'licenses' && <Licenses />}
       {inputBox && <InputBox />}
+      <AudioSummaryHost />
+      <McpAskHost />
     </>
   );
 }
@@ -754,6 +763,48 @@ function AiEdit() {
   const original = model && sel ? model.getValueInRange(sel) : '';
   const noSelection = !ed || !model || !sel;
 
+  // 3.1b: dictate the instruction (🎤 or hold Ctrl+Space). The hint has the names of the
+  // selection and of the lines around it, then the project's (repo map).
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dictation = useDictation({
+    onText: (text) => {
+      const el = inputRef.current;
+      const cur = el?.value ?? '';
+      const r = insertDictation(
+        cur,
+        el?.selectionStart ?? cur.length,
+        el?.selectionEnd ?? cur.length,
+        text,
+      );
+      setInstruction(r.value);
+      requestAnimationFrame(() => {
+        const box = inputRef.current;
+        if (!box) return;
+        box.focus();
+        box.setSelectionRange(r.caret, r.caret);
+      });
+    },
+    onEmpty: () => toast(tdict('empty')),
+    onError: (kind, err) =>
+      toast(
+        kind === 'denied'
+          ? tdict('denied')
+          : tdict(kind === 'mic' ? 'noMic' : 'failed', { e: errText(err) }),
+      ),
+    hint: () => {
+      if (!model || !sel) return {};
+      const from = Math.max(1, sel.startLineNumber - 20);
+      const to = Math.min(model.getLineCount(), sel.endLineNumber + 20);
+      const near = model.getValueInRange(new monaco.Range(from, 1, to, model.getLineMaxColumn(to)));
+      return {
+        path: getState().active ?? undefined,
+        words: [...new Set([...identifiersIn(original, 30), ...identifiersIn(near, 30)])],
+      };
+    },
+  });
+  const dictHold = useDictationHold(dictation.stop);
+  const dictating = dictation.state !== 'idle';
+
   // Closed (Esc, click outside, accept) while generating: stop listening and stop the request.
   useEffect(
     () => () => {
@@ -863,6 +914,15 @@ function AiEdit() {
         phase === 'gen' && requestRef.current ? void api().ai.abort(requestRef.current) : undefined,
         close()
       )}
+      onEscape={
+        dictating
+          ? () => {
+              dictHold.current = false;
+              dictation.abort();
+              inputRef.current?.focus();
+            }
+          : undefined
+      }
       className="ai-edit"
       title={
         <>
@@ -871,17 +931,42 @@ function AiEdit() {
       }
       description={`${getState().settings.roles.inline ?? getState().settings.defaultModel ?? t('noModel')} · ${sel.startLineNumber}–${sel.endLineNumber}`}
     >
-      <Input
-        autoFocus
-        value={instruction}
-        disabled={phase === 'gen'}
-        aria-label={t('aiEditPlaceholder')}
-        placeholder={t('aiEditPlaceholder')}
-        onChange={(e) => setInstruction(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') void run();
-        }}
-      />
+      <div className="ai-edit-ask">
+        <Input
+          ref={inputRef}
+          autoFocus
+          value={instruction}
+          disabled={phase === 'gen'}
+          aria-label={t('aiEditPlaceholder')}
+          placeholder={t('aiEditPlaceholder')}
+          onChange={(e) => setInstruction(e.target.value)}
+          onKeyDown={(e) => {
+            if (isDictationKey(e)) {
+              e.preventDefault();
+              if (!e.repeat && dictation.state === 'idle' && phase === 'ask') {
+                dictHold.current = true;
+                void dictation.start();
+              }
+              return;
+            }
+            if (e.key === 'Enter' && !dictating) void run();
+          }}
+        />
+        {phase === 'ask' && (
+          <DictationButton
+            state={dictation.state}
+            level={dictation.level}
+            elapsed={dictation.elapsed}
+            onStart={() => void dictation.start()}
+            onStop={() => dictation.stop()}
+            onCancel={() => {
+              dictation.abort();
+              inputRef.current?.focus();
+            }}
+            hint={tdict('editHint')}
+          />
+        )}
+      </div>
       {phase === 'gen' && (
         <pre className="ai-edit-stream" aria-busy="true">
           {result || t('generating')}

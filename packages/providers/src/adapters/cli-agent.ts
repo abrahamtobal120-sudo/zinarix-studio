@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { accessSync, constants, mkdtempSync, readdirSync, statSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -27,6 +28,12 @@ interface Profile {
   /** How the prompt reaches the CLI. */
   prompt: 'stdin' | 'arg';
   args(o: { model?: string; mode: CliMode; reasoning?: string }): string[];
+  /**
+   * Continues an earlier session of this CLI (its id came in the output of that run): the
+   * arguments of a normal run turned into a resumed one. CLIs without it start from scratch
+   * every turn, with the conversation as history in the prompt.
+   */
+  resume?(args: string[], id: string): string[];
   install: string;
   login: string;
 }
@@ -45,6 +52,7 @@ const PROFILES: Record<CliProfile, Profile> = {
       mode === 'read' ? 'default' : mode === 'edit' ? 'acceptEdits' : 'bypassPermissions',
       ...(model ? ['--model', model] : []),
     ],
+    resume: (args, id) => [...args, '--resume', id],
     install: 'npm install -g @anthropic-ai/claude-code',
     login: 'ejecuta `claude` en una terminal e inicia sesión con /login',
   },
@@ -61,6 +69,9 @@ const PROFILES: Record<CliProfile, Profile> = {
       ...(reasoning ? ['-c', `model_reasoning_effort=${reasoning}`] : []),
       '-',
     ],
+    // `codex exec [options] resume <id> -`: the options stay on `exec`, the prompt (stdin)
+    // goes after the id.
+    resume: (args, id) => [...args.slice(0, -1), 'resume', id, '-'],
     install: 'npm install -g @openai/codex',
     login: 'ejecuta `codex login` en una terminal',
   },
@@ -74,6 +85,7 @@ const PROFILES: Record<CliProfile, Profile> = {
       mode === 'read' ? 'default' : mode === 'edit' ? 'auto_edit' : 'yolo',
       ...(model ? ['-m', model] : []),
     ],
+    resume: (args, id) => [...args, '--resume', id],
     install: 'npm install -g @google/gemini-cli',
     login: 'ejecuta `gemini` en una terminal e inicia sesión con tu cuenta de Google',
   },
@@ -226,6 +238,88 @@ export function cliPrompt(messages: ChatMessage[]): string {
   if (!history) return current;
   if (history.length > MAX_HISTORY) history = '…' + history.slice(-MAX_HISTORY);
   return `<conversation-history>\n${history}\n</conversation-history>\n\n${current}`;
+}
+
+// ---- Resuming CLI sessions ----
+//
+// Claude Code, Codex and Gemini CLI keep each conversation as a session on disk and can
+// continue it (`--resume <id>`). Then a turn sends only the new message, the CLI keeps its
+// own tool results and context, and the provider's prompt cache stays warm. Zinarix sends
+// the whole conversation every turn, so the adapter recognizes which session it continues:
+// the user turns sent before. Only those: the assistant turns Zinarix stores may differ from
+// what the CLI printed (tool calls taken out), and the agent loop adds its tool protocol to
+// the last user turn when sending, which is why the last turn of a session is compared by
+// prefix. Anything that does not match (an edited or regenerated turn, another model in
+// between, a different folder) starts a new session with the history in the prompt.
+
+/** Session ids are passed as arguments (also through cmd.exe): plain characters only. */
+const SESSION_ID = /^[A-Za-z0-9._:-]{1,200}$/;
+const MAX_SESSIONS = 200;
+/** How much of the last sent turn is kept to recognize it (longer turns start afresh). */
+const MAX_SENT = 64_000;
+
+interface CliSession {
+  /** Provider, command and folder: a session only continues where it was made. */
+  scope: string;
+  id: string;
+  /** User turns the session holds. */
+  turns: number;
+  /** Hash of every user turn but its last one. */
+  chain: string;
+  /** Its last user turn as sent (maybe with the tool protocol after it). */
+  sent: string;
+  /** Start of its last answer: tells apart two sessions with the same questions. */
+  answer: string;
+}
+
+/** By session id; Map order is the order of use (the oldest is dropped first). */
+const sessions = new Map<string, CliSession>();
+
+/** Forgets every remembered CLI session (tests, or when the user signs out of a CLI). */
+export function clearCliSessions(): void {
+  sessions.clear();
+}
+
+function userTurns(messages: ChatMessage[]): string[] {
+  return messages.filter((m) => m.role === 'user').map(contentText);
+}
+
+const chainOf = (turns: string[]) =>
+  createHash('sha256').update(JSON.stringify(turns)).digest('hex');
+
+/** Letters and digits only: what is left of an answer however it was stored. */
+const squash = (s: string) => s.replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 80);
+
+/** The remembered session that holds exactly the turns before the current one, if any. */
+function findSession(scope: string, turns: string[], lastAnswer: string): CliSession | undefined {
+  if (turns.length < 2) return undefined;
+  const prior = turns[turns.length - 2]!;
+  const chain = chainOf(turns.slice(0, -2));
+  const found = [...sessions.values()].filter(
+    (s) =>
+      s.scope === scope &&
+      s.turns === turns.length - 1 &&
+      s.chain === chain &&
+      (s.sent === prior || s.sent.startsWith(prior + '\n')),
+  );
+  if (found.length <= 1) return found[0];
+  // Two chats that asked the same: the one whose answer is the one shown, or none.
+  const shown = squash(lastAnswer);
+  const byAnswer = found.filter((s) => s.answer && shown.startsWith(s.answer));
+  return byAnswer.length === 1 ? byAnswer[0] : undefined;
+}
+
+function rememberSession(scope: string, id: string, turns: string[], answer: string): void {
+  sessions.delete(id);
+  sessions.set(id, {
+    scope,
+    id,
+    turns: turns.length,
+    chain: chainOf(turns.slice(0, -1)),
+    sent: (turns.at(-1) ?? '').slice(0, MAX_SENT),
+    answer: squash(answer),
+  });
+  while (sessions.size > MAX_SESSIONS) sessions.delete(sessions.keys().next().value!);
 }
 
 /**
@@ -430,6 +524,8 @@ export class CliStreamParser {
   error?: string;
   /** Last non-fatal error event: shown if the process then fails without saying why. */
   lastWarning?: string;
+  /** Session (thread) id the CLI reported: lets the next turn resume it. */
+  sessionId?: string;
 
   constructor(
     private readonly output: 'json' | 'text' = 'json',
@@ -470,6 +566,10 @@ export class CliStreamParser {
       return [];
     }
     if (!ev || typeof ev !== 'object') return [];
+    // Claude Code (`system` init and `result`) and Gemini CLI (`init`) name their session;
+    // Codex calls it a thread.
+    const sid = ev.type === 'thread.started' ? ev.thread_id : ev.session_id;
+    if (typeof sid === 'string' && SESSION_ID.test(sid)) this.sessionId = sid;
     if (ev.msg && typeof ev.msg === 'object' && !ev.type) return this.codexLegacy(ev.msg as Json);
     switch (ev.type) {
       // ---- Claude Code / Amp / Cursor ----
@@ -645,6 +745,59 @@ async function* run(
   req: ChatRequest,
   signal: AbortSignal,
 ): AsyncGenerator<ChatChunk> {
+  const { spec, command } = cli(cfg);
+  // noTools runs live in a throwaway folder: nothing to come back to.
+  const scope =
+    spec.resume && !req.noTools
+      ? JSON.stringify([cfg.entry.id, command, req.cwd ?? ''])
+      : undefined;
+  const turns = userTurns(req.messages);
+  let answer = '';
+  const remember = (id: string) => {
+    if (scope) rememberSession(scope, id, turns, answer);
+  };
+  const shown = req.messages.findLast((m) => m.role === 'assistant' && !!m.content.trim());
+  const lastAnswer = shown ? contentText(shown) : '';
+  const session = scope ? findSession(scope, turns, lastAnswer) : undefined;
+  if (session) {
+    let wrote = false;
+    try {
+      for await (const ch of runOnce(cfg, req, signal, turns.at(-1)!, session.id, remember)) {
+        if (ch.type === 'text') {
+          wrote = true;
+          answer += ch.delta;
+        }
+        yield ch;
+      }
+      return;
+    } catch (e) {
+      // The session is gone (cleaned up, made by another version…): once more from scratch,
+      // with the history. Not when the answer had started, or for a cause a new run shares.
+      const code = e instanceof OmniError ? e.code : '';
+      if (wrote || signal.aborted || ['auth', 'rate_limit', 'aborted', 'config'].includes(code))
+        throw e;
+      sessions.delete(session.id);
+      cfg.logger?.debug('cli-agent resume failed, starting a new session', {
+        provider: cfg.entry.id,
+      });
+      answer = '';
+    }
+  }
+  for await (const ch of runOnce(cfg, req, signal, cliPrompt(req.messages), undefined, remember)) {
+    if (ch.type === 'text') answer += ch.delta;
+    yield ch;
+  }
+}
+
+/** One CLI process: `prompt` goes in, chat chunks come out; `resume` continues a session. */
+async function* runOnce(
+  cfg: ProviderConfig,
+  req: ChatRequest,
+  signal: AbortSignal,
+  prompt: string,
+  resume: string | undefined,
+  onSession: (id: string) => void,
+): AsyncGenerator<ChatChunk> {
   const { profile, spec, command } = cli(cfg);
   const file = findExecutable(command);
   if (!file) throw notInstalled(cfg, command, spec);
@@ -654,14 +807,14 @@ async function* run(
       provider: cfg.entry.id,
       retryable: false,
     });
-  const prompt = cliPrompt(req.messages);
   if (!prompt.trim())
     throw new OmniError('bad_request', 'empty prompt', {
       provider: cfg.entry.id,
       retryable: false,
     });
   const mode = cliMode(cfg, req);
-  const args = spec.args({ model, mode, reasoning: req.reasoning });
+  let args = spec.args({ model, mode, reasoning: req.reasoning });
+  if (resume && spec.resume) args = spec.resume(args, resume);
   // Answer only: Claude Code gets no tools at all (`""` = none).
   if (req.noTools && profile === 'claude') args.push('--tools', '');
   let target = launch(file, args);
@@ -679,7 +832,12 @@ async function* run(
       });
     target = { ...target, args: [...target.args, prompt] };
   }
-  cfg.logger?.debug('cli-agent run', { provider: cfg.entry.id, mode, model: model ?? 'default' });
+  cfg.logger?.debug('cli-agent run', {
+    provider: cfg.entry.id,
+    mode,
+    model: model ?? 'default',
+    resumed: !!resume,
+  });
 
   // noTools: a new empty folder, so nothing the CLI reads by default (the project, the home
   // folder, AGENTS.md / CLAUDE.md) is the user's. Removed when the run ends.
@@ -755,6 +913,8 @@ async function* run(
         spec,
         stderr.trim() || parser.lastWarning || `${command} terminó con código ${res.code}`,
       );
+    // Before the last chunks: a caller may stop reading at "done".
+    if (parser.sessionId) onSession(parser.sessionId);
     yield* parser.finish();
   } finally {
     signal.removeEventListener('abort', onAbort);

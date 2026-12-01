@@ -1,0 +1,26 @@
+<templateSet group="Mios">
+  <template name="sout2" value="System.out.println(&quot;$MSG$\n&quot; + $VAR$);$END$" description="Imprime con salto" toReformat="true" toShortenFQNames="true">
+    <variable name="MSG" expression="" defaultValue="&quot;hola&quot;" alwaysStopAt="true" />
+    <variable name="VAR" expression="" defaultValue="" alwaysStopAt="true" />
+    <context>
+      <option name="JAVA_STATEMENT" value="true" />
+      <option name="KOTLIN_STATEMENT" value="false" />
+    </context>
+  </template>
+  <template name="clog" value="console.log($SELECTION$);&#10;$END$" description="" toReformat="false">
+    <context>
+      <option name="JAVA_SCRIPT" value="true" />
+      <option name="TypeScript" value="true" />
+    </context>
+  </template>
+  <template name="precio" value="Cuesta $$ $MONTO$ y {llaves}" description="Texto con signo de pesos">
+    <context>
+      <option name="OTHER" value="true" />
+    </context>
+  </template>
+  <template name="apagada" value="nada" deactivated="true">
+    <context>
+      <option name="OTHER" value="true" />
+    </context>
+  </template>
+</templateSet>

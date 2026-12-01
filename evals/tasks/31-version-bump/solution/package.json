@@ -1,0 +1,13 @@
+{
+  "name": "orders-sync",
+  "version": "1.3.0",
+  "description": "Copies orders from the shop to the ERP",
+  "type": "module",
+  "bin": {
+    "orders-sync": "src/cli.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

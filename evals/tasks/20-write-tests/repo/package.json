@@ -1,0 +1,8 @@
+{
+  "name": "mx-validate",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

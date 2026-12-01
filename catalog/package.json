@@ -6,10 +6,15 @@
   "description": "Catálogo de respaldo de proveedores de IA (actualizable en caliente con firma Ed25519)",
   "exports": {
     "./providers.json": "./providers.json",
-    "./keys/catalog.pub": "./keys/catalog.pub"
+    "./keys/catalog.pub": "./keys/catalog.pub",
+    "./plugins.json": "./plugins.json",
+    "./plugins.json.sig": "./plugins.json.sig"
   },
   "files": [
     "providers.json",
+    "providers.json.sig",
+    "plugins.json",
+    "plugins.json.sig",
     "keys/catalog.pub"
   ]
 }

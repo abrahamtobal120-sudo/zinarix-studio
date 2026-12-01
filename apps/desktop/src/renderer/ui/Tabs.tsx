@@ -59,6 +59,13 @@ export type TabsProps = {
    */
   onReorder?: (value: string, index: number) => void;
   /**
+   * 0B.1: a drag that leaves the tab bar (to another editor group, say). Called while the
+   * pointer moves ('move') and when it is released ('drop'), with its position. Returning true
+   * means the owner takes the tab there: the bar does not reorder (and on 'move' the other tabs
+   * stop stepping aside). 'end' tells the drag is over, however it ended. Needs `onReorder`.
+   */
+  onDragOutside?: (value: string, x: number, y: number, phase: 'move' | 'drop' | 'end') => boolean;
+  /**
    * Panel shared by every tab that has no `content` of its own: for an owner that already draws
    * the selected view itself. Only the selected tab's panel is mounted, so it appears once.
    */
@@ -122,6 +129,7 @@ export function Tabs({
   moreLabel = 'Más pestañas',
   dirtyLabel = 'Sin guardar',
   onReorder,
+  onDragOutside,
   children,
   panelId,
   activationMode,
@@ -279,6 +287,7 @@ export function Tabs({
     value: string;
     pointer: number;
     startX: number;
+    startY: number;
     active: boolean;
     from: number;
     to: number;
@@ -293,6 +302,7 @@ export function Tabs({
       value: it.value,
       pointer: e.pointerId,
       startX: e.clientX,
+      startY: e.clientY,
       active: false,
       from,
       to: from,
@@ -305,7 +315,10 @@ export function Tabs({
     if (!d || !list || !el || e.pointerId !== d.pointer) return;
     const dx = e.clientX - d.startX;
     if (!d.active) {
-      if (Math.abs(dx) < DRAG_START) return;
+      const far = onDragOutside
+        ? Math.hypot(dx, e.clientY - d.startY) >= DRAG_START
+        : Math.abs(dx) >= DRAG_START;
+      if (!far) return;
       d.active = true;
       el.setPointerCapture?.(e.pointerId);
       el.setAttribute('data-dragged', '');
@@ -313,6 +326,13 @@ export function Tabs({
     }
     el.style.transform = `translateX(${dx}px)`;
     const order = visibleOrder();
+    if (onDragOutside?.(d.value, e.clientX, e.clientY, 'move')) {
+      // Over another place that takes the tab: the bar stays as it is.
+      d.to = d.from;
+      el.style.transform = '';
+      for (const v of order) if (v !== d.value) wraps.current.get(v)!.style.transform = '';
+      return;
+    }
     const center = el.offsetLeft + el.offsetWidth / 2 + dx;
     d.to = order.filter((v) => {
       if (v === d.value) return false;
@@ -339,7 +359,9 @@ export function Tabs({
       el.removeAttribute('data-dragged');
     }
     list.removeAttribute('data-dragging');
-    if (d.to === d.from) {
+    const taken = !!onDragOutside?.(d.value, e.clientX, e.clientY, 'drop');
+    onDragOutside?.(d.value, e.clientX, e.clientY, 'end');
+    if (taken || d.to === d.from) {
       slideFrom(from, wraps.current);
       return;
     }

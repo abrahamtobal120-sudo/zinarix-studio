@@ -43,7 +43,7 @@ export function Outline() {
   const ROW = useStore((s) => targetRowHeight(ROW_BASE, s.prefs));
   const active = useStore((s) => s.active);
   // The cursor in the store follows the focused group; the outline describes the main one.
-  const cursor = useStore((s) => (s.editorFocus === 1 && s.split ? null : s.cursor));
+  const cursor = useStore((s) => (s.editorFocus !== 0 && s.split ? null : s.cursor));
   const [open, setOpen] = useState(savedOpen);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState('');

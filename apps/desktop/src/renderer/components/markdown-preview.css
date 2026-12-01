@@ -1,0 +1,66 @@
+@layer features {
+  /* Markdown preview beside the code (Fase 2.2a); .editor-split is in styles/04-editor.css. */
+  .md-preview-pane {
+    position: relative;
+    width: var(--md-preview-w, 46%);
+    min-width: 240px;
+    max-width: calc(100% - 200px);
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid var(--border);
+    background: var(--bg);
+    min-height: 0;
+  }
+  .md-preview-pane > .md-preview-split.sash {
+    position: absolute;
+    left: -2px;
+    top: 0;
+    bottom: 0;
+    margin: 0;
+    z-index: 1;
+  }
+  .md-preview-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--border);
+    font-size: var(--text-xs);
+    min-height: 32px;
+    color: var(--fg-dim);
+  }
+  .md-preview-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .md-preview-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+  }
+  .md-preview-empty {
+    color: var(--fg-dim);
+  }
+  /* No room for both side by side: the preview goes under the code. */
+  @container editor-area (max-width: 640px) {
+    .editor-split > .md-preview-pane {
+      width: auto;
+      min-width: 0;
+      max-width: none;
+      flex: 0 0 55%;
+      border-left: 0;
+      border-top: 1px solid var(--border);
+    }
+    .editor-split > .md-preview-pane > .md-preview-split {
+      display: none;
+    }
+  }
+}

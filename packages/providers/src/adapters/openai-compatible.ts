@@ -4,6 +4,7 @@ import { describeErrorBody, request, requestJson } from '../http.js';
 import { baseModel, catalogModels } from '../models.js';
 import { parseSse, safeJson } from '../sse.js';
 import type { ConnectionTest, ProviderAdapter, ProviderConfig } from '../types.js';
+import { isOpenAiApi, openAiCacheKey } from '../promptCache.js';
 import { noNativeApi, ollamaChat, ollamaModelContext, ollamaUsableContext } from './ollama.js';
 import {
   audioFormat,
@@ -106,7 +107,23 @@ interface OaiChunk {
   error?: { message?: string; code?: string | number };
 }
 
-function buildBody(req: ChatRequest, withUsage: boolean): Record<string, unknown> {
+function buildBody(
+  req: ChatRequest,
+  withUsage: boolean,
+  cfg?: ProviderConfig,
+): Record<string, unknown> {
+  const body = chatBody(req, withUsage);
+  // A1: on OpenAI's own API the key keeps requests with the same system prompt and tools on
+  // the same prompt cache. Compatible servers may reject the field, so they never get it.
+  if (cfg && isOpenAiApi(cfg.baseUrl)) {
+    const system = req.messages.filter((m) => m.role === 'system').map((m) => m.content);
+    const key = openAiCacheKey(system.length ? system : undefined, body.tools);
+    if (key) body.prompt_cache_key = key;
+  }
+  return body;
+}
+
+function chatBody(req: ChatRequest, withUsage: boolean): Record<string, unknown> {
   return {
     model: req.model,
     messages: toOpenAiMessages(req.messages),
@@ -165,7 +182,7 @@ async function* chat(
     res = await request(cfg, {
       method: 'POST',
       path: '/chat/completions',
-      body: buildBody(req, true),
+      body: buildBody(req, true, cfg),
       signal,
     });
   } catch (e) {
@@ -178,7 +195,7 @@ async function* chat(
       res = await request(cfg, {
         method: 'POST',
         path: '/chat/completions',
-        body: buildBody(req, false),
+        body: buildBody(req, false, cfg),
         signal,
       });
     } else throw e;

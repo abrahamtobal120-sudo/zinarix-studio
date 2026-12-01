@@ -1,0 +1,8 @@
+{
+  "Fecha de hoy": { "prefix": "hoy", "body": "$CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE" },
+  "Encabezado web": {
+    "scope": "javascript,typescript",
+    "prefix": "hdr",
+    "body": ["/**", " * ${1:Título}", " */"]
+  }
+}

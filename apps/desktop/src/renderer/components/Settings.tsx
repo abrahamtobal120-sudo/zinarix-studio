@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../i18n';
 import { revealSetting, searchSettings, type SettingHit } from '../settingsSearch';
-import { getState, setState, useStore } from '../store';
+import { getState, openSettingsJson, setState, useStore } from '../store';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
@@ -25,7 +25,12 @@ const sameSections = (a: SettingsSection[], b: SettingsSection[]) =>
 function navKeys(e: KeyboardEvent<HTMLElement>): void {
   const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
   if (!keys.includes(e.key)) return;
-  const items = [...e.currentTarget.querySelectorAll<HTMLElement>('.settings-nav-item')];
+  const items = [
+    ...e.currentTarget.querySelectorAll<HTMLElement>(
+      // The settings.json button is no section: Tab reaches it.
+      '.settings-nav-item:not(.settings-json)',
+    ),
+  ];
   const at = items.indexOf(document.activeElement as HTMLElement);
   if (at < 0) return;
   e.preventDefault();
@@ -189,6 +194,15 @@ export function SettingsPanel() {
               {label()}
             </Button>
           ))}
+        {/* 0B.2: the same preferences as JSON, in the editor (validated, with completion). */}
+        <Button
+          variant="ghost"
+          className="settings-nav-item settings-json"
+          start={<Icon name="code" size={16} />}
+          onClick={() => void openSettingsJson()}
+        >
+          {t('editAsJson')}
+        </Button>
       </nav>
       <div className="settings-body" ref={bodyRef}>
         <ModalCloseButton corner onClick={close} />

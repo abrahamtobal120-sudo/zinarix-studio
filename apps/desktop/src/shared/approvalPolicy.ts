@@ -15,6 +15,7 @@ import type { ChatMode } from './agentModes.js';
 import { planAllows } from './agentModes.js';
 import { sandboxComplete, type SandboxCaps } from './sandbox.js';
 import { optionalToolWrites } from './integrations.js';
+import { classifyTool, type RiskVerdict } from './riskClassifier.js';
 
 export type Decision = 'auto' | 'ask' | 'deny';
 
@@ -26,6 +27,8 @@ export interface PolicyContext {
   /** A file that makes other programs run code, holds secrets or rules. Missing = every
    * file counts as protected, so auto-approve only applies when the caller says how. */
   isProtected?: (path: string) => boolean;
+  /** 0A.5: the paths an apply_patch text writes or deletes. Missing = a patch always asks. */
+  patchPaths?: (patch: string) => string[];
   /** Whether a SQL text changes data. Missing = every query counts as a write. */
   isWriteSql?: (sql: string) => boolean;
   /** Fase 5B: the sandbox a background task's commands run in. Auto mode runs run_command
@@ -112,6 +115,31 @@ export function fullAccessAuto(
   return mode === 'full' && args.admin !== true && !alwaysAsks(tool, args, ctx);
 }
 
+/**
+ * 1.6a: the risk of a call by the rule classifier (riskClassifier.ts), for the tools it
+ * knows (commands, file writes, patches). null = no rules for this tool.
+ */
+export function riskOf(
+  tool: string,
+  args: Record<string, unknown>,
+  ctx: PolicyContext = {},
+): RiskVerdict | null {
+  return classifyTool(tool, args, { patchPaths: ctx.patchPaths });
+}
+
+/**
+ * 1.6a: high risk (deleting files, push --force, network towards the outside, system paths,
+ * admin): it asks every time and takes no "Always" in every mode but full access. Unlike
+ * alwaysAsks, full access still runs it on its own (the user chose that).
+ */
+export function riskyAsks(
+  tool: string,
+  args: Record<string, unknown>,
+  ctx: PolicyContext = {},
+): boolean {
+  return riskOf(tool, args, ctx)?.level === 'danger';
+}
+
 /** The decision for one tool call in a mode. */
 export function decide(
   mode: ChatMode,
@@ -127,16 +155,33 @@ export function decide(
   if (alwaysAsks(tool, args, ctx)) return 'ask';
   if (FREE.has(tool) || (readOnly.has(tool) && !tool.startsWith('mcp__'))) return 'auto';
   if (fullAccessAuto(mode, tool, args, ctx)) return 'auto';
+  // 1.6a: in auto mode the rule classifier looks at the parameters. High risk always asks;
+  // a file outside the project asks; a safe command (npm test, git status…) runs on its own.
+  if (mode === 'auto' && tool === 'run_command' && args.admin === true) {
+    return sandboxComplete(ctx.sandbox) ? 'deny' : 'ask';
+  }
+  const risk = mode === 'auto' ? riskOf(tool, args, ctx) : null;
+  if (risk && risk.level === 'danger') return 'ask';
+  if (risk && risk.level === 'review' && tool !== 'run_command') return 'ask';
   // Auto-approve: files that make other programs run code, hold secrets or rules still ask
   // (a prompt injection could plant a hook or a script that runs later).
   if (mode === 'auto' && FILE_EDITS.has(tool)) {
     const isProtected = ctx.isProtected ?? (() => true);
     return isProtected(str(args.path)) ? 'ask' : 'auto';
   }
+  // A patch runs on its own only when every file it touches would (none protected).
+  if (mode === 'auto' && tool === 'apply_patch') {
+    const isProtected = ctx.isProtected ?? (() => true);
+    const paths = ctx.patchPaths?.(str(args.patch)) ?? [];
+    return paths.length && !paths.some(isProtected) ? 'auto' : 'ask';
+  }
   // Auto in the worktree: a command confined by a complete sandbox runs on its own.
   if (mode === 'auto' && tool === 'run_command' && sandboxComplete(ctx.sandbox)) {
     return args.admin === true ? 'deny' : 'auto';
   }
+  // 1.6a: auto mode runs a command the classifier knows to be harmless (read-only, or the
+  // usual checks of the project), anywhere.
+  if (mode === 'auto' && tool === 'run_command' && risk?.level === 'safe') return 'auto';
   // Full access as administrator still asks (blocked commands are refused by the agent).
   return 'ask';
 }

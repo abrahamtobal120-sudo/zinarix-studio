@@ -3,6 +3,8 @@ import { request, requestJson } from '../http.js';
 import { baseModel } from '../models.js';
 import { parseSse, safeJson } from '../sse.js';
 import type { ProviderAdapter, ProviderConfig } from '../types.js';
+import { prefixHash } from '../promptCache.js';
+import { applyGeminiCache, cacheRejected, dropGeminiCache } from './gemini-cache.js';
 import { normalizeStop, testViaModelsOrChat } from './openai-compatible.js';
 
 type Part = Record<string, unknown>;
@@ -274,13 +276,36 @@ async function* chat(
   req: ChatRequest,
   signal: AbortSignal,
 ): AsyncGenerator<ChatChunk> {
-  const res = await request(cfg, {
-    method: 'POST',
-    path: `/${modelPath(req.model)}:streamGenerateContent`,
-    query: { alt: 'sse' },
-    body: geminiBody(req),
-    signal,
+  const plain = geminiBody(req);
+  const model = modelPath(req.model);
+  const send = (body: Record<string, unknown>) =>
+    request(cfg, {
+      method: 'POST',
+      path: `/${model}:streamGenerateContent`,
+      query: { alt: 'sse' },
+      body,
+      signal,
+    });
+  const cached = await applyGeminiCache(plain, {
+    scope: `${cfg.entry.id}|${cfg.baseUrl}|${prefixHash(cfg.apiKey?.reveal() ?? '')}`,
+    model,
+    create: (body) =>
+      requestJson<{ name?: string; expireTime?: string }>(cfg, {
+        method: 'POST',
+        path: '/cachedContents',
+        body,
+        signal,
+      }),
   });
+  let res: Response;
+  try {
+    res = await send(cached.body);
+  } catch (e) {
+    // The cache vanished or was refused: drop it and send the plain request once.
+    if (!cached.name || !cacheRejected(e)) throw e;
+    dropGeminiCache(cached.name);
+    res = await send(plain);
+  }
   yield* readGeminiStream(cfg, res, signal);
 }
 

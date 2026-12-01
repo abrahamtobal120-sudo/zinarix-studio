@@ -1,0 +1,89 @@
+@layer features {
+  /* 3.1a: dictation in the chat box. The 🎤 button, and while recording a clear "microphone
+     open" sign: red dot, time and level, with buttons to finish and to cancel. */
+  .dictation {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-0-5);
+    flex-shrink: 0;
+  }
+  .dictation-live {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 var(--space-1);
+    color: var(--danger);
+    font-variant-numeric: tabular-nums;
+  }
+  .dictation-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    background: var(--danger);
+    animation: m-pulse calc(var(--motion-long) * 3) var(--ease-standard) infinite;
+  }
+  .dictation-meter {
+    position: relative;
+    display: inline-block;
+    width: 36px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--danger) 22%, transparent);
+  }
+  .dictation-meter > span {
+    position: absolute;
+    inset: 0;
+    transform-origin: left center;
+    background: var(--danger);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dictation-dot {
+      animation: none;
+    }
+  }
+
+  /* 3.1b: dictating a comment in the editor. A small bar at the top of the editor (away from
+     the floating buttons and the toasts at the bottom) says the microphone is open and which
+     keys finish or cancel. */
+  .editor-area:has(> .editor-dictation) {
+    position: relative;
+  }
+  .editor-dictation {
+    position: absolute;
+    top: calc(var(--space-8) + var(--space-6));
+    left: 50%;
+    z-index: var(--z-popover);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: calc(100% - var(--space-4));
+    padding: var(--space-1) var(--space-2);
+    transform: translateX(-50%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    background: var(--bg-3);
+    box-shadow: var(--elevation-4);
+    color: var(--fg);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+  .editor-dictation-title {
+    color: var(--fg-strong);
+  }
+  .editor-dictation-keys {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* The 🎤 of Ctrl+K sits at the end of the instruction box. */
+  .ai-edit-ask {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .ai-edit-ask > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+}

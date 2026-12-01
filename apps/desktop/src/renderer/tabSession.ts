@@ -4,6 +4,8 @@
  * Pure: no DOM, no storage. renderer/store.ts reads and writes it in localStorage.
  */
 
+import { type EditorGrid, parseGrid } from './editorSplit';
+
 export interface SessionTab {
   path: string;
   line?: number;
@@ -15,28 +17,16 @@ export interface TabSession {
   active: string | null;
   /** When it was saved (ms), to drop the folders not opened for longest. */
   at: number;
-  /** B1: the side editor group, when the editor was split (its files are tabs above too). */
-  split?: SessionSplit;
+  /**
+   * B1 / 0B.1: the editor groups beside the main one, when the editor was split (their files
+   * are tabs above too), with their sizes. Saved before 0B.1 as one `{ paths, active }`.
+   */
+  split?: EditorGrid;
 }
 
-export interface SessionSplit {
-  paths: string[];
-  active: string;
-}
-
-/** The side group limited to the tabs that are kept; undefined when nothing of it is left. */
-function keptSplit(split: unknown, tabs: SessionTab[]): SessionSplit | undefined {
-  if (!split || typeof split !== 'object') return undefined;
-  const { paths, active } = split as { paths?: unknown; active?: unknown };
-  if (!Array.isArray(paths)) return undefined;
-  const kept: string[] = [];
-  for (const p of paths as unknown[])
-    if (typeof p === 'string' && !kept.includes(p) && tabs.some((x) => x.path === p)) kept.push(p);
-  if (!kept.length) return undefined;
-  return {
-    paths: kept,
-    active: typeof active === 'string' && kept.includes(active) ? active : kept[0]!,
-  };
+/** The side groups limited to the tabs that are kept; undefined when nothing of them is left. */
+function keptSplit(split: unknown, tabs: SessionTab[]): EditorGrid | undefined {
+  return parseGrid(split, (p) => tabs.some((x) => x.path === p)) ?? undefined;
 }
 
 export type TabSessions = Record<string, TabSession>;
@@ -94,7 +84,7 @@ export function parseSessions(raw: string | null | undefined): TabSessions {
 export function putSession(
   all: TabSessions,
   root: string,
-  session: { tabs: SessionTab[]; active: string | null; split?: SessionSplit | null },
+  session: { tabs: SessionTab[]; active: string | null; split?: EditorGrid | null },
   now: number,
 ): TabSessions {
   const next: TabSessions = { ...all };

@@ -1,0 +1,84 @@
+@layer features {
+  /* 3.3: "Escuchar el resumen": the voice, the progress, the player and what it says. */
+  .asum-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--fg);
+  }
+  .asum-voice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .asum-voice > label {
+    color: var(--fg-dim);
+    flex: none;
+  }
+  .asum-voice > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .asum-note {
+    margin: 0;
+    color: var(--fg-dim);
+  }
+  .asum-status {
+    min-height: 1.5em;
+    color: var(--fg-strong);
+  }
+  .asum-stage {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .asum-error {
+    margin: 0;
+    color: var(--danger);
+  }
+  .asum-audio {
+    width: 100%;
+  }
+  .asum-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    color: var(--fg-dim);
+  }
+  .asum-h {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .asum-text {
+    margin: 0;
+    max-height: 14em;
+    overflow: auto;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+  .asum-file {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--fg-dim);
+  }
+  .asum-path {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .asum-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+}

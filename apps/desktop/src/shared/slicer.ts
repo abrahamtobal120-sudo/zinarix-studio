@@ -337,14 +337,24 @@ export const SLICEABLE = /\.(stl|3mf|obj|amf|step|stp)$/i;
 
 // ---- Types shared by the main process and the window (IPC) ----
 
-export type PrinterKind = 'octoprint' | 'moonraker';
-export const PRINTER_KINDS: PrinterKind[] = ['octoprint', 'moonraker'];
+export type PrinterKind = 'octoprint' | 'moonraker' | 'bambu';
+export const PRINTER_KINDS: PrinterKind[] = ['octoprint', 'moonraker', 'bambu'];
 
 export interface PrinterConfig {
   id: string;
   name: string;
   kind: PrinterKind;
+  /** OctoPrint / Moonraker: http(s) address. Bambu Lab: the printer's IP or host name. */
   url: string;
+  /** Bambu Lab: serial number (its MQTT topics and certificate use it). */
+  serial?: string;
+}
+
+/** Files each kind of printer takes: Bambu also prints sliced 3MF projects (.gcode.3mf). */
+export function printerAccepts(kind: PrinterKind, path: string): boolean {
+  return kind === 'bambu'
+    ? /\.(gcode|gco|g|3mf)$/i.test(path)
+    : /\.(gcode|gco|g|bgcode)$/i.test(path);
 }
 
 export interface Temp {

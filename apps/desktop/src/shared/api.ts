@@ -5,7 +5,11 @@ import type {
   SketchupUnits,
   SkpInfoView,
 } from './sketchup.js';
+import type { McpPromptView, McpResourceView } from './mcpContext.js';
+import type { McpAskAnswer, McpAskView, McpSamplingStatus } from './mcpAsk.js';
+import type { McpAppData, McpAppView, McpToolPermission, McpToolSearchMode } from './mcpApps.js';
 import type { BgModelId, BgStatusView } from './bgRemove.js';
+import type { UpscaleFactor, UpscaleStatus } from './upscale.js';
 import type {
   PrinterAction,
   PrinterConfig,
@@ -16,7 +20,17 @@ import type {
   SlicerView,
 } from './slicer.js';
 import type { DesignApplyResult, DesignOp, DesignSessionView } from './design.js';
+import type { StoreInput, StoreStatus } from './pluginStore.js';
+import type { PluginReview, ScanRisk } from './pluginScan.js';
 import type { AutoTaskInput, AutomationsStatus, BotInput } from './automations.js';
+import type { BoardCard, BoardFilter, BoardView } from './agentsBoard.js';
+import type { CollectionEntry, ContextCollection } from './collections.js';
+import type { MemoryCategory, SensitiveSettings } from './memoryCategories.js';
+import type {
+  HistoryFacets,
+  HistorySearchRequest,
+  HistorySearchResult,
+} from './chatHistorySearch.js';
 /**
  * The only surface the sandboxed renderer can call. Implemented in preload over a
  * whitelisted set of IPC channels; every argument is re-validated with Zod in main.
@@ -34,8 +48,10 @@ import type {
   KernelInfo,
   NbCompletions,
   NbVariable,
+  JsonObject,
   NotebookEvent,
 } from './notebook.js';
+import type { WidgetSnapshot } from './nbWidgets.js';
 import type {
   DockerAction,
   DockerContainer,
@@ -63,6 +79,7 @@ import type {
   PioStatus,
 } from './platformio.js';
 import type { GamesScan, GameTemplate, GodotProblem, GodotStatus } from './games.js';
+import type { EngineBuildOptions, EngineBuildResult, EngineStatus } from './engineBuild.js';
 
 /** Fase 6: what the Games panel hears while a game runs. */
 export type GamesEvent =
@@ -85,9 +102,17 @@ import type {
   ExtensionSearchItem,
   InstalledExtension,
 } from './devtools.js';
+import type { EditorSourceView, ImportChoice, ImportPlan, ImportResult } from './importEditors.js';
 import type { LspStatus, NextEditRequestView, NextEditResultView } from './lsp.js';
 import type { SuggestionStatsRow } from './nextEdit.js';
 import type { ExportOptions, MediaItem, Transcript, VideoProject } from './video.js';
+import type { DictationEngine, DictationEngineId, DictationResult } from './dictation.js';
+import type {
+  VoiceBackendId,
+  VoiceBackendInfo,
+  VoiceBackendPref,
+  VoiceServerEvent,
+} from './voiceSession.js';
 import type { VideoAgentResult } from './videoAgent.js';
 import type { TransitionDef } from './videoTransitions.js';
 
@@ -111,8 +136,23 @@ export interface SttEngineView {
   cloud: boolean;
 }
 export type { LicenseStatus } from './plans.js';
-import type { TaskCreateView, TaskView, TasksStatusView, TasksUsageView } from './tasks.js';
-export type { TaskCreateView, TaskView, TasksStatusView, TasksUsageView } from './tasks.js';
+import type {
+  TaskBestOfView,
+  TaskCreateView,
+  TaskView,
+  TasksStatusView,
+  TasksUsageView,
+} from './tasks.js';
+import type { JudgeOptionsView, JudgeReportView } from './judge.js';
+import type { AcpAgentView, AcpSessionView } from './acp.js';
+export type { JudgeOptionsView, JudgeReportView } from './judge.js';
+export type {
+  TaskBestOfView,
+  TaskCreateView,
+  TaskView,
+  TasksStatusView,
+  TasksUsageView,
+} from './tasks.js';
 import type {
   PlaygroundEvent,
   PlaygroundParams,
@@ -122,15 +162,36 @@ import type {
 } from './playground.js';
 import type { CodeLang } from './playgroundCode.js';
 import type { GenEstimate, GenEvent, GenModelView, GenRequest, GenResult } from './mediaGen.js';
+import type { AudioSummaryResult, AudioSummarySource, AudioVoiceChoice } from './audioSummary.js';
+import type { AvatarRequest, AvatarStatus } from './videoAvatar.js';
 import type { Render3DFormat, Scene3D } from './scene3d.js';
 import type { BlenderEngine } from './scene3dBpy.js';
 import type { Gen3DEvent, Gen3DModel, Gen3DRequest } from './gen3d.js';
 import type { BuildDeployView, BuildView } from './build.js';
+import type { ProjectMap, ProjectMapOptions } from './projectMap.js';
+import type { WikiOptions, WikiStatus, WikiUpdateResult } from './wiki.js';
 
 export interface WorkspaceInfo {
+  /** The first folder: its files have plain relative paths. */
   root: string;
   name: string;
   branch: string | null;
+  /**
+   * 0B.5 multi-root: every folder of the window, the first one first. The added ones are
+   * reached as "@name/…" paths (their `prefix`). Missing = one folder.
+   */
+  folders?: WorkspaceFolder[];
+  /** The .code-workspace file the folders were opened from (or saved to). */
+  workspaceFile?: string;
+}
+
+/** One folder of a multi-root window. */
+export interface WorkspaceFolder {
+  name: string;
+  /** Absolute path on disk. */
+  path: string;
+  /** "" for the first folder, "@name" for an added one (the start of its paths). */
+  prefix: string;
 }
 
 export interface DirEntry {
@@ -458,6 +519,49 @@ export interface Prefs {
   windowEffects: boolean;
   /** Fase 5A: background tasks that run at the same time (1–8; the rest wait in the queue). */
   taskParallel: number;
+  /** Fase 1.4: "Revisar antes de terminar" in agent and auto modes (full access always reviews). */
+  criticAgent: boolean;
+  /** Fase 1.4: the reviewer's model ("provider/model"); empty = picked on its own. */
+  criticModel: string;
+  /** Fase 1.6b: in auto mode a small local model judges the commands the rules leave undecided. */
+  riskJudge: boolean;
+  /** Fase 1.6b: that local model ("provider/model"); empty = the smallest local one. */
+  riskJudgeModel: string;
+  /** 3.2a: engine of "Hablar con el agente" (auto = OpenAI Realtime, Gemini Live, local). */
+  voiceBackend: VoiceBackendPref;
+  /** 3.2a: OpenAI Realtime model; empty = gpt-realtime. */
+  voiceOpenaiModel: string;
+  /** 3.2a: Gemini Live model; empty = the default. */
+  voiceGeminiModel: string;
+  /** 3.3: model that writes "Escuchar el resumen" ("provider/model"); empty = local or cheapest. */
+  audioSummaryModel: string;
+  /** 4.1c: model that answers MCP sampling ("provider/model"); empty = the server's hint, local or cheapest. */
+  mcpSamplingModel: string;
+  /** 4.1c: US$ each MCP server may spend per day on sampling (local models are free). */
+  mcpSamplingBudget: number;
+  /** 4.1c: most tokens one MCP sampling answer may have. */
+  mcpSamplingMaxTokens: number;
+  /** 4.1d: MCP tools searched with find_mcp_tools instead of all listed (auto: when many). */
+  mcpToolSearch: McpToolSearchMode;
+  /** 4.2a: other agents use Zinarix's tools through `omni mcp` (off by default). */
+  mcpServer: boolean;
+  /** 4.2b: also over local HTTP with a token (http://127.0.0.1:<mcpHttpPort>/mcp; off by default). */
+  mcpServerHttp: boolean;
+  /** 4.2b: port of the local MCP HTTP server. */
+  mcpHttpPort: number;
+  /** 4.2b: the user's changes to the white list of tools other agents get. */
+  mcpServeTools: { on: string[]; off: string[] };
+  /**
+   * 4.4a: ACP agents the user adds, or a known one with another command
+   * (id, name, command, args, env).
+   */
+  acpAgents: {
+    id: string;
+    name?: string;
+    command: string;
+    args?: string[];
+    env?: Record<string, string>;
+  }[];
   // Rediseño F1.5.1: accessibility and interface preferences (docs/rediseno, table 0.7).
   /** Less movement: follow the system, always or never. */
   reduceMotion: 'system' | 'on' | 'off';
@@ -507,6 +611,23 @@ export const DEFAULT_PREFS: Prefs = {
   helperModel: 'qwen2.5:1.5b',
   windowEffects: true,
   taskParallel: 3,
+  criticAgent: false,
+  criticModel: '',
+  riskJudge: false,
+  riskJudgeModel: '',
+  voiceBackend: 'auto',
+  voiceOpenaiModel: '',
+  voiceGeminiModel: '',
+  audioSummaryModel: '',
+  mcpSamplingModel: '',
+  mcpSamplingBudget: 0.25,
+  mcpSamplingMaxTokens: 2000,
+  mcpToolSearch: 'auto',
+  mcpServer: false,
+  mcpServerHttp: false,
+  mcpHttpPort: 47821,
+  mcpServeTools: { on: [], off: [] },
+  acpAgents: [],
   reduceMotion: 'system',
   fontScale: 100,
   colorVision: 'none',
@@ -1057,6 +1178,29 @@ export interface MemoryView {
   /** Absolute project folder (scope "project"). */
   project?: string;
   created: number;
+  /** 2.4b: preferences, project, people or tools (guessed when it was not chosen). */
+  category?: MemoryCategory;
+}
+
+/** 2.4b: the topics that are never saved, and the saved memories that touch them now. */
+export interface MemorySensitiveView {
+  settings: SensitiveSettings;
+  /** Memories saved before their topic was turned on. */
+  matching: { id: string; topic: string; term?: string }[];
+}
+
+/** 2.4a: the memory tidy-up (proposals waiting for approval, last run, automatic on/off). */
+export interface MemoryTidyState {
+  /** Runs by itself at night and when the app closes. */
+  auto: boolean;
+  running: boolean;
+  lastRun?: number;
+  /** The model that helped in the last run (none: rules only). */
+  lastModel?: string;
+  lastCost?: number;
+  /** The model failed in the last run (the rules' proposals still came). */
+  error?: string;
+  proposals: import('./memoryTidy.js').TidyProposal[];
 }
 
 /** An external documentation site indexed for the AI (@Docs). */
@@ -1085,6 +1229,49 @@ export interface KnowledgeHit {
   text: string;
   score: number;
 }
+
+/** Fase 1.5a: one choice of the "Auto" model ("provider/model" and why). */
+export interface AutoLogView {
+  ts: number;
+  ref: string;
+  role: string;
+  kind: 'question' | 'edit' | 'refactor' | 'vision';
+  tier: 'cheap' | 'mid' | 'strong';
+  why: string[];
+  candidates: number;
+  reason: string;
+}
+
+export type AutoKindView = AutoLogView['kind'];
+export type AutoTierView = AutoLogView['tier'];
+
+/** Fase 1.5b: the editable rules of "Auto" (packages/core/src/autoRouter.ts AutoRules). */
+export interface AutoRulesView {
+  tiers: Record<AutoKindView, AutoTierView>;
+  pins: Partial<Record<AutoKindView, string>>;
+  refactorWords: string[];
+  editWords: string[];
+  shortPrompt: number;
+  longPrompt: number;
+  refactorFiles: number;
+  local: 'free' | 'last' | 'never';
+  exclude: string[];
+  budgetDownshift: boolean;
+}
+
+/** What "Auto" would pick for a request (not logged). */
+export interface AutoPreviewView {
+  ref: string;
+  kind: AutoKindView;
+  tier: AutoTierView;
+  why: string[];
+  candidates: number;
+  alternates: string[];
+  reason: string;
+}
+
+/** The model spec of "Auto" (Zinarix picks the model of each turn). */
+export const AUTO_MODEL = 'auto';
 
 export interface ChatContext {
   source: string;
@@ -1262,6 +1449,35 @@ export interface BrowserTabsView {
   active: string | null;
 }
 
+/** Fase 1.1b: the agents board as main sends it. */
+export interface AgentsBoardSnapshot {
+  /** The cards shown, column by column (filtered when list() got a filter). */
+  cards: BoardCard[];
+  view: BoardView;
+  /** Main's clock when it was taken (elapsed times of running cards count from it). */
+  now: number;
+  /** Fase 1.1c: the window that gets it (its chat cards are `chat:<self>:<tab>`). */
+  self?: number;
+}
+
+/** Fase 1.2b: what happened to "@agente texto" for one mentioned agent. */
+export type AgentMessageResult =
+  | {
+      /** The id the chat sent (the agent's conversation id). */
+      to: string;
+      ok: true;
+      /** Its name on the board. */
+      name: string;
+      /** Working now: it reads it at its next step (else at its next turn). */
+      active: boolean;
+    }
+  | {
+      to: string;
+      ok: false;
+      code: 'empty' | 'unknown' | 'ambiguous' | 'self' | 'rate' | 'loop' | 'full';
+      error: string;
+    };
+
 export interface ChatRequestView {
   /** Agent mode: the model may read files, search, edit (with approval) and run commands (with approval). */
   agent?: boolean;
@@ -1290,6 +1506,18 @@ export interface ChatRequestView {
   bot?: string;
   /** "Ahorrador de tokens": shorter history and context, brief answers, earlier summaries. */
   saver?: boolean;
+  /** Fase 1.1b: the chat tab sending it, so every turn of the tab is one card of the board. */
+  tab?: { id: string; title?: string };
+  /** Fase 1.7a: "/meta": work → check (these commands) → fix, until they pass or a limit. */
+  goal?: {
+    condition: string;
+    commands: string[];
+    maxRounds: number;
+    maxUsd: number;
+    maxMinutes: number;
+    /** Fase 1.7b: "Hasta que pasen las pruebas": the Test Explorer's tests are a check too. */
+    tests?: boolean;
+  };
 }
 
 export interface EditRequestView {
@@ -1334,6 +1562,8 @@ export type ChatEventView =
     }
   | { type: 'tool_output'; id: string; chunk: string }
   | { type: 'tool_result'; id: string; ok: boolean; summary: string }
+  /** 4.1d: the MCP App of the tool just called, drawn under its card. */
+  | { type: 'tool_app'; id: string; app: McpAppView }
   /** open: also show it in the editor (a design the agent just created). */
   | { type: 'file_changed'; path: string; open?: boolean };
 
@@ -1359,6 +1589,8 @@ export type AppEvent =
   | { type: 'scan:progress'; requestId: string; done: number; total: number }
   /** Another window changed shared settings (models, keys, theme, preferences, license). */
   | { type: 'settings:changed' }
+  /** 0B.3: another window saved keybindings.json. */
+  | { type: 'keybindings:changed' }
   /** A conversation got its short AI-written title. */
   | { type: 'chat:title'; conversationId: string; title: string }
   /**
@@ -1416,6 +1648,19 @@ export type AppEvent =
       done?: boolean;
       error?: string;
     }
+  /**
+   * Fase 1B: the image editor's long jobs — downloading the upscale model (no requestId), an
+   * upscale on this PC (tiles done / total) or a cloud job (stage).
+   */
+  | {
+      type: 'photo:progress';
+      requestId?: string;
+      done: number;
+      total: number;
+      stage?: 'sending' | 'waiting' | 'downloading';
+      finished?: boolean;
+      error?: string;
+    }
   | { type: 'games'; event: GamesEvent }
   /** Fase 5B (plan de funciones): a followed device log sent lines or ended. */
   | { type: 'mobile'; event: MobileEvent }
@@ -1429,6 +1674,22 @@ export type AppEvent =
   | { type: 'lsp:applyEdit'; id: number; edit: unknown }
   /** Memories or indexed docs changed (added, removed, a crawl progressed). */
   | { type: 'knowledge:changed' }
+  /** 2.4a: the memory tidy-up changed; `fresh` new proposals from an automatic run. */
+  | { type: 'memory:tidy'; state: MemoryTidyState; fresh: number }
+  /** 2.1b: the project wiki (.zinarix/wiki) was updated (on request or in the background). */
+  | { type: 'knowledge:wiki'; result: WikiUpdateResult }
+  /** 4.1b: an MCP resource a chat watches changed ("@mcp:<server>:<uri>"). */
+  | { type: 'mcp:resourceUpdated'; server: string; uri: string }
+  /** 4.1c: an MCP server asks for a form or an AI answer; askDone = answered elsewhere / gone. */
+  | { type: 'mcp:ask'; ask: McpAskView }
+  | { type: 'mcp:askDone'; id: string }
+  /** 4.1c: a sampling refused without asking: "budget" used up, or "none" (no model). */
+  | { type: 'mcp:askNotice'; server: string; reason: string }
+  | { type: 'mcp:serverStatus'; status: McpServeStatus }
+  /** 4.3a: a plugin was installed, removed, turned on or off. */
+  | { type: 'plugins:changed'; plugins: PluginView[] }
+  /** 2.2b: the agent's diagram tool asks this window to draw Mermaid (answer with diagramDone). */
+  | { type: 'diagram:render'; requestId: string; source: string }
   /** A cloud sync ended (conv: conversations came in from another PC). */
   | { type: 'cloud:status'; status: CloudSyncStatus; conv: boolean }
   /** The help assistant (Ayuda de Zinarix) streamed part of an answer. */
@@ -1442,11 +1703,27 @@ export type AppEvent =
    * focus, so its steps are said by the chat's window).
    */
   | { type: 'announce'; text: string; urgent?: boolean; level?: 'brief' | 'full' }
+  /** 1.3b: progress or result of judging a best-of-N group. */
+  | { type: 'judge'; report: JudgeReportView }
+  /** 3.2a: something of a voice conversation (state, audio, captions, a request for the agent). */
+  | { type: 'voice'; key: string; event: VoiceServerEvent }
+  /** 3.3: how far "Escuchar el resumen" got (gathering, writing, voice). */
+  | { type: 'audioSummary'; requestId: string; stage: 'gather' | 'write' | 'voice' }
+  /** Fase 1.1b: the agents board changed (only to windows that called agents.subscribe). */
+  | { type: 'agents'; snapshot: AgentsBoardSnapshot }
+  /** Fase 1.1c: "Abrir chat" on the board of another window: show this chat tab. */
+  | { type: 'agents:focus'; tab: string }
+  /** Fase 1.1d: approvals waiting on the board changed (every window: the status bar). */
+  | { type: 'agents:pending'; n: number }
+  /** 4.4a: an external agent's ACP session changed (the window it runs in). */
+  | { type: 'acp:session'; session: AcpSessionView }
   /** Fase 6: progress of a code review. */
   | { type: 'review:progress'; requestId: string; progress: ReviewProgressView }
   /** Fase 9: stream of a Playground run (one per model when comparing). */
   | { type: 'playground'; requestId: string; event: PlaygroundEvent }
   | { type: 'media'; requestId: string; event: GenEvent }
+  /** Fase 4D: progress of a talking avatar (voice, lip sync, render, upload, waiting…). */
+  | { type: 'avatar'; requestId: string; stage: string; percent?: number }
   /** Fase 14: progress (0–1) of a Blender render. */
   | { type: 'scene3d'; requestId: string; progress: number }
   /** Fase 14: the agent asks this window's viewer to render a scene (answer with agentDone). */
@@ -1836,17 +2113,68 @@ export type PhoneAction =
   /** Open a project file in the editor of the computer (path relative to the project). */
   | { kind: 'openFile'; path: string };
 
+/** 4.3a: an installed plugin (Settings → Plugins). */
+export interface PluginView {
+  name: string;
+  version?: string;
+  description: string;
+  author?: string;
+  /** The format it was written in: Zinarix, Claude Code, a Kiro Power or a plain folder. */
+  format: 'zinarix' | 'claude' | 'kiro' | 'folder';
+  dir: string;
+  enabled: boolean;
+  skills: string[];
+  commands: string[];
+  agents: string[];
+  hooks: number;
+  mcpServers: string[];
+  /** What the plugin has that Zinarix does not use. */
+  warnings: string[];
+  /** 4.3b: the values it asks for (userConfig), and the required ones still without one. */
+  inputs: StoreInput[];
+  missing: string[];
+  /** It no longer loads (edited or broken by hand). */
+  error?: string;
+  /** 4.3c: the security review (its worst finding) and the tokens it adds to every message. */
+  risk?: ScanRisk;
+  cost?: number;
+  /** An MCP server of it is not connected yet: its tools are not counted. */
+  costPending?: boolean;
+}
+
 /** An MCP server of the global config or of the open project (Settings → MCP). */
 export interface McpServerView {
   id: string;
   name: string;
-  scope: 'global' | 'project';
+  /** 4.3a: "plugin" = a server of an installed plugin (`plugin` says which). */
+  scope: 'global' | 'project' | 'plugin';
+  plugin?: string;
   kind: 'stdio' | 'http';
   target: string;
-  state: 'off' | 'connecting' | 'connected' | 'error' | 'untrusted';
+  /** "auth": a remote server waiting for the user to sign in (OAuth). */
+  state: 'off' | 'connecting' | 'connected' | 'error' | 'untrusted' | 'auth';
   error?: string;
-  tools: { name: string; description?: string }[];
+  /**
+   * 4.1d: allow / ask / block per tool; `app`: it has an MCP App; `appOnly`: only its view may
+   * call it (never offered to the agent).
+   */
+  tools: {
+    name: string;
+    description?: string;
+    permission: McpToolPermission;
+    app?: boolean;
+    appOnly?: boolean;
+  }[];
+  /** 4.1d: the server's default permission for its tools. */
+  permission: McpToolPermission;
   disabled: boolean;
+  /** OAuth of a remote server (absent when it does not use it). */
+  auth?: { signedIn: boolean; issuer?: string; scope?: string; expiresAt?: number };
+  /** 4.1b: how many resources ("@mcp:") and prompts ("/") it offers (absent: none). */
+  resources?: number;
+  prompts?: number;
+  /** 4.1c: sampling: allowed without asking, spent today and the daily budget (US$). */
+  sampling?: McpSamplingStatus;
 }
 
 /** The open project's MCP file (.zinarix/mcp.json or .cursor/mcp.json). */
@@ -1866,6 +2194,71 @@ export interface BridgeState {
   token: string | null;
   /** Web origins allowed to call it from a browser (loopback ones always are). */
   origins: string[];
+}
+
+export interface AvatarResultView {
+  path: string;
+  provider: AvatarRequest['provider'];
+  seconds: number;
+  ms: number;
+  warnings: string[];
+}
+
+/** 3.3: a voice the audio summary may use. */
+export interface AudioSummaryVoice {
+  provider: string;
+  model: string;
+  label: string;
+  providerName: string;
+  local: boolean;
+  voices: string[];
+  /** What a typical summary (about 1500 characters) costs with it. */
+  estimate: GenEstimate;
+}
+
+/** 4.2a: Zinarix as an MCP server (Settings → MCP). */
+export interface McpServeStatus {
+  /** The setting "Exponer Zinarix por MCP". */
+  enabled: boolean;
+  /** The bridge is listening (`omni mcp` can reach the app). */
+  listening: boolean;
+  /** Why it could not start. */
+  error?: string;
+  /** The tools other agents get. */
+  tools: string[];
+  /** 4.2b: every tool that can be exposed, by group (the editable white list). */
+  catalog: {
+    group: string;
+    tools: {
+      name: string;
+      /** On without changes. */
+      byDefault: boolean;
+      /** On now (default or turned on, and not turned off). */
+      on: boolean;
+      /** Its integration is connected (else it is not offered even when on). */
+      available: boolean;
+    }[];
+  }[];
+  /** 4.2b: the local HTTP server (setting mcpServerHttp). */
+  http: {
+    enabled: boolean;
+    listening: boolean;
+    url: string;
+    error?: string;
+  };
+  /** Agents connected now. */
+  connections: {
+    id: number;
+    /** 4.2b: `omni mcp` (stdio) or local HTTP. */
+    via: 'stdio' | 'http';
+    /** "Claude Code", "Cursor"… */
+    client: string;
+    version?: string;
+    /** The folder the agent works in. */
+    cwd: string;
+    since: number;
+    calls: number;
+  }[];
 }
 
 export interface OmniApi {
@@ -1930,6 +2323,144 @@ export interface OmniApi {
     setEnabled(name: string, on: boolean): Promise<void>;
     /** Trusts (runs) or stops trusting the open project's MCP file. */
     trustProject(on: boolean): Promise<void>;
+    /** Signs in to a remote server with OAuth (opens the browser; resolves once signed in). */
+    login(id: string): Promise<void>;
+    /** Stops waiting for the browser of a sign-in in progress. */
+    cancelLogin(id: string): Promise<void>;
+    /** Signs out of a remote server (forgets its tokens). */
+    logout(id: string): Promise<void>;
+    /** 4.1b: the resources of the connected servers ("@mcp:<server>:<uri>" in the chat). */
+    resources(): Promise<McpResourceView[]>;
+    /**
+     * 4.1b: reads a resource as text; `watch` subscribes to it (when the server allows it) so
+     * its changes arrive as "mcp:resourceUpdated" until unwatchResource().
+     */
+    readResource(
+      server: string,
+      uri: string,
+      watch?: boolean,
+    ): Promise<{ text: string; name: string; watched: boolean }>;
+    unwatchResource(server: string, uri: string): Promise<void>;
+    /** 4.1b: the prompts of the connected servers ("/<server>:<prompt>" in the chat). */
+    prompts(): Promise<McpPromptView[]>;
+    /** 4.1b: runs a prompt with its arguments; returns the message to send. */
+    getPrompt(
+      server: string,
+      command: string,
+      args: Record<string, string>,
+    ): Promise<{ text: string; description?: string }>;
+    /** 4.1c: the forms and sampling permissions waiting for the user. */
+    asks(): Promise<McpAskView[]>;
+    /** 4.1c: answers one; false when it is gone (answered in another window, cancelled). */
+    answer(id: string, answer: McpAskAnswer): Promise<boolean>;
+    /** 4.1c: the server asks again before each sampling. */
+    revokeSampling(id: string): Promise<void>;
+    /** 4.1d: allow / ask / block one tool of a server ("*" = all of its tools). */
+    setToolPermission(id: string, tool: string, permission: McpToolPermission): Promise<void>;
+    /** 4.1d: the call an MCP App shows (null: the view is no longer available). */
+    appData(token: string): Promise<McpAppData | null>;
+    /**
+     * 4.1d: tools/call from an MCP App. "Ask" tools answer { needsConfirm } until the window
+     * asked the user and calls again with confirmed = true.
+     */
+    appCall(
+      token: string,
+      tool: string,
+      args: Record<string, unknown>,
+      confirmed: boolean,
+    ): Promise<{ needsConfirm: true } | { result: unknown }>;
+    /** 4.1d: resources/read from an MCP App (its own server only). */
+    appRead(token: string, uri: string): Promise<unknown>;
+    /** 4.2a: Zinarix as an MCP server (`omni mcp`): whether it listens and who is connected. */
+    serverStatus(): Promise<McpServeStatus>;
+    /** 4.2b: the token of the local HTTP server (renew: a new one; old sessions end). */
+    serverHttpToken(renew?: boolean): Promise<string>;
+  };
+  /** 4.3a: plugins (skills, commands, hooks, subagents and MCP servers in one folder). */
+  plugins: {
+    list(): Promise<PluginView[]>;
+    /**
+     * Installs from a folder or a .zip: `path` when given, else the system dialog of `kind`.
+     * null = the dialog was closed. A plugin with the same name is replaced (updated).
+     */
+    install(
+      kind: 'folder' | 'zip',
+      path?: string,
+      opts?: { acceptRisk?: boolean },
+    ): Promise<PluginView[] | null>;
+    /**
+     * 4.3c: reviews a folder or a .zip before installing it (security and context cost):
+     * `path` when given, else the system dialog of `kind`. null = the dialog was closed.
+     */
+    inspect(
+      kind: 'folder' | 'zip',
+      path?: string,
+    ): Promise<{ path: string; reviews: PluginReview[] } | null>;
+    /** 4.3c: the review of an installed plugin. */
+    review(name: string): Promise<PluginReview | null>;
+    remove(name: string): Promise<void>;
+    setEnabled(name: string, on: boolean): Promise<void>;
+    /** Opens the plugin's folder in the system file manager. */
+    reveal(name: string): Promise<void>;
+  };
+  /** 4.3b: the plugin store (signed catalog/plugins.json). */
+  store: {
+    status(): Promise<StoreStatus>;
+    /** Looks for a newer signed catalog (kept only when it verifies and is not older). */
+    refresh(): Promise<StoreStatus>;
+    /**
+     * Installs or updates one entry. `values` answers its inputs (sensitive ones go to the
+     * keychain); a missing key keeps a saved value, null clears it.
+     */
+    install(
+      id: string,
+      values?: Record<string, string | null>,
+      opts?: { acceptRisk?: boolean },
+    ): Promise<{ kind: 'plugin' | 'acp'; name: string; version?: string }>;
+    /** 4.4b: removes an ACP agent installed from the store. */
+    remove(id: string): Promise<void>;
+    /** 4.3c: the review of an entry before installing it. */
+    inspect(id: string): Promise<PluginReview>;
+    updateAll(): Promise<{ updated: string[]; failed: { id: string; error: string }[] }>;
+    /** Changes the values of an installed entry. */
+    configure(id: string, values: Record<string, string | null>): Promise<void>;
+    /** Opens a page the catalog lists (its home page, where to get a key). */
+    open(url: string): Promise<void>;
+  };
+  /** 4.5a: import settings, keybindings, theme, snippets and extensions from another editor. */
+  editorImport: {
+    /** VS Code, Insiders, VSCodium, Cursor, Windsurf and JetBrains IDEs found on this PC. */
+    detect(): Promise<EditorSourceView[]>;
+    /** A folder chosen by hand (a VS Code User folder or a JetBrains config folder). */
+    pickFolder(): Promise<EditorSourceView | null>;
+    /** What importing one source would do (extensions looked up in Open VSX). */
+    plan(id: string): Promise<ImportPlan>;
+    /** Does what the person kept; `ui.extTheme` is the extension theme in use, for undo. */
+    apply(id: string, choice: ImportChoice, ui: { extTheme: string | null }): Promise<ImportResult>;
+    /** The last import that can be undone. */
+    last(): Promise<{ at: number; source: string } | null>;
+    /** Puts back what the last import changed; returns the extension theme to show again. */
+    undo(): Promise<{ source: string; extTheme: string | null } | null>;
+  };
+  /** 4.4a: external agents over ACP (Claude Code, Codex, Gemini CLI, Junie, OpenCode…). */
+  acp: {
+    /** The agents that can be started, each with whether its program is on this PC. */
+    agents(): Promise<AcpAgentView[]>;
+    /** This window's sessions. */
+    list(): Promise<AcpSessionView[]>;
+    /** Starts an agent in the window's folder; the first message is optional. */
+    start(agentId: string, prompt?: string): Promise<string>;
+    prompt(id: string, text: string): Promise<void>;
+    /** "Detener": session/cancel. */
+    cancel(id: string): Promise<void>;
+    /** One of the agent's options for a waiting permission. */
+    answer(id: string, toolCallId: string, optionId: string): Promise<void>;
+    setMode(id: string, modeId: string): Promise<void>;
+    authenticate(id: string, methodId: string): Promise<void>;
+    /** "Deshacer": a file back to how it was before the agent changed it. */
+    revert(id: string, path: string): Promise<void>;
+    /** Ends the session (and the agent's process). */
+    close(id: string): Promise<void>;
   };
   workspace: {
     current(): Promise<WorkspaceInfo | null>;
@@ -1940,6 +2471,17 @@ export interface OmniApi {
     recent(): Promise<{ path: string; name: string }[]>;
     /** Asks for a folder for one chat (the window's open folder does not change). */
     pickChatFolder(): Promise<{ path: string; name: string } | null>;
+    /** 0B.5: asks for a .code-workspace file and opens its folders. */
+    openWorkspace(): Promise<WorkspaceInfo | null>;
+    /**
+     * 0B.5: adds a folder to the window (multi-root). Without a path, asks for it. The list
+     * is kept: in the .code-workspace when there is one, else for this first folder.
+     */
+    addFolder(path?: string): Promise<WorkspaceInfo | null>;
+    /** 0B.5: takes an added folder out of the window (by its name). */
+    removeFolder(name: string): Promise<WorkspaceInfo | null>;
+    /** 0B.5: saves the window's folders as a .code-workspace (asks where without a path). */
+    saveWorkspaceAs(path?: string): Promise<WorkspaceInfo | null>;
     readDir(path: string): Promise<DirEntry[]>;
     readFile(path: string): Promise<FileContent>;
     readBytes(path: string, offset: number, length: number): Promise<FileBytes>;
@@ -2012,6 +2554,18 @@ export interface OmniApi {
     commitMessage(): Promise<string>;
     /** Rewrites a prompt so the AI understands it better (the user reviews it before sending). */
     improvePrompt(prompt: string, model?: string): Promise<string>;
+    /** Fase 1.5a: the latest choices of the "Auto" model with their reasons, newest first. */
+    autoLog(limit?: number): Promise<AutoLogView[]>;
+    /** Fase 1.5b: the rules of "Auto" (complete) and the built-in defaults. */
+    autoRules(): Promise<{ rules: AutoRulesView; defaults: AutoRulesView }>;
+    /** Saves the rules of "Auto" (null = back to the defaults); returns them complete. */
+    setAutoRules(rules: AutoRulesView | null): Promise<AutoRulesView>;
+    /** What "Auto" would pick for this request now (with `rules`: unsaved rules). Not logged. */
+    autoPreview(
+      text: string,
+      opts?: { images?: number; agent?: boolean },
+      rules?: AutoRulesView,
+    ): Promise<AutoPreviewView>;
     /** "Compactar chat": one summary of the conversation, without repetitions, for the AI to read. */
     compactChat(
       messages: { role: 'user' | 'assistant'; content: string }[],
@@ -2343,11 +2897,100 @@ export interface OmniApi {
     kill(id: number): Promise<void>;
   };
   /** The Watcher: an always-on reviewer that spends tokens only now and then. */
+  /** 3.1a: dictation in the chat box (whisper.cpp here, or a connected provider). */
+  dictation: {
+    engines(): Promise<DictationEngine[]>;
+    /** A 16 kHz mono WAV recorded in the renderer; `requestId` lets abort() stop it. */
+    transcribe(
+      requestId: string,
+      wav: Uint8Array,
+      opts?: {
+        engine?: DictationEngineId | 'auto';
+        lang?: string;
+        /** 3.1b: the file being edited; its names lead the project hint. */
+        path?: string;
+        /** 3.1b: names near the cursor (the selection of Ctrl+K). */
+        words?: string[];
+        /** 3.1b: false = no project hint. */
+        hints?: boolean;
+      },
+    ): Promise<DictationResult>;
+    abort(requestId: string): Promise<void>;
+  };
+  /**
+   * 3.2a: talking with the agent by voice. `key` names the chat; events come as
+   * AppEvent 'voice' with the same key.
+   */
+  voice: {
+    backends(): Promise<VoiceBackendInfo[]>;
+    start(
+      key: string,
+      opts?: { lang?: 'es' | 'en'; backend?: VoiceBackendPref },
+    ): Promise<{ backend: VoiceBackendId; label: string }>;
+    /** 16 kHz mono PCM16 from the microphone; false = dropped (not listening). */
+    audio(key: string, pcm: Uint8Array): Promise<boolean>;
+    /** The answer finished playing. */
+    played(key: string): Promise<void>;
+    /** The chat's agent answered an 'ask'. */
+    answer(key: string, id: string, text: string): Promise<void>;
+    stop(key: string): Promise<void>;
+    /** 3.2b: the agent's progress, said aloud while it works; false = not now. */
+    narrate(key: string, text: string): Promise<boolean>;
+    /** 3.2b: an approval asked aloud; `choices` are the card's (approvalChoices). */
+    approval(
+      key: string,
+      id: string,
+      question: string,
+      choices: ('approve' | 'always' | 'deny')[],
+    ): Promise<boolean>;
+    /** 3.2b: the approval was answered on the screen, or went away. */
+    approvalDone(key: string, id: string): Promise<void>;
+  };
+  /** 3.3: "Escuchar el resumen" of a chat, a background task or the day. */
+  audioSummary: {
+    /** The voices that may read it (the system one first) and what a summary costs in each. */
+    voices(): Promise<{ localOnly: boolean; voices: AudioSummaryVoice[] }>;
+    make(
+      requestId: string,
+      source: AudioSummarySource,
+      voice?: AudioVoiceChoice,
+    ): Promise<AudioSummaryResult>;
+    abort(requestId: string): Promise<void>;
+    /** Shows the audio file in the system's file manager. */
+    reveal(path: string): Promise<void>;
+  };
+  /** 2.6: search in every past chat (words and meaning), with filters. */
+  chatSearch: {
+    search(req: HistorySearchRequest): Promise<HistorySearchResult>;
+    /** Models and folders of the saved chats, and how much of the history has embeddings. */
+    facets(): Promise<HistoryFacets>;
+  };
   knowledge: {
     memories(): Promise<MemoryView[]>;
-    addMemory(text: string, scope: 'global' | 'project'): Promise<MemoryView>;
+    /** Refused with "sensitive:<topic>" when it touches a topic that is never saved (2.4b). */
+    addMemory(
+      text: string,
+      scope: 'global' | 'project',
+      category?: MemoryCategory,
+    ): Promise<MemoryView>;
     updateMemory(id: string, text: string): Promise<boolean>;
     removeMemory(id: string): Promise<boolean>;
+    /** 2.4b: categories and topics that are never saved. */
+    setMemoryCategory(id: string, category: MemoryCategory): Promise<boolean>;
+    sensitive(): Promise<MemorySensitiveView>;
+    setSensitive(settings: SensitiveSettings): Promise<MemorySensitiveView>;
+    /** Deletes the saved memories that touch a topic that is never saved; how many. */
+    forgetSensitive(): Promise<number>;
+    /** 2.4a: memory tidy-up. */
+    tidyState(): Promise<MemoryTidyState>;
+    /** Looks now (rules, and a model: local or the cheapest connected). */
+    tidyRun(): Promise<MemoryTidyState>;
+    tidyApply(
+      ids: string[],
+      edits?: Record<string, string>,
+    ): Promise<{ applied: number; skipped: number; removed: number; updated: number }>;
+    tidyDismiss(ids: string[]): Promise<void>;
+    tidyAuto(on: boolean): Promise<void>;
     docs(): Promise<DocSourceView[]>;
     addDocs(name: string, url: string): Promise<DocSourceView>;
     removeDocs(id: string): Promise<void>;
@@ -2368,6 +3011,42 @@ export interface OmniApi {
     searchDocs(query: string, source?: string): Promise<KnowledgeHit[]>;
     embedModel(): Promise<string | null>;
     setEmbedModel(ref: string | null): Promise<void>;
+    /** 2.1a: the project map of the open folder (null without one); summaries only on request. */
+    projectMap(opts?: ProjectMapOptions): Promise<ProjectMap | null>;
+    /**
+     * 2.1b: creates or updates the project wiki (.zinarix/wiki, one page per module). Once it
+     * exists it also updates in the background when the files change.
+     */
+    wiki(opts?: WikiOptions): Promise<WikiUpdateResult | null>;
+    wikiStatus(): Promise<WikiStatus | null>;
+    /**
+     * 2.1c: content of an @mapa / @wiki mention ("@mapa", "@mapa:src/api", "@wiki",
+     * "@wiki:src/api"). Throws when there is no folder, no wiki (bare @wiki) or no such module.
+     */
+    mention(kind: 'mapa' | 'wiki', arg: string | null): Promise<string>;
+    /** 2.2b: answer to a 'diagram:render' event (the standalone SVG, or mermaid's error). */
+    diagramDone(requestId: string, result: { svg: string } | { error: string }): Promise<void>;
+    /** 2.3: the pages (URL and title) of one indexed documentation. */
+    docsPages(source: string): Promise<{ url: string; title?: string }[]>;
+  };
+  /** 2.3: context collections of the open folder (.zinarix/collections/*.json). */
+  collections: {
+    list(): Promise<CollectionEntry[]>;
+    /** Writes it (file named after its name); `previous` is the slug it had (rename). */
+    save(c: ContextCollection, previous: string | null): Promise<CollectionEntry>;
+    remove(slug: string): Promise<boolean>;
+    /** Its size once put together (~tokens) and what would be left out by the limit. */
+    preview(slug: string): Promise<{
+      chars: number;
+      tokens: number;
+      included: number;
+      omitted: { label: string; reason: string }[];
+    }>;
+    /**
+     * Content of "@colección:x" (the question picks the docs passages of items without a page)
+     * or of "@carpeta/" (arg = the folder). Throws when there is no such collection or folder.
+     */
+    mention(kind: 'coleccion' | 'carpeta', arg: string, question: string): Promise<string>;
   };
   watch: {
     status(): Promise<WatchStatus>;
@@ -2420,6 +3099,15 @@ export interface OmniApi {
     inspect(path: string, code: string, cursor: number): Promise<string | null>;
     /** Variables of the notebook's Python kernel; null without a kernel (or not Python). */
     variables(path: string): Promise<NbVariable[] | null>;
+    /** 0C.2: every ipywidgets model of the notebook's kernel (empty without a kernel). */
+    widgets(path: string): Promise<WidgetSnapshot[]>;
+    /** 0C.2: a widget view's comm_msg to the kernel; returns its msg_id. */
+    commSend(
+      path: string,
+      commId: string,
+      data: JsonObject,
+      buffers: Uint8Array[],
+    ): Promise<string>;
   };
   /** Fase 2B (plan de funciones): Docker through its CLI. */
   docker: {
@@ -2518,6 +3206,22 @@ export interface OmniApi {
     /** http://127.0.0.1 address of a web game file of the open folder. */
     webUrl(rel: string): Promise<string>;
     openOther(kind: 'unity' | 'unreal', dir: string, file?: string): Promise<string>;
+    /** Unity editors and Unreal engines installed. */
+    engineStatus(): Promise<EngineStatus>;
+    /** Lets the user choose Unity.exe / the Unreal folder; null when cancelled. */
+    pickEngine(kind: 'unity' | 'unreal'): Promise<EngineStatus | null>;
+    forgetEngine(kind: 'unity' | 'unreal'): Promise<EngineStatus>;
+    /**
+     * Check (compile) or build a Unity / Unreal project with the engine's command line; the
+     * log streams as games run-data events with this key, then run-end.
+     */
+    engineBuild(
+      key: string,
+      kind: 'unity' | 'unreal',
+      dir: string,
+      opts: EngineBuildOptions,
+    ): Promise<EngineBuildResult>;
+    engineStop(key: string): Promise<boolean>;
   };
   /** Fase 1B (plan de funciones): remove the background of a picture on this PC. */
   bg: {
@@ -2533,6 +3237,8 @@ export interface OmniApi {
     engines(refresh?: boolean): Promise<CadEnginesView>;
     /** Asks the user for the OpenSCAD program (null = cancelled or not OpenSCAD). */
     pickNative(): Promise<CadEnginesView | null>;
+    /** Asks for the Python that has CadQuery (null = cancelled or it has no CadQuery). */
+    pickPython(): Promise<CadEnginesView | null>;
     /** Renders the editor's text of a .scad to a binary STL; a new render with the same key cancels the last one. */
     render(
       key: string,
@@ -2546,7 +3252,7 @@ export interface OmniApi {
       path: string,
       code: string,
       values: Record<string, unknown>,
-      format: CadFormat,
+      format: CadFormat | 'step',
     ): Promise<{ path: string; size: number } | null>;
     /** New .scad of the open folder from a template; returns its path (relative, like tabs). */
     create(template: string, name: string): Promise<string>;
@@ -2670,6 +3376,27 @@ export interface OmniApi {
   app: {
     prefs(): Promise<Prefs>;
     setPrefs(patch: Partial<Prefs>): Promise<Prefs>;
+    /** 0B.2: the preferences as the text of settings.json (every key, JSON). */
+    settingsJson(): Promise<string>;
+    /** 0B.2: JSON schema of settings.json (validation, hover and completion in Monaco). */
+    settingsSchema(): Promise<Record<string, unknown>>;
+    /**
+     * 0B.2: applies an edited settings.json (comments allowed; a key left out goes back to
+     * its default). Nothing changes when it does not validate.
+     */
+    setSettingsJson(
+      text: string,
+    ): Promise<{ ok: true; prefs: Prefs } | { ok: false; errors: string[] }>;
+    /**
+     * 0B.3: the text of keybindings.json (the user's shortcut rules with `when`), as saved,
+     * comments included; '' when there is none yet (the renderer shows its starter text).
+     */
+    keybindingsJson(): Promise<string>;
+    /**
+     * 0B.3: saves keybindings.json (the renderer has checked the rules) and tells the other
+     * windows. Refused when it is not JSON.
+     */
+    setKeybindingsJson(text: string): Promise<{ ok: true } | { ok: false; error: string }>;
     openExternal(url: string): Promise<void>;
     /**
      * Opens an http(s) link in the built-in browser (a tab of the user's own). A few sites
@@ -2958,6 +3685,49 @@ export interface OmniApi {
     outDir(): Promise<string>;
     /** Progress arrives as 'media' events; resolves with the saved files. */
     generate(requestId: string, req: GenRequest): Promise<GenResult>;
+    /**
+     * Fase 1C: edit a picture with an image model that edits (PNG bytes from the image editor,
+     * and the zone painted with the brush as a PNG mask: transparent = change it).
+     */
+    editImage(
+      requestId: string,
+      req: GenRequest,
+      image: Uint8Array,
+      mask?: Uint8Array,
+    ): Promise<GenResult>;
+    abort(requestId: string): Promise<void>;
+  };
+  /** Fase 4D (plan de funciones): talking avatars (drawn character here, HeyGen, D-ID). */
+  avatar: {
+    status(): Promise<AvatarStatus[]>;
+    /** Saves (or with null, removes) the key of a service in the system keychain. */
+    setKey(provider: 'heygen' | 'did', key: string | null): Promise<void>;
+    /** Progress arrives as 'avatar' events; resolves with the saved MP4. */
+    generate(requestId: string, req: AvatarRequest): Promise<AvatarResultView>;
+    abort(requestId: string): Promise<void>;
+  };
+  /** Fase 1B (plan de funciones): the image editor's upscaler and cloud option. */
+  photo: {
+    upscaleStatus(): Promise<UpscaleStatus>;
+    /** Downloads the upscale weights once (progress as photo:progress events without requestId). */
+    upscaleDownload(): Promise<void>;
+    cancelDownload(): Promise<void>;
+    /**
+     * Upscales a PNG (the editor's current picture) and saves it at `out` (a project path, PNG):
+     * on this PC, or on Replicate with engine "cloud". Tiles arrive as photo:progress events.
+     */
+    upscale(
+      requestId: string,
+      png: Uint8Array,
+      scale: UpscaleFactor,
+      engine: 'local' | 'cloud',
+      out: string,
+      faces?: boolean,
+    ): Promise<{ path: string; width: number; height: number }>;
+    /** Replicate has a key in Zinarix. */
+    cloudConnected(): Promise<boolean>;
+    /** Removes the background on Replicate; returns the cut-out PNG (its alpha is the mask). */
+    cloudCutout(requestId: string, png: Uint8Array): Promise<Uint8Array>;
     abort(requestId: string): Promise<void>;
   };
   /** Fase 14: 3D scenes rendered to video (viewer frames or Blender). */
@@ -3049,10 +3819,50 @@ export interface OmniApi {
     deploy(teamId: string | null, production: boolean): Promise<BuildDeployView>;
     deployState(id: string, teamId: string | null): Promise<string>;
   };
+  /**
+   * Fase 1.1b: the "Agentes" board, one source in main for chats, their subagents,
+   * background tasks and automations of every window. Ids are card ids ("task:<id>"…).
+   */
+  agents: {
+    /** The board now; `filter` limits it to a project, a window or some kinds. */
+    list(filter?: BoardFilter): Promise<AgentsBoardSnapshot>;
+    /** on: this window gets `agents` events (all cards, it filters them); returns the board. */
+    subscribe(on: boolean): Promise<AgentsBoardSnapshot>;
+    /** Tasks only. */
+    pause(id: string): Promise<void>;
+    resume(id: string): Promise<void>;
+    /** Stops a task, an automation run, a chat's turn (a subagent stops its chat's turn). */
+    stop(id: string): Promise<void>;
+    /** Answers one pending approval of the card (ask_user questions are answered in chat).
+     * 1.1d: "always" only where the approval offers it (approvalChoices). */
+    approve(id: string, approvalId: string, decision: ToolDecision): Promise<void>;
+    /** Fase 1.1d: approvals waiting on the whole board (the status bar counter). */
+    pending(): Promise<number>;
+    /**
+     * Fase 1.2b: the user wrote "@agente texto" in the chat tab `tab` of this window: `text`
+     * goes to the inbox of each agent in `to` (conversation ids) as the user's own message.
+     */
+    message(tab: string, to: string[], text: string): Promise<AgentMessageResult[]>;
+    /** Takes a finished card off the board (it comes back if it works again). */
+    dismiss(id: string): Promise<void>;
+    /** A chat tab of this window was closed. */
+    forgetChat(tab: string): Promise<void>;
+    /** Fase 1.1c: brings the window of a chat card to the front and shows that chat tab. */
+    focus(id: string): Promise<void>;
+  };
   tasks: {
     status(): Promise<TasksStatusView>;
     /** Queues a task on the window's folder (or `folder`). */
     create(req: TaskCreateView): Promise<TaskView>;
+    /** 1.3a "Resolver con varios modelos": the same task to 2–4 models, each in its worktree. */
+    bestOfN(req: TaskBestOfView): Promise<TaskView[]>;
+    /** 1.3b: the last judgement of a best-of-N group and the test command it would use. */
+    judgeInfo(group: string): Promise<{ report: JudgeReportView | null; command: string | null }>;
+    /** 1.3b: runs the tests in every worktree and asks the judge (progress: 'judge' events). */
+    judge(group: string, opts: JudgeOptionsView): Promise<JudgeReportView>;
+    judgeStop(group: string): Promise<void>;
+    /** 1.3b: the judge's mix: the base run continues with its plan. Returns that run's id. */
+    applyMix(group: string): Promise<string>;
     /** The repository's .zinarix/worktree-setup script, to show it before running it. */
     setupScript(folder?: string): Promise<string | null>;
     decide(id: string, toolCallId: string, decision: ToolDecision): Promise<void>;
@@ -3148,6 +3958,10 @@ export const CHANNELS = [
   'workspace:current',
   'workspace:openDialog',
   'workspace:pickChatFolder',
+  'workspace:openWorkspace',
+  'workspace:addFolder',
+  'workspace:removeFolder',
+  'workspace:saveWorkspaceAs',
   'workspace:openPath',
   'workspace:close',
   'workspace:recent',
@@ -3197,6 +4011,10 @@ export const CHANNELS = [
   'ai:complete',
   'ai:commitMessage',
   'ai:improvePrompt',
+  'ai:autoLog',
+  'ai:autoRules',
+  'ai:setAutoRules',
+  'ai:autoPreview',
   'ai:compactChat',
   'ai:rulesFile',
   'ai:activeRules',
@@ -3322,6 +4140,11 @@ export const CHANNELS = [
   'supabase:sendEmail',
   'app:prefs',
   'app:setPrefs',
+  'app:settingsJson',
+  'app:settingsSchema',
+  'app:setSettingsJson',
+  'app:keybindingsJson',
+  'app:setKeybindingsJson',
   'security:run',
   'security:scan',
   'security:saveReport',
@@ -3465,6 +4288,7 @@ export const CHANNELS = [
   'games:webUrl',
   'cad:engines',
   'cad:pickNative',
+  'cad:pickPython',
   'cad:render',
   'bg:status',
   'bg:download',
@@ -3495,6 +4319,11 @@ export const CHANNELS = [
   'printers:send',
   'printers:control',
   'games:openOther',
+  'games:engineStatus',
+  'games:pickEngine',
+  'games:forgetEngine',
+  'games:engineBuild',
+  'games:engineStop',
   'pio:status',
   'pio:projects',
   'pio:devices',
@@ -3540,6 +4369,8 @@ export const CHANNELS = [
   'notebook:complete',
   'notebook:inspect',
   'notebook:variables',
+  'notebook:widgets',
+  'notebook:commSend',
   'tests:discover',
   'tests:run',
   'tests:cancel',
@@ -3564,10 +4395,37 @@ export const CHANNELS = [
   'lsp:applyEditResult',
   'lsp:statuses',
   'lsp:restart',
+  'chatSearch:search',
+  'chatSearch:facets',
+  'dictation:engines',
+  'dictation:transcribe',
+  'dictation:abort',
+  'voice:backends',
+  'voice:start',
+  'voice:audio',
+  'voice:played',
+  'voice:answer',
+  'voice:stop',
+  'voice:narrate',
+  'voice:approval',
+  'voice:approvalDone',
+  'audioSummary:voices',
+  'audioSummary:make',
+  'audioSummary:abort',
+  'audioSummary:reveal',
   'knowledge:memories',
   'knowledge:addMemory',
   'knowledge:updateMemory',
   'knowledge:removeMemory',
+  'knowledge:category',
+  'knowledge:sensitive',
+  'knowledge:setSensitive',
+  'knowledge:forgetSensitive',
+  'knowledge:tidyState',
+  'knowledge:tidyRun',
+  'knowledge:tidyApply',
+  'knowledge:tidyDismiss',
+  'knowledge:tidyAuto',
   'knowledge:docs',
   'knowledge:addDocs',
   'knowledge:removeDocs',
@@ -3576,12 +4434,71 @@ export const CHANNELS = [
   'knowledge:searchDocs',
   'knowledge:embedModel',
   'knowledge:setEmbedModel',
+  'knowledge:projectMap',
+  'knowledge:wiki',
+  'knowledge:wikiStatus',
+  'knowledge:mention',
+  'knowledge:diagramDone',
+  'knowledge:docsPages',
+  'collections:list',
+  'collections:save',
+  'collections:remove',
+  'collections:preview',
+  'collections:mention',
   'mcp:status',
   'mcp:config',
   'mcp:saveConfig',
   'mcp:restart',
   'mcp:setEnabled',
   'mcp:trustProject',
+  'mcp:login',
+  'mcp:cancelLogin',
+  'mcp:logout',
+  'mcp:resources',
+  'mcp:readResource',
+  'mcp:unwatchResource',
+  'mcp:prompts',
+  'mcp:getPrompt',
+  'mcp:asks',
+  'mcp:answer',
+  'mcp:revokeSampling',
+  'mcp:setToolPermission',
+  'mcp:appData',
+  'mcp:appCall',
+  'mcp:appRead',
+  'mcp:serverStatus',
+  'mcp:serverHttpToken',
+  'plugins:list',
+  'plugins:install',
+  'plugins:inspect',
+  'plugins:review',
+  'plugins:remove',
+  'plugins:setEnabled',
+  'plugins:reveal',
+  'store:status',
+  'store:refresh',
+  'store:install',
+  'store:inspect',
+  'store:remove',
+  'store:updateAll',
+  'store:configure',
+  'store:open',
+  'acp:agents',
+  'acp:list',
+  'acp:start',
+  'acp:prompt',
+  'acp:cancel',
+  'acp:answer',
+  'acp:setMode',
+  'acp:authenticate',
+  'acp:revert',
+  'acp:close',
+  'import:detect',
+  'import:pickFolder',
+  'import:plan',
+  'import:apply',
+  'import:last',
+  'import:undo',
   'design:open',
   'design:close',
   'design:apply',
@@ -3635,8 +4552,24 @@ export const CHANNELS = [
   'helper:ask',
   'helper:pull',
   'helper:abort',
+  'agents:list',
+  'agents:subscribe',
+  'agents:pause',
+  'agents:resume',
+  'agents:stop',
+  'agents:approve',
+  'agents:pending',
+  'agents:message',
+  'agents:dismiss',
+  'agents:forgetChat',
+  'agents:focus',
   'tasks:status',
   'tasks:create',
+  'tasks:bestOfN',
+  'tasks:judgeInfo',
+  'tasks:judge',
+  'tasks:judgeStop',
+  'tasks:applyMix',
   'tasks:setupScript',
   'tasks:decide',
   'tasks:pause',
@@ -3668,7 +4601,19 @@ export const CHANNELS = [
   'media:estimate',
   'media:outDir',
   'media:generate',
+  'media:editImage',
   'media:abort',
+  'avatar:status',
+  'avatar:setKey',
+  'avatar:generate',
+  'avatar:abort',
+  'photo:upscaleStatus',
+  'photo:upscaleDownload',
+  'photo:cancelDl',
+  'photo:upscale',
+  'photo:cloudConnected',
+  'photo:cloudCutout',
+  'photo:abort',
   'scene3d:info',
   'scene3d:pickBlender',
   'scene3d:openPro',

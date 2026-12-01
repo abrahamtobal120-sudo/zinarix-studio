@@ -27,11 +27,7 @@ import {
   SKETCHUP_MAIN_RB,
   SKETCHUP_EXT_VERSION,
 } from '../src/main/sketchup/sketchupRuby.js';
-import {
-  SKETCHUP_TOOLS,
-  runSketchupTool,
-  sketchupPreview,
-} from '../src/main/sketchup/sketchupTools.js';
+import { SKETCHUP_TOOLS, runSketchupTool, sketchupPreview } from '../src/main/sketchup/sketchupTools.js';
 
 const utf16 = (s: string) => Buffer.from(s, 'utf16le');
 

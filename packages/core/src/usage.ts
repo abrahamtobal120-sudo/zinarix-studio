@@ -27,16 +27,37 @@ export interface Price {
 /**
  * Default cache multipliers over the input price when the catalog or config gives no
  * explicit cache prices. Anthropic bills cache reads at 10 % and 5-minute cache writes at
- * 125 %; Gemini reads at 25 %; OpenAI (and the OpenAI-compatible default) reads at 50 %.
- * Unknown APIs get the OpenAI rate: overestimating is the safe side for a budget.
+ * 125 %, also for Claude on Bedrock; Amazon Nova reads at 25 % and writes at the base price.
+ * Gemini 2.5 and later read at 10 % (older Gemini at 25 %). OpenAI reads at 10 % on GPT-5
+ * and later, 25 % on GPT-4.1 and the o-series, 50 % on older models (and the
+ * OpenAI-compatible default). Unknown models get the highest rate of their family:
+ * overestimating is the safe side for a budget.
  */
-export function cacheRates(adapter: string): { read: number; write: number } {
+export function cacheRates(adapter: string, model = ''): { read: number; write: number } {
+  const id = model.toLowerCase();
   switch (adapter) {
     case 'anthropic':
       return { read: 0.1, write: 1.25 };
+    case 'aws-bedrock':
+      if (/anthropic\.claude/.test(id)) return { read: 0.1, write: 1.25 };
+      if (/amazon\.nova/.test(id)) return { read: 0.25, write: 1 };
+      return { read: 0.5, write: 1 };
     case 'google-gemini':
-    case 'google-vertex':
-      return { read: 0.25, write: 1 };
+    case 'google-vertex': {
+      const v = /gemini-(\d+)(?:\.(\d+))?/.exec(id);
+      const major = Number(v?.[1] ?? 0);
+      const minor = Number(v?.[2] ?? 0);
+      return { read: major > 2 || (major === 2 && minor >= 5) ? 0.1 : 0.25, write: 1 };
+    }
+    case 'openai-responses':
+    case 'openai-compatible':
+    case 'azure-openai': {
+      const name = id.replace(/^openai\//, '');
+      const gpt = /^gpt-(\d+)/.exec(name);
+      if (gpt && Number(gpt[1]) >= 5) return { read: 0.1, write: 1 };
+      if (/^(?:gpt-4\.1|o[1-9])/.test(name)) return { read: 0.25, write: 1 };
+      return { read: 0.5, write: 1 };
+    }
     default:
       return { read: 0.5, write: 1 };
   }

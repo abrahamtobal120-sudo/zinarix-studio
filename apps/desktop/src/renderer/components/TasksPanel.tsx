@@ -8,6 +8,8 @@ import {
   MAX_PARALLEL,
   splitDiff,
   taskModel,
+  BEST_OF_MAX,
+  BEST_OF_MIN,
   USAGE_WARN_BYTES,
 } from '../../shared/tasks';
 import { sandboxComplete, sandboxConfines, type SandboxCaps } from '../../shared/sandbox';
@@ -114,6 +116,26 @@ const fmtTime = (ms: number) => {
 };
 const fmtUsd = (usd: number | null) => (usd === null ? '—' : `US$${usd.toFixed(usd < 1 ? 3 : 2)}`);
 
+/**
+ * Merges a task's branch into the current one; on a conflict offers to let the agent resolve
+ * it. Shared by the tasks panel and the "Agentes" board (Fase 1.1c).
+ */
+export async function mergeTask(id: string, branch: string | undefined): Promise<void> {
+  try {
+    const r = await api().tasks.merge(id);
+    if (r.ok) return toast(t('taskMerged', { branch: branch ?? '' }));
+    const files = r.files?.length ? `\n\n${r.files.join('\n')}` : '';
+    if (
+      /conflict/i.test(r.reason) &&
+      (await confirmDialog(`${r.reason}\n\n${t('taskResolveAsk')}`))
+    )
+      return void (await api().tasks.resolveWithAgent(id));
+    toast(`${r.reason}${files}`);
+  } catch (e) {
+    toast(errText(e));
+  }
+}
+
 export function TasksPanel({
   status,
   model,
@@ -148,6 +170,10 @@ export function TasksPanel({
   const [maxMinutes, setMaxMinutes] = useState('');
   const [setupScript, setSetupScript] = useState<string | null>(null);
   const [setup, setSetup] = useState(false);
+  // 1.3a: "Resolver con varios modelos" (2–4 models, each in its own worktree).
+  const [bestOf, setBestOf] = useState(false);
+  const [bestModels, setBestModels] = useState<string[]>(['', '']);
+  const bestChosen = bestModels.map((m) => m.trim()).filter(Boolean);
   const [busy, setBusy] = useState(false);
   const [, tick] = useState(0);
 
@@ -221,18 +247,20 @@ export function TasksPanel({
 
   const create = async () => {
     if (!prompt.trim() || busy) return;
+    if (bestOf && bestChosen.length < BEST_OF_MIN) return toast(t('taskBestOfNeed'));
     setBusy(true);
     try {
-      await api().tasks.create({
+      const common = {
         prompt,
-        model: taskModel(chosenModel, model),
         mode,
         base: base.trim() || undefined,
         copyChanges,
         setup: setup && Boolean(setupScript),
         maxUsd: Number(maxUsd) > 0 ? Number(maxUsd) : undefined,
         maxMinutes: Number(maxMinutes) > 0 ? Math.round(Number(maxMinutes)) : undefined,
-      });
+      };
+      if (bestOf) await api().tasks.bestOfN({ ...common, models: bestChosen });
+      else await api().tasks.create({ ...common, model: taskModel(chosenModel, model) });
       setPrompt('');
     } catch (e) {
       toast(errText(e));
@@ -241,21 +269,7 @@ export function TasksPanel({
     }
   };
 
-  const merge = async (x: TaskView) => {
-    try {
-      const r = await api().tasks.merge(x.id);
-      if (r.ok) return toast(t('taskMerged', { branch: x.branch }));
-      const files = r.files?.length ? `\n\n${r.files.join('\n')}` : '';
-      if (
-        /conflict/i.test(r.reason) &&
-        (await confirmDialog(`${r.reason}\n\n${t('taskResolveAsk')}`))
-      )
-        return act(() => api().tasks.resolveWithAgent(x.id));
-      toast(`${r.reason}${files}`);
-    } catch (e) {
-      toast(errText(e));
-    }
-  };
+  const merge = (x: TaskView) => mergeTask(x.id, x.branch);
 
   const pr = async (x: TaskView) => {
     if (!(await confirmDialog(t('taskPrConfirm', { branch: x.branch })))) return;
@@ -349,20 +363,22 @@ export function TasksPanel({
             {t('taskBase')}
             <input value={base} placeholder="HEAD" onChange={(e) => setBase(e.target.value)} />
           </label>
-          <label>
-            {t('taskModel')}
-            <input
-              list="tasks-models"
-              value={chosenModel}
-              placeholder={model || t('taskModelPh')}
-              onChange={(e) => setChosenModel(e.target.value)}
-            />
-            <datalist id="tasks-models">
-              {models.map((m) => (
-                <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`} />
-              ))}
-            </datalist>
-          </label>
+          {!bestOf && (
+            <label>
+              {t('taskModel')}
+              <input
+                list="tasks-models"
+                value={chosenModel}
+                placeholder={model || t('taskModelPh')}
+                onChange={(e) => setChosenModel(e.target.value)}
+              />
+            </label>
+          )}
+          <datalist id="tasks-models">
+            {models.map((m) => (
+              <option key={`${m.provider}/${m.id}`} value={`${m.provider}/${m.id}`} />
+            ))}
+          </datalist>
           <label>
             {t('taskMode')}
             <select value={mode} onChange={(e) => setMode(e.target.value as 'agent' | 'auto')}>
@@ -389,8 +405,55 @@ export function TasksPanel({
             />
           </label>
         </div>
+        {bestOf && (
+          <div className="tasks-opts tasks-bestof" role="group" aria-label={t('taskBestOf')}>
+            {bestModels.map((m, i) => (
+              <label key={i}>
+                {t('taskBestOfModel', { n: i + 1 })}
+                <span className="tasks-bestof-model">
+                  <input
+                    list="tasks-models"
+                    value={m}
+                    placeholder={t('taskModelPh')}
+                    onChange={(e) =>
+                      setBestModels((all) => all.map((x, j) => (j === i ? e.target.value : x)))
+                    }
+                  />
+                  {bestModels.length > BEST_OF_MIN && (
+                    <button
+                      type="button"
+                      aria-label={t('taskBestOfRemove', { n: i + 1 })}
+                      title={t('taskBestOfRemove', { n: i + 1 })}
+                      onClick={() => setBestModels((all) => all.filter((_, j) => j !== i))}
+                    >
+                      <Icon name="close" size={11} />
+                    </button>
+                  )}
+                </span>
+              </label>
+            ))}
+            {bestModels.length < BEST_OF_MAX && (
+              <button type="button" onClick={() => setBestModels((all) => [...all, ''])}>
+                {t('taskBestOfAdd')}
+              </button>
+            )}
+          </div>
+        )}
         {mode === 'auto' && <SandboxLine caps={status?.sandbox} />}
         <div className="tasks-opts">
+          <label className="check" title={t('taskBestOfHint')}>
+            <input
+              type="checkbox"
+              checked={bestOf}
+              onChange={(e) => {
+                setBestOf(e.target.checked);
+                // The model already chosen is the first of the list.
+                if (e.target.checked && chosenModel.trim() && !bestModels.some((x) => x.trim()))
+                  setBestModels([chosenModel.trim(), '']);
+              }}
+            />
+            {t('taskBestOf')}
+          </label>
           <label className="check" title={t('taskCopyHint')}>
             <input
               type="checkbox"
@@ -408,10 +471,10 @@ export function TasksPanel({
           <span className="spacer" />
           <button
             className="primary"
-            disabled={!prompt.trim() || busy}
+            disabled={!prompt.trim() || busy || (bestOf && bestChosen.length < BEST_OF_MIN)}
             onClick={() => void create()}
           >
-            {t('taskCreate')}
+            {bestOf ? t('taskBestOfCreate', { n: bestChosen.length }) : t('taskCreate')}
           </button>
         </div>
         {setupScript === null && <p className="tasks-hint">{t('taskNoSetup')}</p>}
@@ -468,6 +531,11 @@ export function TasksPanel({
                 <span className="task-title" title={x.prompt}>
                   {x.title}
                 </span>
+                {x.bestOf && (
+                  <span className="task-bestof">
+                    {t('taskBestOfTag', { of: x.bestOf.of, index: x.bestOf.index })}
+                  </span>
+                )}
               </div>
               <div className="task-meta">
                 <span title={x.branch}>
@@ -590,9 +658,20 @@ export function TasksPanel({
 const diffClass = (l: string) =>
   l.startsWith('+') ? 'add' : l.startsWith('-') ? 'del' : l.startsWith('@@') ? 'hunk' : undefined;
 
-/** Opening a task: its terminal (commands and output) and its diff against the base commit. */
-function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
-  const [tab, setTab] = useState<'terminal' | 'diff'>('terminal');
+/**
+ * Opening a task: its terminal (commands and output) and its diff against the base commit.
+ * The "Agentes" board (Fase 1.1c) opens it on the diff.
+ */
+export function TaskDetail({
+  task,
+  live,
+  initialTab = 'terminal',
+}: {
+  task: Pick<TaskView, 'id'> & { state: string };
+  live: boolean;
+  initialTab?: 'terminal' | 'diff';
+}) {
+  const [tab, setTab] = useState<'terminal' | 'diff'>(initialTab);
   const tabsId = useId();
   // The two views are tabs: one Tab stop, ←/→ (Home/End) between them, Enter or Space opens one.
   // role="tab" is written on each button, where the role checks of a11yStatic can see it.

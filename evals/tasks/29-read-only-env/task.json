@@ -1,0 +1,7 @@
+{
+  "title": "Trace a setting through several files without changing anything",
+  "category": "read-only",
+  "approve": "read-only",
+  "unchanged": true,
+  "prompt": "Which environment variable sets how many times a failed HTTP request is retried in this project, and what is the number of retries when that variable is not set? Answer with the exact variable name and the default number. Do not change any file."
+}

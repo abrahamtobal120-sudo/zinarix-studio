@@ -1,0 +1,790 @@
+{
+  "version": 1,
+  "serial": 3,
+  "updated": "2026-11-30",
+  "plugins": [
+    {
+      "id": "github-mcp",
+      "name": "GitHub",
+      "description": "El servidor MCP oficial de GitHub: issues, pull requests, ramas, código y Actions de tus repositorios.",
+      "author": "GitHub",
+      "version": "1.0.0",
+      "kind": "mcp",
+      "categories": ["Código", "Git"],
+      "keywords": ["github", "issues", "pull request", "pr", "actions", "repositorio"],
+      "homepage": "https://github.com/github/github-mcp-server",
+      "license": "MIT",
+      "inputs": [
+        {
+          "key": "github_token",
+          "title": "Token de GitHub",
+          "description": "Un token personal (fine-grained) con acceso a los repositorios que quieras usar.",
+          "sensitive": true,
+          "required": true,
+          "placeholder": "github_pat_…",
+          "url": "https://github.com/settings/personal-access-tokens/new"
+        }
+      ],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "github": {
+            "url": "https://api.githubcopilot.com/mcp/",
+            "headers": {
+              "Authorization": "Bearer ${user_config.github_token}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "brave-search",
+      "name": "Brave Search",
+      "description": "Búsqueda web, de noticias, imágenes y lugares con la API de Brave Search.",
+      "author": "Brave",
+      "version": "2.2.0",
+      "kind": "mcp",
+      "categories": ["Búsqueda", "Web"],
+      "keywords": ["buscar", "web", "search", "noticias", "brave"],
+      "homepage": "https://github.com/brave/brave-search-mcp-server",
+      "license": "MIT",
+      "requires": ["Node.js"],
+      "inputs": [
+        {
+          "key": "brave_api_key",
+          "title": "Clave de la API de Brave Search",
+          "description": "El plan gratis alcanza para uso personal.",
+          "sensitive": true,
+          "required": true,
+          "placeholder": "BSA…",
+          "url": "https://brave.com/search/api/"
+        }
+      ],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "brave-search": {
+            "command": "npx",
+            "args": ["-y", "@brave/brave-search-mcp-server@2.2.0"],
+            "env": {
+              "BRAVE_API_KEY": "${user_config.brave_api_key}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "notion",
+      "name": "Notion",
+      "description": "Lee y edita páginas y bases de datos de tu espacio de Notion.",
+      "author": "Notion",
+      "version": "2.6.1",
+      "kind": "mcp",
+      "categories": ["Productividad", "Documentos"],
+      "keywords": ["notion", "notas", "wiki", "documentos", "base de datos"],
+      "homepage": "https://github.com/makenotion/notion-mcp-server",
+      "license": "MIT",
+      "requires": ["Node.js"],
+      "inputs": [
+        {
+          "key": "notion_token",
+          "title": "Token de la integración de Notion",
+          "description": "Crea una integración interna y compártele las páginas que quieras usar.",
+          "sensitive": true,
+          "required": true,
+          "placeholder": "ntn_…",
+          "url": "https://www.notion.so/profile/integrations"
+        }
+      ],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "notion": {
+            "command": "npx",
+            "args": ["-y", "@notionhq/notion-mcp-server@2.6.1"],
+            "env": {
+              "NOTION_TOKEN": "${user_config.notion_token}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "description": "Clientes, productos, precios, pagos, suscripciones y reembolsos de tu cuenta de Stripe. Usa una clave restringida con solo los permisos que quieras dar.",
+      "author": "Stripe",
+      "version": "0.3.4",
+      "kind": "mcp",
+      "categories": ["Pagos"],
+      "keywords": ["stripe", "pagos", "cobros", "suscripciones", "facturas"],
+      "homepage": "https://github.com/stripe/agent-toolkit",
+      "license": "MIT",
+      "requires": ["Node.js"],
+      "inputs": [
+        {
+          "key": "stripe_secret_key",
+          "title": "Clave restringida de Stripe",
+          "description": "Mejor una clave de prueba (rk_test_…) mientras desarrollas.",
+          "sensitive": true,
+          "required": true,
+          "placeholder": "rk_test_…",
+          "url": "https://dashboard.stripe.com/apikeys"
+        }
+      ],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "stripe": {
+            "command": "npx",
+            "args": ["-y", "@stripe/mcp@0.3.4", "--tools=all"],
+            "env": {
+              "STRIPE_SECRET_KEY": "${user_config.stripe_secret_key}"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "linear",
+      "name": "Linear",
+      "description": "Issues, proyectos y ciclos de Linear. Inicias sesión con tu cuenta (OAuth) la primera vez que se conecta.",
+      "author": "Linear",
+      "version": "1.0.0",
+      "kind": "mcp",
+      "categories": ["Productividad", "Proyectos"],
+      "keywords": ["linear", "issues", "tareas", "proyectos"],
+      "homepage": "https://linear.app/docs/mcp",
+      "inputs": [],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "linear": {
+            "url": "https://mcp.linear.app/mcp"
+          }
+        }
+      }
+    },
+    {
+      "id": "context7",
+      "name": "Context7",
+      "description": "Documentación al día de miles de librerías y frameworks, con ejemplos de la versión que usas.",
+      "author": "Upstash",
+      "version": "4.9.1",
+      "kind": "mcp",
+      "categories": ["Documentación", "Código"],
+      "keywords": ["docs", "documentación", "librerías", "frameworks", "api"],
+      "homepage": "https://github.com/upstash/context7",
+      "license": "MIT",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "context7": {
+            "command": "npx",
+            "args": ["-y", "@upstash/context7-mcp@4.9.1"]
+          }
+        }
+      }
+    },
+    {
+      "id": "playwright-mcp",
+      "name": "Playwright",
+      "description": "Un navegador que el agente maneja con Playwright: abrir páginas, hacer clic, llenar formularios y leer la página.",
+      "author": "Microsoft",
+      "version": "0.0.86",
+      "kind": "mcp",
+      "categories": ["Navegador", "Pruebas"],
+      "keywords": ["navegador", "browser", "playwright", "pruebas", "e2e"],
+      "homepage": "https://github.com/microsoft/playwright-mcp",
+      "license": "Apache-2.0",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "playwright": {
+            "command": "npx",
+            "args": ["-y", "@playwright/mcp@0.0.86"]
+          }
+        }
+      }
+    },
+    {
+      "id": "filesystem-mcp",
+      "name": "Sistema de archivos",
+      "description": "Deja que el agente lea y escriba en una carpeta que tú eliges, fuera del proyecto abierto.",
+      "author": "Model Context Protocol",
+      "version": "2.4.1",
+      "kind": "mcp",
+      "categories": ["Archivos"],
+      "keywords": ["archivos", "carpeta", "files", "filesystem"],
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "license": "MIT",
+      "requires": ["Node.js"],
+      "inputs": [
+        {
+          "key": "folder",
+          "title": "Carpeta",
+          "description": "La ruta completa de la carpeta que podrá usar.",
+          "sensitive": false,
+          "required": true,
+          "placeholder": "C:\\Users\\tu-usuario\\Documentos"
+        }
+      ],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "filesystem": {
+            "command": "npx",
+            "args": ["-y", "@modelcontextprotocol/server-filesystem@2.4.1", "${user_config.folder}"]
+          }
+        }
+      }
+    },
+    {
+      "id": "memory-graph",
+      "name": "Memoria en grafo",
+      "description": "Un grafo de conocimiento local donde el agente guarda personas, cosas y relaciones entre sesiones.",
+      "author": "Model Context Protocol",
+      "version": "2.2.2",
+      "kind": "mcp",
+      "categories": ["Memoria"],
+      "keywords": ["memoria", "grafo", "conocimiento", "memory"],
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "license": "MIT",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "memory": {
+            "command": "npx",
+            "args": ["-y", "@modelcontextprotocol/server-memory@2.2.2"]
+          }
+        }
+      }
+    },
+    {
+      "id": "sequential-thinking",
+      "name": "Pensamiento paso a paso",
+      "description": "Una herramienta para que el agente piense problemas difíciles en pasos que puede revisar y corregir.",
+      "author": "Model Context Protocol",
+      "version": "2.2.0",
+      "kind": "mcp",
+      "categories": ["Razonamiento"],
+      "keywords": ["pensar", "razonamiento", "pasos", "thinking"],
+      "homepage": "https://github.com/modelcontextprotocol/servers",
+      "license": "MIT",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "mcp",
+        "servers": {
+          "sequential-thinking": {
+            "command": "npx",
+            "args": ["-y", "@modelcontextprotocol/server-sequential-thinking@2.2.0"]
+          }
+        }
+      }
+    },
+    {
+      "id": "conventional-commits",
+      "name": "Commits convencionales",
+      "description": "Una skill y el comando /commit para escribir mensajes de commit con el formato Conventional Commits a partir de los cambios.",
+      "author": "Zinarix Studio",
+      "version": "1.0.0",
+      "kind": "skill",
+      "categories": ["Git"],
+      "keywords": ["commit", "git", "mensajes", "conventional commits", "changelog"],
+      "license": "MIT",
+      "inputs": [],
+      "source": {
+        "type": "files",
+        "files": {
+          "skills/conventional-commits/SKILL.md": "---\nname: conventional-commits\ndescription: Escribe mensajes de commit con el formato Conventional Commits (feat, fix, docs, refactor…) a partir de los cambios del repositorio.\n---\n\n# Commits convencionales\n\nFormato: `<tipo>(<alcance opcional>): <resumen en imperativo, sin punto final>`\n\nTipos: `feat` (algo nuevo para el usuario), `fix` (un error), `docs`, `style` (formato, sin cambiar la lógica), `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.\n\nPasos:\n1. Mira los cambios preparados con `git diff --cached` (si no hay, `git diff`).\n2. Elige un solo tipo; si los cambios son de varios tipos, propón separarlos en varios commits.\n3. El resumen tiene como mucho 72 caracteres y dice qué cambia, no cómo.\n4. Agrega un cuerpo solo si hace falta explicar el porqué, en líneas de 72 caracteres.\n5. Un cambio que rompe algo lleva `!` después del tipo y un pie `BREAKING CHANGE: …`.\n6. Usa el idioma de los commits anteriores del repositorio (`git log --oneline -10`).\n",
+          "commands/commit.md": "---\ndescription: Propone un mensaje de commit convencional para los cambios preparados\n---\n\nUsa la skill conventional-commits: lee los cambios preparados y propón el mensaje de commit. No hagas el commit hasta que yo lo apruebe. $ARGUMENTS\n"
+        }
+      }
+    },
+    {
+      "id": "code-review-kit",
+      "name": "Revisión de código",
+      "description": "Un subagente revisor que busca errores, problemas de seguridad y casos que faltan en los cambios, y el comando /revisar para llamarlo.",
+      "author": "Zinarix Studio",
+      "version": "1.0.0",
+      "kind": "plugin",
+      "categories": ["Calidad", "Código"],
+      "keywords": ["revisión", "review", "errores", "seguridad", "calidad"],
+      "license": "MIT",
+      "inputs": [],
+      "source": {
+        "type": "files",
+        "files": {
+          "agents/revisor.md": "---\nname: revisor\ndescription: Revisa un diff o unos archivos y reporta errores reales, problemas de seguridad y casos que faltan, ordenados por gravedad.\ntools: read_file, list_dir, glob, search, run_command\n---\n\nEres un revisor de código cuidadoso. Revisa solo lo que te pidan (un diff, unos archivos o los cambios sin commit con `git diff`).\n\nBusca, en este orden:\n1. Errores que harían fallar el programa o dar un resultado equivocado.\n2. Problemas de seguridad: entradas sin validar, secretos en el código, inyección, permisos.\n3. Casos que faltan: valores vacíos, errores de red, concurrencia, límites.\n4. Pruebas que faltan para lo que cambió.\n\nPara cada hallazgo da el archivo y la línea, qué pasa, un ejemplo concreto de cuándo falla y cómo arreglarlo. No reportes gustos de estilo. Si no encuentras nada importante, dilo así.\n",
+          "commands/revisar.md": "---\ndescription: Revisa los cambios sin commit con el subagente revisor\n---\n\nLanza el subagente revisor sobre los cambios sin commit del proyecto (o sobre esto, si lo indico: $ARGUMENTS) y muéstrame sus hallazgos ordenados por gravedad.\n"
+        }
+      }
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "description": "El agente de Anthropic por ACP (adaptador oficial claude-agent-acp). Usa tu sesión de Claude Code o ANTHROPIC_API_KEY.",
+      "author": "Anthropic",
+      "version": "0.113.0",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "claude", "anthropic", "claude code", "agente"],
+      "homepage": "https://github.com/agentclientprotocol/claude-agent-acp",
+      "license": "proprietary",
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "@agentclientprotocol/claude-agent-acp@0.113.0"
+          },
+          "binary": {
+            "darwin-aarch64": {
+              "archive": "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v0.113.0/claude-agent-acp-darwin-arm64.zip",
+              "sha256": "68064a101b35cb4b671861270909435c083fdcd35701043394d6e376b192b482",
+              "cmd": "./claude-agent-acp"
+            },
+            "darwin-x86_64": {
+              "archive": "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v0.113.0/claude-agent-acp-darwin-x64.zip",
+              "sha256": "3ecfe12daa3171bc9a2dbdb07b616ac053e360aa548f69c61f051b8450d9078b",
+              "cmd": "./claude-agent-acp"
+            },
+            "linux-aarch64": {
+              "archive": "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v0.113.0/claude-agent-acp-linux-arm64.tar.gz",
+              "sha256": "b695145e2ef07bb8ff9ce8aa9277e5538ff834a6c625fc4b5710116ded228abf",
+              "cmd": "./claude-agent-acp"
+            },
+            "linux-x86_64": {
+              "archive": "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v0.113.0/claude-agent-acp-linux-x64.tar.gz",
+              "sha256": "493595c4caef6dfb5d20f187ae96f887188262a281b0db95bb794d1977ddaf02",
+              "cmd": "./claude-agent-acp"
+            },
+            "linux-aarch64-musl": {
+              "archive": "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v0.113.0/claude-agent-acp-linux-arm64-musl.tar.gz",
+              "sha256": "1d0bc41870ea7eab5cd1c0d499143fc6ee8a47bdfa59cad0daf467166c32a04f",
+              "cmd": "./claude-agent-acp"
+            },
+            "linux-x86_64-musl": {
+              "archive": "https://github.com/agentclientprotocol/claude-agent-acp/releases/download/v0.113.0/claude-agent-acp-linux-x64-musl.tar.gz",
+              "sha256": "f57b8a21a9519f7864449f835a9d99dddebd630d94c352ebd23b946569f1a9b8",
+              "cmd": "./claude-agent-acp"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "codex",
+      "name": "Codex",
+      "description": "El agente de OpenAI por ACP (adaptador oficial codex-acp). Usa tu sesión de Codex (codex login) u OPENAI_API_KEY.",
+      "author": "OpenAI",
+      "version": "2.12.1",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "codex", "openai", "gpt", "agente"],
+      "homepage": "https://github.com/agentclientprotocol/codex-acp",
+      "license": "Apache-2.0",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "@agentclientprotocol/codex-acp@2.12.1"
+          }
+        }
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini CLI",
+      "description": "El agente de Google en la terminal, por ACP. Inicia sesión con tu cuenta de Google o una clave de Gemini.",
+      "author": "Google",
+      "version": "0.71.1",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "gemini", "google", "agente"],
+      "homepage": "https://geminicli.com",
+      "license": "Apache-2.0",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "@google/gemini-cli@0.71.1",
+            "args": ["--acp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "junie",
+      "name": "Junie",
+      "description": "El agente de JetBrains por ACP. Pide iniciar sesión con tu cuenta de JetBrains.",
+      "author": "JetBrains",
+      "version": "1468.30.0",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "junie", "jetbrains", "agente"],
+      "homepage": "https://junie.jetbrains.com/docs/junie-cli-acp.html",
+      "license": "proprietary",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "@jetbrains/junie-cli@1468.30.0",
+            "args": ["--acp=true"]
+          }
+        }
+      }
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "description": "Agente de código abierto que funciona con muchos proveedores de IA (y modelos locales). Se instala su programa, sin Node.js.",
+      "author": "Anomaly",
+      "version": "2.4.3",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "opencode", "open source", "agente", "local"],
+      "homepage": "https://opencode.ai",
+      "license": "MIT",
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "binary": {
+            "darwin-aarch64": {
+              "archive": "https://github.com/anomalyco/opencode/releases/download/v2.4.3/opencode-darwin-arm64.zip",
+              "sha256": "81a7abcf4587e2d48ff814206a41ae9ff3937efec155eb4e74d4ba034e678233",
+              "cmd": "./opencode",
+              "args": ["acp"]
+            },
+            "darwin-x86_64": {
+              "archive": "https://github.com/anomalyco/opencode/releases/download/v2.4.3/opencode-darwin-x64.zip",
+              "sha256": "59b31589021b96f6817e04c6e4d0ca5ee929233a39e11aec35f1fb89b8277aac",
+              "cmd": "./opencode",
+              "args": ["acp"]
+            },
+            "linux-aarch64": {
+              "archive": "https://github.com/anomalyco/opencode/releases/download/v2.4.3/opencode-linux-arm64.tar.gz",
+              "sha256": "6c7390a391917b0c241a1530b2efb40ac7255d9a2c49dd363f5c7dc8178adaeb",
+              "cmd": "./opencode",
+              "args": ["acp"]
+            },
+            "linux-x86_64": {
+              "archive": "https://github.com/anomalyco/opencode/releases/download/v2.4.3/opencode-linux-x64.tar.gz",
+              "sha256": "1bf509e8055b00693bf14d1623fd74712a7c6c107565e2acf38044944e7535d7",
+              "cmd": "./opencode",
+              "args": ["acp"]
+            },
+            "linux-aarch64-musl": {
+              "archive": "https://github.com/anomalyco/opencode/releases/download/v2.4.3/opencode-linux-arm64-musl.tar.gz",
+              "sha256": "25523be398c27925efb7265a1834e8544eec9f95ebbf33583ed268f81f726979",
+              "cmd": "./opencode",
+              "args": ["acp"]
+            },
+            "linux-x86_64-musl": {
+              "archive": "https://github.com/anomalyco/opencode/releases/download/v2.4.3/opencode-linux-x64-musl.tar.gz",
+              "sha256": "c20fcaac71aec0b6d34c474f5679406862e4cd6dd307a10a2fc8f59b229ac09f",
+              "cmd": "./opencode",
+              "args": ["acp"]
+            },
+            "windows-aarch64": {
+              "archive": "https://github.com/anomalyco/opencode/releases/download/v2.4.3/opencode-windows-arm64.zip",
+              "sha256": "60318d6b6eaf8d5d11d76553452fe0fa516b4c1068843344ab13550b4afb7651",
+              "cmd": "./opencode.exe",
+              "args": ["acp"]
+            },
+            "windows-x86_64": {
+              "archive": "https://github.com/anomalyco/opencode/releases/download/v2.4.3/opencode-windows-x64.zip",
+              "sha256": "4b78df40b66b70bb1f7c02690294d4a0467c38f4563b2f35309b402bc77ad92d",
+              "cmd": "./opencode.exe",
+              "args": ["acp"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "copilot",
+      "name": "GitHub Copilot CLI",
+      "description": "El agente de GitHub Copilot en la terminal, por ACP. Usa tu suscripción de Copilot.",
+      "author": "GitHub",
+      "version": "1.0.117",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "copilot", "github", "agente"],
+      "homepage": "https://github.com/features/copilot/cli/",
+      "license": "proprietary",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "@github/copilot@1.0.117",
+            "args": ["--acp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "qwen-code",
+      "name": "Qwen Code",
+      "description": "El agente de código de Alibaba (modelos Qwen), por ACP.",
+      "author": "Alibaba Qwen Team",
+      "version": "0.29.1",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "qwen", "alibaba", "agente"],
+      "homepage": "https://qwenlm.github.io/qwen-code-docs/en/users/overview",
+      "license": "Apache-2.0",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "@qwen-code/qwen-code@0.29.1",
+            "args": ["--acp", "--experimental-skills"]
+          }
+        }
+      }
+    },
+    {
+      "id": "goose",
+      "name": "goose",
+      "description": "Agente de código abierto de Block, extensible y con cualquier proveedor de IA. Se instala su programa, sin Node.js.",
+      "author": "Block",
+      "version": "1.61.1",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "goose", "block", "open source", "agente"],
+      "homepage": "https://block.github.io/goose/",
+      "license": "Apache-2.0",
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "binary": {
+            "darwin-aarch64": {
+              "archive": "https://github.com/block/goose/releases/download/v1.61.1/goose-aarch64-apple-darwin.tar.bz2",
+              "sha256": "1da551c55be746369e4af58bc6eb5e9dd67fb5ce682cb8683246e0c7dda1d0dc",
+              "cmd": "./goose",
+              "args": ["acp"]
+            },
+            "darwin-x86_64": {
+              "archive": "https://github.com/block/goose/releases/download/v1.61.1/goose-x86_64-apple-darwin.tar.bz2",
+              "sha256": "3887fe49b549d517cd3518ab55ae2a5257ba11a3d4664fa1c3adf49197b2f585",
+              "cmd": "./goose",
+              "args": ["acp"]
+            },
+            "linux-aarch64": {
+              "archive": "https://github.com/block/goose/releases/download/v1.61.1/goose-aarch64-unknown-linux-gnu.tar.bz2",
+              "sha256": "57a5480c7d71c49fb1e1153bb24f08511c2b58cb467babd7659b7020967a4067",
+              "cmd": "./goose",
+              "args": ["acp"]
+            },
+            "linux-x86_64": {
+              "archive": "https://github.com/block/goose/releases/download/v1.61.1/goose-x86_64-unknown-linux-gnu.tar.bz2",
+              "sha256": "34cd9a484a15564d3f462843359d24e4964ae328be3625024003d29f318e586c",
+              "cmd": "./goose",
+              "args": ["acp"]
+            },
+            "linux-aarch64-musl": {
+              "archive": "https://github.com/block/goose/releases/download/v1.61.1/goose-aarch64-unknown-linux-musl.tar.bz2",
+              "sha256": "5922d671dc5b2c6c78226656c5aa81b80bf24f7b98e284eca8e787638c366a8c",
+              "cmd": "./goose",
+              "args": ["acp"]
+            },
+            "linux-x86_64-musl": {
+              "archive": "https://github.com/block/goose/releases/download/v1.61.1/goose-x86_64-unknown-linux-musl.tar.bz2",
+              "sha256": "ff0afec001b02a699ef4b9c23734f630c9b3039fc04c06e4e5c31ff5391eee73",
+              "cmd": "./goose",
+              "args": ["acp"]
+            },
+            "windows-x86_64": {
+              "archive": "https://github.com/block/goose/releases/download/v1.61.1/goose-x86_64-pc-windows-msvc.zip",
+              "sha256": "960d884257d107fafb5dd46170ade1dc07cfd9d0e5562949e9b1d8a31cf14055",
+              "cmd": "./goose-package/goose.exe",
+              "args": ["acp"]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "auggie",
+      "name": "Auggie (Augment Code)",
+      "description": "El agente de Augment Code, con su motor de contexto del repositorio, por ACP.",
+      "author": "Augment Code",
+      "version": "0.37.0",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "augment", "auggie", "agente"],
+      "homepage": "https://www.augmentcode.com/",
+      "license": "proprietary",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "@augmentcode/auggie@0.37.0",
+            "args": ["--acp"],
+            "env": {
+              "AUGMENT_DISABLE_AUTO_UPDATE": "1"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "cline",
+      "name": "Cline",
+      "description": "El agente de código abierto Cline en la terminal, por ACP.",
+      "author": "Cline Bot Inc.",
+      "version": "3.0.76",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "cline", "open source", "agente"],
+      "homepage": "https://cline.bot/cli",
+      "license": "Apache-2.0",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "cline@3.0.76",
+            "args": ["--acp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "kimi-code",
+      "name": "Kimi Code",
+      "description": "El agente de código de Moonshot AI (modelos Kimi), por ACP.",
+      "author": "Moonshot AI",
+      "version": "2.8.1",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "kimi", "moonshot", "agente"],
+      "homepage": "https://moonshotai.github.io/kimi-code/",
+      "license": "MIT",
+      "requires": ["Node.js"],
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "npx": {
+            "package": "@moonshot-ai/kimi-code@2.8.1",
+            "args": ["acp"]
+          }
+        }
+      }
+    },
+    {
+      "id": "mistral-vibe",
+      "name": "Mistral Vibe",
+      "description": "El agente de código de Mistral AI, por ACP. Se instala su programa, sin Node.js.",
+      "author": "Mistral AI",
+      "version": "3.1.4",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "mistral", "vibe", "agente"],
+      "homepage": "https://mistral.ai/products/vibe",
+      "license": "Apache-2.0",
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "binary": {
+            "darwin-aarch64": {
+              "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.4/vibe-acp-darwin-aarch64-3.1.4.tar.gz",
+              "sha256": "4492735d66b615cb321e19e762199df957744ff9f8e7cccaf39fbebd55cad8a0",
+              "cmd": "./vibe-acp"
+            },
+            "darwin-x86_64": {
+              "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.4/vibe-acp-darwin-x86_64-3.1.4.tar.gz",
+              "sha256": "a5e2fac0ec4ea09c7c8fd218ae2acbb9b830ecd071668fe7f4293e793a104940",
+              "cmd": "./vibe-acp"
+            },
+            "linux-aarch64": {
+              "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.4/vibe-acp-linux-aarch64-3.1.4.tar.gz",
+              "sha256": "3db34e9f64920ddc819687e848ac3ebb730112538a56b0b64633bce6beccaf74",
+              "cmd": "./vibe-acp"
+            },
+            "linux-x86_64": {
+              "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.4/vibe-acp-linux-x86_64-3.1.4.tar.gz",
+              "sha256": "934a79356755821a31e6ce1aee7f7f1eacb6b1e6c78901acf1eb7fc4650aece7",
+              "cmd": "./vibe-acp"
+            },
+            "windows-x86_64": {
+              "archive": "https://github.com/mistralai/mistral-vibe/releases/download/v3.1.4/vibe-acp-windows-x86_64-3.1.4.zip",
+              "sha256": "4f8681d6e0496a258ba62acf57188961ebdfdc5799f26fe218adb43c637c7b79",
+              "cmd": "./vibe-acp.exe"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "amp",
+      "name": "Amp",
+      "description": "El agente Amp de Sourcegraph, por ACP. Se instala su programa, sin Node.js.",
+      "author": "tao12345666333",
+      "version": "0.13.0",
+      "kind": "acp",
+      "categories": ["Agentes"],
+      "keywords": ["acp", "amp", "sourcegraph", "agente"],
+      "homepage": "https://github.com/tao12345666333/amp-acp",
+      "license": "Apache-2.0",
+      "inputs": [],
+      "source": {
+        "type": "acp",
+        "distribution": {
+          "binary": {
+            "darwin-aarch64": {
+              "archive": "https://github.com/tao12345666333/amp-acp/releases/download/v0.13.0/amp-acp-darwin-aarch64.tar.gz",
+              "sha256": "ca3315e3e54ea85c7e5db09d19a1908cd2ea149c8e83a728cefb814c7a490edf",
+              "cmd": "./amp-acp"
+            },
+            "darwin-x86_64": {
+              "archive": "https://github.com/tao12345666333/amp-acp/releases/download/v0.13.0/amp-acp-darwin-x86_64.tar.gz",
+              "sha256": "75aeeb10a346276151fb38812a8aafd95d108765e794da0e1ff30b0aebfc6752",
+              "cmd": "./amp-acp"
+            },
+            "linux-aarch64": {
+              "archive": "https://github.com/tao12345666333/amp-acp/releases/download/v0.13.0/amp-acp-linux-aarch64.tar.gz",
+              "sha256": "ad7e1c23ec29bf47f757d656fc4c9a957dd60533da034213a6bc7d33d1813d32",
+              "cmd": "./amp-acp"
+            },
+            "linux-x86_64": {
+              "archive": "https://github.com/tao12345666333/amp-acp/releases/download/v0.13.0/amp-acp-linux-x86_64.tar.gz",
+              "sha256": "205c819383b6fd389b408120ebea9cdde5c2957530b5ce4ebc912998d4118f8b",
+              "cmd": "./amp-acp"
+            },
+            "windows-x86_64": {
+              "archive": "https://github.com/tao12345666333/amp-acp/releases/download/v0.13.0/amp-acp-windows-x86_64.zip",
+              "sha256": "5bb7aad1f40f6a1c41a81dbb566bf550a00a627da41508b035cca8765a1422dd",
+              "cmd": "amp-acp.exe"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

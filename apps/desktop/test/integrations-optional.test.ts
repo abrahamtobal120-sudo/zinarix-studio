@@ -6,6 +6,7 @@ import {
   INTEGRATIONS,
   INTEGRATION_CATEGORIES,
   OPTIONAL_TOOL_PREFIXES,
+  SHARED_OPTIONAL_TOOLS,
   enabledByDefault,
   integrationInfo,
   mercadoPagoTestKey,
@@ -37,8 +38,9 @@ const REGISTRY_TOOLS = OPTIONAL.flatMap((i) => [
 ]);
 
 describe('registry of the optional integrations', () => {
-  it('has the 30 new services, off by default, each in a known category', () => {
-    expect(OPTIONAL.length).toBe(30);
+  it('has the 35 new services, off by default, each in a known category', () => {
+    // 30 services + the 5 of web_search (Fase 2.5a).
+    expect(OPTIONAL.length).toBe(35);
     const cats = new Set(INTEGRATION_CATEGORIES.map((c) => c.id));
     for (const i of OPTIONAL) {
       expect(i.enabledByDefault, i.id).toBe(false);
@@ -63,7 +65,10 @@ describe('registry of the optional integrations', () => {
   it('has unique ids and tool names, and secret fields for tokens and keys', () => {
     const ids = INTEGRATIONS.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(new Set(REGISTRY_TOOLS).size).toBe(REGISTRY_TOOLS.length);
+    // Every tool has one service, but web_search, shared by the 5 search services.
+    const unshared = REGISTRY_TOOLS.filter((t) => !SHARED_OPTIONAL_TOOLS.includes(t));
+    expect(new Set(unshared).size).toBe(unshared.length);
+    expect(SHARED_OPTIONAL_TOOLS).toEqual(['web_search']);
     for (const i of OPTIONAL)
       for (const f of i.fields)
         if (/^(token|clientSecret|p8|webhook|serviceAccount|code)$/.test(f.key))

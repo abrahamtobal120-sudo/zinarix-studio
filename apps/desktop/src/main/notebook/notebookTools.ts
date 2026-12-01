@@ -20,6 +20,7 @@ import {
   type NotebookEvent,
   type OutputState,
 } from '../../shared/notebook.js';
+import { plotlyFigure, plotlySummary } from '../../shared/nbWidgets.js';
 
 /**
  * Fase 2A (plan de funciones): the agent reads, edits and runs the cells of a Jupyter
@@ -154,7 +155,9 @@ export function outputsText(outputs: NbOutput[], max = MAX_TEXT): string {
     else {
       const d = o.data;
       const img = ['image/png', 'image/jpeg', 'image/svg+xml'].find((m) => m in d);
-      if ('text/plain' in d) parts.push(mimeText(d['text/plain']));
+      const fig = plotlyFigure(d);
+      if (fig) parts.push(plotlySummary(fig));
+      else if ('text/plain' in d) parts.push(mimeText(d['text/plain']));
       else if ('text/markdown' in d) parts.push(mimeText(d['text/markdown']));
       else if ('text/html' in d) parts.push('[HTML output]');
       if (img) parts.push(`[image ${img}]`);

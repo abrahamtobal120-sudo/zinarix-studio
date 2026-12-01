@@ -234,6 +234,8 @@
     flex: 1;
     min-width: 0;
     word-break: break-word;
+    /* Buttons do not wrap their label: a long message would run under its place. */
+    white-space: normal;
   }
   .gm-ploc {
     font-family: var(--font-mono);
@@ -566,5 +568,46 @@
   }
   .gm-prop-remove:hover {
     color: var(--danger);
+  }
+
+  /* Unity / Unreal projects (0C.5): one block each, with check / build and the log. */
+  .gm-engine {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .gm-engine + .gm-engine {
+    border-top: 1px dashed var(--border);
+    padding-top: var(--space-2);
+  }
+  .gm-engine-found {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .gm-engine-found > span {
+    white-space: nowrap;
+  }
+  .gm-engine-found > .gm-engine-ver {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+  .gm-engine .gm-check-msg > span {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .gm-engine-opts {
+    gap: var(--space-2);
+  }
+  .gm-engine-note {
+    font-size: var(--text-xs);
+  }
+  .gm-engine-hints {
+    font-size: var(--text-xs);
+  }
+  .gm-engine-hints ul {
+    margin: var(--space-1) 0 0;
+    padding-inline-start: var(--space-4);
   }
 }

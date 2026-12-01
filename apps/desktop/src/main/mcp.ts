@@ -12,15 +12,56 @@
  *
  * Transports: stdio (newline-delimited JSON-RPC) and Streamable HTTP (POST, JSON or SSE
  * answers, Mcp-Session-Id). Every tool call goes through the agent's approval cards.
+ *
+ * HTTP servers that answer 401 use OAuth 2.1 with PKCE (mcpOAuth.ts): the server waits in
+ * the "auth" state until the user signs in from Settings → MCP; tokens are renewed alone.
+ * An "Authorization" header in the config, or "oauth": false, turns that off.
+ *
+ * Fase 4.1b: resources (resources/list, read, subscribe → "@mcp:<server>:<uri>" in the chat
+ * and a read_resource tool for the agent), prompts (prompts/list, get → "/<server>:<prompt>"
+ * commands) and roots (the window's folders, with roots/list_changed when they change).
  */
 import { spawn, type ChildProcess } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { ToolDefinition } from '@omni/shared';
 import { registerSecret } from '@omni/security';
 import { childEnv } from './terminal/env.js';
+import type { McpAsks } from './mcpAsk.js';
+import type { McpSamplingStatus } from '../shared/mcpAsk.js';
 import { NO_CWD_EXE_SEARCH } from './bin.js';
+import {
+  McpAuthRequired,
+  type McpAuthStatus,
+  type McpOAuth,
+  type McpOAuthOptions,
+} from './mcpOAuth.js';
+import {
+  promptText,
+  resourceText,
+  safeName,
+  type McpPromptArg,
+  type McpPromptView,
+  type McpResourceView,
+} from '../shared/mcpContext.js';
+import {
+  ALL_TOOLS,
+  MCP_APP_MAX_HTML,
+  MCP_APP_MIME,
+  MCP_APPS_EXTENSION,
+  appCspHeader,
+  appCspOf,
+  isPermission,
+  permissionOf,
+  toolUiUri,
+  toolVisibility,
+  withPermission,
+  type McpAppData,
+  type McpAppView,
+  type McpToolPermission,
+} from '../shared/mcpApps.js';
 
 export const MCP_PROTOCOL = '2025-06-18';
 const FALLBACK_PROTOCOLS = ['2025-03-26', '2024-11-05'];
@@ -41,6 +82,8 @@ export interface McpStdioConfig {
 export interface McpHttpConfig {
   url: string;
   headers?: Record<string, string>;
+  /** OAuth for this server: options (client id…) or false to never sign in. */
+  oauth?: McpOAuthOptions | false;
   disabled?: boolean;
 }
 export type McpServerConfig = McpStdioConfig | McpHttpConfig;
@@ -100,7 +143,17 @@ export function parseMcpConfig(text: string): ParsedConfig {
         continue;
       }
       const headers = strMap(r.headers);
-      servers[name] = { url: u.toString(), ...(headers ? { headers } : {}), ...disabled };
+      const oauth = parseOAuthOptions(r.oauth);
+      if (typeof oauth === 'string') {
+        errors.push(`"${name}": ${oauth}`);
+        continue;
+      }
+      servers[name] = {
+        url: u.toString(),
+        ...(headers ? { headers } : {}),
+        ...(oauth !== undefined ? { oauth } : {}),
+        ...disabled,
+      };
     } else if (typeof r.command === 'string' && r.command.trim()) {
       const args = Array.isArray(r.args)
         ? r.args.filter((a): a is string => typeof a === 'string')
@@ -118,12 +171,46 @@ export function parseMcpConfig(text: string): ParsedConfig {
   return { servers, errors };
 }
 
+/** `"oauth"` of a server: undefined (automatic), false, options, or an error message. */
+function parseOAuthOptions(v: unknown): McpOAuthOptions | false | undefined | string {
+  if (v === undefined || v === true) return undefined;
+  if (v === false) return false;
+  if (!v || typeof v !== 'object' || Array.isArray(v))
+    return '"oauth" debe ser false o un objeto { "clientId", "clientSecret", "scope", "callbackPort" }.';
+  const o = v as Record<string, unknown>;
+  const out: McpOAuthOptions = {};
+  for (const k of ['clientId', 'clientSecret', 'scope'] as const) {
+    const x = o[k];
+    if (x === undefined) continue;
+    if (typeof x !== 'string' || !x) return `"oauth.${k}" debe ser texto.`;
+    out[k] = x;
+  }
+  if (o.callbackPort !== undefined) {
+    const port = o.callbackPort;
+    if (typeof port !== 'number' || !Number.isInteger(port) || port < 1024 || port > 65535)
+      return '"oauth.callbackPort" debe ser un puerto entre 1024 y 65535.';
+    out.callbackPort = port;
+  }
+  return out;
+}
+
+/** Does the config already bring its own Authorization header? */
+export function hasAuthHeader(cfg: McpHttpConfig): boolean {
+  return Object.keys(cfg.headers ?? {}).some((k) => k.toLowerCase() === 'authorization');
+}
+
+/** Whether OAuth applies to a server (HTTP, no header of its own, not turned off). */
+export function usesOAuth(cfg: McpServerConfig): cfg is McpHttpConfig {
+  return 'url' in cfg && cfg.oauth !== false && !hasAuthHeader(cfg);
+}
+
 const SECRETISH = /key|token|secret|password|passwd|pwd|credential|auth|cookie|pat$/i;
 
 /** Values of env vars / headers that look like credentials: masked wherever they appear. */
 export function secretValues(cfg: McpServerConfig): string[] {
+  const extra = 'url' in cfg && cfg.oauth && cfg.oauth.clientSecret ? [cfg.oauth.clientSecret] : [];
   const map = 'url' in cfg ? cfg.headers : cfg.env;
-  const out: string[] = [];
+  const out: string[] = [...extra];
   for (const [k, v] of Object.entries(map ?? {})) {
     if (!SECRETISH.test(k) || v.length < 8) continue;
     out.push(v);
@@ -331,6 +418,13 @@ class StdioTransport implements Transport {
   }
 }
 
+/** OAuth hooks of one HTTP server (absent when the config brings its own header). */
+interface HttpAuth {
+  token(): Promise<string | null>;
+  /** After a 401: true when a renewed token is worth one more try. */
+  unauthorized(wwwAuthenticate: string | null): Promise<boolean>;
+}
+
 class HttpTransport implements Transport {
   onMessage?: (m: RpcMessage) => void;
   onClose?: (reason: string) => void;
@@ -338,24 +432,50 @@ class HttpTransport implements Transport {
   protocol = MCP_PROTOCOL;
   private readonly aborts = new Set<AbortController>();
 
-  constructor(private readonly cfg: McpHttpConfig) {}
+  constructor(
+    private readonly cfg: McpHttpConfig,
+    private readonly auth?: HttpAuth,
+  ) {}
+
+  private async authHeader(): Promise<Record<string, string>> {
+    const token = this.auth ? await this.auth.token().catch(() => null) : null;
+    return token ? { authorization: `Bearer ${token}` } : {};
+  }
 
   async send(msg: RpcMessage): Promise<void> {
     const ctrl = new AbortController();
     this.aborts.add(ctrl);
     try {
-      const res = await fetch(this.cfg.url, {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          accept: 'application/json, text/event-stream',
-          ...(this.session ? { 'mcp-session-id': this.session } : {}),
-          ...(msg.method !== 'initialize' ? { 'mcp-protocol-version': this.protocol } : {}),
-          ...(this.cfg.headers ?? {}),
-        },
-        body: JSON.stringify(msg),
-        signal: ctrl.signal,
-      });
+      let res: Response;
+      for (let attempt = 0; ; attempt++) {
+        res = await fetch(this.cfg.url, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            ...(this.session ? { 'mcp-session-id': this.session } : {}),
+            ...(msg.method !== 'initialize' ? { 'mcp-protocol-version': this.protocol } : {}),
+            ...(await this.authHeader()),
+            ...(this.cfg.headers ?? {}),
+          },
+          body: JSON.stringify(msg),
+          signal: ctrl.signal,
+        });
+        if (!this.auth || (res.status !== 401 && res.status !== 403)) break;
+        const www = res.headers.get('www-authenticate');
+        // 403 only means "sign in again" when it asks for more scopes (step-up).
+        const scopeProblem = res.status === 403 && /insufficient_scope/i.test(www ?? '');
+        if (res.status === 403 && !scopeProblem) break;
+        await res.body?.cancel().catch(() => undefined);
+        const renewed = await this.auth.unauthorized(www);
+        if (renewed && attempt === 0 && !scopeProblem) continue;
+        throw new McpAuthRequired(
+          scopeProblem
+            ? 'El servidor pide más permisos: inicia sesión otra vez.'
+            : 'Necesita iniciar sesión.',
+          www,
+        );
+      }
       const sid = res.headers.get('mcp-session-id');
       if (sid) this.session = sid;
       if (res.status === 202 || res.status === 204) return;
@@ -390,11 +510,16 @@ class HttpTransport implements Transport {
 
   close(): void {
     for (const c of this.aborts) c.abort();
-    if (this.session)
-      void fetch(this.cfg.url, {
-        method: 'DELETE',
-        headers: { 'mcp-session-id': this.session, ...(this.cfg.headers ?? {}) },
-      }).catch(() => undefined);
+    const session = this.session;
+    if (session)
+      void this.authHeader()
+        .then((auth) =>
+          fetch(this.cfg.url, {
+            method: 'DELETE',
+            headers: { 'mcp-session-id': session, ...auth, ...(this.cfg.headers ?? {}) },
+          }),
+        )
+        .catch(() => undefined);
   }
 }
 
@@ -405,14 +530,73 @@ export interface McpToolInfo {
   description?: string;
   inputSchema?: Record<string, unknown>;
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; title?: string };
+  /** 4.1d: `ui.resourceUri` (its MCP App) and `ui.visibility` (model / app). */
+  _meta?: Record<string, unknown>;
 }
 
-export type McpState = 'off' | 'connecting' | 'connected' | 'error' | 'untrusted';
+/** A resource as resources/list sends it. */
+interface McpResourceInfo {
+  uri: string;
+  name?: string;
+  title?: string;
+  description?: string;
+  mimeType?: string;
+  size?: number;
+}
+
+/** A prompt as prompts/list sends it. */
+interface McpPromptInfo {
+  name: string;
+  title?: string;
+  description?: string;
+  arguments?: McpPromptArg[];
+}
+
+/** What a connection asks its manager (roots, subscriptions, "updated" notices). */
+interface ConnectionHost {
+  /** roots/list: the folders of the window the servers work for. */
+  roots(): { uri: string; name: string }[];
+  /** URIs the chats watch on this server (subscribed again after a reconnection). */
+  subscriptions(): string[];
+  /** notifications/resources/updated */
+  updated(uri: string): void;
+  /** 4.1c: elicitation/create (absent = not offered to the server). */
+  elicit?(params: unknown, signal: AbortSignal): Promise<unknown>;
+  /** 4.1c: sampling/createMessage (absent = not offered to the server). */
+  sample?(params: unknown, signal: AbortSignal): Promise<unknown>;
+}
+
+/** Roots for roots/list: the folders as file:// URIs (none without a folder). */
+export function rootsOf(
+  folders: readonly { path: string; name?: string }[],
+): { uri: string; name: string }[] {
+  const seen = new Set<string>();
+  const out: { uri: string; name: string }[] = [];
+  for (const f of folders) {
+    const uri = pathToFileURL(f.path).href;
+    if (seen.has(uri)) continue;
+    seen.add(uri);
+    out.push({ uri, name: f.name || basename(f.path) || f.path });
+  }
+  return out;
+}
+
+/** "auth": a remote server waiting for the user to sign in (OAuth). */
+export type McpState = 'off' | 'connecting' | 'connected' | 'error' | 'untrusted' | 'auth';
 
 class McpConnection {
   state: McpState = 'connecting';
   error?: string;
   tools: McpToolInfo[] = [];
+  resources: McpResourceInfo[] = [];
+  prompts: McpPromptInfo[] = [];
+  /** What the server said it offers in initialize. */
+  caps: {
+    resources?: { subscribe?: boolean; listChanged?: boolean };
+    prompts?: { listChanged?: boolean };
+  } = {};
+  /** URIs subscribed on this connection (resources/subscribe sent). */
+  private readonly subscribed = new Set<string>();
   serverName?: string;
   private transport?: Transport;
   private nextId = 1;
@@ -420,6 +604,10 @@ class McpConnection {
     number,
     { ok: (v: unknown) => void; fail: (e: Error) => void; timer: NodeJS.Timeout }
   >();
+  /** 4.1c: the server's requests in progress (elicitation, sampling), by their id. */
+  private readonly inbound = new Map<string, AbortController>();
+  /** 4.1c: questions open to the user: our own calls to the server do not time out meanwhile. */
+  private asking = 0;
   ready: Promise<void>;
 
   constructor(
@@ -427,14 +615,39 @@ class McpConnection {
     readonly cfg: McpServerConfig,
     private readonly cwd: string | undefined,
     private readonly changed: () => void,
+    private readonly oauth?: McpOAuth,
+    private readonly host?: ConnectionHost,
   ) {
     this.ready = this.start();
+  }
+
+  private httpAuth(cfg: McpHttpConfig): HttpAuth | undefined {
+    const o = this.oauth;
+    if (!o || !usesOAuth(cfg)) return undefined;
+    return {
+      token: () => o.accessToken(cfg.url),
+      unauthorized: (www) => o.unauthorized(cfg.url, www),
+    };
+  }
+
+  /** Waiting for the user to sign in (nothing to fix in the config). */
+  private needAuth(e: McpAuthRequired): void {
+    this.state = 'auth';
+    this.error = e.message;
+    for (const [, p] of this.pending) {
+      clearTimeout(p.timer);
+      p.fail(e);
+    }
+    this.pending.clear();
+    this.changed();
   }
 
   private async start(): Promise<void> {
     try {
       const t: Transport =
-        'url' in this.cfg ? new HttpTransport(this.cfg) : new StdioTransport(this.cfg, this.cwd);
+        'url' in this.cfg
+          ? new HttpTransport(this.cfg, this.httpAuth(this.cfg))
+          : new StdioTransport(this.cfg, this.cwd);
       this.transport = t;
       t.onMessage = (m) => this.onMessage(m);
       t.onClose = (reason) => {
@@ -445,23 +658,56 @@ class McpConnection {
         'initialize',
         {
           protocolVersion: MCP_PROTOCOL,
-          capabilities: {},
+          // 4.1b: the window's folders; the server is told when they change.
+          // 4.1c: forms (elicitation) and AI answers (sampling), both asked to the user.
+          capabilities: {
+            roots: { listChanged: true },
+            ...(this.host?.elicit ? { elicitation: {} } : {}),
+            ...(this.host?.sample ? { sampling: {} } : {}),
+            // 4.1d: MCP Apps, drawn in a sandboxed frame of the chat.
+            extensions: { [MCP_APPS_EXTENSION]: { mimeTypes: [MCP_APP_MIME] } },
+          },
           clientInfo: { name: 'zinarix-studio', version: '1.0' },
         },
         CONNECT_TIMEOUT,
-      )) as { protocolVersion?: string; serverInfo?: { name?: string }; capabilities?: unknown };
+      )) as {
+        protocolVersion?: string;
+        serverInfo?: { name?: string };
+        capabilities?: McpConnection['caps'];
+      };
       const v = init.protocolVersion;
       if (v && v !== MCP_PROTOCOL && !FALLBACK_PROTOCOLS.includes(v)) {
         // An unknown (newer) version: keep going, most of the protocol is the same.
       }
       if (t instanceof HttpTransport && v) t.protocol = v;
       this.serverName = init.serverInfo?.name;
+      const caps =
+        init.capabilities && typeof init.capabilities === 'object' ? init.capabilities : {};
+      this.caps = {
+        ...(caps.resources && typeof caps.resources === 'object'
+          ? { resources: caps.resources }
+          : {}),
+        ...(caps.prompts && typeof caps.prompts === 'object' ? { prompts: caps.prompts } : {}),
+      };
       await this.notify('notifications/initialized');
-      await this.refreshTools();
+      // A server without tools (only resources or prompts) is fine too.
+      if ((caps as { tools?: unknown }).tools !== undefined) await this.refreshTools();
+      else
+        await this.refreshTools().catch((e: unknown) => {
+          if (e instanceof McpAuthRequired) throw e;
+        });
+      // Resources and prompts are extras: a server that fails to list them still connects.
+      await Promise.all([
+        this.refreshResources().catch(() => undefined),
+        this.refreshPrompts().catch(() => undefined),
+      ]);
+      for (const uri of this.host?.subscriptions() ?? [])
+        void this.subscribe(uri).catch(() => undefined);
       this.state = 'connected';
       this.error = undefined;
     } catch (e) {
-      this.fail(e instanceof Error ? e.message : String(e));
+      if (e instanceof McpAuthRequired) this.needAuth(e);
+      else this.fail(e instanceof Error ? e.message : String(e));
     } finally {
       this.changed();
     }
@@ -470,6 +716,8 @@ class McpConnection {
   private fail(reason: string): void {
     this.state = 'error';
     this.error = reason.slice(0, 500);
+    for (const c of this.inbound.values()) c.abort();
+    this.inbound.clear();
     for (const [, p] of this.pending) {
       clearTimeout(p.timer);
       p.fail(new Error(reason));
@@ -478,33 +726,113 @@ class McpConnection {
     this.changed();
   }
 
-  async refreshTools(): Promise<void> {
-    const all: McpToolInfo[] = [];
+  /** Every page of an MCP "…/list" method (at most 20 pages). */
+  private async listAll<T>(method: string, key: string, ok: (x: T) => boolean): Promise<T[]> {
+    const all: T[] = [];
     let cursor: string | undefined;
     for (let page = 0; page < 20; page++) {
-      const r = (await this.request('tools/list', cursor ? { cursor } : {}, CONNECT_TIMEOUT)) as {
-        tools?: McpToolInfo[];
-        nextCursor?: string;
-      };
-      all.push(...(r.tools ?? []).filter((t) => t && typeof t.name === 'string'));
-      cursor = r.nextCursor;
+      const r = (await this.request(method, cursor ? { cursor } : {}, CONNECT_TIMEOUT)) as Record<
+        string,
+        unknown
+      >;
+      const items = r[key];
+      if (Array.isArray(items)) all.push(...(items as T[]).filter((x) => x && ok(x)));
+      cursor = typeof r.nextCursor === 'string' && r.nextCursor ? r.nextCursor : undefined;
       if (!cursor) break;
     }
-    this.tools = all;
+    return all;
+  }
+
+  async refreshTools(): Promise<void> {
+    this.tools = await this.listAll<McpToolInfo>(
+      'tools/list',
+      'tools',
+      (t) => typeof t.name === 'string',
+    );
+  }
+
+  /** 4.1b: resources/list (only when the server offers resources). */
+  async refreshResources(): Promise<void> {
+    if (!this.caps.resources) return;
+    this.resources = (
+      await this.listAll<McpResourceInfo>(
+        'resources/list',
+        'resources',
+        (r) => typeof r.uri === 'string' && r.uri.length <= 2000 && !/\s/.test(r.uri),
+      )
+    ).slice(0, 1000);
+  }
+
+  /** 4.1b: prompts/list (only when the server offers prompts). */
+  async refreshPrompts(): Promise<void> {
+    if (!this.caps.prompts) return;
+    this.prompts = (
+      await this.listAll<McpPromptInfo>(
+        'prompts/list',
+        'prompts',
+        (p) => typeof p.name === 'string',
+      )
+    )
+      .slice(0, 200)
+      .map((p) => ({
+        ...p,
+        arguments: (Array.isArray(p.arguments) ? p.arguments : []).filter(
+          (a) => a && typeof a.name === 'string',
+        ),
+      }));
+  }
+
+  /** resources/subscribe, once per URI (only when the server offers it). */
+  async subscribe(uri: string): Promise<boolean> {
+    if (!this.caps.resources?.subscribe) return false;
+    if (this.subscribed.has(uri)) return true;
+    this.subscribed.add(uri);
+    try {
+      await this.request('resources/subscribe', { uri }, CONNECT_TIMEOUT);
+      return true;
+    } catch (e) {
+      this.subscribed.delete(uri);
+      throw e;
+    }
+  }
+
+  async unsubscribe(uri: string): Promise<void> {
+    if (!this.subscribed.delete(uri) || this.state !== 'connected') return;
+    await this.request('resources/unsubscribe', { uri }, CONNECT_TIMEOUT).catch(() => undefined);
+  }
+
+  /** The window's folders changed: the server asks for roots/list again. */
+  rootsChanged(): void {
+    if (this.state === 'connected') void this.notify('notifications/roots/list_changed');
   }
 
   private onMessage(m: RpcMessage): void {
     if (m.method && (m.id === undefined || m.id === null)) {
-      if (m.method === 'notifications/tools/list_changed')
-        void this.refreshTools()
-          .then(() => this.changed())
-          .catch(() => undefined);
+      const again = (p: Promise<void>) => void p.then(() => this.changed()).catch(() => undefined);
+      if (m.method === 'notifications/tools/list_changed') again(this.refreshTools());
+      else if (m.method === 'notifications/resources/list_changed') again(this.refreshResources());
+      else if (m.method === 'notifications/prompts/list_changed') again(this.refreshPrompts());
+      else if (m.method === 'notifications/resources/updated') {
+        const uri = (m.params as { uri?: unknown } | undefined)?.uri;
+        if (typeof uri === 'string' && this.subscribed.has(uri)) this.host?.updated(uri);
+      } else if (m.method === 'notifications/cancelled') {
+        // 4.1c: the server gave up on a question it asked (the dialog closes).
+        const rid = (m.params as { requestId?: unknown } | undefined)?.requestId;
+        if (typeof rid === 'string' || typeof rid === 'number')
+          this.inbound.get(String(rid))?.abort();
+      }
       return;
     }
     if (m.method && m.id !== undefined) {
-      // Requests from the server (sampling, roots, elicitation): not offered.
+      // Requests from the server: roots (4.1b), elicitation and sampling (4.1c).
+      const host = this.host;
       if (m.method === 'ping') void this.reply(m.id!, {});
-      else if (m.method === 'roots/list') void this.reply(m.id!, { roots: [] });
+      else if (m.method === 'roots/list')
+        void this.reply(m.id!, { roots: this.host?.roots() ?? [] });
+      else if (m.method === 'elicitation/create' && host?.elicit)
+        this.answer(m.id!, (signal) => host.elicit!(m.params, signal));
+      else if (m.method === 'sampling/createMessage' && host?.sample)
+        this.answer(m.id!, (signal) => host.sample!(m.params, signal));
       else
         void this.transport
           ?.send({
@@ -524,6 +852,42 @@ class McpConnection {
     else p.ok(m.result);
   }
 
+  /**
+   * 4.1c: answers a request of the server that waits for the user; it can be cancelled by
+   * the server (notifications/cancelled) or by closing the connection.
+   */
+  private answer(id: number | string, run: (signal: AbortSignal) => Promise<unknown>): void {
+    const key = String(id);
+    if (this.inbound.has(key)) return;
+    const ctrl = new AbortController();
+    this.inbound.set(key, ctrl);
+    this.asking++;
+    void run(ctrl.signal)
+      .then(
+        (result) => {
+          if (!ctrl.signal.aborted) return this.reply(id, result);
+        },
+        (e: unknown) => {
+          if (ctrl.signal.aborted) return;
+          const code =
+            e && typeof e === 'object' && typeof (e as { code?: unknown }).code === 'number'
+              ? (e as { code: number }).code
+              : -32603;
+          return this.transport
+            ?.send({
+              jsonrpc: '2.0',
+              id,
+              error: { code, message: (e instanceof Error ? e.message : String(e)).slice(0, 500) },
+            })
+            .catch(() => undefined);
+        },
+      )
+      .finally(() => {
+        this.inbound.delete(key);
+        this.asking--;
+      });
+  }
+
   private reply(id: number | string, result: unknown): Promise<void> {
     return (
       this.transport?.send({ jsonrpc: '2.0', id, result }).catch(() => undefined) ??
@@ -541,11 +905,19 @@ class McpConnection {
     if (!t) return Promise.reject(new Error('no conectado'));
     const id = this.nextId++;
     return new Promise((ok, fail) => {
-      const timer = setTimeout(() => {
+      const expire = () => {
+        const p = this.pending.get(id);
+        if (!p) return;
+        // 4.1c: a tool waiting for the user's answer to a form or a sampling permission.
+        if (this.asking > 0) {
+          p.timer = setTimeout(expire, timeout);
+          return;
+        }
         this.pending.delete(id);
         void this.notify('notifications/cancelled', { requestId: id, reason: 'timeout' });
         fail(new Error(`${method}: sin respuesta en ${Math.round(timeout / 1000)} s`));
-      }, timeout);
+      };
+      const timer = setTimeout(expire, timeout);
       this.pending.set(id, { ok, fail, timer });
       signal?.addEventListener(
         'abort',
@@ -565,6 +937,8 @@ class McpConnection {
         this.pending.delete(id);
         clearTimeout(p.timer);
         fail(e instanceof Error ? e : new Error(String(e)));
+        // Signed out from the server's side while connected: back to "sign in".
+        if (e instanceof McpAuthRequired && this.state === 'connected') this.needAuth(e);
       });
     });
   }
@@ -579,6 +953,9 @@ class McpConnection {
 
   close(): void {
     this.state = 'off';
+    this.subscribed.clear();
+    for (const c of this.inbound.values()) c.abort();
+    this.inbound.clear();
     for (const [, p] of this.pending) {
       clearTimeout(p.timer);
       p.fail(new Error('servidor detenido'));
@@ -592,17 +969,38 @@ class McpConnection {
 // ---------------------------------------------------------------- manager
 
 export interface McpServerStatus {
-  /** `global:<name>` or `project:<name>` */
+  /** `global:<name>`, `project:<name>` or `plugin:<plugin>/<name>` */
   id: string;
   name: string;
-  scope: 'global' | 'project';
+  scope: McpScope;
+  /** 4.3a: the plugin it comes from (scope "plugin"). */
+  plugin?: string;
   kind: 'stdio' | 'http';
   /** Command line or URL (secrets are not in it). */
   target: string;
   state: McpState;
   error?: string;
-  tools: { name: string; description?: string }[];
+  /**
+   * 4.1d: `permission` (allow / ask / block), `app` (it has an MCP App) and `appOnly` (only its
+   * view may call it: never offered to the agent).
+   */
+  tools: {
+    name: string;
+    description?: string;
+    permission: McpToolPermission;
+    app?: boolean;
+    appOnly?: boolean;
+  }[];
+  /** 4.1d: the server's default permission (its own tools may say otherwise). */
+  permission: McpToolPermission;
   disabled: boolean;
+  /** OAuth of an HTTP server (absent when it does not use it). */
+  auth?: McpAuthStatus;
+  /** 4.1b: how many resources and prompts it offers (absent when it offers none). */
+  resources?: number;
+  prompts?: number;
+  /** 4.1c: its sampling: allowed always, spent today and the daily budget. */
+  sampling?: McpSamplingStatus;
 }
 
 export interface McpProjectInfo {
@@ -614,12 +1012,50 @@ export interface McpProjectInfo {
 
 export interface McpToolBinding {
   connection: McpConnection;
+  /** 4.1d: the connection's id and the key of its permissions (a project's: per project). */
+  id: string;
+  key: string;
   server: string;
-  scope: 'global' | 'project';
+  scope: McpScope;
   tool: McpToolInfo;
+  /** 4.1b: a tool Zinarix adds for the server (read its resources), not one of the server's. */
+  builtin?: 'read_resource';
 }
 
+/** 4.1b: the agent tool that reads a server's resources (one per server that has them). */
+const READ_RESOURCE: McpToolInfo = {
+  name: 'read_resource',
+  annotations: { readOnlyHint: true, title: 'Read a resource' },
+};
+
 const PROJECT_FILES = ['.zinarix/mcp.json', '.cursor/mcp.json'];
+
+/** 4.3a: "plugin" = a server of an installed plugin (trusted like the global config). */
+export type McpScope = 'global' | 'project' | 'plugin';
+
+/** 4.3a: the servers of the installed plugins that are on. */
+export interface McpPluginSource {
+  mcpServers(): { plugin: string; dir: string; servers: Record<string, unknown> }[];
+}
+
+interface WantedServer {
+  name: string;
+  cfg: McpServerConfig;
+  scope: McpScope;
+  cwd?: string;
+  plugin?: string;
+}
+
+/** 4.1d: one MCP App shown in a chat. */
+interface McpAppEntry {
+  connection: McpConnection;
+  key: string;
+  server: string;
+  tool: string;
+  html: string;
+  csp: string;
+  data: McpAppData;
+}
 
 export class McpManager {
   private readonly conns = new Map<string, McpConnection>();
@@ -628,8 +1064,41 @@ export class McpManager {
   private trust: Record<string, string> = {};
   private listeners = new Set<() => void>();
   private projectRoot?: string;
+  /** 4.3a: the installed plugins (their MCP servers start like the global ones). */
+  plugins?: McpPluginSource;
+  /** Sign-in for remote servers (set by main before the first sync; tests pass their own). */
+  oauth?: McpOAuth;
+  /**
+   * 4.1b: the folders of the window whose folder is `root` (multi-root); the roots the
+   * servers get. Without it (tests, CLI) the root alone.
+   */
+  rootFolders?: (root: string) => { path: string; name?: string }[];
+  /** 4.1b: resource URIs the chats watch, per connection id (uri → how many chats). */
+  private readonly subs = new Map<string, Map<string, number>>();
+  private readonly updatedListeners = new Set<(server: string, uri: string) => void>();
+  /** 4.1c: forms and AI answers the servers ask for (absent: not offered to them). */
+  asks?: McpAsks;
+  /** 4.1d: allow / ask / block per tool, per server (key of askKey) → tool (or "*") → choice. */
+  private perms: Record<string, Record<string, McpToolPermission>> = {};
+  /** 4.1d: the MCP Apps shown in the chats (token → the view and the call it shows). */
+  private readonly apps = new Map<string, McpAppEntry>();
 
   constructor(private readonly dir: string) {
+    try {
+      const raw = JSON.parse(
+        readFileSync(join(dir, 'mcp-tool-permissions.json'), 'utf8'),
+      ) as unknown;
+      if (raw && typeof raw === 'object')
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+          if (!v || typeof v !== 'object') continue;
+          const m: Record<string, McpToolPermission> = {};
+          for (const [t, x] of Object.entries(v as Record<string, unknown>))
+            if (isPermission(x)) m[t] = x;
+          this.perms[k] = m;
+        }
+    } catch {
+      this.perms = {};
+    }
     try {
       this.trust = JSON.parse(readFileSync(join(dir, 'mcp-trust.json'), 'utf8')) as Record<
         string,
@@ -651,6 +1120,61 @@ export class McpManager {
   private emit = () => {
     for (const fn of this.listeners) fn();
   };
+
+  /** 4.1b: a watched resource changed (notifications/resources/updated). */
+  onResourceUpdated(fn: (server: string, uri: string) => void): () => void {
+    this.updatedListeners.add(fn);
+    return () => this.updatedListeners.delete(fn);
+  }
+
+  /** 4.1b: the roots of the current project (its window's folders), as file:// URIs. */
+  roots(): { uri: string; name: string }[] {
+    const root = this.projectRoot;
+    if (!root) return [];
+    let folders: { path: string; name?: string }[] = [];
+    try {
+      folders = this.rootFolders?.(root) ?? [];
+    } catch {
+      folders = [];
+    }
+    return rootsOf(folders.length ? folders : [{ path: root }]);
+  }
+
+  /** 4.1b: the window's folders changed (added / removed): the servers ask again. */
+  rootsChanged(root?: string): void {
+    if (root !== undefined && root !== this.projectRoot) return;
+    for (const c of this.conns.values()) c.rootsChanged();
+  }
+
+  /** 4.1c: the key of a server's sampling permission and budget (a project's: per project). */
+  private askKey(id: string, root: string | undefined): string {
+    return id.startsWith('project:') && root ? `${id}@${root}` : id;
+  }
+
+  private connectionHost(id: string, name: string, root?: string): ConnectionHost {
+    const asks = this.asks;
+    const from = { key: this.askKey(id, root), server: name };
+    return {
+      roots: () => this.roots(),
+      subscriptions: () => [...(this.subs.get(id)?.keys() ?? [])],
+      updated: (uri) => {
+        for (const fn of this.updatedListeners) fn(safeName(name), uri);
+      },
+      ...(asks
+        ? {
+            elicit: (params: unknown, signal: AbortSignal) => asks.elicit(from, params, signal),
+            sample: (params: unknown, signal: AbortSignal) =>
+              asks.sample(from, params, signal).finally(() => this.emit()),
+          }
+        : {}),
+    };
+  }
+
+  /** 4.1c: Settings → MCP: the server asks again before each sampling. */
+  revokeSampling(id: string): void {
+    this.asks?.revoke(this.askKey(id, this.projectRoot));
+    this.emit();
+  }
 
   readGlobal(): string {
     try {
@@ -738,16 +1262,8 @@ export class McpManager {
   }
 
   /** What should run: the global servers, plus the project's when its file is trusted. */
-  private wanted(
-    root: string | undefined,
-  ): Map<
-    string,
-    { name: string; cfg: McpServerConfig; scope: 'global' | 'project'; cwd?: string }
-  > {
-    const out = new Map<
-      string,
-      { name: string; cfg: McpServerConfig; scope: 'global' | 'project'; cwd?: string }
-    >();
+  private wanted(root: string | undefined): Map<string, WantedServer> {
+    const out = new Map<string, WantedServer>();
     for (const [name, cfg] of Object.entries(parseMcpConfig(this.readGlobal()).servers))
       out.set(`global:${name}`, { name, cfg, scope: 'global', cwd: root });
     if (root) {
@@ -756,6 +1272,18 @@ export class McpManager {
         for (const [name, cfg] of Object.entries(parseMcpConfig(text).servers))
           out.set(`project:${name}`, { name, cfg, scope: 'project', cwd: root });
     }
+    // 4.3a: the plugins' servers run from the plugin's folder (relative paths work).
+    for (const p of this.plugins?.mcpServers() ?? [])
+      for (const [name, cfg] of Object.entries(
+        parseMcpConfig(JSON.stringify({ mcpServers: p.servers })).servers,
+      ))
+        out.set(`plugin:${p.plugin}/${name}`, {
+          name,
+          cfg,
+          scope: 'plugin',
+          cwd: p.dir,
+          plugin: p.plugin,
+        });
     return out;
   }
 
@@ -779,10 +1307,40 @@ export class McpManager {
     for (const [id, w] of want) {
       if (w.cfg.disabled || this.conns.has(id)) continue;
       for (const s of secretValues(w.cfg)) registerSecret(s);
-      this.conns.set(id, new McpConnection(w.name, w.cfg, w.cwd, this.emit));
+      this.conns.set(
+        id,
+        new McpConnection(
+          w.name,
+          w.cfg,
+          w.cwd,
+          this.emit,
+          this.oauth,
+          this.connectionHost(id, w.name, w.cwd),
+        ),
+      );
       changed = true;
     }
+    // 4.1b: another project now: the servers that kept running get its folders.
+    if (changedRoot) for (const c of this.conns.values()) c.rootsChanged();
     if (changed || !quiet) this.emit();
+  }
+
+  /**
+   * 4.3c: tokens the tools of a connected server add to every message (name, description and
+   * schema, ~4 characters per token). null while it is not connected.
+   */
+  toolTokens(id: string): number | null {
+    const c = this.conns.get(id);
+    if (!c || c.state !== 'connected') return null;
+    let chars = 0;
+    for (const t of c.tools)
+      if (toolVisibility(t).model)
+        chars += JSON.stringify({
+          name: t.name,
+          description: t.description ?? '',
+          parameters: t.inputSchema ?? {},
+        }).length;
+    return Math.ceil(chars / 4);
   }
 
   status(root: string | undefined = this.projectRoot): McpServerStatus[] {
@@ -793,18 +1351,53 @@ export class McpManager {
         id,
         name: w.name,
         scope: w.scope,
+        ...(w.plugin ? { plugin: w.plugin } : {}),
         kind: 'url' in w.cfg ? 'http' : 'stdio',
         target: 'url' in w.cfg ? w.cfg.url : [w.cfg.command, ...(w.cfg.args ?? [])].join(' '),
         state: w.cfg.disabled ? 'off' : (c?.state ?? 'connecting'),
         ...(c?.error ? { error: c.error } : {}),
-        tools: (c?.tools ?? []).map((t) => ({
-          name: t.name,
-          description: t.description?.slice(0, 200),
-        })),
+        tools: (c?.tools ?? []).map((t) => {
+          const v = toolVisibility(t);
+          return {
+            name: t.name,
+            description: t.description?.slice(0, 200),
+            permission: permissionOf(this.perms[this.askKey(id, root)], t.name),
+            ...(toolUiUri(t) ? { app: true } : {}),
+            ...(v.model ? {} : { appOnly: true }),
+          };
+        }),
+        permission: permissionOf(this.perms[this.askKey(id, root)], ALL_TOOLS),
         disabled: Boolean(w.cfg.disabled),
+        ...(this.oauth && usesOAuth(w.cfg) ? { auth: this.oauth.status(w.cfg.url) } : {}),
+        ...(c?.state === 'connected' && c.resources.length
+          ? { resources: c.resources.length }
+          : {}),
+        ...(c?.state === 'connected' && c.prompts.length ? { prompts: c.prompts.length } : {}),
+        ...(this.asks ? { sampling: this.asks.status(this.askKey(id, root)) } : {}),
       });
     }
     return out;
+  }
+
+  /**
+   * Signs in to a remote server (opens the browser) and reconnects it. A project's server
+   * only once its file is trusted (wanted() leaves it out otherwise).
+   */
+  async login(id: string, signal?: AbortSignal): Promise<void> {
+    const w = this.wanted(this.projectRoot).get(id);
+    if (!w) throw new Error('Ese servidor MCP ya no está en la configuración.');
+    if (!this.oauth || !usesOAuth(w.cfg))
+      throw new Error('Ese servidor no usa inicio de sesión (OAuth).');
+    await this.oauth.login(w.cfg.url, w.cfg.oauth || {}, signal);
+    this.restart(id);
+  }
+
+  /** Signs out of a remote server and reconnects it (it will ask to sign in again). */
+  async logout(id: string): Promise<void> {
+    const w = this.wanted(this.projectRoot).get(id);
+    if (!w || !this.oauth || !usesOAuth(w.cfg)) return;
+    await this.oauth.logout(w.cfg.url);
+    this.restart(id);
   }
 
   /**
@@ -813,22 +1406,25 @@ export class McpManager {
   async tools(root: string | undefined): Promise<ToolDefinition[]> {
     // Always re-checked: the project's file may have changed (and lost its trust) since the
     // last run, and a server started from the old content must not keep serving tools.
-    this.sync(root, true);
-    const conns = [...this.conns.entries()];
+    const conns = await this.connected(root);
     if (!conns.length) return [];
-    await Promise.race([
-      Promise.allSettled(conns.map(([, c]) => c.ready)),
-      new Promise((r) => setTimeout(r, 8000)),
-    ]);
     const taken = new Set<string>();
     const bindings = new Map<string, McpToolBinding>();
     const defs: ToolDefinition[] = [];
     for (const [id, c] of conns) {
       if (c.state !== 'connected') continue;
-      const scope = id.startsWith('project:') ? 'project' : 'global';
+      const scope: McpScope = id.startsWith('project:')
+        ? 'project'
+        : id.startsWith('plugin:')
+          ? 'plugin'
+          : 'global';
+      const key = this.askKey(id, root);
       for (const tool of c.tools) {
+        // 4.1d: a tool only its view may call, or one the user blocked, is never offered.
+        if (!toolVisibility(tool).model || permissionOf(this.perms[key], tool.name) === 'block')
+          continue;
         const name = toolName(c.name, tool.name, taken);
-        bindings.set(name, { connection: c, server: c.name, scope, tool });
+        bindings.set(name, { connection: c, id, key, server: c.name, scope, tool });
         const schema =
           tool.inputSchema && typeof tool.inputSchema === 'object'
             ? tool.inputSchema
@@ -839,6 +1435,40 @@ export class McpManager {
           parameters: { type: 'object', ...schema },
         });
         if (defs.length >= 200) break;
+      }
+      // 4.1b: the server's resources, readable by the agent (the list goes in the description).
+      if (
+        c.resources.length &&
+        defs.length < 200 &&
+        permissionOf(this.perms[key], READ_RESOURCE.name) !== 'block'
+      ) {
+        const name = toolName(c.name, READ_RESOURCE.name, taken);
+        bindings.set(name, {
+          connection: c,
+          id,
+          key,
+          server: c.name,
+          scope,
+          tool: READ_RESOURCE,
+          builtin: 'read_resource',
+        });
+        const listed = c.resources
+          .slice(0, 25)
+          .map(
+            (r) =>
+              `- ${r.uri}${r.title || r.name ? ` — ${(r.title || r.name)!.slice(0, 80)}` : ''}`,
+          )
+          .join('\n');
+        defs.push({
+          name,
+          description:
+            `[MCP ${c.name}] Read a resource of the MCP server "${c.name}" by its URI; without "uri" it lists them all. ` +
+            `Resources (${c.resources.length}):\n${listed}${c.resources.length > 25 ? '\n…' : ''}`,
+          parameters: {
+            type: 'object',
+            properties: { uri: { type: 'string', description: 'URI of the resource to read.' } },
+          },
+        });
       }
     }
     this.bindings = bindings;
@@ -853,20 +1483,351 @@ export class McpManager {
     name: string,
     args: Record<string, unknown>,
     signal?: AbortSignal,
-  ): Promise<{ text: string; isError: boolean }> {
+  ): Promise<{ text: string; isError: boolean; raw?: unknown }> {
     const b = this.bindings.get(name);
     if (!b) throw new Error(`Unknown MCP tool ${name}.`);
+    if (this.permission(b) === 'block')
+      throw new Error(`The user blocked the MCP tool "${b.tool.name}" of "${b.server}".`);
     if (b.connection.state !== 'connected')
       throw new Error(
         `The MCP server "${b.server}" is not connected${b.connection.error ? `: ${b.connection.error}` : ''}.`,
       );
+    if (b.builtin === 'read_resource') {
+      const uri = typeof args.uri === 'string' ? args.uri.trim() : '';
+      if (!uri)
+        return {
+          text:
+            b.connection.resources
+              .map(
+                (r) =>
+                  `${r.uri}\t${r.title || r.name || ''}${r.mimeType ? `\t${r.mimeType}` : ''}${r.description ? `\t${r.description.slice(0, 200)}` : ''}`,
+              )
+              .join('\n') || '(no resources)',
+          isError: false,
+        };
+      const r = await b.connection.request('resources/read', { uri }, CALL_TIMEOUT, signal);
+      return { text: resourceText(r, MAX_RESULT), isError: false };
+    }
     const r = await b.connection.request(
       'tools/call',
       { name: b.tool.name, arguments: args },
       CALL_TIMEOUT,
       signal,
     );
-    return resultText(r);
+    return { ...resultText(r), raw: r };
+  }
+
+  // ---------------------------------------------------------------- 4.1d: permissions
+
+  /** A bound tool's permission (read now: Settings may have changed it during the run). */
+  permission(b: McpToolBinding): McpToolPermission {
+    return permissionOf(this.perms[b.key], b.tool.name);
+  }
+
+  /** Settings → MCP: allow / ask / block one tool of a server, or all of them (ALL_TOOLS). */
+  setToolPermission(
+    id: string,
+    tool: string,
+    perm: McpToolPermission,
+    root: string | undefined = this.projectRoot,
+  ): void {
+    if (!this.wanted(root).has(id))
+      throw new Error('Ese servidor MCP ya no está en la configuración.');
+    const key = this.askKey(id, root);
+    const next = withPermission(this.perms[key], tool, perm);
+    if (Object.keys(next).length) this.perms[key] = next;
+    else delete this.perms[key];
+    writeFileSync(
+      join(this.dir, 'mcp-tool-permissions.json'),
+      JSON.stringify(this.perms, null, 2),
+      'utf8',
+    );
+    this.emit();
+  }
+
+  // ---------------------------------------------------------------- 4.1d: MCP Apps
+
+  /**
+   * The view of a tool the agent just called, when the tool has one: its HTML is read now
+   * (resources/read on the same server) and kept under a new token with the call's input and
+   * result. Null when the tool has no view or the server does not give a valid one.
+   */
+  async appFor(
+    name: string,
+    args: Record<string, unknown>,
+    result: unknown,
+    signal?: AbortSignal,
+  ): Promise<McpAppView | null> {
+    const b = this.bindings.get(name);
+    const uri = b && !b.builtin ? toolUiUri(b.tool) : null;
+    if (!b || !uri) return null;
+    const page = await this.appPageOf(b.connection, uri, signal).catch(() => null);
+    if (!page) return null;
+    const token = randomUUID();
+    this.apps.set(token, {
+      connection: b.connection,
+      key: b.key,
+      server: b.server,
+      tool: b.tool.name,
+      html: page.html,
+      csp: page.csp,
+      data: { input: args, result },
+    });
+    // The oldest views are forgotten (their frames show "no longer available").
+    while (this.apps.size > 100) this.apps.delete(this.apps.keys().next().value!);
+    return {
+      token,
+      server: safeName(b.server),
+      tool: b.tool.name,
+      title: b.tool.annotations?.title || b.tool.name,
+      ...(page.prefersBorder !== undefined ? { prefersBorder: page.prefersBorder } : {}),
+      connect: page.connect,
+    };
+  }
+
+  /** resources/read of a view: text/html (the mcp-app profile), at most 2 MB. */
+  private async appPageOf(
+    c: McpConnection,
+    uri: string,
+    signal?: AbortSignal,
+  ): Promise<{ html: string; csp: string; connect: string[]; prefersBorder?: boolean } | null> {
+    const r = (await c.request('resources/read', { uri }, CALL_TIMEOUT, signal)) as {
+      contents?: {
+        uri?: string;
+        mimeType?: string;
+        text?: string;
+        blob?: string;
+        _meta?: unknown;
+      }[];
+    };
+    const contents = Array.isArray(r?.contents) ? r.contents : [];
+    const item = contents.find((x) => x && (x.uri === uri || contents.length === 1));
+    if (!item || !/^text\/html\b/i.test(String(item.mimeType ?? ''))) return null;
+    const html =
+      typeof item.text === 'string'
+        ? item.text
+        : typeof item.blob === 'string'
+          ? Buffer.from(item.blob, 'base64').toString('utf8')
+          : '';
+    if (!html || html.length > MCP_APP_MAX_HTML) return null;
+    // The content's _meta wins; resources/list may carry it too.
+    const listed = c.resources.find((x) => x.uri === uri) as { _meta?: unknown } | undefined;
+    const meta = item._meta ?? listed?._meta;
+    const csp = appCspOf(meta);
+    const border = (meta as { ui?: { prefersBorder?: unknown } } | undefined)?.ui?.prefersBorder;
+    return {
+      html,
+      csp: appCspHeader(csp),
+      connect: csp.connectDomains ?? [],
+      ...(typeof border === 'boolean' ? { prefersBorder: border } : {}),
+    };
+  }
+
+  /** zmcp://app/<token>: the view's HTML and the CSP it is served with. */
+  appPage(token: string): { html: string; csp: string } | null {
+    const a = this.apps.get(token);
+    return a ? { html: a.html, csp: a.csp } : null;
+  }
+
+  /** What the frame shows: the call's arguments and result (null: the view was forgotten). */
+  appData(token: string): McpAppData | null {
+    return this.apps.get(token)?.data ?? null;
+  }
+
+  private app(token: string): McpAppEntry {
+    const a = this.apps.get(token);
+    if (!a) throw new Error('Esta interfaz MCP ya no está disponible.');
+    if (a.connection.state !== 'connected')
+      throw new Error(`El servidor MCP "${a.server}" no está conectado.`);
+    return a;
+  }
+
+  /**
+   * tools/call from a view: only tools its server marks for the app (visibility "app"), never
+   * a blocked one; "ask" needs `confirmed` (the window asked the user). Returns the raw
+   * CallToolResult, or { needsConfirm } so the window asks first.
+   */
+  async appCall(
+    token: string,
+    tool: string,
+    args: Record<string, unknown>,
+    confirmed: boolean,
+    signal?: AbortSignal,
+  ): Promise<{ needsConfirm: true } | { result: unknown }> {
+    const a = this.app(token);
+    const info = a.connection.tools.find((t) => t.name === tool);
+    if (!info) throw new Error(`El servidor "${a.server}" no tiene la herramienta "${tool}".`);
+    if (!toolVisibility(info).app)
+      throw new Error(`La herramienta "${tool}" no se puede llamar desde la interfaz.`);
+    const perm = permissionOf(this.perms[a.key], tool);
+    if (perm === 'block') throw new Error(`Bloqueaste la herramienta "${tool}" de "${a.server}".`);
+    if (perm === 'ask' && !confirmed) return { needsConfirm: true };
+    const result = await a.connection.request(
+      'tools/call',
+      { name: tool, arguments: args },
+      CALL_TIMEOUT,
+      signal,
+    );
+    return { result };
+  }
+
+  /** resources/read from a view: the same server only. */
+  async appRead(token: string, uri: string, signal?: AbortSignal): Promise<unknown> {
+    return this.app(token).connection.request('resources/read', { uri }, CALL_TIMEOUT, signal);
+  }
+
+  /** The running connections of `root` (waits a little for servers still starting). */
+  private async connected(root: string | undefined): Promise<[string, McpConnection][]> {
+    // Always re-checked: the project's file may have changed (and lost its trust) since the
+    // last run, and a server started from the old content must not keep serving.
+    this.sync(root, true);
+    const conns = [...this.conns.entries()];
+    if (!conns.length) return [];
+    await Promise.race([
+      Promise.allSettled(conns.map(([, c]) => c.ready)),
+      new Promise((r) => setTimeout(r, 8000)),
+    ]);
+    return conns.filter(([, c]) => c.state === 'connected');
+  }
+
+  /**
+   * The connection of a server by its safe name ("@mcp:<server>:…"). The project's server
+   * wins over a global one with the same name (it is the more specific).
+   */
+  private bySafeName(server: string): [string, McpConnection] {
+    let found: [string, McpConnection] | undefined;
+    for (const [id, c] of this.conns)
+      if (safeName(c.name) === server && (!found || id.startsWith('project:'))) found = [id, c];
+    if (!found) throw new Error(`No hay un servidor MCP llamado "${server}".`);
+    if (found[1].state !== 'connected')
+      throw new Error(
+        `El servidor MCP "${found[1].name}" no está conectado${found[1].error ? `: ${found[1].error}` : ''}.`,
+      );
+    return found;
+  }
+
+  /** 4.1b: the resources of every connected server of `root` ("@mcp:" in the chat). */
+  async resources(root: string | undefined): Promise<McpResourceView[]> {
+    const out: McpResourceView[] = [];
+    for (const [, c] of await this.connected(root))
+      for (const r of c.resources)
+        out.push({
+          server: safeName(c.name),
+          uri: r.uri,
+          name: typeof r.name === 'string' && r.name ? r.name : r.uri,
+          ...(typeof r.title === 'string' && r.title ? { title: r.title } : {}),
+          ...(typeof r.description === 'string' && r.description
+            ? { description: r.description.slice(0, 300) }
+            : {}),
+          ...(typeof r.mimeType === 'string' ? { mimeType: r.mimeType } : {}),
+          ...(typeof r.size === 'number' ? { size: r.size } : {}),
+          subscribable: c.caps.resources?.subscribe === true,
+        });
+    return out;
+  }
+
+  /**
+   * 4.1b: reads a resource for the chat ("@mcp:<server>:<uri>"); `watch` subscribes to it,
+   * so its "updated" notices reach the chat (onResourceUpdated) until unwatch().
+   */
+  async readResource(
+    server: string,
+    uri: string,
+    watch = false,
+    signal?: AbortSignal,
+  ): Promise<{ text: string; name: string; watched: boolean }> {
+    const [id, c] = this.bySafeName(server);
+    const r = await c.request('resources/read', { uri }, CALL_TIMEOUT, signal);
+    const info = c.resources.find((x) => x.uri === uri);
+    let watched = false;
+    if (watch && c.caps.resources?.subscribe) {
+      const m = this.subs.get(id) ?? new Map<string, number>();
+      this.subs.set(id, m);
+      m.set(uri, (m.get(uri) ?? 0) + 1);
+      watched = await c.subscribe(uri).catch(() => false);
+      if (!watched) this.dropSub(id, uri);
+    }
+    return { text: resourceText(r), name: info?.title || info?.name || uri, watched };
+  }
+
+  private dropSub(id: string, uri: string): boolean {
+    const m = this.subs.get(id);
+    const n = (m?.get(uri) ?? 0) - 1;
+    if (!m || n < 0) return false;
+    if (n > 0) {
+      m.set(uri, n);
+      return false;
+    }
+    m.delete(uri);
+    if (!m.size) this.subs.delete(id);
+    return true;
+  }
+
+  /** 4.1b: a chat stops watching a resource (unsubscribed when no chat watches it). */
+  async unwatchResource(server: string, uri: string): Promise<void> {
+    for (const [id, c] of this.conns)
+      if (safeName(c.name) === server && this.dropSub(id, uri)) await c.unsubscribe(uri);
+  }
+
+  /** 4.1b: the prompts of every connected server of `root` ("/<server>:<prompt>"). */
+  async prompts(root: string | undefined): Promise<McpPromptView[]> {
+    const out: McpPromptView[] = [];
+    const seen = new Set<string>();
+    // project servers first: they win a clash of names (as in bySafeName)
+    const conns = (await this.connected(root)).sort(
+      ([a], [b]) => Number(b.startsWith('project:')) - Number(a.startsWith('project:')),
+    );
+    for (const [, c] of conns)
+      for (const p of c.prompts) {
+        const server = safeName(c.name);
+        const command = safeName(p.name);
+        const key = `${server}:${command}`.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({
+          server,
+          name: p.name,
+          command,
+          ...(typeof p.title === 'string' && p.title ? { title: p.title } : {}),
+          ...(typeof p.description === 'string' && p.description
+            ? { description: p.description.slice(0, 500) }
+            : {}),
+          arguments: (p.arguments ?? []).map((a) => ({
+            name: a.name,
+            ...(typeof a.description === 'string'
+              ? { description: a.description.slice(0, 200) }
+              : {}),
+            ...(a.required === true ? { required: true } : {}),
+          })),
+        });
+      }
+    return out;
+  }
+
+  /**
+   * 4.1b: runs a prompt ("/<server>:<command> …") and returns the message it makes. The
+   * command is matched without case, like the chat's other "/" commands.
+   */
+  async getPrompt(
+    server: string,
+    command: string,
+    args: Record<string, string>,
+    signal?: AbortSignal,
+  ): Promise<{ text: string; description?: string }> {
+    const [, c] = this.bySafeName(server);
+    const p =
+      c.prompts.find((x) => safeName(x.name) === command) ??
+      c.prompts.find((x) => safeName(x.name).toLowerCase() === command.toLowerCase());
+    if (!p) throw new Error(`El servidor MCP "${c.name}" no tiene el prompt "${command}".`);
+    const r = (await c.request(
+      'prompts/get',
+      { name: p.name, arguments: args },
+      CALL_TIMEOUT,
+      signal,
+    )) as { description?: unknown };
+    const text = promptText(r);
+    if (!text.trim()) throw new Error(`El prompt "${p.name}" llegó vacío.`);
+    return { text, ...(typeof r?.description === 'string' ? { description: r.description } : {}) };
   }
 
   shutdown(): void {

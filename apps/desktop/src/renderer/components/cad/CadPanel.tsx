@@ -7,6 +7,7 @@ import { Button, Field, IconButton, Input, PanelState, Select } from '../../ui';
 import { askInChat } from '../Chat';
 import { Icon } from '../Icon';
 import { CAD_TEMPLATES, isMeshPath, type CadEnginesView } from '../../../shared/cad';
+import { isCadQuery } from '../../../shared/cadquery';
 import { tc } from './cadStrings';
 import { PrintersBox } from './Printers';
 import './cad.css';
@@ -45,8 +46,23 @@ export function CadPanel() {
       setFilesError(errText(e));
       return;
     }
+    // Subfase 0C.6: .py files that import CadQuery are models too (only the first 150 .py
+    // files are read, outside dependency folders).
+    const pys = all
+      .filter((f) => /\.py$/i.test(f) && !/(^|\/)(\.?venv|env|site-packages|__pycache__)\//.test(f))
+      .slice(0, 150);
+    const cq = (
+      await Promise.all(
+        pys.map(async (f) => {
+          const r = await api()
+            .workspace.readFile(f)
+            .catch(() => null);
+          return r && !r.binary && !r.tooLarge && isCadQuery(r.content) ? f : null;
+        }),
+      )
+    ).filter((f): f is string => !!f);
     setFiles({
-      scad: all.filter((f) => /\.scad$/i.test(f)).slice(0, 200),
+      scad: [...all.filter((f) => /\.scad$/i.test(f)), ...cq].slice(0, 200),
       mesh: all.filter((f) => isMeshPath(f) || /\.(gcode|gco)$/i.test(f)).slice(0, 200),
     });
   }, [workspace]);
@@ -54,13 +70,14 @@ export function CadPanel() {
   useEffect(() => void load(), [load]);
   useEffect(() => void loadFiles(), [loadFiles]);
 
-  const template = CAD_TEMPLATES.find((t) => t.id === tpl)!;
+  const isCq = tpl === 'cadquery';
+  const ext = isCq ? '.py' : '.scad';
   const label = (t: (typeof CAD_TEMPLATES)[number]) => (lang === 'en' ? t.en : t.es);
 
   const create = async () => {
     setBusy(true);
     try {
-      const fileName = (name.trim() || `modelos/${tpl}`).replace(/\.scad$/i, '');
+      const fileName = (name.trim() || `modelos/${tpl}`).replace(/\.(scad|py)$/i, '');
       const p = await api().cad.create(tpl, fileName);
       setName('');
       await loadFiles();
@@ -78,6 +95,14 @@ export function CadPanel() {
       .catch(() => null);
     if (r) setEngines(r);
     else toast(tc('notScad'));
+  };
+
+  const pickPython = async () => {
+    const r = await api()
+      .cad.pickPython()
+      .catch(() => null);
+    if (r) setEngines(r);
+    else toast(tc('cqPickBad'));
   };
 
   return (
@@ -127,6 +152,26 @@ export function CadPanel() {
                 {tc('pick')}
               </Button>
             </div>
+            {/* Subfase 0C.6: CadQuery (Python) models. */}
+            <div className={`cad-engine ${engines.cadquery ? 'ok' : 'bad'}`}>
+              <Icon name="code" />
+              <span>
+                {engines.cadquery
+                  ? tc('cqFound', { v: engines.cadquery.version, py: engines.cadquery.python })
+                  : tc('cqNone')}
+              </span>
+            </div>
+            {!engines.cadquery && <p className="cad-hint">{tc('cqInstall')}</p>}
+            <div className="cad-row-btns">
+              <Button size="sm" onClick={() => void pickPython()}>
+                {tc('cqPick')}
+              </Button>
+              {!engines.cadquery && (
+                <Button size="sm" onClick={() => void load(true)}>
+                  {tc('cqRescan')}
+                </Button>
+              )}
+            </div>
             <p className="cad-hint">
               {engines.blender ? tc('blender', { v: engines.blender }) : tc('noBlender')}
             </p>
@@ -142,13 +187,16 @@ export function CadPanel() {
                 <Select
                   value={tpl}
                   onChange={(e) => setTpl(e.target.value)}
-                  options={CAD_TEMPLATES.map((t) => ({ value: t.id, label: label(t) }))}
+                  options={[
+                    ...CAD_TEMPLATES.map((t) => ({ value: t.id, label: label(t) })),
+                    { value: 'cadquery', label: tc('cqNew') },
+                  ]}
                 />
               </Field>
               <Field label={tc('fileName')} className="cad-field">
                 <Input
                   value={name}
-                  placeholder={`modelos/${template.id}.scad`}
+                  placeholder={`modelos/${tpl}${ext}`}
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && void create()}
                 />

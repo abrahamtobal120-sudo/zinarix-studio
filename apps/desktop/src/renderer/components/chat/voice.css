@@ -1,0 +1,110 @@
+@layer features {
+  /* 3.2a: "Hablar con el agente". While the conversation is on, a bar above the message box
+     says the microphone is open (red dot and level), what is happening, where the voice goes
+     and the last things said, with a button to end it. */
+  .voice-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--danger) 7%, var(--bg-2));
+    color: var(--fg);
+    font-size: var(--text-sm);
+  }
+  .voice-bar-head {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .voice-bar-mic {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--danger);
+  }
+  .voice-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: var(--radius-full);
+    background: var(--danger);
+    animation: m-pulse calc(var(--motion-long) * 3) var(--ease-standard) infinite;
+  }
+  .voice-bar-state {
+    color: var(--fg-strong);
+  }
+  /* 3.2b: speaking over the answer cuts it; an approval waits for a spoken answer. */
+  .voice-bar-hint {
+    color: var(--fg-dim);
+    font-weight: normal;
+  }
+  .voice-bar[data-state='confirming'] .voice-bar-state {
+    font-weight: 600;
+  }
+  .voice-meter {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--danger) 22%, transparent);
+  }
+  .voice-meter > span {
+    position: absolute;
+    inset: 0;
+    transform-origin: left center;
+    background: var(--danger);
+  }
+  .voice-bar-mic,
+  .voice-bar-state,
+  .voice-meter {
+    flex-shrink: 0;
+  }
+  .voice-bar-engine {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fg-dim);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .voice-bar-stop {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+  }
+  .voice-captions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .voice-caption {
+    display: flex;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .voice-caption-who {
+    flex-shrink: 0;
+    color: var(--fg-dim);
+  }
+  .voice-caption-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .voice-caption.is-assistant .voice-caption-text {
+    color: var(--fg-strong);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .voice-dot {
+      animation: none;
+    }
+  }
+}

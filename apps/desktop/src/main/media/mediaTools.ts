@@ -3,6 +3,17 @@ import { formatEstimate, GEN_ASPECTS } from '../../shared/mediaGen.js';
 import type { GenKind, GenModelView, GenRequest } from '../../shared/mediaGen.js';
 import type { MediaService } from './media.js';
 import type { SystemPreview } from '../system.js';
+import { projectPath } from './imageTools.js';
+import {
+  AVATAR_ASPECTS,
+  AVATAR_INFO,
+  AVATAR_LOOKS,
+  AVATAR_PROVIDERS,
+  avatarCostText,
+  avatarIssue,
+  type AvatarProvider,
+  type AvatarRequest,
+} from '../../shared/videoAvatar.js';
 
 /**
  * Fase 10: agent tools that generate media. Each call spends money on the user's provider
@@ -66,12 +77,40 @@ export const MEDIA_TOOLS: ToolDefinition[] = [
       required: ['text'],
     },
   },
+  {
+    name: 'generate_avatar',
+    description:
+      'Make a short video of an avatar that talks and save it to media/generated (then video_add_media can put it on the timeline). provider "local" (default): a drawn character that moves its mouth and blinks with the voice, free, made on this PC, nothing is uploaded. "heygen" or "did": a PHOTO of a person (image, JPG/PNG of the project) talks; paid with the user\'s HeyGen / D-ID account, the photo and the voice are uploaded. The voice: "text" read by the free voice of the computer (or, for heygen / did, by the service voice named in "voice"), or "audio", a recording of the project. The user approves each call.',
+    parameters: {
+      type: 'object',
+      properties: {
+        text: { type: 'string', description: 'What the avatar says (or give "audio")' },
+        audio: {
+          type: 'string',
+          description: 'A voice recording of the project (wav, mp3, m4a…) instead of text',
+        },
+        image: { type: 'string', description: 'Photo of the person (heygen / did only)' },
+        provider: { type: 'string', enum: [...AVATAR_PROVIDERS] },
+        voice: {
+          type: 'string',
+          description:
+            'Optional. local: a system voice name. heygen: a HeyGen voice_id. did: a Microsoft voice id like "es-MX-DaliaNeural". Omit it to use the free voice of the computer.',
+        },
+        aspect: { type: 'string', enum: [...AVATAR_ASPECTS] },
+        look: {
+          type: 'string',
+          enum: [...AVATAR_LOOKS],
+          description: 'Colours of the drawn character (local)',
+        },
+      },
+    },
+  },
 ];
 
 export const MEDIA_TOOL_NAMES = new Set(MEDIA_TOOLS.map((t) => t.name));
 
 export const MEDIA_PROMPT_PART =
-  '- generate_image, generate_video and generate_speech: create media with the models the user connected. Each call costs money and needs approval with its estimated cost, so ask for exactly what is needed (one image unless more are useful). Files land in media/generated; tell the user the paths.';
+  '- generate_image, generate_video and generate_speech: create media with the models the user connected. Each call costs money and needs approval with its estimated cost, so ask for exactly what is needed (one image unless more are useful). Files land in media/generated; tell the user the paths.\n- generate_avatar: a talking avatar video (free drawn character on this PC, or a photo that talks with HeyGen / D-ID, paid).';
 
 const KIND: Record<string, GenKind> = {
   generate_image: 'image',
@@ -144,7 +183,9 @@ export async function mediaPreview(
   media: MediaService,
   name: string,
   a: Record<string, unknown>,
+  root?: string,
 ): Promise<SystemPreview> {
+  if (name === 'generate_avatar') return avatarPreview(media, a, root);
   const r = await mediaRequest(media, name, a);
   if ('error' in r) return { risk: 'medium', warning: r.error, action: `generar (${name})` };
   const { req, model } = r;
@@ -169,6 +210,7 @@ export async function runMediaTool(
   signal: AbortSignal,
   callId: string,
 ): Promise<{ ok: boolean; content: string; summary: string }> {
+  if (name === 'generate_avatar') return runAvatarTool(media, a, workspaceRoot, signal, callId);
   const r = await mediaRequest(media, name, a);
   if ('error' in r) return { ok: false, content: r.error, summary: 'modelo no disponible' };
   try {
@@ -188,5 +230,89 @@ export async function runMediaTool(
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     return { ok: false, content: `Generation failed: ${msg}`, summary: 'falló' };
+  }
+}
+
+// ---------------------------------------------------------------- Fase 4D: generate_avatar
+
+/** The avatar request a tool call stands for (paths resolved inside the project). */
+export function avatarRequest(
+  a: Record<string, unknown>,
+  root: string | undefined,
+): AvatarRequest | { error: string } {
+  const provider = (text(a, 'provider') || 'local') as AvatarProvider;
+  const req: AvatarRequest = { provider };
+  try {
+    if (text(a, 'text')) req.text = text(a, 'text');
+    for (const [k, field] of [
+      ['audio', 'audioPath'],
+      ['image', 'imagePath'],
+    ] as const) {
+      if (!text(a, k)) continue;
+      if (!root) return { error: 'Open a project folder to use files of the project.' };
+      req[field] = projectPath(root, text(a, k));
+    }
+  } catch (e) {
+    return {
+      error: (e instanceof Error ? e.message : String(e)).replace('The picture', 'The file'),
+    };
+  }
+  if (text(a, 'voice')) req.voice = text(a, 'voice');
+  if (text(a, 'aspect')) req.aspect = text(a, 'aspect') as AvatarRequest['aspect'];
+  if (text(a, 'look')) req.look = text(a, 'look') as AvatarRequest['look'];
+  const issue = avatarIssue(req);
+  return issue ? { error: issue } : req;
+}
+
+async function avatarPreview(
+  media: MediaService,
+  a: Record<string, unknown>,
+  root: string | undefined,
+): Promise<SystemPreview> {
+  const req = avatarRequest(a, root);
+  if ('error' in req) return { risk: 'medium', warning: req.error, action: 'generar un avatar' };
+  const st = (await media.avatar?.status())?.find((s) => s.provider === req.provider);
+  const issue = !media.avatar ? 'Los avatares no están disponibles.' : avatarIssue(req, st);
+  const info = AVATAR_INFO[req.provider];
+  return {
+    risk: 'medium',
+    action: `generar un avatar que habla con ${info.label}`,
+    warning: issue ?? avatarCostText(req.provider),
+    command: req.text ?? `(audio) ${req.audioPath}`,
+  };
+}
+
+async function runAvatarTool(
+  media: MediaService,
+  a: Record<string, unknown>,
+  root: string | undefined,
+  signal: AbortSignal,
+  callId: string,
+): Promise<{ ok: boolean; content: string; summary: string }> {
+  if (!media.avatar)
+    return { ok: false, content: 'Avatars are not available.', summary: 'no disponible' };
+  const req = avatarRequest(a, root);
+  if ('error' in req) return { ok: false, content: req.error, summary: 'no aplica' };
+  try {
+    const r = await media.avatar.generate(
+      `agent:${callId}`,
+      req,
+      media.outDir(root),
+      undefined,
+      signal,
+    );
+    return {
+      ok: true,
+      content: [
+        `Talking avatar made with ${req.provider} in ${(r.ms / 1000).toFixed(1)} s: ${r.seconds.toFixed(1)} s of video.`,
+        `File: ${r.path}`,
+        ...(r.warnings.length ? ['Notes:', ...r.warnings.map((w) => `- ${w}`)] : []),
+        'Use video_add_media with this path to put it on the Video Studio timeline.',
+      ].join('\n'),
+      summary: `avatar de ${r.seconds.toFixed(1)} s`,
+    };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return { ok: false, content: `Avatar failed: ${msg}`, summary: 'falló' };
   }
 }

@@ -1,0 +1,6 @@
+{
+  "Componente": {
+    "prefix": "rfc",
+    "body": "export function ${1:Nombre}() {\n  return <div>$0</div>;\n}"
+  }
+}

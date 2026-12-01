@@ -6,17 +6,26 @@ import {
   OmniCore,
   buildContextMessages,
   envVarNames,
+  estimateTokens,
+  isAutoModel,
+  normalizeAutoRules,
   omniHome,
   periodStart,
   spend,
   usageByDay,
   usageByProvider,
 } from '@omni/core';
-import type { OmniEvent } from '@omni/core';
+import type { AutoRules, OmniEvent } from '@omni/core';
 import { CatalogEntry, CliProfile, OmniError, t } from '@omni/shared';
 import type { ChatMessage, MessageKey, ModelInfo } from '@omni/shared';
 import { redact, StreamRedactor } from '@omni/security';
-import { Agent, IDENTITY_PROMPT, cliIdentityBlock, type TaskScope } from './agent.js';
+import {
+  Agent,
+  IDENTITY_PROMPT,
+  cliIdentityBlock,
+  type AgentScope,
+  type TaskScope,
+} from './agent.js';
 import { withProtocol } from './textTools.js';
 import { MAX_IMAGES, addImageParts, imagesAsFiles, visionMode } from './chatImages.js';
 import { RunJournal } from './runJournal.js';
@@ -41,7 +50,7 @@ import {
 } from '../shared/rules.js';
 import type { ActiveRule, Rule, RuleFeed } from '../shared/rules.js';
 import { createKitFile, loadKit } from './hooks.js';
-import { hooksFingerprint, type KitKind } from '../shared/agentKit.js';
+import { goalPrompt, hooksFingerprint, type KitKind } from '../shared/agentKit.js';
 import { setCredentialEnvNames } from './terminal/env.js';
 import { openLocal, sealLocal } from './token-store.js';
 import { setAppDataDirs } from './system.js';
@@ -215,10 +224,14 @@ export interface Scope {
   browser?: BrowserController;
   /** A4: the language servers' verdict on a file the agent just edited (see AgentScope). */
   diagnostics?: (path: string, text: string) => Promise<string | null>;
+  /** 0A.4: the window's language servers for the agent's code tools (see AgentScope). */
+  lsp?: AgentScope['lsp'];
   /** Fase 5: a background task (run_command stays in its worktree, limits apply). */
   task?: TaskScope;
   /** "Controlar la compu": the window's bar and minimize while the AI acts (stop = abort). */
   computerUi?: (stop: () => void) => ComputerRunHooks;
+  /** Fase 1.7b: the window's Test Explorer runner (see AgentScope.tests). */
+  tests?: AgentScope['tests'];
 }
 
 /**
@@ -697,9 +710,22 @@ export class AiService {
   ): Promise<void> {
     const bot = await this.withBot(asked);
     // "Ahorrador de tokens": the attached files travel shortened.
-    const req = bot.req.saver ? { ...bot.req, context: saverContext(bot.req.context) } : bot.req;
+    let req = bot.req.saver ? { ...bot.req, context: saverContext(bot.req.context) } : bot.req;
     const botRules = bot.block + (req.saver ? SAVER_NOTE : '');
-    if (req.agent) return this.agentChat(requestId, req, emit, scope, botRules);
+    // Fase 1.5a: "Auto" picks the model of this turn once, before anything reads it.
+    let autoNote: string | undefined;
+    if (isAutoModel(req.model)) {
+      try {
+        const d = await this.routeAuto(req);
+        autoNote = d.reason;
+        req = { ...req, model: d.ref };
+      } catch (e) {
+        const d = describeError(e);
+        emit(requestId, { type: 'error', code: d.code, message: d.message });
+        return;
+      }
+    }
+    if (req.agent) return this.agentChat(requestId, req, emit, scope, botRules, autoNote);
     const [system, user] = buildContextMessages(
       req.prompt,
       req.context,
@@ -730,6 +756,7 @@ export class AiService {
       rec.add(ev);
       emit(rid, ev);
     };
+    if (autoNote) send(requestId, { type: 'notice', kind: 'auto', message: autoNote });
     const cwd = scope.workspace()?.root;
     await this.run(
       requestId,
@@ -743,6 +770,62 @@ export class AiService {
       },
     );
     saveTurn(rec, this.core, conversationId);
+  }
+
+  /**
+   * Fase 1.5a: the model "Auto" chooses for a chat turn: by what the user asked (question,
+   * edit, refactor, pictures), the size of what is sent, tools in agent mode, the budgets and
+   * the connected providers. Logged with its reasons (see autoLog).
+   */
+  private routeAuto(req: ChatRequestView) {
+    const chars =
+      req.prompt.length +
+      req.context.reduce((n, c) => n + c.content.length, 0) +
+      req.history.reduce(
+        (n, m) => n + (typeof m.content === 'string' ? m.content.length : 2000),
+        0,
+      );
+    return this.core.routeAuto(
+      {
+        text: req.prompt,
+        images: (req.images ?? []).length,
+        needTools: Boolean(req.agent),
+        contextTokens: estimateTokens(chars) + (req.agent ? 12_000 : 1_000),
+      },
+      req.agent ? 'agent' : 'chat',
+    );
+  }
+
+  /** The latest "Auto" choices with their reasons (newest first). */
+  autoLog(limit = 30) {
+    return this.core.autoLog(limit);
+  }
+
+  /** Fase 1.5b: the rules of "Auto" and the built-in defaults (Settings → Modelo Auto). */
+  autoRules(): { rules: AutoRules; defaults: AutoRules } {
+    return { rules: this.core.autoRules(), defaults: normalizeAutoRules(null) };
+  }
+
+  setAutoRules(rules: Partial<AutoRules> | null): AutoRules {
+    return this.core.setAutoRules(rules);
+  }
+
+  /** What "Auto" would pick for a request typed in the rules screen (nothing is logged). */
+  autoPreview(
+    text: string,
+    opts: { images?: number; agent?: boolean } = {},
+    rules?: Partial<AutoRules>,
+  ) {
+    return this.core.autoPreview(
+      {
+        text,
+        images: opts.images ?? 0,
+        needTools: Boolean(opts.agent),
+        contextTokens: estimateTokens(text.length) + (opts.agent ? 12_000 : 1_000),
+      },
+      opts.agent ? 'agent' : 'chat',
+      rules,
+    );
   }
 
   /** Adds the pasted images to the user's message the way the model can take them. */
@@ -775,6 +858,7 @@ export class AiService {
     emit: Emit,
     scope: Scope,
     botRules = '',
+    autoNote?: string,
   ): Promise<void> {
     const ctrl = new AbortController();
     this.running.set(requestId, ctrl);
@@ -803,6 +887,7 @@ export class AiService {
       // error event instead of leaving the chat busy forever.
       convId = this.newConversation(req, requestId, emit, scope);
       const id = convId;
+      if (autoNote) send({ type: 'notice', kind: 'auto', message: autoNote });
       this.journal.put(requestId, {
         conversationId: id,
         prompt: req.prompt,
@@ -810,7 +895,8 @@ export class AiService {
         at,
       });
       const userMessage = this.withImages(
-        buildContextMessages(req.prompt, req.context).at(-1)!,
+        // Fase 1.7a: "/meta …" reaches the model as the goal's instructions.
+        buildContextMessages(req.goal ? goalPrompt(req.goal) : req.prompt, req.context).at(-1)!,
         req,
         'agent',
         requestId,
@@ -846,6 +932,7 @@ export class AiService {
         userMessage,
         fallbackHistory: pastMessages(req),
         saver: req.saver,
+        ...(req.goal ? { goal: req.goal } : {}),
         signal: ctrl.signal,
         emit: (ev) => send(ev.type === 'start' ? { ...ev, conversationId: id } : ev),
         ask: (toolCallId) =>
@@ -1036,7 +1123,7 @@ export class AiService {
 
   /** Subagents, skills, "/" commands and hooks for the chat (Fase 4). */
   agentKit(scope: Scope): AgentKitView {
-    const kit = loadKit(scope.workspace(), this.agent.userKitRoot);
+    const kit = loadKit(scope.workspace(), this.agent.userKitRoot, this.agent.plugins?.kit());
     return {
       commands: kit.commands.map((c) => ({
         name: c.name,

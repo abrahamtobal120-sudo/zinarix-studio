@@ -1,9 +1,10 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { OmniCore } from '@omni/core';
 import { MEDIA_MODELS, estimateMediaCost, findMediaModel, getMediaProvider } from '@omni/providers';
-import type { MediaModel } from '@omni/providers';
+import type { MediaFile, MediaModel } from '@omni/providers';
 import { genFileName, genRequestIssue } from '../../shared/mediaGen.js';
+import type { AvatarService } from './avatar.js';
 import {
   LOCAL_VOICE_MODEL,
   LOCAL_VOICE_PROVIDER,
@@ -49,6 +50,8 @@ import type {
  */
 export class MediaService {
   private running = new Map<string, AbortController>();
+  /** Fase 4D: talking avatars (generate_avatar and the Avatar tab of the Generate panel). */
+  avatar?: AvatarService;
 
   constructor(
     private core: OmniCore,
@@ -76,6 +79,8 @@ export class MediaService {
       ...(m.maxCount ? { maxCount: m.maxCount } : {}),
       ...(m.qualities ? { qualities: [...m.qualities] } : {}),
       ...(m.transparent ? { transparent: true } : {}),
+      ...(m.edit ? { edit: true } : {}),
+      ...(m.mask ? { mask: true } : {}),
       ...(m.note ? { note: m.note } : {}),
       source: m.source,
       verifiedAt: m.verifiedAt,
@@ -108,6 +113,38 @@ export class MediaService {
       : join(this.userData, 'generated-media');
   }
 
+  /**
+   * Fase 1C: the picture to edit (and its mask) for the provider, from the request's paths or
+   * from bytes the image editor sends (its current picture and the zone painted with the brush).
+   */
+  private async editFiles(
+    req: GenRequest,
+    files?: { image: Uint8Array; mask?: Uint8Array },
+  ): Promise<{ image: MediaFile; mask?: MediaFile } | undefined> {
+    const png = (data: Uint8Array): MediaFile => ({ data, mediaType: 'image/png', ext: 'png' });
+    if (files) return { image: png(files.image), ...(files.mask ? { mask: png(files.mask) } : {}) };
+    if (!req.editPath) return undefined;
+    const read = async (p: string): Promise<MediaFile> => {
+      if ((await stat(p)).size > 50 * 1024 * 1024) throw new Error('La imagen pasa de 50 MB.');
+      const ext = p.split('.').pop()?.toLowerCase() ?? 'png';
+      const mediaType =
+        ext === 'jpg' || ext === 'jpeg'
+          ? 'image/jpeg'
+          : ext === 'webp'
+            ? 'image/webp'
+            : 'image/png';
+      return {
+        data: new Uint8Array(await readFile(p)),
+        mediaType,
+        ext: ext === 'jpeg' ? 'jpg' : ext,
+      };
+    };
+    return {
+      image: await read(req.editPath),
+      ...(req.maskPath ? { mask: await read(req.maskPath) } : {}),
+    };
+  }
+
   /** Runs one generation; `id` lets abort() stop it. Errors come back as an 'error' event. */
   async generate(
     id: string,
@@ -115,8 +152,14 @@ export class MediaService {
     workspaceRoot: string | undefined,
     emit: (e: GenEvent) => void = () => {},
     outer?: AbortSignal,
+    files?: { image: Uint8Array; mask?: Uint8Array },
   ): Promise<GenResult> {
-    const issue = genRequestIssue(req, await this.model(req.provider, req.model));
+    const model = await this.model(req.provider, req.model);
+    const issue =
+      genRequestIssue(req, model) ??
+      ((req.editPath || files) && model && !model.edit
+        ? `${model.label} no edita imágenes: elige otro modelo.`
+        : null);
     if (issue) {
       emit({ type: 'error', message: issue });
       throw new Error(issue);
@@ -135,7 +178,11 @@ export class MediaService {
           })()
         : await getMediaProvider(req.provider).generate(
             await this.core.providerConfig(req.provider),
-            req,
+            await (async () => {
+              const edit = await this.editFiles(req, files);
+              const { editPath: _e, maskPath: _m, ...rest } = req;
+              return edit ? { ...rest, edit } : rest;
+            })(),
             ac.signal,
             (p) => emit({ type: 'progress', ...p }),
           );

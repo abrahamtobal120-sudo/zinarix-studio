@@ -282,6 +282,10 @@
     color: var(--focus);
     flex-shrink: 0;
   }
+  /* 0B.3: "Editar en keybindings.json" above the filter. */
+  .keys-json {
+    margin-bottom: var(--space-2);
+  }
   .keys-table {
     width: 100%;
     border-collapse: collapse;

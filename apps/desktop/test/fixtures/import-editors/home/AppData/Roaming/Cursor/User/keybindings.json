@@ -1,0 +1,5 @@
+[
+  { "key": "ctrl+l", "command": "aichat.newchataction" },
+  { "key": "ctrl+k", "command": "aipopup.action.modal.generate", "when": "editorFocus && !composerBarIsVisible" },
+  { "key": "ctrl+shift+k", "command": "aipopup.action.modal.generate", "when": "editorFocus" }
+]

@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ConversationView } from '../../shared/api';
+import {
+  HISTORY_RANGES,
+  snippetParts,
+  type HistoryFacets,
+  type HistoryHitView,
+  type HistoryRange,
+  type HistorySearchMode,
+  type HistorySearchResult,
+} from '../../shared/chatHistorySearch';
 import { confirmDialog } from '../confirm';
 import { lang, t } from '../i18n';
 import { api, askText, toast, toastError, useStore } from '../store';
 import { errText } from '../errText';
-import { IconButton, Input, PanelState, SegmentedControl } from '../ui';
+import { Button, IconButton, Input, PanelState, SegmentedControl, Select } from '../ui';
 import { ProviderLogo } from './ProviderLogo';
 import { Icon } from './Icon';
 import { chatBucket } from './ChatListParts';
+import { ths } from './chat/historySearchStrings';
+import './chat/history-search.css';
 
 /** Time today, otherwise the day ("3 nov"). */
 export function when(ts: number): string {
@@ -20,7 +31,13 @@ export function when(ts: number): string {
 
 type Scope = 'project' | 'all';
 
-/** Saved conversations: search, project filter, open, rename, export and delete. */
+const folderName = (p: string): string => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
+
+/**
+ * Saved conversations: search, project filter, open, rename, export and delete. 2.6: with words
+ * or filters it searches inside every message (by words and by meaning), with filters by
+ * project, model and date, and "Retomar desde aquí" opens a chat at the message found.
+ */
 export function ChatHistory({
   current,
   onOpen,
@@ -28,30 +45,76 @@ export function ChatHistory({
   onDeleted,
 }: {
   current?: string;
-  /** `project`: the folder the conversation was saved in (opened with it). */
-  onOpen: (id: string, project: string | null) => void;
+  /**
+   * `project`: the folder the conversation was saved in (opened with it). `at`: position of
+   * the message to show (among its user / assistant messages), for "Retomar desde aquí".
+   */
+  onOpen: (id: string, project: string | null, at?: number) => void;
   onClose: () => void;
   onDeleted: (id: string) => void;
 }) {
   const workspace = useStore((s) => s.workspace);
+  const root = workspace?.root;
   const [query, setQuery] = useState('');
-  const [onlyProject, setOnlyProject] = useState(Boolean(workspace));
+  /** Folder filter: '' is every folder. Starts on the open one. */
+  const [project, setProject] = useState(root ?? '');
+  const [model, setModel] = useState('');
+  const [range, setRange] = useState<HistoryRange>('any');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [mode, setMode] = useState<HistorySearchMode>('all');
+  const [showFilters, setShowFilters] = useState(false);
+  const [facets, setFacets] = useState<HistoryFacets | null>(null);
   /** null until the first load answers (the skeleton shows meanwhile). */
   const [list, setList] = useState<ConversationView[] | null>(null);
+  /** Answer of the search inside the messages (words or filters given). */
+  const [result, setResult] = useState<HistorySearchResult | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
 
-  const root = workspace?.root;
+  const onlyProject = Boolean(root) && project === root;
+  const q = query.trim();
+  const dated = range !== 'any' && (range !== 'custom' || Boolean(from || to));
+  /** Filters beyond the folder switch (shown as a count on the Filters button). */
+  const extra = (project && project !== root ? 1 : 0) + (model ? 1 : 0) + (dated ? 1 : 0);
+  /** Words or filters: the search goes inside the messages (2.6). */
+  const deep = Boolean(q) || extra > 0;
+
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve()
+      .then(() => api().chatSearch.facets())
+      .then((f) => live && setFacets(f))
+      .catch(() => undefined); // the filters keep their "all" options
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const load = useCallback(async () => {
     try {
-      setList(await api().ai.conversations(query, onlyProject && Boolean(root)));
+      if (deep) {
+        setResult(
+          await api().chatSearch.search({
+            query: q,
+            ...(project ? { project } : {}),
+            ...(model ? { model } : {}),
+            range,
+            ...(range === 'custom' ? { from, to } : {}),
+            mode,
+          }),
+        );
+      } else {
+        setResult(null);
+        setList(await api().ai.conversations('', onlyProject));
+      }
       setLoadErr(null);
     } catch (e) {
       setLoadErr(errText(e));
     }
-  }, [query, onlyProject, root]);
+  }, [deep, q, project, model, range, from, to, mode, onlyProject]);
 
   useEffect(() => {
-    const timer = setTimeout(() => void load(), query ? 200 : 0);
+    const timer = setTimeout(() => void load(), query ? 250 : 0);
     return () => clearTimeout(timer);
   }, [query, load]);
 
@@ -64,16 +127,43 @@ export function ChatHistory({
     [load],
   );
 
+  const shown = deep ? (result?.conversations ?? null) : list;
   const groups = useMemo(() => {
     const out: [string, ConversationView[]][] = [];
-    for (const c of list ?? []) {
+    for (const c of shown ?? []) {
       const b = chatBucket(c.updatedAt);
       const g = out.find((x) => x[0] === b);
       if (g) g[1].push(c);
       else out.push([b, [c]]);
     }
     return out;
-  }, [list]);
+  }, [shown]);
+
+  const projectOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const opts = [{ value: '', label: ths('projectAll') }];
+    for (const p of [...(root ? [root] : []), ...(facets?.projects.map((x) => x.project) ?? [])])
+      if (!seen.has(p)) {
+        seen.add(p);
+        opts.push({ value: p, label: folderName(p) });
+      }
+    if (project && !seen.has(project)) opts.push({ value: project, label: folderName(project) });
+    return opts;
+  }, [facets, root, project]);
+
+  const clearFilters = () => {
+    setProject(root ?? '');
+    setModel('');
+    setRange('any');
+    setFrom('');
+    setTo('');
+    setMode('all');
+  };
+
+  const hits = deep ? (result?.hits ?? []) : [];
+  const meaning = result?.meaning;
+  const loading = deep ? result === null : list === null;
+  const nothing = !loading && hits.length === 0 && (shown?.length ?? 0) === 0;
 
   const rename = async (c: ConversationView) => {
     const title = (await askText(t('histRename'), c.title))?.trim();
@@ -136,12 +226,96 @@ export function ChatHistory({
             size="sm"
             label={t('histScope')}
             value={onlyProject ? 'project' : 'all'}
-            onValueChange={(v) => setOnlyProject(v === 'project')}
+            onValueChange={(v) => setProject(v === 'project' ? (root ?? '') : '')}
             options={[
               { value: 'project', icon: <Icon name="folder" size={13} />, label: workspace.name },
               { value: 'all', label: t('histAll') },
             ]}
           />
+        )}
+        <div className="ch-filter-bar">
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-expanded={showFilters}
+            aria-controls="ch-filters"
+            title={showFilters ? ths('filtersHide') : ths('filtersShow')}
+            onClick={() => setShowFilters((v) => !v)}
+          >
+            {ths('filters')}
+            {extra > 0 ? ` (${extra})` : ''}
+          </Button>
+          {(extra > 0 || mode !== 'all') && (
+            <Button size="sm" variant="ghost" onClick={clearFilters}>
+              {ths('filtersClear')}
+            </Button>
+          )}
+        </div>
+        {showFilters && (
+          <div className="ch-filters" id="ch-filters" role="group" aria-label={ths('filters')}>
+            <label className="ch-filter">
+              <span>{ths('project')}</span>
+              <Select
+                value={project}
+                onChange={(e) => setProject(e.target.value)}
+                options={projectOptions}
+              />
+            </label>
+            <label className="ch-filter">
+              <span>{ths('model')}</span>
+              <Select
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                options={[
+                  { value: '', label: ths('modelAll') },
+                  ...(facets?.models ?? []).map((m) => ({ value: m.model, label: m.model })),
+                  ...(model && !facets?.models.some((m) => m.model === model)
+                    ? [{ value: model, label: model }]
+                    : []),
+                ]}
+              />
+            </label>
+            <label className="ch-filter">
+              <span>{ths('date')}</span>
+              <Select
+                value={range}
+                onChange={(e) => setRange(e.target.value as HistoryRange)}
+                options={HISTORY_RANGES.map((r) => ({ value: r, label: ths(`range_${r}`) }))}
+              />
+            </label>
+            {range === 'custom' && (
+              <div className="ch-dates">
+                <label className="ch-filter">
+                  <span>{ths('dateFrom')}</span>
+                  <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+                </label>
+                <label className="ch-filter">
+                  <span>{ths('dateTo')}</span>
+                  <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+                </label>
+              </div>
+            )}
+            <SegmentedControl<HistorySearchMode>
+              className="ch-mode"
+              size="sm"
+              label={ths('mode')}
+              value={mode}
+              onValueChange={setMode}
+              options={(['all', 'text', 'meaning'] as const).map((m) => ({
+                value: m,
+                label: ths(`mode_${m}`),
+                disabled: m === 'meaning' && facets?.meaning.available === false,
+              }))}
+            />
+          </div>
+        )}
+        {q && meaning && !meaning.available && mode !== 'text' && (
+          <p className="ch-note">{ths('meaningOff')}</p>
+        )}
+        {q && meaning?.available && mode !== 'text' && meaning.embedded < meaning.total && (
+          <p className="ch-note">
+            {ths('meaningProgress', { done: meaning.embedded, total: meaning.total })}
+          </p>
         )}
       </div>
       <div className="ch-list">
@@ -152,15 +326,33 @@ export function ChatHistory({
             detail={loadErr}
             onRetry={() => void load()}
           />
-        ) : list === null ? (
+        ) : loading ? (
           <PanelState kind="loading" rows={5} />
-        ) : list.length === 0 ? (
+        ) : nothing ? (
           <PanelState
             kind="empty"
             icon={<Icon name="history" size={22} />}
-            title={query ? t('histNoMatches') : t('histEmpty')}
+            title={q ? ths('noHits', { q }) : deep ? ths('noFiltered') : t('histEmpty')}
           />
         ) : null}
+        {!loadErr && !loading && hits.length > 0 && (
+          <section className="ch-hits" aria-label={ths('messages', { n: hits.length })}>
+            <h3 className="ch-group">{ths('messages', { n: hits.length })}</h3>
+            {hits.map((h) => (
+              <HitRow
+                key={h.messageId}
+                hit={h}
+                showProject={!onlyProject}
+                onResume={() => onOpen(h.conversation.id, h.conversation.project, h.position)}
+              />
+            ))}
+          </section>
+        )}
+        {!loadErr && deep && !loading && (shown?.length ?? 0) > 0 && (
+          <h3 className="ch-group ch-chats-head">
+            {q ? ths('chats', { n: shown!.length }) : ths('chatsFiltered', { n: shown!.length })}
+          </h3>
+        )}
         {!loadErr &&
           groups.map(([label, items]) => (
             <div key={label} role="group" aria-label={label}>
@@ -230,5 +422,55 @@ export function ChatHistory({
           ))}
       </div>
     </div>
+  );
+}
+
+/** One message found: where it is, the text around the match and "Retomar desde aquí". */
+function HitRow({
+  hit,
+  showProject,
+  onResume,
+}: {
+  hit: HistoryHitView;
+  showProject: boolean;
+  onResume: () => void;
+}) {
+  const c = hit.conversation;
+  const who = hit.role === 'user' ? ths('you') : (hit.model ?? c.model ?? 'IA');
+  const meta = [
+    when(hit.ts),
+    hit.role === 'assistant' && hit.model ? hit.model : null,
+    showProject && c.project ? folderName(c.project) : null,
+    hit.via === 'meaning' ? ths('viaMeaning') : hit.via === 'both' ? ths('viaBoth') : null,
+  ].filter(Boolean);
+  return (
+    <article className="ch-hit" aria-label={`${c.title} · ${when(hit.ts)}`}>
+      {(hit.model ?? c.model) ? (
+        <ProviderLogo id={(hit.model ?? c.model)!.split('/')[0]!} size={22} />
+      ) : (
+        <span className="ch-dot">
+          <Icon name="agent" size={13} />
+        </span>
+      )}
+      <div className="ch-main">
+        <span className="ch-name">{c.title}</span>
+        <p className="ch-snippet">
+          <span className="ch-who">{who}: </span>
+          {snippetParts(hit.snippet).map((p, i) =>
+            p.hit ? <mark key={i}>{p.text}</mark> : <span key={i}>{p.text}</span>,
+          )}
+        </p>
+        <span className="ch-meta">{meta.join(' · ')}</span>
+      </div>
+      <Button
+        className="ch-resume"
+        size="sm"
+        variant="secondary"
+        aria-label={ths('resumeIn', { title: c.title })}
+        onClick={onResume}
+      >
+        {ths('resume')}
+      </Button>
+    </article>
   );
 }

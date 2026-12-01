@@ -6,6 +6,14 @@ import type { ComputerShot } from '../computer/computerTools.js';
 import type { GodotProject, GodotRunResult, GodotService } from './godot.js';
 import type { SystemPreview } from '../system.js';
 import type { WebGameServers } from './webGame.js';
+import type { EngineService } from './engines.js';
+import {
+  ENGINE_TARGETS_OF,
+  describeEngineResult,
+  isEngineTarget,
+  matchEngine,
+  type EngineInstall,
+} from '../../shared/engineBuild.js';
 import {
   describeScene,
   isGameTemplate,
@@ -16,6 +24,7 @@ import {
   validProjectDir,
   validScene,
   type GodotProblem,
+  type OtherEngineProject,
 } from '../../shared/games.js';
 import { buildPlaytestPlan, describeProbes } from '../../shared/godotPlaytest.js';
 import {
@@ -209,12 +218,39 @@ export const GAME_TOOLS: ToolDefinition[] = [
       required: ['path'],
     },
   },
+  {
+    name: 'engine_build',
+    description:
+      'Unity and Unreal: compile or build a project with the engine\'s own command line (like godot_check / godot_export for Godot). action "check" compiles: Unity opens the project in batch mode and compiles every C# script; Unreal compiles the project\'s C++ with UnrealBuildTool (Blueprint-only projects have nothing to compile). action "build" makes a playable game: Unity builds the scenes enabled in File → Build Settings to Builds/<Platform>/ in the project; Unreal cooks and packages it with AutomationTool BuildCookRun to Builds/<Platform>/. Returns the errors with file:line (edit the .cs / .cpp / .h and check again until clean), setup hints (license, the project open in the editor, a missing platform module or SDK) and the end of the log. The first run of a project takes minutes (asset import / shader compile). See game_info for the projects and the installed engines. The user approves it.',
+    parameters: {
+      type: 'object',
+      properties: {
+        project: {
+          type: 'string',
+          description:
+            'Folder of the Unity / Unreal project relative to the open folder ("" = the folder). Optional when there is one.',
+        },
+        action: { type: 'string', enum: ['check', 'build'] },
+        target: {
+          type: 'string',
+          enum: ['windows', 'mac', 'linux', 'android', 'webgl', 'ios'],
+          description: "build: the platform (default: this computer's). webgl is Unity only.",
+        },
+        development: {
+          type: 'boolean',
+          description:
+            'build: Unity development build / Unreal Development config (default false: Unity release, Unreal Shipping).',
+        },
+      },
+      required: ['action'],
+    },
+  },
 ];
 
 export const GAME_TOOL_NAMES = new Set(GAME_TOOLS.map((t) => t.name));
 
 export const GAME_PROMPT_PART =
-  '- game_info, godot_scene, godot_scene_edit, godot_run, godot_playtest, godot_screenshot, godot_check, godot_export, game_new and web_game_url: video games. For Godot 4 projects edit the .gd scripts as text and the .tscn scenes with godot_scene_edit (or as text), then godot_check (parse errors) and godot_run (runtime errors, file:line) until they are clean; godot_playtest plays it (presses the input actions, reads properties like Player:position, screenshots) to prove the gameplay works; godot_screenshot to see how it looks. GDScript 4 syntax (@export, @onready, func f() -> void, signal.connect(callable)). Web games: web_game_url then browser_open. The Games panel (Más → Juegos) shows the same projects and output.';
+  '- game_info, godot_scene, godot_scene_edit, godot_run, godot_playtest, godot_screenshot, godot_check, godot_export, engine_build, game_new and web_game_url: video games. For Godot 4 projects edit the .gd scripts as text and the .tscn scenes with godot_scene_edit (or as text), then godot_check (parse errors) and godot_run (runtime errors, file:line) until they are clean; godot_playtest plays it (presses the input actions, reads properties like Player:position, screenshots) to prove the gameplay works; godot_screenshot to see how it looks. GDScript 4 syntax (@export, @onready, func f() -> void, signal.connect(callable)). Unity / Unreal: edit the C# / C++ as text, then engine_build action check (compile errors with file:line) until clean, and action build for a playable game. Web games: web_game_url then browser_open. The Games panel (Más → Juegos) shows the same projects and output.';
 
 const s = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -296,6 +332,23 @@ export function gamePreview(
         warning: 'Compila el juego y escribe el ejecutable en la ruta del preset.',
         allowKey: `godot_export:${s(a.project)}:${a.preset}`,
       };
+    case 'engine_build': {
+      if (a.action !== 'check' && a.action !== 'build')
+        return { error: 'action must be "check" or "build".' };
+      if (a.target !== undefined && !isEngineTarget(a.target))
+        return { error: 'Unknown target (windows, mac, linux, android, webgl, ios).' };
+      const build = a.action === 'build';
+      return {
+        risk: 'medium',
+        action: build
+          ? `Unity/Unreal: compilar el juego ${where}${a.target ? ` para ${a.target}` : ''}${a.development === true ? ' (development)' : ''}`
+          : `Unity/Unreal: revisar (compilar) el código de ${where}`,
+        warning: build
+          ? 'El motor abre el proyecto, ejecuta su código de editor y escribe el juego en Builds/. Puede tardar muchos minutos. Cierra el proyecto en el editor antes.'
+          : 'El motor abre el proyecto sin ventana y compila sus scripts (ejecuta su código de editor). Cierra el proyecto en el editor antes.',
+        allowKey: `engine_build:${s(a.project)}:${s(a.action)}:${s(a.target)}`,
+      };
+    }
     case 'game_new':
       if (!isGameTemplate(a.template)) return { error: 'Unknown template.' };
       if (!validNewFolder(a.folder))
@@ -361,6 +414,31 @@ async function pick(
   return list[0]!;
 }
 
+/** The Unity / Unreal project a call names (or the only one). */
+async function pickOther(
+  g: GodotService,
+  root: string,
+  a: Record<string, unknown>,
+): Promise<OtherEngineProject> {
+  const list = (await g.scan(root)).others;
+  if (!list.length)
+    throw new Error('No Unity or Unreal project in the open folder (see game_info).');
+  if (typeof a.project === 'string') {
+    const want = a.project.replace(/\\/g, '/').replace(/\/+$/, '');
+    const p = list.find((x) => x.dir === want);
+    if (!p)
+      throw new Error(
+        `No Unity / Unreal project in "${a.project}". Projects: ${list.map((x) => `${x.dir || '.'} (${x.kind})`).join(', ')}`,
+      );
+    return p;
+  }
+  if (list.length > 1)
+    throw new Error(
+      `Several Unity / Unreal projects; pass project: ${list.map((x) => JSON.stringify(x.dir)).join(', ')}`,
+    );
+  return list[0]!;
+}
+
 export async function runGameTool(
   g: GodotService | undefined,
   web: WebGameServers | undefined,
@@ -368,6 +446,7 @@ export async function runGameTool(
   a: Record<string, unknown>,
   root: string | undefined,
   signal?: AbortSignal,
+  engines?: EngineService,
 ): Promise<{
   ok: boolean;
   content: string;
@@ -399,10 +478,21 @@ export async function runGameTool(
           `  export presets: ${p.presets.length ? p.presets.map((x) => `"${x.name}" (${x.platform})`).join(', ') : '(none; create them in Godot: Project → Export)'}`,
         );
       }
-      for (const o of scan.others)
+      const est = scan.others.length && engines ? await engines.status() : null;
+      for (const o of scan.others) {
+        const app = o.kind === 'unity' ? 'Unity' : 'Unreal';
+        const list: EngineInstall[] = est ? est[o.kind] : [];
+        const m = matchEngine(list, o.version);
         lines.push(
-          `\n${o.kind === 'unity' ? 'Unity' : 'Unreal'} project "${o.name}" in "${o.dir || '.'}" (${o.version || 'version ?'}). Zinarix can open it in its editor; edit its C# / C++ as text.`,
+          `\n${app} project "${o.name}" in "${o.dir || '.'}" (${o.version || 'version ?'}). Edit its ${o.kind === 'unity' ? 'C# (Assets/)' : 'C++ (Source/)'} as text; engine_build checks and builds it (targets: ${ENGINE_TARGETS_OF[o.kind].join(', ')}).`,
         );
+        if (est)
+          lines.push(
+            m
+              ? `  ${app} to use: ${m.install.version}${m.exact ? '' : ' (NOT the project version)'} at ${m.install.path}`
+              : `  ${app} is NOT installed (or not found): engine_build cannot run until the user installs it (${o.kind === 'unity' ? 'Unity Hub' : 'Epic Games Launcher'}) or picks it in Más → Juegos.`,
+          );
+      }
       for (const w of scan.web)
         lines.push(`\nWeb game (${w.lib}) at ${w.entry}: play it with web_game_url.`);
       if (!scan.godot.length && !scan.others.length && !scan.web.length)
@@ -411,6 +501,39 @@ export async function runGameTool(
         ok: true,
         content: lines.join('\n'),
         summary: `${scan.godot.length + scan.others.length + scan.web.length} proyectos`,
+      };
+    }
+    if (name === 'engine_build') {
+      if (!engines)
+        return {
+          ok: false,
+          content: 'Unity / Unreal builds are not available here.',
+          summary: 'no disponible',
+        };
+      if (a.action !== 'check' && a.action !== 'build')
+        return { ok: false, content: 'action must be "check" or "build".', summary: 'no válido' };
+      if (a.target !== undefined && !isEngineTarget(a.target))
+        return { ok: false, content: 'Unknown target.', summary: 'no válido' };
+      const p = await pickOther(g, root, a);
+      const r = await engines.build(
+        `agent:${p.kind}:${p.dir}`,
+        root,
+        p,
+        { action: a.action, target: a.target, development: a.development === true },
+        undefined,
+        signal,
+      );
+      const errs = r.problems.filter((x) => x.severity === 'error').length;
+      return {
+        ok: r.ok,
+        content: describeEngineResult(r, p.dir),
+        summary: r.ok
+          ? a.action === 'build'
+            ? `compilado${r.outPath ? ` en ${r.outPath}` : ''}`
+            : 'sin errores'
+          : r.stopped
+            ? 'detenido'
+            : `${errs} errores`,
       };
     }
     if (name === 'web_game_url') {

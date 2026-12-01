@@ -75,6 +75,7 @@ const TOOL_WORDS: Record<string, [es: string, en: string]> = {
   tree: ['ver árbol de carpetas', 'show folder tree'],
   search: ['buscar en el proyecto', 'search the project'],
   glob: ['buscar archivos', 'find files'],
+  web_fetch: ['leer una página web', 'read a web page'],
   browser_open: ['abrir página', 'open page'],
   browser_read: ['leer página', 'read page'],
   browser_click: ['hacer clic en la página', 'click on the page'],

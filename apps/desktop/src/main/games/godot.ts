@@ -26,7 +26,6 @@ import {
   type GodotProblem,
   type GodotProject,
   type GodotStatus,
-  type OtherEngineProject,
   type WebGameProject,
 } from '../../shared/games.js';
 import {
@@ -46,7 +45,7 @@ export type { GamesScan, GodotProject, GodotStatus, WebGameProject };
  * binary the user downloads): open the editor, run the game or one scene with the output
  * streamed, render frames with the movie writer so the AI can see the game, check scripts,
  * export, and a headless editor that serves the GDScript language server. Unity and Unreal
- * projects are detected and opened in their editors. Never a shell; arguments are checked.
+ * projects are detected here and built by EngineService (engines.ts). Never a shell; arguments are checked.
  */
 
 export interface GodotRunResult {
@@ -838,58 +837,6 @@ export class GodotService {
       d = up;
     }
     return existsSync(join(root, 'project.godot')) ? root : null;
-  }
-
-  // ───────────── Unity / Unreal ─────────────
-
-  /** Unity editors installed by Unity Hub: version → Unity executable. */
-  unityEditors(): Record<string, string> {
-    const out: Record<string, string> = {};
-    const bases =
-      process.platform === 'win32'
-        ? [process.env.ProgramFiles, process.env['ProgramFiles(x86)']]
-            .filter(Boolean)
-            .map((p) => join(p!, 'Unity', 'Hub', 'Editor'))
-        : process.platform === 'darwin'
-          ? ['/Applications/Unity/Hub/Editor']
-          : [join(this.home, 'Unity', 'Hub', 'Editor')];
-    for (const b of bases) {
-      let vs: string[] = [];
-      try {
-        vs = readdirSync(b);
-      } catch {
-        continue;
-      }
-      for (const v of vs) {
-        const exe =
-          process.platform === 'win32'
-            ? join(b, v, 'Editor', 'Unity.exe')
-            : process.platform === 'darwin'
-              ? join(b, v, 'Unity.app', 'Contents', 'MacOS', 'Unity')
-              : join(b, v, 'Editor', 'Unity');
-        if (existsSync(exe)) out[v] = exe;
-      }
-    }
-    return out;
-  }
-
-  /** Opens a Unity project with its editor version (or the newest one installed). */
-  openUnity(root: string, p: OtherEngineProject): string {
-    if (!validProjectDir(p.dir)) throw new Error('Carpeta no válida.');
-    const eds = this.unityEditors();
-    const exe =
-      eds[p.version] ??
-      Object.entries(eds).sort((a, b) =>
-        b[0].localeCompare(a[0], undefined, { numeric: true }),
-      )[0]?.[1];
-    if (!exe) throw new Error('No encontré Unity instalado con Unity Hub.');
-    const c = spawn(exe, ['-projectPath', p.dir ? join(root, p.dir) : root], {
-      detached: true,
-      stdio: 'ignore',
-    });
-    c.on('error', () => undefined);
-    c.unref();
-    return exe;
   }
 
   dispose(): void {

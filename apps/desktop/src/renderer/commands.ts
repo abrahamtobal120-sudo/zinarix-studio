@@ -1,5 +1,11 @@
 import { askInChat, closeChatFromTab, focusedChatTab } from './components/Chat';
 import { openNewTask } from './components/TasksPanel';
+import { openAudioSummary } from './components/audioSummary/AudioSummary';
+import { tsum } from './components/audioSummary/audioSummaryStrings';
+import { openAcpLauncher } from './components/acp/AcpSession';
+import { tacp } from './components/acp/acpStrings';
+import { toggleCommentDictation } from './components/chat/EditorDictation';
+import { tdict } from './components/chat/dictationStrings';
 import { listTerminals, sendTerminalToChat, terminalFocused } from './components/Terminal';
 import { confirmDialog } from './confirm';
 import { goToNextProblem } from './components/Problems';
@@ -29,9 +35,13 @@ import { tab as aboutText } from './components/settings/aboutStrings';
 import { goToSetting } from './components/settings/settingsNav';
 import { disableDevMode } from './components/dev/devMode';
 import { tdev } from './components/dev/devStrings';
+import { tst } from './components/plugins/storeStrings';
+import { tim } from './components/settings/importStrings';
+import { isMarkdownPath, toggleMdPreview } from './mdPreview';
 import { focusRegion } from './layout/regions';
 import { comboFromEvent } from './keys';
 import { localShortcuts, runLocal, type KeyZone } from './localShortcuts';
+import { openKeybindingsJson, setKeybindingDeps } from './keybindings';
 import {
   api,
   askText,
@@ -46,16 +56,22 @@ import {
   toggleChatList,
   toggleChatSplit,
   closeSide,
-  openToSide,
+  focusGroupToward,
   getEditor,
+  sideFocused,
+  splitEditor,
   getState,
   openBrowserTab,
   openFile,
   openSecurityTab,
+  openAgentsTab,
+  openGraphTab,
+  openCollectionsTab,
   openDevTab,
   openGalleryTab,
   openPlaygroundTab,
   refreshSettings,
+  openSettingsJson,
   updatePrefs,
   save,
   saveAll,
@@ -131,6 +147,91 @@ function baseCommands(): Command[] {
       label: `${t('openFolder')}…`,
       keys: `${mod}+O`,
       run: () => api().workspace.openDialog(),
+    },
+    // 0B.5 multi-root.
+    {
+      id: 'workspace.openWorkspace',
+      label: `${t('wsOpenWorkspace')}…`,
+      run: () => api().workspace.openWorkspace(),
+    },
+    {
+      id: 'workspace.addFolder',
+      label: `${t('wsAddFolder')}…`,
+      run: async () => {
+        if (!getState().workspace) return toast(t('noFolder'));
+        await api().workspace.addFolder();
+      },
+    },
+    {
+      id: 'workspace.removeFolder',
+      label: `${t('wsRemoveFolder')}…`,
+      run: async () => {
+        const added = (getState().workspace?.folders ?? []).filter((f) => f.prefix);
+        if (!added.length) return toast(t('wsNoAddedFolders'));
+        const names = added.map((f) => f.name);
+        const name =
+          added.length === 1
+            ? names[0]!
+            : (await askText(t('wsRemoveWhich', { names: names.join(', ') }), names[0]))?.trim();
+        const f = added.find((x) => x.name === name);
+        if (!f) return;
+        for (const tab of getState().tabs)
+          if (tab.path.startsWith(`${f.prefix}/`)) await closeTab(tab.path);
+        await api().workspace.removeFolder(f.name);
+      },
+    },
+    {
+      id: 'workspace.saveAs',
+      label: `${t('wsSaveAs')}…`,
+      run: async () => {
+        if (!getState().workspace) return toast(t('noFolder'));
+        const r = await api().workspace.saveWorkspaceAs();
+        if (r?.workspaceFile) toast(t('wsSaved', { file: r.workspaceFile }));
+      },
+    },
+    {
+      // 2.1b: one page per module in .zinarix/wiki; then it updates on its own.
+      id: 'knowledge.wiki',
+      label: `${t('wikiBuild')}…`,
+      run: async () => {
+        if (!getState().workspace) return toast(t('noFolder'));
+        toast(t('wikiWorking'));
+        const r = await api().knowledge.wiki();
+        if (!r) return;
+        toast(
+          t('wikiDone', { pages: r.pages, ai: r.generated.length, pending: r.pending }) +
+            (r.note === 'no-model' ? ` ${t('wikiNoModel')}` : ''),
+        );
+        await openFile(`${r.dir}/README.md`);
+      },
+    },
+    {
+      // 2.1c: the project map as a graph; a click on a file opens it.
+      id: 'knowledge.graph',
+      label: t('graphOpenCmd'),
+      run: () => {
+        if (!getState().workspace) return toast(t('noFolder'));
+        openGraphTab();
+      },
+    },
+    {
+      // 2.3: context collections (.zinarix/collections), added to the chat with @colección:x.
+      id: 'knowledge.collections',
+      label: t('collectionsOpenCmd'),
+      run: () => {
+        if (!getState().workspace) return toast(t('noFolder'));
+        openCollectionsTab();
+      },
+    },
+    {
+      // 2.2a: the Markdown of the active tab, formatted (with its diagrams) beside the code.
+      id: 'markdown.preview',
+      label: t('mdPreviewCmd'),
+      run: () => {
+        const path = getState().active;
+        if (!path || !isMarkdownPath(path)) return toast(t('mdPreviewNotMd'));
+        toggleMdPreview(path);
+      },
     },
     {
       id: 'workspace.close',
@@ -242,7 +343,9 @@ function baseCommands(): Command[] {
       id: 'file.save',
       label: t('cmdSave'),
       keys: `${mod}+S`,
-      run: async () => (await save(), toast(t('saved'))),
+      run: async () => {
+        if (await save()) toast(t('saved'));
+      },
     },
     { id: 'file.saveAll', label: t('cmdSaveAll'), keys: `${mod}+Alt+S`, run: () => saveAll() },
     {
@@ -260,13 +363,31 @@ function baseCommands(): Command[] {
       id: 'editor.splitRight',
       label: t('editorSplitRight'),
       keys: `${mod}+Alt+B`,
-      run: () => void openToSide(),
+      run: () => void splitEditor('right'),
+    },
+    {
+      id: 'editor.splitDown',
+      label: t('editorSplitDown'),
+      run: () => void splitEditor('down'),
+    },
+    {
+      id: 'editor.closeGroup',
+      label: t('editorCloseGroup'),
+      run: () => {
+        const id = getState().editorFocus;
+        if (sideFocused()) closeSide(id);
+      },
     },
     {
       id: 'editor.closeSide',
       label: t('editorCloseSide'),
       run: () => closeSide(),
     },
+    ...(['left', 'right', 'up', 'down'] as const).map((dir) => ({
+      id: `editor.focusGroup.${dir}`,
+      label: t('editorFocusGroup', { dir: t(`editorDir_${dir}`) }),
+      run: () => void focusGroupToward(dir),
+    })),
     {
       id: 'view.explorer',
       label: t('explorer'),
@@ -306,6 +427,28 @@ function baseCommands(): Command[] {
       label: `${t('settings')}…`,
       keys: `${mod}+,`,
       run: () => setState({ modal: { kind: 'settings' } }),
+    },
+    {
+      // 4.5a: Settings → Importar de otro editor.
+      id: 'app.importEditor',
+      label: tim('title'),
+      run: () => goToSetting('import'),
+    },
+    {
+      // 4.3b: the plugin store (Settings → Tienda de plugins).
+      id: 'app.pluginStore',
+      label: tst('title'),
+      run: () => goToSetting('store'),
+    },
+    {
+      id: 'app.settingsJson',
+      label: t('openSettingsJson'),
+      run: () => openSettingsJson(),
+    },
+    {
+      id: 'app.keybindingsJson',
+      label: t('openKeybindingsJson'),
+      run: () => openKeybindingsJson(),
     },
     {
       id: 'app.account',
@@ -491,6 +634,39 @@ function baseCommands(): Command[] {
       run: () => openNewTask(),
     },
     {
+      // Fase 1.1c: every agent (chats, subagents, tasks, automations) on one board.
+      id: 'agents.open',
+      label: t('agentsOpenCmd'),
+      keys: `${mod}+Shift+A`,
+      run: () => openAgentsTab(),
+    },
+    {
+      // 4.4a: start Claude Code, Codex, Gemini CLI, Junie, OpenCode… over ACP.
+      id: 'agents.acp',
+      label: tacp('newAgent'),
+      run: () => {
+        openAgentsTab();
+        openAcpLauncher();
+      },
+    },
+    {
+      // 3.3: what was done today (chats and background tasks), read aloud.
+      id: 'summary.day',
+      label: tsum('dayCmd'),
+      run: () => openAudioSummary({ kind: 'day' }),
+    },
+    {
+      // 3.3: the active chat, read aloud.
+      id: 'summary.chat',
+      label: tsum('chatCmd'),
+      run: () => {
+        const s = getState();
+        const conv = s.chats.find((c) => c.id === s.activeChat)?.conversationId;
+        if (!conv) return toast(tsum('noChat'));
+        openAudioSummary({ kind: 'chat', conversationId: conv });
+      },
+    },
+    {
       id: 'chat.list',
       label: t('chatListToggle'),
       run: () => toggleChatList(),
@@ -568,6 +744,13 @@ function baseCommands(): Command[] {
         if (!getEditor()?.getModel()) return toast(t('selectFirst'));
         setState({ modal: { kind: 'aiEdit' } });
       },
+    },
+    {
+      // 3.1b: dictate a comment in the editor (press to start and again to finish).
+      id: 'editor.dictateComment',
+      label: tdict('comment'),
+      keys: `${mod}+Alt+Space`,
+      run: () => toggleCommentDictation(),
     },
     {
       id: 'ai.askSelection',
@@ -841,3 +1024,6 @@ export async function runCommand(id: string): Promise<void> {
     toast(String((e as Error).message ?? e));
   }
 }
+
+// 0B.3: keybindings.json runs commands and checks their ids (keybindings.ts cannot import this).
+setKeybindingDeps({ run: runCommand, commands });

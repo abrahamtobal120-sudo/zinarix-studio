@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogEntry, ChatChunk, ChatRequest } from '@omni/shared';
 import { OmniError } from '@omni/shared';
 import { Secret, redact } from '@omni/security';
+import { cacheRates, computeCost } from '@omni/core';
 import type { ProviderConfig } from '../src/types.js';
 import {
   awsBedrock,
+  bedrockCacheSupport,
   bedrockModelPath,
   buildConverseBody,
   canonicalUri,
@@ -14,6 +16,8 @@ import {
 } from '../src/adapters/aws-bedrock.js';
 
 // ---------------------------------------------------------------- helpers
+
+const CP = { cachePoint: { type: 'default' } };
 
 /** Independent CRC32 (IEEE) so the test does not trust the adapter's implementation. */
 const CRC_TABLE = (() => {
@@ -332,9 +336,10 @@ describe('aws-bedrock chat', () => {
     expect(calls[0]!.method).toBe('POST');
     expect(calls[0]!.headers.authorization).toBe(`Bearer ${FAKE_API_KEY}`);
     expect(calls[0]!.headers['x-amz-date']).toBeUndefined();
+    // A1: Claude gets a cache point closing the system prompt and one after the user turn.
     expect(JSON.parse(calls[0]!.body!)).toEqual({
-      messages: [{ role: 'user', content: [{ text: 'hola' }] }],
-      system: [{ text: 'be brief' }],
+      messages: [{ role: 'user', content: [{ text: 'hola' }, CP] }],
+      system: [{ text: 'be brief' }, CP],
       inferenceConfig: { maxTokens: 100, temperature: 0.3 },
     });
     expect(chunks.filter((c) => c.type === 'text').map((c) => c.delta)).toEqual(['Hola ', 'mundo']);
@@ -443,9 +448,10 @@ describe('aws-bedrock chat', () => {
       },
       {
         role: 'user',
-        content: [{ toolResult: { toolUseId: 't0', content: [{ text: 'a.ts' }] } }],
+        content: [{ toolResult: { toolUseId: 't0', content: [{ text: 'a.ts' }] } }, CP],
       },
     ]);
+    // No system prompt: the tools close the stable prefix themselves.
     expect(body.toolConfig).toEqual({
       tools: [
         {
@@ -455,6 +461,7 @@ describe('aws-bedrock chat', () => {
             inputSchema: { json: { type: 'object', properties: { path: { type: 'string' } } } },
           },
         },
+        CP,
       ],
     });
     const calls2 = chunks.filter((c) => c.type === 'tool_call');
@@ -470,6 +477,85 @@ describe('aws-bedrock chat', () => {
       cachedTokens: 0,
     });
     expect(chunks.at(-1)).toEqual({ type: 'done', stopReason: 'tool_use' });
+  });
+
+  it('marks the stable prefix with cache points only on models that take them (A1)', async () => {
+    const tools = [{ name: 'ls', description: 'List', parameters: { type: 'object' } }];
+    const messages: ChatRequest['messages'] = [
+      { role: 'system', content: 'You are Zinarix.' },
+      { role: 'user', content: 'list' },
+    ];
+    const frames = [
+      event('messageStart', { role: 'assistant' }),
+      event('contentBlockDelta', { contentBlockIndex: 0, delta: { text: 'ok' } }),
+      event('contentBlockStop', { contentBlockIndex: 0 }),
+      event('messageStop', { stopReason: 'end_turn' }),
+      // A later agent step: most of the prompt read from the cache, the new turn written.
+      event('metadata', {
+        usage: {
+          inputTokens: 500,
+          outputTokens: 100,
+          cacheReadInputTokens: 9_000,
+          cacheWriteInputTokens: 500,
+        },
+      }),
+    ];
+    const { fetchImpl, calls } = mockFetch(() => eventStream(frames));
+    const model = 'us.anthropic.claude-sonnet-5-5';
+    const chunks = await collect(cfg(FAKE_API_KEY, fetchImpl), { model, messages, tools });
+    const body = JSON.parse(calls[0]!.body!) as {
+      system: unknown[];
+      messages: { content: unknown[] }[];
+      toolConfig: { tools: unknown[] };
+    };
+    expect(body.system.at(-1)).toEqual(CP);
+    expect(body.messages.at(-1)!.content.at(-1)).toEqual(CP);
+    // The system cache point already covers the tools (they come first in the prefix).
+    expect(body.toolConfig.tools).not.toContainEqual(CP);
+
+    const u = chunks.find((c) => c.type === 'usage') as Extract<ChatChunk, { type: 'usage' }>;
+    expect(u).toEqual({
+      type: 'usage',
+      inputTokens: 10_000,
+      outputTokens: 100,
+      cachedTokens: 9_000,
+      cacheWriteTokens: 500,
+    });
+    // Claude on Bedrock: reads at 10 %, writes at 125 % ($3 / $15 per million).
+    const cost = computeCost(
+      { input: 3, output: 15 },
+      u.inputTokens,
+      u.outputTokens,
+      u.cachedTokens,
+      {
+        cacheWrite: u.cacheWriteTokens,
+        rates: cacheRates('aws-bedrock', model),
+      },
+    );
+    expect(cost).toBeCloseTo((500 * 3 + 9_000 * 0.3 + 500 * 3.75 + 100 * 15) / 1e6, 10);
+    // Without caching the same request would cost about 3x more.
+    expect(cost! * 2.5).toBeLessThan((10_000 * 3 + 100 * 15) / 1e6);
+
+    // Nova: system and messages, never the tools.
+    const nova = buildConverseBody({
+      model: 'global.amazon.nova-2-lite-v1:0',
+      messages: [{ role: 'user', content: 'x' }],
+      tools,
+    }) as { messages: { content: unknown[] }[]; toolConfig: { tools: unknown[] } };
+    expect(nova.messages[0]!.content.at(-1)).toEqual(CP);
+    expect(nova.toolConfig.tools).not.toContainEqual(CP);
+    expect(bedrockCacheSupport('global.amazon.nova-2-lite-v1:0')).toBe('nova');
+
+    // Models without prompt caching get no cache point at all (Bedrock would reject it).
+    for (const id of [
+      'meta.llama4-maverick-17b-instruct-v1:0',
+      'anthropic.claude-3-haiku-20240307-v1:0',
+    ]) {
+      expect(bedrockCacheSupport(id)).toBeNull();
+      const plain = JSON.stringify(buildConverseBody({ model: id, messages, tools }));
+      expect(plain).not.toContain('cachePoint');
+    }
+    expect(bedrockCacheSupport('anthropic.claude-3-7-sonnet-20250219-v1:0')).toBe('claude');
   });
 
   it('turns an exception frame into an OmniError', async () => {

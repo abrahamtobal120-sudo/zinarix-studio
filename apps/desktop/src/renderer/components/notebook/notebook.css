@@ -281,6 +281,20 @@
     font-size: var(--text-xs);
     font-style: italic;
   }
+  /* 0C.2: widgets and Plotly charts, each in its sandboxed frame (OutputFrame.tsx). */
+  .nb-frame-wrap {
+    margin: var(--space-0-5) 0;
+  }
+  .nb-frame {
+    display: block;
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color-scheme: normal;
+  }
+  .nb-frame[data-kind='plotly'] {
+    min-height: 120px;
+  }
   .nb-img {
     display: block;
     max-width: 100%;

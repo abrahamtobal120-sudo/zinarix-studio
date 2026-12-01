@@ -1,0 +1,6 @@
+{
+  "title": "Fix statistics helpers in Python",
+  "category": "python",
+  "requires": ["python"],
+  "prompt": "stats.py has bugs: median([1, 2, 3, 4]) returns 3 but must return 2.5, median() of an empty list must raise ValueError (today it raises IndexError), and mode() must return the smallest value when several values are tied for most frequent. Fix them without adding dependencies."
+}

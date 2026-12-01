@@ -1,0 +1,5 @@
+{
+  "title": "Implement a CSV parser from a written spec",
+  "category": "feature",
+  "prompt": "Implement parseCsv() in src/csv.mjs following docs/csv.md. Do not add dependencies."
+}

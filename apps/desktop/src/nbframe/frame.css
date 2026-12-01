@@ -1,0 +1,64 @@
+/* 0C.2: the sandboxed frame of a notebook's widget or Plotly output (see frame.ts). */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--zf-bg, transparent);
+  color: var(--zf-fg, #222);
+  font-family: var(--zf-font, system-ui, sans-serif);
+  font-size: 13px;
+  overflow: hidden;
+}
+
+#root {
+  padding: 2px 0;
+}
+
+.zf-widget {
+  /* Room for the focus ring of the first control. */
+  padding: 2px;
+}
+
+.zf-plotly {
+  width: 100%;
+}
+
+.zf-note {
+  color: var(--zf-muted, #777);
+  font-style: italic;
+  padding: 4px 2px;
+}
+
+/* The kernel stopped: the controls stay visible but do nothing. */
+body.zf-dead .zf-widget {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Widgets drawn with the editor's colors (JupyterLab variables set in frame.ts). */
+.jupyter-widgets {
+  color: var(--jp-widgets-color);
+}
+
+.widget-output pre {
+  font-family: var(--zf-mono, monospace);
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+:focus-visible {
+  outline: 2px solid var(--zf-accent, #4a8cff);
+  outline-offset: 1px;
+}
+
+/* The horizontal slider's track sits at the top of its 28 px row otherwise (the label and
+   the readout are centered on the row). */
+.widget-hslider .slider-container,
+.jupyter-widget-hslider .slider-container {
+  display: flex;
+  align-items: center;
+}
+.widget-hslider .slider-container > .slider,
+.jupyter-widget-hslider .slider-container > .slider {
+  flex: 1 1 auto;
+}

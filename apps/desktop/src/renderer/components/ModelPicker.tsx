@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import type { AiRole, ProviderView } from '../../shared/api';
+import { AUTO_MODEL } from '../../shared/api';
+import type { AiRole, AutoLogView, ProviderView } from '../../shared/api';
 import { t } from '../i18n';
 import { formatUsd } from '../format';
 import { api, refreshModels, refreshSettings, setState, toast, useStore } from '../store';
@@ -18,6 +19,7 @@ import {
 } from '../ui';
 import './modal-shell.css';
 import { fuzzy } from './QuickPick';
+import { tar } from './settings/autoRulesStrings';
 import { isLegacyModel, siblingIds } from '../legacyModels';
 
 interface Row {
@@ -118,6 +120,14 @@ export function ModelPicker({
   const list = useRef<HTMLDivElement>(null);
   const listId = useId();
   const [loadError, setLoadError] = useState<string | null>(null);
+  /** Fase 1.5a: the latest choices of "Auto" and why (only when choosing for one chat). */
+  const [autoLog, setAutoLog] = useState<AutoLogView[]>([]);
+  useEffect(() => {
+    if (pick)
+      api()
+        .ai.autoLog(4)
+        .then(setAutoLog, () => undefined);
+  }, [pick]);
 
   const close = () => setState({ modal: null });
 
@@ -307,6 +317,13 @@ export function ModelPicker({
       save(FAV_KEY, [...n]);
       return n;
     });
+
+  const chooseAuto = () => {
+    if (!pick) return;
+    close();
+    pick.onPick(AUTO_MODEL);
+    toast(`${pick.title}: ${t('autoModel')}`);
+  };
 
   const choose = async (r: Row) => {
     if (!r.connected) {
@@ -528,6 +545,49 @@ export function ModelPicker({
           />
         ) : gridMode ? (
           <div className="mp-grid" ref={list} id={listId}>
+            {pick && (
+              <div className="mp-section mp-auto">
+                <Button
+                  variant="ghost"
+                  className={`mp-card auto connected ${pick.current === AUTO_MODEL ? 'in-use' : ''}`}
+                  onClick={chooseAuto}
+                >
+                  <span className="mp-avatar auto" aria-hidden="true">
+                    <Icon name="sparkle" size={22} />
+                  </span>
+                  <span className="mp-card-body">
+                    <span className="mp-card-name">{t('autoModel')}</span>
+                    <span className="mp-card-meta">{t('autoModelHint')}</span>
+                    {pick.current === AUTO_MODEL && (
+                      <span className="mp-card-status">
+                        <span className="mp-badge cur">{t('inUse')}</span>
+                      </span>
+                    )}
+                  </span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mp-auto-rules"
+                  start={<Icon name="settings" size={12} />}
+                  onClick={() => setState({ modal: { kind: 'settings', section: 'autoModel' } })}
+                >
+                  {tar('edit')}
+                </Button>
+                {autoLog.length > 0 && (
+                  <div className="mp-auto-log" aria-label={t('autoLogTitle')}>
+                    <div className="mp-section-title">{t('autoLogTitle')}</div>
+                    <ul>
+                      {autoLog.map((l) => (
+                        <li key={`${l.ts}-${l.ref}`} title={new Date(l.ts).toLocaleString()}>
+                          {l.reason || l.ref}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
             {sections.map((g) => (
               <div key={g.key} className="mp-section">
                 <div className="mp-section-title">

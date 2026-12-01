@@ -1,0 +1,5 @@
+{
+  "title": "Handle accents and emoji correctly and keep a UTF-8 file intact",
+  "category": "format",
+  "prompt": "truncate() in src/text.mjs cuts emoji and accented letters in half (try truncate('👍🏽👍🏽👍🏽', 2)). It must count characters as a person sees them (grapheme clusters, e.g. with Intl.Segmenter): when the text has at most `max` of them it is returned as is, otherwise its first `max` followed by '…'. Also, in src/labels.mjs change the label of `save` from 'Guardar' to 'Guardar cambios'. labels.mjs is UTF-8 with accents and emoji: keep every other label exactly as it is."
+}

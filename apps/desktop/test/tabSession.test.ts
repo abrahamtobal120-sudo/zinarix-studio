@@ -69,19 +69,33 @@ describe('open tabs per folder (estudio B4)', () => {
   });
 });
 
-describe('the side editor group in the saved tabs (estudio B1)', () => {
-  const tabs = [{ path: 'C:/p/a.ts' }, { path: 'C:/p/b.ts' }];
+describe('the side editor groups in the saved tabs (estudio B1, 0B.1)', () => {
+  const tabs = [{ path: 'C:/p/a.ts' }, { path: 'C:/p/b.ts' }, { path: 'C:/p/c.ts' }];
+  const group = (id: number, paths: string[], size = 1) => ({
+    id,
+    size,
+    paths,
+    active: paths[0]!,
+  });
 
-  it('saves and reads back the side group', () => {
-    const all = putSession(
-      {},
-      'C:/p',
-      { tabs, active: 'C:/p/a.ts', split: { paths: ['C:/p/b.ts'], active: 'C:/p/b.ts' } },
-      1,
-    );
-    expect(parseSessions(JSON.stringify(all))['C:/p']!.split).toEqual({
-      paths: ['C:/p/b.ts'],
-      active: 'C:/p/b.ts',
+  it('saves and reads back a grid of three groups with their sizes', () => {
+    const grid = {
+      main: 0.4,
+      columns: [
+        { size: 0.6, groups: [group(1, ['C:/p/b.ts'], 2), group(2, ['C:/p/c.ts', 'C:/p/a.ts'])] },
+      ],
+    };
+    const all = putSession({}, 'C:/p', { tabs, active: 'C:/p/a.ts', split: grid }, 1);
+    expect(parseSessions(JSON.stringify(all))['C:/p']!.split).toEqual(grid);
+  });
+
+  it('reads the single side group saved before 0B.1 as one column', () => {
+    const raw = JSON.stringify({
+      'C:/p': { tabs, active: null, at: 1, split: { paths: ['C:/p/b.ts'], active: 'C:/p/b.ts' } },
+    });
+    expect(parseSessions(raw)['C:/p']!.split).toEqual({
+      main: 1,
+      columns: [{ size: 1, groups: [group(1, ['C:/p/b.ts'])] }],
     });
   });
 
@@ -90,22 +104,46 @@ describe('the side editor group in the saved tabs (estudio B1)', () => {
     expect(all['C:/p']).not.toHaveProperty('split');
   });
 
-  it('drops side files that are not tabs and repairs the one in front', () => {
+  it('drops side files that are not tabs, empty groups, and repairs the one in front', () => {
     const all = putSession(
       {},
       'C:/p',
       {
         tabs,
         active: null,
-        split: { paths: ['C:/p/gone.ts', 'C:/p/b.ts', 'C:/p/b.ts'], active: 'C:/p/gone.ts' },
+        split: {
+          main: 1,
+          columns: [
+            { size: 1, groups: [group(1, ['C:/p/gone.ts'])] },
+            {
+              size: 1,
+              groups: [
+                {
+                  id: 5,
+                  size: 1,
+                  paths: ['C:/p/gone.ts', 'C:/p/b.ts', 'C:/p/b.ts'],
+                  active: 'C:/p/gone.ts',
+                },
+              ],
+            },
+          ],
+        },
       },
       1,
     );
-    expect(all['C:/p']!.split).toEqual({ paths: ['C:/p/b.ts'], active: 'C:/p/b.ts' });
+    // The first column had nothing left: it goes, and ids are given again from 1.
+    expect(all['C:/p']!.split).toEqual({
+      main: 1,
+      columns: [{ size: 1, groups: [group(1, ['C:/p/b.ts'])] }],
+    });
     const none = putSession(
       {},
       'C:/p',
-      { tabs, active: null, split: { paths: ['C:/p/gone.ts'], active: 'C:/p/gone.ts' } },
+      {
+        tabs,
+        active: null,
+        split: { main: 1, columns: [{ size: 1, groups: [group(1, ['C:/p/gone.ts'])] }] },
+      },
       1,
     );
     expect(none['C:/p']).not.toHaveProperty('split');
@@ -116,5 +154,9 @@ describe('the side editor group in the saved tabs (estudio B1)', () => {
     expect(parseSessions(raw)['C:/p']).not.toHaveProperty('split');
     const raw2 = JSON.stringify({ 'C:/p': { tabs, active: null, at: 1, split: 7 } });
     expect(parseSessions(raw2)['C:/p']).not.toHaveProperty('split');
+    const raw3 = JSON.stringify({
+      'C:/p': { tabs, active: null, at: 1, split: { main: 'x', columns: [{ groups: 'y' }, 3] } },
+    });
+    expect(parseSessions(raw3)['C:/p']).not.toHaveProperty('split');
   });
 });

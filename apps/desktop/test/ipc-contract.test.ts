@@ -74,9 +74,11 @@ describe('IPC contract', () => {
   it('the renderer keeps a strict CSP', () => {
     const html = src('renderer/index.html');
     const csp = /Content-Security-Policy"\s*content="([^"]+)"/.exec(html)?.[1] ?? '';
-    expect(csp).toMatch(/script-src 'self'(;|$)/);
+    // 'wasm-unsafe-eval' only lets WebAssembly compile (Oniguruma for the TextMate grammars,
+    // 0B.4); JavaScript eval stays blocked.
+    expect(csp).toMatch(/script-src 'self'( 'wasm-unsafe-eval')?(;|$)/);
     expect(csp).toMatch(/object-src 'none'/);
     expect(csp).toMatch(/base-uri 'none'/);
-    expect(csp).not.toMatch(/unsafe-eval/);
+    expect(csp).not.toMatch(/(?<!wasm-)unsafe-eval/);
   });
 });

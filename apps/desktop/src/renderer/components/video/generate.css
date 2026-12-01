@@ -23,6 +23,10 @@
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
+  /* In the form's column a field is as tall as its content (the 90px basis is for rows). */
+  .vs-gen-form > .vs-gen-field {
+    flex: none;
+  }
   .vs-gen-field textarea,
   .vs-gen-field input,
   .vs-gen-field select {
@@ -43,6 +47,31 @@
     align-items: center;
     gap: 6px;
     font-size: var(--text-xs);
+  }
+  /* Fase 4D: Avatar tab. */
+  .vs-av-key {
+    align-items: flex-end;
+  }
+  .vs-av-key .vs-gen-field {
+    flex: 1 1 180px;
+  }
+  .vs-av-key a {
+    font-size: var(--text-xs);
+    align-self: center;
+  }
+  .vs-av-voice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .vs-av-voice legend {
+    width: 100%;
+    padding: 0 0 2px;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
   }
   .vs-gen-cost {
     margin: 0;

@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "database": {
+    "host": "db.staging.internal",
+    "port": 6432,
+    "name": "shop_staging"
+  },
+  "debug": false
+}

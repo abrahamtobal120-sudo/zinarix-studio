@@ -148,6 +148,27 @@
   .cad-error .cad-retry {
     align-self: flex-start;
   }
+  /* Subfase 0C.6: a CadQuery script asks before it runs. */
+  .cad-trust {
+    position: absolute;
+    inset: var(--space-3);
+    margin: auto;
+    height: fit-content;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-3);
+    color: var(--fg);
+    font-size: var(--text-xs);
+    line-height: 1.45;
+  }
+  .cad-trust > :last-child {
+    align-self: flex-start;
+  }
   .cad-side {
     flex: 0 1 45%;
     min-height: 0;

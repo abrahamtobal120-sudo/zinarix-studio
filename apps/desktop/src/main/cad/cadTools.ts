@@ -56,6 +56,9 @@ import {
   type Tris,
 } from '../../shared/mesh3d.js';
 import { encodePng, rasterViews } from '../../shared/meshRaster.js';
+import { CQ_FORMATS, CQ_TEMPLATE, isCadQuery, parseCqParams } from '../../shared/cadquery.js';
+import { printerAccepts } from '../../shared/slicer.js';
+import { isSliced3mf } from './bambu.js';
 
 /**
  * Fase 7 (plan de funciones): 3D modelling for the agent. CAD with OpenSCAD (code -> model):
@@ -68,23 +71,26 @@ export const CAD_TOOLS: ToolDefinition[] = [
   {
     name: 'cad_info',
     description:
-      'CAD with OpenSCAD: which engine is available (installed OpenSCAD or the built-in one), the starter templates, the .scad files of the project, and the Customizer parameters (name, value, range, options) of one file when "path" is given.',
+      'CAD with OpenSCAD (.scad) and CadQuery (Python .py scripts that import cadquery): which engines are available (installed or built-in OpenSCAD; a Python with CadQuery), the starter templates, the CAD files of the project, and the parameters (name, value, range, options) of one file when "path" is given.',
     parameters: {
       type: 'object',
       properties: {
-        path: { type: 'string', description: '.scad file, relative to the open folder' },
+        path: {
+          type: 'string',
+          description: '.scad or CadQuery .py file, relative to the open folder',
+        },
       },
     },
   },
   {
     name: 'cad_render',
     description:
-      'Render an OpenSCAD model and SEE it: returns a picture (isometric, front, right and top views), the size, whether it is printable (watertight, fits a 220×220×250 mm bed), and the errors / warnings / echo() lines with their line numbers. Give "path" (a .scad of the project) and/or "code" (OpenSCAD source; with a path it replaces the saved text, so relative includes still work). "params" overrides Customizer parameters by name. Units are mm, Z is up. Use it after every change to a .scad.',
+      'Render a CAD model and SEE it: returns a picture (isometric, front, right and top views), the size, whether it is printable (watertight, fits a 220×220×250 mm bed), and the errors / warnings / echo() or print() lines with their line numbers. Give "path" (a .scad, or a CadQuery .py, of the project) and/or "code" (source; with a path it replaces the saved text, so relative includes / imports still work; without a path it is OpenSCAD). "params" overrides parameters by name. Units are mm, Z is up. A CadQuery .py is Python that runs on the computer, so the user approves it; it must show_object(model) or assign it to `result`. Use it after every change to a model.',
     parameters: {
       type: 'object',
       properties: {
         path: { type: 'string' },
-        code: { type: 'string', description: 'OpenSCAD source (at most 200000 characters)' },
+        code: { type: 'string', description: 'Model source (at most 200000 characters)' },
         params: {
           type: 'object',
           description: 'Customizer values, e.g. {"ancho": 80, "con_tapa": false}',
@@ -96,13 +102,13 @@ export const CAD_TOOLS: ToolDefinition[] = [
   {
     name: 'cad_export',
     description:
-      'Export an OpenSCAD model of the project to a file for 3D printing or other programs: stl (default), 3mf, obj, off or amf. "out" (relative path) defaults to the .scad name with the new extension in the same folder. Returns the printability check. The user approves it.',
+      'Export a CAD model of the project to a file for 3D printing or other programs. OpenSCAD (.scad): stl (default), 3mf, obj, off or amf. CadQuery (.py): stl, step (for other CAD programs), 3mf or amf. "out" (relative path) defaults to the model name with the new extension in the same folder. Returns the printability check. The user approves it.',
     parameters: {
       type: 'object',
       properties: {
-        path: { type: 'string', description: '.scad file of the project' },
+        path: { type: 'string', description: '.scad or CadQuery .py file of the project' },
         params: { type: 'object' },
-        format: { type: 'string', enum: [...CAD_FORMATS] },
+        format: { type: 'string', enum: [...new Set([...CAD_FORMATS, ...CQ_FORMATS])] },
         out: { type: 'string' },
       },
       required: ['path'],
@@ -110,12 +116,15 @@ export const CAD_TOOLS: ToolDefinition[] = [
   },
   {
     name: 'cad_new',
-    description: `Create a new .scad file from a starter template with Customizer parameters: ${CAD_TEMPLATES.map((t) => `${t.id} (${t.en})`).join(', ')}. Then edit it with your file tools and check it with cad_render. The user approves it.`,
+    description: `Create a new CAD file from a starter template with parameters: ${CAD_TEMPLATES.map((t) => `${t.id} (${t.en})`).join(', ')} are OpenSCAD (.scad); cadquery is a CadQuery Python script (.py, box with rounded corners and a hole). Then edit it with your file tools and check it with cad_render. The user approves it.`,
     parameters: {
       type: 'object',
       properties: {
-        template: { type: 'string', enum: CAD_TEMPLATES.map((t) => t.id) },
-        path: { type: 'string', description: 'New .scad file, relative to the open folder' },
+        template: { type: 'string', enum: [...CAD_TEMPLATES.map((t) => t.id), 'cadquery'] },
+        path: {
+          type: 'string',
+          description: 'New .scad (or .py for cadquery), relative to the open folder',
+        },
       },
       required: ['template', 'path'],
     },
@@ -221,13 +230,16 @@ export const CAD_TOOLS: ToolDefinition[] = [
   {
     name: 'printer',
     description:
-      'The 3D printers the user added in Zinarix (OctoPrint or Klipper/Moonraker on the network). action "list" (default) shows them with their status; "status" one printer (state, file, progress, time left, temperatures); "send" uploads a .gcode of the project ("start" true prints it right away); "pause", "resume", "cancel" the current print. Reading is free; sending and controlling are approved by the user every time (a real machine heats up and moves).',
+      'The 3D printers the user added in Zinarix (OctoPrint, Klipper/Moonraker, or Bambu Lab in LAN mode). action "list" (default) shows them with their status; "status" one printer (state, file, progress, time left, temperatures); "send" uploads a .gcode of the project — to a Bambu Lab, preferably a sliced plate .gcode.3mf from Bambu Studio / OrcaSlicer — ("start" true prints it right away); "pause", "resume", "cancel" the current print. Reading is free; sending and controlling are approved by the user every time (a real machine heats up and moves).',
     parameters: {
       type: 'object',
       properties: {
         action: { type: 'string', enum: ['list', 'status', 'send', 'pause', 'resume', 'cancel'] },
         printer: { type: 'string', description: 'Printer name or id (from list)' },
-        path: { type: 'string', description: '.gcode of the project (send)' },
+        path: {
+          type: 'string',
+          description: '.gcode (or .gcode.3mf for Bambu Lab) of the project (send)',
+        },
         start: { type: 'boolean', description: 'Start printing after the upload (send)' },
       },
     },
@@ -237,7 +249,7 @@ export const CAD_TOOLS: ToolDefinition[] = [
 export const CAD_TOOL_NAMES = new Set(CAD_TOOLS.map((t) => t.name));
 
 export const CAD_PROMPT_PART =
-  '- cad_info, cad_render, cad_export, cad_new and mesh_check: CAD with OpenSCAD (code -> 3D model, in mm) and 3D printing. To make a printable part, write a .scad (start from cad_new templates, keep sizes as Customizer parameters at the top: `ancho = 60; // [20:1:200]`), check it with cad_render (you SEE it), fix what is wrong, then cad_export to STL/3MF. mesh_check reviews any STL/OBJ before printing. slice_model makes the G-code (it shows time, filament and a picture of the toolpaths), gcode_info reads one, and printer sends it to an OctoPrint / Klipper printer the user added (check its status first; never start a print the user did not ask for).\n- blender_inspect and blender_model: model in Blender without Python (primitives, modifiers, booleans, materials, UV unwrap, import/export GLB/FBX/OBJ/STL/USD). Inspect first; prefer blender_model over blender_script.';
+  '- cad_info, cad_render, cad_export, cad_new and mesh_check: CAD with OpenSCAD or CadQuery (Python; use it when the user asks for CadQuery, fillets/chamfers or a STEP file) (code -> 3D model, in mm) and 3D printing. To make a printable part, write a .scad (start from cad_new templates, keep sizes as Customizer parameters at the top: `ancho = 60; // [20:1:200]`), check it with cad_render (you SEE it), fix what is wrong, then cad_export to STL/3MF. mesh_check reviews any STL/OBJ before printing. slice_model makes the G-code (it shows time, filament and a picture of the toolpaths), gcode_info reads one, and printer sends it to an OctoPrint / Klipper / Bambu Lab printer the user added (check its status first; never start a print the user did not ask for).\n- blender_inspect and blender_model: model in Blender without Python (primitives, modifiers, booleans, materials, UV unwrap, import/export GLB/FBX/OBJ/STL/USD). Inspect first; prefer blender_model over blender_script.';
 
 const s = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
@@ -298,8 +310,21 @@ export function cadPreview(
 ): SystemPreview | { error: string } | null {
   try {
     switch (name) {
+      case 'cad_render': {
+        // A CadQuery script is Python: running it asks, like a command.
+        if (!a.path || !/\.py$/i.test(s(a.path))) return null;
+        const p = projectFile(root, a.path, CQ_FILE);
+        return {
+          risk: 'high',
+          action: `ejecutar el modelo CadQuery ${rel(root, p)} (Python) para verlo en 3D`,
+          warning: s(a.code)
+            ? 'Ejecuta en tu PC el código Python que escribió la IA (no se guarda en el archivo).'
+            : 'Ejecuta en tu PC el script de Python del proyecto.',
+          path: p,
+          allowKey: `cadquery:${rel(root, p)}`,
+        };
+      }
       case 'cad_info':
-      case 'cad_render':
       case 'mesh_check':
       case 'blender_inspect':
       case 'gcode_info':
@@ -311,7 +336,7 @@ export function cadPreview(
         return {
           risk: 'medium',
           action: `rebanar ${rel(root, src)} → ${rel(root, out)}`,
-          warning: `${describeSlice(st)}. ${existsSync(out) ? `Se reemplaza ${rel(root, out)}.` : 'Se crea un archivo nuevo en el proyecto.'}`,
+          warning: `${describeSlice(st)}. ${/\.py$/i.test(src) ? 'Antes se ejecuta el script de CadQuery (Python) para generar el modelo. ' : ''}${existsSync(out) ? `Se reemplaza ${rel(root, out)}.` : 'Se crea un archivo nuevo en el proyecto.'}`,
           path: out,
           allowKey: 'slice_model',
         };
@@ -320,7 +345,7 @@ export function cadPreview(
         const act = s(a.action) || 'list';
         if (act === 'list' || act === 'status') return null;
         if (act === 'send') {
-          const p = projectFile(root, a.path, GCODE);
+          const p = projectFile(root, a.path, SENDABLE);
           if (!existsSync(p)) return { error: `${s(a.path)} does not exist.` };
           return {
             risk: a.start === true ? 'high' : 'medium',
@@ -346,22 +371,27 @@ export function cadPreview(
         return { error: `Unknown action "${act}".` };
       }
       case 'cad_export': {
-        const src = projectFile(root, a.path, /\.scad$/i);
-        const fmt = (CAD_FORMATS as readonly string[]).includes(s(a.format)) ? s(a.format) : 'stl';
-        const out = a.out ? projectFile(root, a.out) : src.replace(/\.scad$/i, `.${fmt}`);
+        const src = projectFile(root, a.path, MODEL_SRC);
+        const py = /\.py$/i.test(src);
+        const fmt = exportFormat(src, a.format);
+        if (!fmt) return { error: `Unknown format "${s(a.format)}" for this model.` };
+        const out = a.out ? projectFile(root, a.out) : src.replace(/\.(scad|py)$/i, `.${fmt}`);
         return {
-          risk: 'medium',
+          risk: py ? 'high' : 'medium',
           action: `exportar ${rel(root, src)} a ${rel(root, out)}`,
-          warning: existsSync(out)
-            ? `Se reemplaza ${rel(root, out)}.`
-            : 'Se crea un archivo nuevo en el proyecto.',
+          warning: `${py ? 'Ejecuta el script de CadQuery (Python) en tu PC. ' : ''}${
+            existsSync(out)
+              ? `Se reemplaza ${rel(root, out)}.`
+              : 'Se crea un archivo nuevo en el proyecto.'
+          }`,
           path: out,
           allowKey: 'cad_export',
         };
       }
       case 'cad_new': {
-        const p = projectFile(root, a.path, /\.scad$/i);
-        if (!CAD_TEMPLATES.some((t) => t.id === s(a.template)))
+        const cq = s(a.template) === 'cadquery';
+        const p = projectFile(root, a.path, cq ? /\.py$/i : /\.scad$/i);
+        if (!cq && !CAD_TEMPLATES.some((t) => t.id === s(a.template)))
           return { error: 'Unknown template.' };
         if (existsSync(p)) return { error: `${s(a.path)} already exists; pick another name.` };
         return {
@@ -409,12 +439,27 @@ async function scadFiles(
     const p = join(dir, e.name);
     if (e.isDirectory()) await scadFiles(root, p, out, depth + 1);
     else if (/\.scad$/i.test(e.name)) out.push(rel(root, p));
+    else if (/\.py$/i.test(e.name) && statSync(p).size < 400_000) {
+      const head = await readFile(p, 'utf8').catch(() => '');
+      if (isCadQuery(head)) out.push(`${rel(root, p)} (CadQuery)`);
+    }
   }
   return out;
 }
 
-const MODEL_IN = /\.(stl|3mf|obj|amf|step|stp|scad)$/i;
+const MODEL_IN = /\.(stl|3mf|obj|amf|step|stp|scad|py)$/i;
 const GCODE = /\.(gcode|gco|g|bgcode)$/i;
+/** G-code, or a sliced 3MF (Bambu Lab). */
+const SENDABLE = /\.(gcode|gco|g|bgcode|3mf)$/i;
+const CQ_FILE = /\.py$/i;
+const MODEL_SRC = /\.(scad|py)$/i;
+
+/** The export format for this model (CadQuery also writes STEP), or null. */
+function exportFormat(src: string, raw: unknown): string | null {
+  const f = s(raw) || 'stl';
+  const ok: readonly string[] = /\.py$/i.test(src) ? CQ_FORMATS : CAD_FORMATS;
+  return ok.includes(f) ? f : null;
+}
 
 /** Where the G-code goes: "out", or the model's name with .gcode. */
 function gcodeOut(root: string | undefined, a: Record<string, unknown>, src: string): string {
@@ -500,7 +545,7 @@ async function runPrintTool(
     let model = src;
     let tmp: string | undefined;
     try {
-      if (/\.scad$/i.test(src)) {
+      if (/\.(scad|py)$/i.test(src)) {
         if (!cad)
           return {
             ok: false,
@@ -516,7 +561,7 @@ async function runPrintTool(
           signal,
         );
         tmp = await mkdtemp(join(tmpdir(), 'zinarix-slice-model-'));
-        model = join(tmp, basename(src).replace(/\.scad$/i, '.stl'));
+        model = join(tmp, basename(src).replace(/\.(scad|py)$/i, '.stl'));
         await writeFile(model, r.data);
       } else if (!SLICEABLE.test(src))
         return { ok: false, content: 'That file type cannot be sliced.', summary: 'tipo' };
@@ -579,9 +624,22 @@ async function runPrintTool(
     return { ok: st.online, content: describeStatus(cfg.name, st, 'en'), summary: st.state };
   }
   if (act === 'send') {
-    const p = projectFile(root, a.path, GCODE);
+    const p = projectFile(root, a.path, SENDABLE);
     if (!existsSync(p))
       return { ok: false, content: `${s(a.path)} does not exist.`, summary: 'no existe' };
+    if (!printerAccepts(cfg.kind, p))
+      return {
+        ok: false,
+        content: `${cfg.name} takes G-code${cfg.kind === 'bambu' ? ' or a sliced .gcode.3mf' : ''}, not ${extname(p)}.`,
+        summary: 'tipo',
+      };
+    if (/\.3mf$/i.test(p) && !isSliced3mf(await readFile(p)))
+      return {
+        ok: false,
+        content:
+          'That 3MF has no G-code. Slice it in Bambu Studio or OrcaSlicer and use "Export plate sliced file" (.gcode.3mf), then send that file.',
+        summary: 'sin rebanar',
+      };
     const before = await client.status();
     if (!before.online)
       return {
@@ -733,19 +791,26 @@ export async function runCadTool(
           : e.builtin
             ? 'Engine: the built-in OpenSCAD (WebAssembly). Installing OpenSCAD (openscad.org) makes big models faster.'
             : 'No OpenSCAD engine is available.',
-        `Templates (cad_new): ${CAD_TEMPLATES.map((t) => `${t.id} = ${t.en}`).join('; ')}.`,
+        `Templates (cad_new): ${CAD_TEMPLATES.map((t) => `${t.id} = ${t.en}`).join('; ')}; cadquery = CadQuery box (.py).`,
       ];
+      const cq = await cad.cadquery?.python(root).catch(() => null);
+      lines.push(
+        cq
+          ? `CadQuery ${cq.version} is available (Python: ${[cq.cmd, ...cq.pre].join(' ')}). A CadQuery model is a .py that imports cadquery and calls show_object(model) (or sets result); top-level "ancho = 60  # [20:1:200]" lines are its parameters.`
+          : 'CadQuery: no Python with CadQuery was found (the user can install it with "pip install cadquery" and pick that Python in More → CAD 3D).',
+      );
       if (root) {
         const files = await scadFiles(root);
         lines.push(
           files.length
             ? `.scad files:\n${files.map((f) => `- ${f}`).join('\n')}`
-            : 'No .scad files in the project yet.',
+            : 'No CAD files (.scad or CadQuery .py) in the project yet.',
         );
       }
       if (a.path) {
-        const p = projectFile(root, a.path, /\.scad$/i);
-        const ps = parseScadParams(await readFile(p, 'utf8'));
+        const p = projectFile(root, a.path, MODEL_SRC);
+        const src = await readFile(p, 'utf8');
+        const ps = /\.py$/i.test(p) ? parseCqParams(src) : parseScadParams(src);
         lines.push(
           ps.length
             ? `Parameters of ${s(a.path)}:\n${ps
@@ -764,14 +829,17 @@ export async function runCadTool(
       };
     }
     if (name === 'cad_new') {
-      const p = projectFile(root, a.path, /\.scad$/i);
-      const t = CAD_TEMPLATES.find((x) => x.id === s(a.template));
+      const cq = s(a.template) === 'cadquery';
+      const p = projectFile(root, a.path, cq ? /\.py$/i : /\.scad$/i);
+      const t = cq
+        ? { id: 'cadquery', en: 'CadQuery box', code: CQ_TEMPLATE }
+        : CAD_TEMPLATES.find((x) => x.id === s(a.template));
       if (!t) return { ok: false, content: 'Unknown template.', summary: 'sin plantilla' };
       if (existsSync(p))
         return { ok: false, content: `${s(a.path)} already exists.`, summary: 'ya existe' };
       await mkdir(dirname(p), { recursive: true });
       await writeFile(p, t.code, 'utf8');
-      const ps = parseScadParams(t.code);
+      const ps = cq ? parseCqParams(t.code) : parseScadParams(t.code);
       return {
         ok: true,
         content: `Created ${rel(root, p)} (${t.en}). Parameters: ${ps.map((x) => `${x.name}=${JSON.stringify(x.value)}`).join(', ')}. Check it with cad_render.`,
@@ -787,7 +855,7 @@ export async function runCadTool(
           content: 'The code is longer than 200000 characters.',
           summary: 'muy largo',
         };
-      const file = a.path ? projectFile(root, a.path, /\.scad$/i) : undefined;
+      const file = a.path ? projectFile(root, a.path, MODEL_SRC) : undefined;
       if (!file && !code)
         return { ok: false, content: 'Give "path" or "code".', summary: 'sin modelo' };
       if (file && !code && !existsSync(file))
@@ -810,7 +878,7 @@ export async function runCadTool(
         return {
           ok: true,
           content: [
-            `Rendered with ${r.engine === 'native' ? 'the installed OpenSCAD' : 'the built-in OpenSCAD'} in ${(r.ms / 1000).toFixed(1)} s. Size in mm (x × y × z).`,
+            `Rendered with ${r.engine === 'cadquery' ? `CadQuery ${r.version ?? ''}` : r.engine === 'native' ? 'the installed OpenSCAD' : 'the built-in OpenSCAD'} in ${(r.ms / 1000).toFixed(1)} s. Size in mm (x × y × z).`,
             describeMesh(m, c),
             ...(r.params.length
               ? [
@@ -829,25 +897,33 @@ export async function runCadTool(
         const log = (e as { log?: ScadLog }).log;
         return {
           ok: false,
-          content: `OpenSCAD could not build the model: ${(e as Error).message}${log ? `\n\n${logText(log, root)}` : ''}`,
+          content: `${file && /\.py$/i.test(file) ? 'CadQuery' : 'OpenSCAD'} could not build the model: ${(e as Error).message}${log ? `\n\n${logText(log, root)}` : ''}`,
           summary: 'error',
         };
       }
     }
     if (name === 'cad_export') {
-      const src = projectFile(root, a.path, /\.scad$/i);
+      const src = projectFile(root, a.path, MODEL_SRC);
       if (!existsSync(src))
         return { ok: false, content: `${s(a.path)} does not exist.`, summary: 'no existe' };
-      const fmt = (
-        (CAD_FORMATS as readonly string[]).includes(s(a.format)) ? s(a.format) : 'stl'
-      ) as CadFormat;
-      const out = a.out ? projectFile(root, a.out) : src.replace(/\.scad$/i, `.${fmt}`);
+      const fmt = exportFormat(src, a.format) as CadFormat | 'step' | null;
+      if (!fmt)
+        return {
+          ok: false,
+          content: `Formats for this model: ${(/\.py$/i.test(src) ? CQ_FORMATS : CAD_FORMATS).join(', ')}.`,
+          summary: 'formato',
+        };
+      const out = a.out ? projectFile(root, a.out) : src.replace(/\.(scad|py)$/i, `.${fmt}`);
       if (extname(out).toLowerCase() !== `.${fmt}`)
         return { ok: false, content: `"out" must end in .${fmt}.`, summary: 'extensión' };
-      const r = await cad.render(
-        { file: src, values: params, format: fmt, root, timeoutMs: 10 * 60_000 },
-        signal,
-      );
+      const job = { file: src, values: params, root, timeoutMs: 10 * 60_000 };
+      const r =
+        fmt === 'step'
+          ? await cad.cadquery!.render(
+              { ...job, format: 'step', ...(root ? { root } : {}) },
+              signal,
+            )
+          : await cad.render({ ...job, format: fmt }, signal);
       await mkdir(dirname(out), { recursive: true });
       await writeFile(out, r.data);
       let check = '';

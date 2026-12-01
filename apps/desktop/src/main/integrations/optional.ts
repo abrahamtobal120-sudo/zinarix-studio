@@ -1,6 +1,6 @@
 import {
   INTEGRATIONS,
-  optionalToolService,
+  optionalToolServices,
   type IntegrationId,
 } from '../../shared/integrations.js';
 import type { IntegrationCtx, IntegrationModule } from './types.js';
@@ -41,16 +41,17 @@ export function optionalTest(
  * of Zinarix always are; an optional tool only when its service is on and connected.
  */
 export function toolOffered(tool: string, active: (id: IntegrationId) => boolean): boolean {
-  const svc = optionalToolService(tool);
-  return !svc || active(svc);
+  const svcs = optionalToolServices(tool);
+  // web_search belongs to every search service: offered while any of them is active.
+  return !svcs.length || svcs.some((s) => active(s));
 }
 
 /** The services of each tool group made only of optional tools (hidden while all are off). */
 export function optionalGroups(): Map<string, IntegrationId[]> {
   const out = new Map<string, IntegrationId[]>();
   for (const m of MODULES) {
-    const svcs = [...new Set(m.tools.map((t) => optionalToolService(t.name)))];
-    if (svcs.every((s): s is IntegrationId => !!s)) out.set(m.group.id, svcs);
+    if (!m.tools.every((t) => optionalToolServices(t.name).length)) continue;
+    out.set(m.group.id, [...new Set(m.tools.flatMap((t) => optionalToolServices(t.name)))]);
   }
   return out;
 }

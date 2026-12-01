@@ -156,11 +156,23 @@ export function setAppDataDirs(dirs: string[]): void {
   appDirs = [...new Set(dirs)].map((d) => realish(resolve(d)).replace(/\\/g, '/'));
 }
 
+/** Folders inside the app data that hold the user's code (the tasks' worktrees, Fase 5A). */
+let openDirs: string[] = [];
+export function setAppDataOpenDirs(dirs: string[]): void {
+  openDirs = [...new Set(dirs)].map((d) =>
+    realish(resolve(d)).replace(/\\/g, '/').replace(/\/+$/, ''),
+  );
+}
+
 export function deniedPath(input: string, mode: 'read' | 'write'): string | null {
   const p = realish(resolve(input)).replace(/\\/g, '/');
   // Windows and macOS file systems ignore case: "~/.SSH/id_rsa" is the same file.
   const anyCase = process.platform === 'win32' || process.platform === 'darwin';
   const key = (x: string) => (anyCase ? x.toLowerCase() : x);
+  // The worktrees of background tasks live in the app data folder but are the user's code:
+  // a task (or its chat) reads and edits its own files there. Symlinks were resolved above,
+  // so a link inside a worktree that points at the vault is still refused.
+  if (openDirs.some((d) => key(p).startsWith(`${key(d)}/`))) return null;
   if (appDirs.some((d) => key(p) === key(d) || key(p).startsWith(`${key(d)}/`)))
     return 'Por seguridad la IA no puede acceder a contraseñas, llaves ni credenciales.';
   // The home folder through the same symlink resolution as the path (macOS: /var and /etc

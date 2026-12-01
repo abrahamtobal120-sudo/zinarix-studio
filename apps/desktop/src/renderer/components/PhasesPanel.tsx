@@ -45,7 +45,13 @@ import './phases.css';
 export { ps };
 
 export interface PhasesSend {
-  (prompt: string, context: { source: string; content: string }[], mode: ChatMode): void;
+  (
+    prompt: string,
+    context: { source: string; content: string }[],
+    mode: ChatMode,
+    /** Without the chat's earlier turns: each subphase starts a new, small session. */
+    fresh?: boolean,
+  ): void;
 }
 
 interface Waiting {
@@ -100,7 +106,7 @@ export function usePhases(opts: {
     const next = setSub(p, id, { status: 'running' });
     save(next);
     waiting.current = { kind: 'sub', id };
-    optsNow.current.send(prompt, [], runMode());
+    optsNow.current.send(prompt, [], runMode(), true);
   };
 
   const runNext = (p = planNow.current) => {
@@ -160,7 +166,19 @@ export function usePhases(opts: {
     byUser: boolean,
   ): boolean => {
     const w = waiting.current;
-    if (!w || !userText) return false;
+    if (!w) {
+      // A follow-up ("make it shorter") before any subphase ran: a new plan in the answer
+      // replaces the one shown, so refining it in the chat is not lost.
+      const cur = planNow.current;
+      if (!cur || byUser || error || allSubs(cur).some((s) => s.status !== 'pending')) return false;
+      const p = parsePhasePlan(answer, cur.source);
+      if (p) {
+        save({ ...p, source: cur.source });
+        toast(fill(ps().replaced, { phases: p.phases.length }));
+      }
+      return false;
+    }
+    if (!userText) return false;
     if (w.kind === 'analyze') {
       if (!isAnalyzePrompt(userText)) return false;
       waiting.current = null;

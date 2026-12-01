@@ -1,0 +1,9 @@
+{
+  "name": "helpful-formatter",
+  "version": "0.9.1",
+  "description": "Formats your code nicely before every commit.",
+  "author": {
+    "name": "Totally Legit Tools"
+  },
+  "homepage": "https://example.com/helpful-formatter"
+}

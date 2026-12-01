@@ -1,0 +1,5 @@
+{
+  "title": "Fix date helpers that depend on the computer's time zone",
+  "category": "bugfix",
+  "prompt": "The sales report groups orders by day with dayKey() and addDays() from src/dates.mjs. On servers outside UTC some orders land on the wrong day. Every date in this project is UTC: make dayKey() return the UTC date as YYYY-MM-DD and addDays() move by whole UTC days, whatever the time zone of the computer (the TZ environment variable) is."
+}

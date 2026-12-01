@@ -44,7 +44,13 @@ describe('agent safety', () => {
       'search',
       'edit_file',
       'write_file',
+      'apply_patch',
       'run_command',
+      // 0A.4: language server
+      'go_to_definition',
+      'find_references',
+      'rename_symbol',
+      'get_diagnostics',
       // browser
       'browser_open',
       'browser_read',
@@ -89,6 +95,7 @@ describe('agent safety', () => {
       'gcloud_objects',
       'gcloud_sql_instances',
       'gcloud_resources',
+      'generate_avatar',
       'generate_image',
       'generate_speech',
       'generate_video',
@@ -96,8 +103,13 @@ describe('agent safety', () => {
       // system
       'network_status',
       'http_request',
+      // 2.5b: a web page as text without the visible browser
+      'web_fetch',
       'image_edit',
       'image_remove_bg',
+      // 0C.1 (Imagen 1B–1C): upscale on this PC or Replicate, edit with an AI model
+      'image_upscale',
+      'edit_image',
       'image_info',
       // Fase 2A / 2B (plan de funciones): notebooks and Docker
       'notebook_read',
@@ -136,6 +148,7 @@ describe('agent safety', () => {
       'godot_scene_edit',
       'godot_check',
       'godot_export',
+      'engine_build',
       'game_new',
       'web_game_url',
       // Fase 7 (plan de funciones): CAD (OpenSCAD), 3D printing and Blender edits
@@ -160,6 +173,8 @@ describe('agent safety', () => {
       'design_new',
       'svg_render',
       'svg_export',
+      // Fase 2.2b: diagrams from the code (Mermaid, exported to SVG / PNG)
+      'diagram',
       'sql_query',
       'read_system_file',
       'write_system_file',
@@ -347,6 +362,35 @@ describe('actions beyond the project', () => {
         'write',
       ),
     ).not.toBeNull();
+  });
+
+  it('lets a background task read and edit its own worktree inside the app data folder', async () => {
+    const { deniedPath, setAppDataDirs, setAppDataOpenDirs } =
+      await import('../src/main/system.js');
+    const { homedir } = await import('node:os');
+    const { join } = await import('node:path');
+    // Where the installed app keeps its data (and so the tasks' worktrees).
+    const data =
+      process.platform === 'win32'
+        ? join(homedir(), 'AppData', 'Roaming', 'Zinarix Studio')
+        : process.platform === 'darwin'
+          ? join(homedir(), 'Library', 'Application Support', 'Zinarix Studio')
+          : join(homedir(), '.config', 'Zinarix Studio');
+    const file = join(data, 'worktrees', 'abc123', '1234abcd', 'src', 'suma.js');
+    setAppDataDirs([data]);
+    try {
+      expect(deniedPath(file, 'read')).not.toBeNull();
+      setAppDataOpenDirs([join(data, 'worktrees')]);
+      expect(deniedPath(file, 'read')).toBeNull();
+      expect(deniedPath(file, 'write')).toBeNull();
+      // Only inside it: the folder itself, the vault and the config stay closed.
+      expect(deniedPath(join(data, 'worktrees'), 'read')).not.toBeNull();
+      expect(deniedPath(join(data, 'vault.json'), 'read')).not.toBeNull();
+      expect(deniedPath(join(data, 'worktrees-old', 'x'), 'read')).not.toBeNull();
+    } finally {
+      setAppDataOpenDirs([]);
+      setAppDataDirs([]);
+    }
   });
 
   it('treats anything but a single read as a SQL write', async () => {

@@ -4,6 +4,8 @@ import { api, refreshSettings, setState, updatePrefs, useStore } from '../../sto
 import { Icon } from '../Icon';
 import { HelperSettings } from '../helper/HelperSettings';
 import { SuggestionSettings } from '../SuggestionSettings';
+import { CriticSettings } from './CriticSettings';
+import { RiskJudgeSettings } from './RiskJudgeSettings';
 import { Button } from '../../ui';
 import { Toggle } from './Toggle';
 
@@ -42,6 +44,8 @@ export function AiSection() {
           {t('rulesEdit')}
         </Button>
       </div>
+      <CriticSettings />
+      <RiskJudgeSettings />
       <Toggle
         label={t('setLocalOnly')}
         hint={t('setLocalOnlyHint')}

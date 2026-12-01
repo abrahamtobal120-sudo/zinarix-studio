@@ -14,6 +14,7 @@ import { QuestionCard } from '../AgentPlan';
 import type { ToolStep } from './types';
 import { ApprovalRow } from './ApprovalRow';
 import { GeneratedImages } from './GeneratedImages';
+import { McpAppFrame } from '../mcpApps/McpAppFrame';
 import { announceApproval, announceQuestion, announceToolEnd, approvalText } from './agentA11y';
 import { nameDiffSides } from '../../readerTexts';
 
@@ -23,10 +24,12 @@ export const TOOL_ICON: Record<string, IconName> = {
   search: 'search',
   edit_file: 'edit',
   write_file: 'filePlus',
+  apply_patch: 'edit',
   run_command: 'terminal',
   tree: 'tree',
   glob: 'filter',
   read_many_files: 'books',
+  web_fetch: 'globe',
   browser_open: 'globe',
   browser_read: 'eye',
   browser_click: 'pointer',
@@ -47,6 +50,10 @@ export const TOOL_ICON: Record<string, IconName> = {
   file_hash: 'hash',
   list_ai_models: 'cpu',
   delegate_to_ai: 'users',
+  agent_message: 'send',
+  critic_review: 'eye',
+  risk_check: 'shield',
+  goal_check: 'check',
   mail_accounts: 'users',
   mail_folders: 'folder',
   mail_list: 'mail',
@@ -106,6 +113,7 @@ export function toolTitle(step: ToolStep): string {
     case 'read_many_files':
       return Array.isArray(a.paths) ? a.paths.join(', ') : String(a.pattern ?? '');
     case 'browser_open':
+    case 'web_fetch':
       return String(a.url ?? '');
     case 'browser_click':
       return `[${String(a.ref ?? '')}]`;
@@ -131,6 +139,14 @@ export function toolTitle(step: ToolStep): string {
       return '';
     case 'delegate_to_ai':
       return `${String(a.model ?? '')} · ${String(a.task ?? '').slice(0, 120)}`;
+    case 'agent_message':
+      return `→ ${String(a.to ?? '')} · ${String(a.text ?? '').slice(0, 120)}`;
+    case 'critic_review':
+      return Array.isArray(a.files) ? a.files.map(String).join(', ') : '';
+    case 'goal_check':
+      return `${Number(a.round) ? `${Number(a.round)}/${String(a.of ?? '')} · ` : ''}${Array.isArray(a.commands) ? a.commands.map(String).join(' · ') : ''}`;
+    case 'risk_check':
+      return `${String(a.model ?? '')} · ${String(a.command ?? '').slice(0, 120)}`;
     case 'mail_accounts':
     case 'supabase_accounts':
     case 'vercel_accounts':
@@ -171,9 +187,26 @@ export function toolTitle(step: ToolStep): string {
     case 'mail_save_draft':
     case 'mail_send':
       return `${mailFrom(a)}${String(a.to ?? '')} · ${String(a.subject ?? '')}`;
+    case 'apply_patch':
+      return patchFiles(String(a.patch ?? '')).join(', ');
     default:
       return String(a.path ?? '.');
   }
+}
+
+/** The files an apply_patch text names (Codex sections or unified diff headers). */
+export function patchFiles(patch: string): string[] {
+  const out = new Set<string>();
+  for (const line of patch.split(/\r?\n/)) {
+    const m =
+      /^\*\*\* (?:Add|Update|Delete) File:\s*(.+)$/.exec(line) ??
+      /^\*\*\* Move to:\s*(.+)$/.exec(line) ??
+      /^\+\+\+ (?:b\/)?(.+?)(?:\t.*)?$/.exec(line);
+    if (m && m[1]!.trim() !== '/dev/null') out.add(m[1]!.trim());
+    const gone = /^--- (?:a\/)?(.+?)(?:\t.*)?$/.exec(line);
+    if (gone && gone[1]!.trim() !== '/dev/null') out.add(gone[1]!.trim());
+  }
+  return [...out];
 }
 
 export function DiffView({ before, after, path }: { before: string; after: string; path: string }) {
@@ -401,7 +434,9 @@ export const ToolCard = memo(function ToolCard({
             <DiffView before={p.before} after={p.after} path={p.path} />
           )}
           {step.output &&
-            (step.name === 'delegate_to_ai' ? (
+            (step.name === 'delegate_to_ai' ||
+            step.name === 'critic_review' ||
+            step.name === 'goal_check' ? (
               <div className="tool-output tool-helper-answer">
                 <Markdown text={step.output.slice(-20000)} streaming={step.status === 'running'} />
               </div>
@@ -412,6 +447,8 @@ export const ToolCard = memo(function ToolCard({
       )}
       {/* F6.4.4: the pictures generate_image made, named by what was asked for. */}
       <GeneratedImages step={step} />
+      {/* 4.1d: the MCP App of the tool, in a sandboxed frame (open or not, like the pictures). */}
+      {step.app && <McpAppFrame app={step.app} rid={rid} />}
       {step.status === 'approval' && step.name === 'ask_user' && p?.question && (
         <QuestionCard q={p.question} onAnswer={answerQuestion} />
       )}

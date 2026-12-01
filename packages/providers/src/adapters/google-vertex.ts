@@ -4,9 +4,11 @@ import { isAbsolute } from 'node:path';
 import { OmniError } from '@omni/shared';
 import type { ChatChunk, ChatRequest, ModelInfo } from '@omni/shared';
 import { redact, registerSecret } from '@omni/security';
-import { abortError, request } from '../http.js';
+import { abortError, request, requestJson } from '../http.js';
+import { prefixHash } from '../promptCache.js';
 import { catalogModels } from '../models.js';
 import type { ProviderAdapter, ProviderConfig } from '../types.js';
+import { applyGeminiCache, cacheRejected, dropGeminiCache } from './gemini-cache.js';
 import { geminiBody, readGeminiStream } from './google-gemini.js';
 import { testViaModelsOrChat } from './openai-compatible.js';
 
@@ -344,12 +346,38 @@ function customRoot(cfg: ProviderConfig): string | undefined {
   return base.replace(/\/v1$/, '');
 }
 
+/**
+ * A1: `{host}/v1/projects/{p}/locations/{l}/cachedContents` and the model resource a cache is
+ * made for. Undefined without a project (express mode has no explicit caching).
+ */
+export function vertexCacheUrls(o: {
+  location?: string;
+  projectId?: string;
+  model: string;
+  root?: string;
+}): { url: string; model: string } | undefined {
+  const project = o.projectId?.trim();
+  if (!project) return undefined;
+  const location = o.location?.trim().toLowerCase() || 'global';
+  // Reuses vertexUrl's checks of the project and the location.
+  const gen = vertexUrl({ ...o, method: 'generateContent' });
+  const base = gen.slice(0, gen.indexOf('/publishers/google/models/'));
+  return {
+    url: `${base}/cachedContents`,
+    model: `projects/${project}/locations/${location}/publishers/google/models/${vertexModelId(o.model)}`,
+  };
+}
+
 async function endpoint(
   cfg: ProviderConfig,
   model: string,
   method: VertexUrlOptions['method'],
   signal?: AbortSignal,
-): Promise<{ url: string; headers: Record<string, string> }> {
+): Promise<{
+  url: string;
+  headers: Record<string, string>;
+  cache?: { url: string; model: string };
+}> {
   const auth = await resolveVertexAuth(cfg, signal);
   if (!auth.projectId && !auth.projectOptional)
     throw new OmniError(
@@ -364,7 +392,13 @@ async function endpoint(
     method,
     root: customRoot(cfg),
   });
-  return { url, headers: auth.headers };
+  const cache = vertexCacheUrls({
+    location: cfg.params?.location,
+    projectId: auth.projectId,
+    model,
+    root: customRoot(cfg),
+  });
+  return { url, headers: auth.headers, ...(cache ? { cache } : {}) };
 }
 
 async function* chat(
@@ -372,19 +406,35 @@ async function* chat(
   req: ChatRequest,
   signal: AbortSignal,
 ): AsyncGenerator<ChatChunk> {
-  const { url, headers } = await endpoint(cfg, req.model, 'streamGenerateContent', signal);
+  const { url, headers, cache } = await endpoint(cfg, req.model, 'streamGenerateContent', signal);
   // apiKey is dropped so http.ts does not add the catalog auth header with the raw secret.
-  const res = await request(
-    { ...cfg, apiKey: undefined },
-    {
-      method: 'POST',
-      path: url,
-      query: { alt: 'sse' },
-      body: geminiBody(req, RAW_TAG),
-      headers,
-      signal,
-    },
-  );
+  const bare = { ...cfg, apiKey: undefined };
+  const plain = geminiBody(req, RAW_TAG);
+  const send = (body: Record<string, unknown>) =>
+    request(bare, { method: 'POST', path: url, query: { alt: 'sse' }, body, headers, signal });
+  // A1: explicit cache of system + tools (see gemini-cache.ts); needs a project.
+  const cached = cache
+    ? await applyGeminiCache(plain, {
+        scope: `${cfg.entry.id}|${cache.url}|${prefixHash(cfg.apiKey?.reveal() ?? '')}`,
+        model: cache.model,
+        create: (body) =>
+          requestJson<{ name?: string; expireTime?: string }>(bare, {
+            method: 'POST',
+            path: cache.url,
+            body,
+            headers,
+            signal,
+          }),
+      })
+    : { body: plain };
+  let res: Response;
+  try {
+    res = await send(cached.body);
+  } catch (e) {
+    if (!cached.name || !cacheRejected(e)) throw e;
+    dropGeminiCache(cached.name);
+    res = await send(plain);
+  }
   yield* readGeminiStream(cfg, res, signal, RAW_TAG);
 }
 

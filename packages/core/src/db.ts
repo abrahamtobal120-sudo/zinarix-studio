@@ -65,7 +65,38 @@ const MIGRATIONS: string[] = [
      fp TEXT NOT NULL,
      PRIMARY KEY (kind, id)
    );`,
+  // 4: search in every past chat (2.6). messages_fts holds the readable text of each user /
+  // assistant message (accents folded), kept in step by triggers, so appends, cloud imports,
+  // rewinds and deletes (also the cascade from a deleted conversation) never leave it stale.
+  // message_vectors keeps the embeddings of those texts (one row per part of a long message).
+  `CREATE VIRTUAL TABLE messages_fts USING fts5(text, tokenize = 'unicode61 remove_diacritics 2');
+   CREATE TRIGGER messages_fts_insert AFTER INSERT ON messages
+   WHEN new.role IN ('user', 'assistant') BEGIN
+     INSERT INTO messages_fts (rowid, text) VALUES (new.id, ${messageText('new.content_json')});
+   END;
+   CREATE TRIGGER messages_fts_delete AFTER DELETE ON messages BEGIN
+     DELETE FROM messages_fts WHERE rowid = old.id;
+   END;
+   INSERT INTO messages_fts (rowid, text)
+     SELECT id, ${messageText('content_json')} FROM messages WHERE role IN ('user', 'assistant');
+   CREATE TABLE message_vectors (
+     message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+     part INTEGER NOT NULL,
+     model TEXT NOT NULL,
+     vec BLOB NOT NULL,
+     PRIMARY KEY (message_id, part)
+   );
+   CREATE INDEX message_vectors_model ON message_vectors (model, message_id);`,
 ];
+
+/** SQL for the readable text of a stored ChatMessage: its string, or its text parts joined. */
+function messageText(json: string): string {
+  return `COALESCE(CASE WHEN json_type(${json}, '$.content') = 'text'
+       THEN json_extract(${json}, '$.content')
+       ELSE (SELECT group_concat(json_extract(p.value, '$.text'), char(10))
+             FROM json_each(${json}, '$.content') p
+             WHERE json_extract(p.value, '$.type') = 'text') END, '')`;
+}
 
 export type Db = DatabaseSync;
 

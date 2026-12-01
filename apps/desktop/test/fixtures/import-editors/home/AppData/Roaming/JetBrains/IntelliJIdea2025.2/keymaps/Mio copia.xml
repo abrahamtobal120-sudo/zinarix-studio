@@ -1,0 +1,16 @@
+<keymap version="1" name="Mio copia" parent="Mio">
+  <action id="GotoFile">
+    <keyboard-shortcut first-keystroke="ctrl E" />
+  </action>
+  <action id="SaveAll">
+    <keyboard-shortcut first-keystroke="ctrl S" />
+    <keyboard-shortcut first-keystroke="ctrl K" second-keystroke="ctrl S" />
+  </action>
+  <action id="FileStructurePopup">
+    <keyboard-shortcut first-keystroke="meta F12" />
+  </action>
+  <action id="ShowSettings">
+    <keyboard-shortcut first-keystroke="ctrl alt NUMPAD5" />
+  </action>
+  <action id="Vcs.Push" />
+</keymap>

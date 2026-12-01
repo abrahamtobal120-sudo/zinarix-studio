@@ -1,0 +1,5 @@
+{
+  "title": "Move a module to another folder and fix every import",
+  "category": "refactor",
+  "prompt": "Move src/utils/strings.mjs to src/text/strings.mjs (same content) and update every import of it in the project, including the tests and the docs. The old file must no longer exist, and src/utils/ must keep its other files."
+}

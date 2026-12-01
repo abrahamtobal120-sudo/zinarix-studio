@@ -27,11 +27,7 @@ import {
   modelUrlOf,
 } from '../src/shared/gen3d.js';
 import { Gen3DService } from '../src/main/studio3d/gen3d.js';
-import {
-  gen3dRequestOf,
-  scene3dPreview,
-  SCENE3D_TOOLS,
-} from '../src/main/studio3d/scene3dTools.js';
+import { gen3dRequestOf, scene3dPreview, SCENE3D_TOOLS } from '../src/main/studio3d/scene3dTools.js';
 import { alwaysAsks, decide } from '../src/shared/approvalPolicy.js';
 
 const tmp = mkdtempSync(join(tmpdir(), 'z3dgen-'));

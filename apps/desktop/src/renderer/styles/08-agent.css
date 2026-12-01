@@ -575,6 +575,25 @@
     background: var(--bg-4);
     color: var(--fg);
   }
+  /* Fase 1.5a: "Auto" (Zinarix picks the model of each turn) and its latest choices. */
+  .mp-avatar.auto {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+  .mp-auto-log {
+    grid-column: 1 / -1;
+  }
+  .mp-auto-log ul {
+    margin: var(--space-1) 0 0;
+    padding-left: var(--space-4);
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .mp-auto-log li {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .mp-card-body {
     display: flex;
     flex-direction: column;

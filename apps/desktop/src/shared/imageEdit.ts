@@ -11,6 +11,7 @@
  * backdrop colour.
  */
 import { applyMask, fillBackdrop, parseHex } from './bgRemove.js';
+import { BLEND_MODES, blendChannel, type BlendMode } from './paint.js';
 
 export interface Rgba {
   width: number;
@@ -891,4 +892,282 @@ export function editedName(path: string, format?: ImageFormat): string {
   const m = /^(.*?)(\.[^./\\]+)?$/.exec(path)!;
   const ext = format ? `.${format}` : (m[2] ?? '.png');
   return `${m[1]}-editada${ext}`;
+}
+
+/** "fotos/gato.jpg" → "fotos/gato-ia.png" (Fase 1C: a picture edited by an AI model). */
+export function aiEditedName(path: string): string {
+  return path.replace(/(\.[^./\\]+)?$/, '-ia.png');
+}
+
+// ------------------------------------------------------------------- Fase 1C: AI edit masks
+
+/**
+ * A mask is one byte per pixel: 255 = the AI may change it, 0 = keep the original. The editor
+ * paints it with a brush; the agent gives a box.
+ */
+export function maskFromBox(w: number, h: number, box: CropRect): Uint8Array {
+  const m = new Uint8Array(w * h);
+  const x0 = clamp(Math.round(box.x), 0, w);
+  const y0 = clamp(Math.round(box.y), 0, h);
+  const x1 = clamp(Math.round(box.x + box.w), 0, w);
+  const y1 = clamp(Math.round(box.y + box.h), 0, h);
+  for (let y = y0; y < y1; y++) m.fill(255, y * w + x0, y * w + x1);
+  return m;
+}
+
+/** A softer edge (blur of the mask), so the change blends into the photo. */
+export function featherMask(m: Uint8Array, w: number, h: number, radius: number): Uint8Array {
+  if (radius <= 0) return m;
+  const g = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    g[i * 4] = g[i * 4 + 1] = g[i * 4 + 2] = m[i]!;
+    g[i * 4 + 3] = 255;
+  }
+  const b = blurImage({ width: w, height: h, data: g }, radius);
+  const out = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) out[i] = b.data[i * 4]!;
+  return out;
+}
+
+/** The mask image providers take: transparent where the AI may change it, opaque elsewhere. */
+export function providerMask(m: Uint8Array, w: number, h: number): Rgba {
+  const d = new Uint8ClampedArray(w * h * 4);
+  for (let i = 0; i < w * h; i++) {
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = 255;
+    d[i * 4 + 3] = m[i]! >= 128 ? 0 : 255;
+  }
+  return { width: w, height: h, data: d };
+}
+
+/** The original with the edited picture only where the mask says (the rest stays as it was). */
+export function mergeByMask(orig: Rgba, edited: Rgba, m: Uint8Array): Rgba {
+  const e =
+    edited.width === orig.width && edited.height === orig.height
+      ? edited
+      : resizeImage(edited, orig.width, orig.height);
+  const d = new Uint8ClampedArray(orig.data);
+  for (let i = 0; i < orig.width * orig.height; i++) {
+    const k = m[i]! / 255;
+    if (!k) continue;
+    for (let c = 0; c < 4; c++) d[i * 4 + c] = d[i * 4 + c]! * (1 - k) + e.data[i * 4 + c]! * k;
+  }
+  return { width: orig.width, height: orig.height, data: d };
+}
+
+/** The picture with the mask as its alpha (the AI result as a layer that covers only the zone). */
+export function withMaskAlpha(img: Rgba, m: Uint8Array): Rgba {
+  const d = new Uint8ClampedArray(img.data);
+  for (let i = 0; i < img.width * img.height; i++) d[i * 4 + 3] = (d[i * 4 + 3]! * m[i]!) / 255;
+  return { width: img.width, height: img.height, data: d };
+}
+
+// ------------------------------------------------------------------- Fase 1D: layers
+
+/**
+ * Layers of the photo editor: the photo (with its edit) is the bottom layer, "Fondo"; above it,
+ * pictures placed on the canvas (from a file, an AI edit or an AI generation), each with its
+ * place and size in pixels of the edited photo, opacity, blend mode and visibility.
+ */
+export interface PhotoLayer {
+  id: string;
+  /** The pixels it shows (the editor's worker keeps them by id); a duplicate shares them. */
+  src?: string;
+  name: string;
+  visible: boolean;
+  /** 0…1 */
+  opacity: number;
+  blend: BlendMode;
+  /** Top-left corner and size, in pixels of the edited photo (may go past its edges). */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The bottom layer (the photo itself). */
+export interface PhotoBase {
+  visible: boolean;
+  opacity: number;
+}
+
+export const MAX_PHOTO_LAYERS = 24;
+export const PHOTO_EXT = 'zimg';
+
+/** A layer from untrusted data (a project file, an IPC message), or null when it is not one. */
+export function cleanLayer(x: unknown, i = 0): PhotoLayer | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  const fin = (v: unknown, d: number) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  if (!(fin(o.w, 0) >= 1 && fin(o.h, 0) >= 1)) return null;
+  return {
+    id: typeof o.id === 'string' && o.id ? o.id.slice(0, 40) : `l${i + 1}`,
+    name:
+      typeof o.name === 'string' && o.name.trim() ? o.name.trim().slice(0, 60) : `Capa ${i + 1}`,
+    visible: o.visible !== false,
+    opacity: clamp(fin(o.opacity, 1), 0, 1),
+    blend: BLEND_MODES.includes(o.blend as BlendMode) ? (o.blend as BlendMode) : 'normal',
+    x: clamp(Math.round(fin(o.x, 0)), -MAX_SIDE * 2, MAX_SIDE * 2),
+    y: clamp(Math.round(fin(o.y, 0)), -MAX_SIDE * 2, MAX_SIDE * 2),
+    w: clamp(Math.round(fin(o.w, 1)), 1, MAX_SIDE * 2),
+    h: clamp(Math.round(fin(o.h, 1)), 1, MAX_SIDE * 2),
+  };
+}
+
+/** Where a w × h picture goes on a W × H canvas: centred, as big as fits (or covering it). */
+export function fitLayer(
+  w: number,
+  h: number,
+  W: number,
+  H: number,
+  mode: 'contain' | 'cover' | 'fill' = 'contain',
+): { x: number; y: number; w: number; h: number } {
+  if (mode === 'fill') return { x: 0, y: 0, w: W, h: H };
+  const k = mode === 'cover' ? Math.max(W / w, H / h) : Math.min(1, W / w, H / h);
+  const lw = Math.max(1, Math.round(w * k));
+  const lh = Math.max(1, Math.round(h * k));
+  return { x: Math.round((W - lw) / 2), y: Math.round((H - lh) / 2), w: lw, h: lh };
+}
+
+/**
+ * Draws `src` (already at its final size) over `dst` at x, y with an opacity and a blend mode,
+ * in place (W3C: the blend is weighted by the backdrop's alpha, then source-over).
+ */
+export function compositeLayer(
+  dst: Rgba,
+  src: Rgba,
+  x: number,
+  y: number,
+  opacity = 1,
+  blend: BlendMode = 'normal',
+): void {
+  const ox = Math.round(x);
+  const oy = Math.round(y);
+  const x0 = Math.max(0, ox);
+  const y0 = Math.max(0, oy);
+  const x1 = Math.min(dst.width, ox + src.width);
+  const y1 = Math.min(dst.height, oy + src.height);
+  const op = clamp(opacity, 0, 1);
+  if (x1 <= x0 || y1 <= y0 || op <= 0) return;
+  const d = dst.data;
+  const s = src.data;
+  for (let py = y0; py < y1; py++) {
+    let di = (py * dst.width + x0) * 4;
+    let si = ((py - oy) * src.width + (x0 - ox)) * 4;
+    for (let px = x0; px < x1; px++, di += 4, si += 4) {
+      const as = (s[si + 3]! / 255) * op;
+      if (as <= 0) continue;
+      const ab = d[di + 3]! / 255;
+      const ao = as + ab * (1 - as);
+      for (let c = 0; c < 3; c++) {
+        const cs = s[si + c]! / 255;
+        const cb = d[di + c]! / 255;
+        const mixed = blend === 'normal' ? cs : (1 - ab) * cs + ab * blendChannel(blend, cb, cs);
+        d[di + c] = Math.round(((as * mixed + ab * cb * (1 - as)) / ao) * 255);
+      }
+      d[di + 3] = Math.round(ao * 255);
+    }
+  }
+}
+
+/** The photo layer, then every visible layer on top (`scale` < 1 for the editor's preview). */
+export function flattenLayers(
+  base: Rgba,
+  baseLayer: PhotoBase,
+  layers: { layer: PhotoLayer; img: Rgba }[],
+  scale = 1,
+): Rgba {
+  const out: Rgba = baseLayer.visible
+    ? { width: base.width, height: base.height, data: new Uint8ClampedArray(base.data) }
+    : {
+        width: base.width,
+        height: base.height,
+        data: new Uint8ClampedArray(base.width * base.height * 4),
+      };
+  if (baseLayer.visible && baseLayer.opacity < 1)
+    for (let i = 3; i < out.data.length; i += 4)
+      out.data[i] = out.data[i]! * clamp(baseLayer.opacity, 0, 1);
+  for (const { layer: l, img } of layers) {
+    if (!l.visible || l.opacity <= 0) continue;
+    const w = Math.max(1, Math.round(l.w * scale));
+    const h = Math.max(1, Math.round(l.h * scale));
+    const fitted = img.width === w && img.height === h ? img : resizeImage(img, w, h);
+    compositeLayer(out, fitted, l.x * scale, l.y * scale, l.opacity, l.blend);
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------- Fase 1D: project file
+
+/** A layer in the project file: its settings and its pixels as PNG (base64). */
+export interface PhotoLayerFile extends Omit<PhotoLayer, 'id' | 'src'> {
+  png: string;
+}
+
+/**
+ * .zimg: the photo editor's own format, JSON with the pictures inside as PNG. The original photo
+ * is kept untouched with its edit (so everything can still be changed), plus the background
+ * mask when it was removed, plus the layers. "Exportar PNG" flattens it.
+ */
+export interface PhotoProject {
+  format: 'zinarix-photo';
+  version: 1;
+  base: PhotoBase & {
+    /** The original photo, PNG base64. */
+    png: string;
+    edit: ImageEdit;
+    /** Background-removal mask (grey PNG base64), when the edit has cutout. */
+    mask?: string;
+  };
+  /** Bottom to top. */
+  layers: PhotoLayerFile[];
+}
+
+const b64 = (v: unknown): string =>
+  typeof v === 'string' ? v.replace(/^data:image\/png;base64,/, '').replace(/\s+/g, '') : '';
+
+/** Checks a .zimg file (throws with a readable reason). The edit is cleaned once decoded. */
+export function parsePhotoProject(text: string): PhotoProject {
+  let j: unknown;
+  try {
+    j = JSON.parse(text);
+  } catch {
+    throw new Error('El proyecto de imagen está dañado (no es JSON).');
+  }
+  const o = j as Partial<PhotoProject>;
+  if (!o || o.format !== 'zinarix-photo')
+    throw new Error('Esto no es un proyecto de imagen de Zinarix (.zimg).');
+  const base = o.base;
+  const png = b64(base?.png);
+  if (!png || !/^[A-Za-z0-9+/]+=*$/.test(png)) throw new Error('El proyecto no trae la foto.');
+  const layers: PhotoLayerFile[] = [];
+  const list = Array.isArray(o.layers) ? o.layers.slice(0, MAX_PHOTO_LAYERS) : [];
+  for (const [i, l] of list.entries()) {
+    const c = cleanLayer(l, i);
+    const lp = b64((l as { png?: unknown } | null)?.png);
+    if (!c || !lp) continue;
+    const { id: _id, src: _src, ...rest } = c;
+    layers.push({ ...rest, png: lp });
+  }
+  const mask = b64(base?.mask);
+  return {
+    format: 'zinarix-photo',
+    version: 1,
+    base: {
+      png,
+      edit: base?.edit && typeof base.edit === 'object' ? base.edit : {},
+      visible: base?.visible !== false,
+      opacity: Number.isFinite(Number(base?.opacity)) ? clamp(Number(base!.opacity), 0, 1) : 1,
+      ...(mask ? { mask } : {}),
+    },
+    layers,
+  };
+}
+
+export function serializePhotoProject(p: Omit<PhotoProject, 'format' | 'version'>): string {
+  return JSON.stringify({ format: 'zinarix-photo', version: 1, base: p.base, layers: p.layers });
+}
+
+/** "fotos/gato.jpg" → "fotos/gato.zimg". */
+export function projectName(path: string): string {
+  return path.replace(/(\.[^./\\]+)?$/, `.${PHOTO_EXT}`);
 }

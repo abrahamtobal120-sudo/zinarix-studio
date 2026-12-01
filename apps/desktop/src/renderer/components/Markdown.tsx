@@ -10,11 +10,14 @@ import { Icon } from './Icon';
 import { runInTerminal } from './Terminal';
 import { CopyButton } from '../ui/Feedback';
 import { flagOn } from '../flagSource';
+import { isMermaidLang } from '../mermaid';
+import { MermaidBlock } from './MermaidBlock';
 import { tcap } from '../tableStrings';
 
 /**
  * Minimal, injection-safe Markdown: builds React elements (no innerHTML), so model output
- * can never execute script in the renderer. Supports fences, headings, lists, quotes, tables,
+ * can never execute script in the renderer. The one exception is a ```mermaid diagram, whose SVG
+ * is sanitized with DOMPurify before it is shown (see ../mermaid.ts). Supports fences, headings, lists, quotes, tables,
  * inline code, bold, italics and links (http(s), opened in the built-in browser).
  *
  * Streaming (Redesign F5.3.3): every top-level block is its own memoized `Block`, keyed by its
@@ -46,7 +49,7 @@ export const Markdown = memo(function Markdown({
       const code = readFence(lines, i);
       i = code.next;
       push('code', lines.slice(start, i).join('\n'), () => (
-        <CodeBlock lang={code.lang} code={code.text} done={code.closed || !streaming} />
+        <FenceBlock lang={code.lang} code={code.text} done={code.closed || !streaming} />
       ));
       continue;
     }
@@ -297,7 +300,7 @@ function List({ list, streaming }: { list: ParsedList; streaming?: boolean }) {
         'list' in part ? (
           <List key={k} list={part.list} streaming={streaming} />
         ) : 'fence' in part ? (
-          <CodeBlock
+          <FenceBlock
             key={k}
             lang={part.fence.lang}
             code={part.fence.text}
@@ -388,6 +391,15 @@ const LANG_EXT: Record<string, string> = {
   text: 'txt',
   '': 'txt',
 };
+
+/** A fenced block: ```mermaid is drawn as a diagram (Fase 2.2a), the rest is code. */
+function FenceBlock({ lang, code, done }: { lang: string; code: string; done: boolean }) {
+  return isMermaidLang(lang) ? (
+    <MermaidBlock code={code} done={done} />
+  ) : (
+    <CodeBlock lang={lang} code={code} done={done} />
+  );
+}
 
 const SHELL = /^(bash|sh|shell|zsh|console|terminal|powershell|ps1|cmd)$/i;
 

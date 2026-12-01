@@ -349,6 +349,7 @@ export function AddMenu({
   onToggleSaver,
   onToggleIncludeFile,
   onTasks,
+  onUntilTests,
   onOpenTerminal,
   onTerminal,
 }: {
@@ -377,6 +378,8 @@ export function AddMenu({
   onToggleSaver: () => void;
   onToggleIncludeFile: () => void;
   onTasks: () => void;
+  /** Fase 1.7b: "Hasta que pasen las pruebas" (null hides it: no folder). */
+  onUntilTests?: (() => void) | null;
   onOpenTerminal: () => void;
   onTerminal: (id: number, what: 'session' | 'selection') => void;
 }) {
@@ -446,6 +449,14 @@ export function AddMenu({
       onCheckedChange: onToggleIncludeFile,
     },
   );
+  if (onUntilTests) {
+    items.push({
+      icon: <Icon name="beaker" size={14} />,
+      label: t('untilTests'),
+      title: t('untilTestsTitle'),
+      onSelect: onUntilTests,
+    });
+  }
   if (showTasks) {
     items.push({
       icon: <Icon name="layers" size={14} />,

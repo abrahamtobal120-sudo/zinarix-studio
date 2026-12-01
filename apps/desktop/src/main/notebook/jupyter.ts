@@ -22,6 +22,13 @@ import {
   type KernelMessage,
   type NotebookEvent,
 } from '../../shared/notebook.js';
+import {
+  decodeWsBinary,
+  encodeWsBinary,
+  OUTPUT_MSGS,
+  WidgetStore,
+  type WidgetSnapshot,
+} from '../../shared/nbWidgets.js';
 
 /**
  * Notebook kernels through a local Jupyter Server: one `python -m jupyter_server` per window,
@@ -127,7 +134,14 @@ class JupyterServer {
         cwd: root,
         windowsHide: true,
         // The token goes through the environment (not the command line, visible to others).
-        env: { ...childEnv(process.env), JUPYTER_TOKEN: token, PYTHONUNBUFFERED: '1' },
+        env: {
+          // 0C.2: Plotly sends only its figure (drawn by the editor), not 3 MB of inline JS
+          // per notebook; a renderer the user picked still wins.
+          PLOTLY_RENDERER: 'plotly_mimetype',
+          ...childEnv(process.env),
+          JUPYTER_TOKEN: token,
+          PYTHONUNBUFFERED: '1',
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
       },
     );
@@ -222,6 +236,15 @@ interface Session {
   pending: Map<string, string>;
   /** Other shell requests (complete, inspect, variables) waiting for their reply. */
   replies: Map<string, (content: JsonObject) => void>;
+  /** 0C.2: the kernel's ipywidgets models and their latest state. */
+  widgets: WidgetStore;
+  /** comm_msg ids the window sent, until the kernel is idle again after each. */
+  commSent: Set<string>;
+  /** Cells whose execute_reply or iopub idle came, waiting for the other (see settle). */
+  finishing: Map<
+    string,
+    { reply?: JsonObject; idle?: boolean; timer?: ReturnType<typeof setTimeout> }
+  >;
 }
 
 export class NotebookKernels {
@@ -426,7 +449,12 @@ export class NotebookKernels {
         info: spec,
         pending: new Map(),
         replies: new Map(),
+        widgets: new WidgetStore(),
+        commSent: new Set(),
+        finishing: new Map(),
       };
+      // Widget buffers come as binary frames.
+      ws.binaryType = 'arraybuffer';
       ws.addEventListener('message', (ev) => this.onMessage(session, ev.data));
       ws.addEventListener('close', () => {
         if (this.sessions.has(rel)) {
@@ -443,30 +471,77 @@ export class NotebookKernels {
     }
   }
 
+  /**
+   * A cell ends when the kernel both replied on shell and went idle on iopub for it: the
+   * reply often comes first (shell and iopub are separate sockets), and outputs still on their
+   * way (a print after display() of widgets) would otherwise be lost. A kernel that never
+   * sends the idle gets a short grace period after its reply.
+   */
+  private settle(s: Session, msgId: string, part: { reply?: JsonObject; idle?: boolean }): void {
+    const cellId = s.pending.get(msgId);
+    if (!cellId) return;
+    const f = s.finishing.get(msgId) ?? {};
+    if (part.reply) f.reply = part.reply;
+    if (part.idle) f.idle = true;
+    s.finishing.set(msgId, f);
+    const finish = () => {
+      const g = s.finishing.get(msgId);
+      if (!g?.reply || !s.pending.has(msgId)) return;
+      clearTimeout(g.timer);
+      s.finishing.delete(msgId);
+      s.pending.delete(msgId);
+      const status = g.reply.status;
+      this.emit({
+        kind: 'done',
+        path: s.path,
+        cellId,
+        status: status === 'ok' ? 'ok' : status === 'aborted' ? 'aborted' : 'error',
+        executionCount:
+          typeof g.reply.execution_count === 'number' ? g.reply.execution_count : null,
+      });
+    };
+    if (f.reply && f.idle) finish();
+    else if (f.reply && !f.timer) f.timer = setTimeout(finish, 3000);
+  }
+
   private failPending(s: Session): void {
     for (const done of s.replies.values()) done({ status: 'aborted' });
     s.replies.clear();
+    for (const f of s.finishing.values()) clearTimeout(f.timer);
+    s.finishing.clear();
     for (const cellId of s.pending.values())
       this.emit({ kind: 'done', path: s.path, cellId, status: 'aborted', executionCount: null });
     s.pending.clear();
   }
 
   private onMessage(s: Session, data: unknown): void {
-    if (typeof data !== 'string') return; // binary frames (widget buffers): not used
     let m: KernelMessage;
-    try {
-      m = JSON.parse(data) as KernelMessage;
-    } catch {
-      return;
-    }
+    let buffers: Uint8Array[] = [];
+    if (typeof data === 'string') {
+      try {
+        m = JSON.parse(data) as KernelMessage;
+      } catch {
+        return;
+      }
+    } else if (data instanceof ArrayBuffer) {
+      const d = decodeWsBinary(data);
+      if (!d) return;
+      m = d.msg;
+      buffers = d.buffers;
+    } else return;
+    if (!m || typeof m !== 'object' || !m.content || typeof m.content !== 'object') return;
     const type = m.header?.msg_type ?? (m as unknown as { msg_type?: string }).msg_type;
     const parent = m.parent_header?.msg_id;
+    if (m.channel === 'iopub' && type && this.onWidgetMessage(s, type, m, parent, buffers)) return;
     if (type === 'status' && m.channel === 'iopub') {
       const st = m.content.execution_state;
+      if (st === 'idle' && parent && s.pending.has(parent)) this.settle(s, parent, { idle: true });
       // Only the kernel's own state changes (any request) drive the indicator.
       if (st === 'busy' || st === 'idle') this.emit({ kind: 'kernel', path: s.path, state: st });
       else if (st === 'restarting' || st === 'dead') {
         this.failPending(s);
+        s.widgets.clear();
+        s.commSent.clear();
         this.emit({ kind: 'kernel', path: s.path, state: st });
       }
       return;
@@ -480,16 +555,7 @@ export class NotebookKernels {
     const cellId = parent ? s.pending.get(parent) : undefined;
     if (!cellId || !type) return;
     if (m.channel === 'shell' && type === 'execute_reply') {
-      s.pending.delete(parent!);
-      const status = m.content.status;
-      this.emit({
-        kind: 'done',
-        path: s.path,
-        cellId,
-        status: status === 'ok' ? 'ok' : status === 'aborted' ? 'aborted' : 'error',
-        executionCount:
-          typeof m.content.execution_count === 'number' ? m.content.execution_count : null,
-      });
+      this.settle(s, parent!, { reply: m.content });
       return;
     }
     if (m.channel === 'iopub' && type !== 'execute_input')
@@ -500,6 +566,101 @@ export class NotebookKernels {
         msgType: type,
         content: m.content as JsonObject,
       });
+  }
+
+  /**
+   * 0C.2: comm messages (widgets), outputs an Output widget captures and the iopub of the
+   * window's own comm messages. True when the message was handled here.
+   */
+  private onWidgetMessage(
+    s: Session,
+    type: string,
+    m: KernelMessage,
+    parent: string | undefined,
+    buffers: Uint8Array[],
+  ): boolean {
+    const metadata = (m.metadata ?? {}) as JsonObject;
+    if (type === 'comm_open' || type === 'comm_msg' || type === 'comm_close') {
+      const id = m.content.comm_id;
+      if (typeof id !== 'string') return true;
+      if (type === 'comm_open') {
+        if (!s.widgets.open(m.content, metadata, buffers)) return true;
+      } else if (!s.widgets.has(id)) return true;
+      else if (type === 'comm_msg') s.widgets.message(m.content, buffers);
+      else s.widgets.close(id);
+      this.emit({
+        kind: 'comm',
+        path: s.path,
+        msgType: type,
+        content: m.content,
+        metadata,
+        buffers,
+      });
+      return true;
+    }
+    if (OUTPUT_MSGS.has(type)) {
+      const out = s.widgets.capturing(parent);
+      if (out) {
+        const update = s.widgets.capture(out, type, m.content);
+        if (update)
+          this.emit({
+            kind: 'comm',
+            path: s.path,
+            msgType: 'comm_msg',
+            content: update,
+            metadata: {},
+            buffers: [],
+          });
+        return true;
+      }
+    }
+    if (parent && s.commSent.has(parent)) {
+      if (type === 'status' && m.content.execution_state === 'idle') s.commSent.delete(parent);
+      this.emit({
+        kind: 'commIopub',
+        path: s.path,
+        parentId: parent,
+        msgType: type,
+        content: m.content,
+      });
+      // Busy / idle of a widget callback still drive the kernel indicator.
+      return type !== 'status';
+    }
+    return false;
+  }
+
+  /**
+   * 0C.2: a comm_msg of a widget view to the kernel (a slider moved, a button clicked). Only
+   * to widgets the kernel opened in this notebook. Returns its msg_id.
+   */
+  async commSend(
+    rel: string,
+    commId: string,
+    data: JsonObject,
+    buffers: Uint8Array[] = [],
+  ): Promise<string> {
+    const s = await this.session(rel);
+    if (s.ws.readyState !== WebSocket.OPEN) throw new Error('El kernel está desconectado.');
+    if (!s.widgets.has(commId)) throw new Error('Ese widget ya no existe en el kernel.');
+    const msgId = randomUUID();
+    const msg = kernelMessage('comm_msg', { comm_id: commId, data }, { msgId, session: s.client });
+    s.widgets.message({ comm_id: commId, data }, buffers);
+    s.commSent.add(msgId);
+    // Forget it if the kernel never answers (died, or an old kernel without status messages).
+    setTimeout(() => s.commSent.delete(msgId), 120_000).unref?.();
+    if (buffers.length) {
+      const { buffers: _drop, ...rest } = msg;
+      void _drop;
+      s.ws.send(encodeWsBinary(rest, buffers));
+    } else s.ws.send(JSON.stringify(msg));
+    return msgId;
+  }
+
+  /** 0C.2: every widget model of a notebook's kernel, to draw a widget output. */
+  async widgetState(rel: string): Promise<WidgetSnapshot[]> {
+    const p = this.sessions.get(rel);
+    const s = p ? await p.catch(() => null) : null;
+    return s ? s.widgets.snapshot() : [];
   }
 
   private async session(rel: string): Promise<Session> {
@@ -610,6 +771,8 @@ export class NotebookKernels {
     const s = await this.session(rel);
     const srv = await this.server!;
     this.failPending(s);
+    s.widgets.clear();
+    s.commSent.clear();
     this.emit({ kind: 'kernel', path: rel, state: 'restarting' });
     await srv.req('POST', `/api/kernels/${encodeURIComponent(s.kernelId)}/restart`);
     this.emit({ kind: 'kernel', path: rel, state: 'idle' });

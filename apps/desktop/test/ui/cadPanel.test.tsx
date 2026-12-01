@@ -112,7 +112,7 @@ describe('F4.13.6a CAD', () => {
       printers: { list: vi.fn().mockResolvedValue([]) },
     });
     const { container } = render(<CadPanel />);
-    const empty = await screen.findByText(/no tiene modelos \.scad|has no \.scad models/i);
+    const empty = await screen.findByText(/no tiene modelos \(\.scad|has no models \(\.scad/i);
     expect(empty.closest('.ui-panel-state')).toBeTruthy();
     expect(container.querySelector('[role="alert"]')).toBeNull();
   });

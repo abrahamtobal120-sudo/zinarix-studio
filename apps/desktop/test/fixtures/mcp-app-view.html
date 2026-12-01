@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ventas</title>
+    <style>
+      body {
+        font:
+          14px system-ui,
+          sans-serif;
+        margin: 12px;
+        color: #1d2733;
+        background: #f7f9fc;
+      }
+      body[data-theme='dark'] {
+        color: #e6edf3;
+        background: #1b2129;
+      }
+      #app {
+        display: flow-root;
+      }
+      .bar {
+        height: 16px;
+        margin: 4px 0;
+        background: #3f8f6b;
+        color: #fff;
+        font-size: 11px;
+        padding-left: 4px;
+        border-radius: 3px;
+      }
+      button {
+        margin: 8px 6px 0 0;
+      }
+      #log {
+        margin-top: 8px;
+        font-family: monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <h3 id="title">Ventas</h3>
+      <div id="out">Esperando datos…</div>
+      <button id="more">Cargar más</button>
+      <button id="del">Borrar todo</button>
+      <button id="msg">Preguntar al chat</button>
+      <button id="link">Abrir la documentación</button>
+      <div id="log"></div>
+    </div>
+    <script>
+      // A minimal MCP Apps view (spec 2026-01-26): JSON-RPC with the host over postMessage.
+      let seq = 0;
+      const pending = new Map();
+      const log = document.getElementById('log');
+      const req = (method, params) =>
+        new Promise((resolve, reject) => {
+          const id = ++seq;
+          pending.set(id, { resolve, reject });
+          parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+        });
+      const note = (method, params) => parent.postMessage({ jsonrpc: '2.0', method, params }, '*');
+      const draw = (values) => {
+        document.getElementById('out').innerHTML = values
+          .map((v) => '<div class="bar" style="width:' + v * 3 + 'px">' + v + '</div>')
+          .join('');
+      };
+      // Like the SDK's auto-resize: the host gets the height every time the content changes.
+      const app = document.getElementById('app');
+      new ResizeObserver(() =>
+        note('ui/notifications/size-changed', {
+          height: Math.ceil(app.getBoundingClientRect().height) + 24,
+        }),
+      ).observe(app);
+      window.addEventListener('message', (e) => {
+        const m = e.data;
+        if (!m || m.jsonrpc !== '2.0') return;
+        if (m.id != null && pending.has(m.id)) {
+          const p = pending.get(m.id);
+          pending.delete(m.id);
+          if (m.error) p.reject(m.error);
+          else p.resolve(m.result);
+          return;
+        }
+        if (m.method === 'ui/notifications/tool-input')
+          document.getElementById('title').textContent =
+            'Ventas de ' + (m.params.arguments.region || '?');
+        if (m.method === 'ui/notifications/tool-result') draw(m.params.structuredContent.values);
+        if (m.method === 'ui/notifications/host-context-changed' && m.params.theme)
+          document.body.dataset.theme = m.params.theme;
+      });
+      document.getElementById('more').onclick = async () => {
+        try {
+          const r = await req('tools/call', { name: 'chart_data', arguments: { n: 2 } });
+          draw(r.structuredContent.values);
+          log.textContent = 'más datos: ' + r.structuredContent.values.length;
+        } catch (e) {
+          log.textContent = 'error: ' + e.message;
+        }
+      };
+      document.getElementById('del').onclick = async () => {
+        try {
+          await req('tools/call', { name: 'delete_all', arguments: {} });
+          log.textContent = 'borrado';
+        } catch (e) {
+          log.textContent = 'error: ' + e.message;
+        }
+      };
+      document.getElementById('msg').onclick = () =>
+        req('ui/message', {
+          role: 'user',
+          content: [{ type: 'text', text: 'Explícame la barra más alta' }],
+        }).then(() => (log.textContent = 'mensaje enviado'));
+      document.getElementById('link').onclick = () =>
+        req('ui/open-link', { url: 'https://example.com/docs' }).then(
+          () => (log.textContent = 'enlace abierto'),
+          (e) => (log.textContent = 'enlace: ' + e.message),
+        );
+      (async () => {
+        const r = await req('ui/initialize', {
+          protocolVersion: '2026-01-26',
+          appCapabilities: {},
+          clientInfo: { name: 'ventas', version: '1.0' },
+        });
+        document.body.dataset.theme = r.hostContext.theme;
+        document.body.dataset.host = r.hostInfo.name;
+        document.body.dataset.protocol = r.protocolVersion;
+        note('ui/notifications/initialized', {});
+        // Without a declared domain, the CSP leaves the view with no network at all.
+        fetch('https://example.com/').then(
+          () => (document.body.dataset.net = 'yes'),
+          () => (document.body.dataset.net = 'blocked'),
+        );
+      })();
+    </script>
+  </body>
+</html>

@@ -1,5 +1,12 @@
 import { OmniError, setLocale } from '@omni/shared';
-import type { CatalogEntry, ChatChunk, ChatMessage, ChatRequest, ContentPart } from '@omni/shared';
+import type {
+  CatalogEntry,
+  ChatChunk,
+  ChatMessage,
+  ChatRequest,
+  ContentPart,
+  ModelInfo,
+} from '@omni/shared';
 import { createLogger, redactWithReport } from '@omni/security';
 import type { Logger } from '@omni/security';
 import { getAdapter, isAdapterImplemented } from '@omni/providers';
@@ -34,6 +41,14 @@ import {
 } from './usage.js';
 import type { Price } from './usage.js';
 import { EnvStore, FileVault, KeychainStore, Vault } from './vault.js';
+import {
+  autoReasonText,
+  chooseModel,
+  diffAutoRules,
+  isAutoModel,
+  normalizeAutoRules,
+} from './autoRouter.js';
+import type { AutoBudget, AutoCandidate, AutoDecision, AutoRules, AutoTask } from './autoRouter.js';
 
 /**
  * Providers without `supports.fim` in the catalog whose completions endpoint is still worth
@@ -64,7 +79,7 @@ export interface ModelRef {
 export type OmniEvent =
   | ChatChunk
   | { type: 'start'; provider: string; model: string }
-  | { type: 'notice'; message: string; kind: 'redaction' | 'fallback' | 'budget' }
+  | { type: 'notice'; message: string; kind: 'redaction' | 'fallback' | 'budget' | 'auto' }
   | {
       type: 'cost';
       usd: number | null;
@@ -80,6 +95,39 @@ export interface StreamRequest extends Omit<ChatRequest, 'model'> {
   project?: string;
   /** Disable the configured fallback chain for this call. */
   noFallback?: boolean;
+}
+
+/** One "Auto" decision as it was logged (newest first in OmniCore.autoLog). */
+export interface AutoLogEntry {
+  ts: number;
+  ref: string;
+  role: string;
+  kind: AutoDecision['kind'];
+  tier: AutoDecision['tier'];
+  why: string[];
+  candidates: number;
+  reason: string;
+}
+
+/** What "Auto" needs to know about a request: its last user message, pictures and size. */
+export function autoTaskOf(req: Pick<ChatRequest, 'messages' | 'tools'>): AutoTask {
+  const last = [...req.messages].reverse().find((m) => m.role === 'user');
+  let text = '';
+  let images = 0;
+  if (last && last.role === 'user') {
+    if (typeof last.content === 'string') text = last.content;
+    else
+      for (const p of last.content) {
+        if (p.type === 'text') text += p.text;
+        else if (p.type === 'image') images++;
+      }
+  }
+  return {
+    text,
+    images,
+    needTools: Boolean(req.tools?.length),
+    contextTokens: estimateInputTokens(req.messages, req.tools),
+  };
 }
 
 export function parseModelRef(spec: string): ModelRef {
@@ -242,7 +290,183 @@ export class OmniCore {
     const chosen = spec ?? this.config.roles[role] ?? this.config.defaultModel;
     if (!chosen)
       throw new OmniError('config', 'no model selected: use `omni use <provider>/<model>` or -m');
+    if (isAutoModel(chosen))
+      throw new OmniError('config', '"auto" is chosen per request (routeAuto), not resolved alone');
     return parseModelRef(chosen);
+  }
+
+  // ---------------- Auto (Fase 1.5a) ----------------
+
+  /** Connected models "Auto" may pick, cached a few minutes (listing asks every provider). */
+  private autoPool?: { at: number; list: AutoCandidate[] };
+
+  async autoCandidates(fresh = false): Promise<AutoCandidate[]> {
+    if (!fresh && this.autoPool && Date.now() - this.autoPool.at < 5 * 60_000)
+      return this.autoPool.list;
+    const list: AutoCandidate[] = [];
+    for (const p of await this.connectedProviders().catch(() => [])) {
+      try {
+        const cfg = await this.providerConfig(p.id);
+        const local =
+          cfg.entry.category === 'local' ||
+          (!cfg.apiKey && isLocalProvider(cfg.entry, cfg.baseUrl));
+        const cli = cfg.entry.adapter === 'cli-agent';
+        const listed = await this.models.list({ ...cfg, maxRetries: 0, timeoutMs: 8000 });
+        // Not answering now and never listed before (a local runtime that is off): skip it.
+        if (listed.error && !listed.cached) continue;
+        const models: ModelInfo[] = listed.models;
+        const rows = models.length
+          ? models
+              .filter((m) => m.kind === 'chat')
+              .map((m) => ({
+                id: m.id,
+                inputPrice: m.inputPrice,
+                outputPrice: m.outputPrice,
+                context: m.context,
+                tools: m.capabilities.tools,
+                vision: m.capabilities.vision,
+              }))
+          : cfg.entry.fallbackModels.map((m) => ({
+              id: m.id,
+              inputPrice: m.inputPrice ?? null,
+              outputPrice: m.outputPrice ?? null,
+              context: m.context ?? null,
+              tools: m.tools ?? null,
+              vision: m.vision ?? null,
+            }));
+        for (const m of rows) {
+          const price = this.price({ provider: p.id, model: m.id });
+          list.push({
+            ref: `${p.id}/${m.id}`,
+            inputPrice: price?.input ?? m.inputPrice,
+            outputPrice: price?.output ?? m.outputPrice,
+            context: m.context,
+            tools: m.tools,
+            vision: m.vision,
+            ...(local ? { local: true } : {}),
+            ...(cli ? { cli: true } : {}),
+          });
+        }
+      } catch {
+        // provider not usable now (no key, blocked by the 100 % local profile…): left out
+      }
+    }
+    this.autoPool = { at: Date.now(), list };
+    return list;
+  }
+
+  /** Budget state for "Auto": tight at 80 %, blocked when used up with hardStop. */
+  autoBudget(): AutoBudget {
+    const tightProviders: string[] = [];
+    const blocked: string[] = [];
+    let tight = false;
+    for (const [key, b] of Object.entries(this.config.budgets)) {
+      for (const period of ['daily', 'monthly'] as const) {
+        const limit = b[period];
+        if (!limit) continue;
+        const used = spend(
+          this.db,
+          periodStart(period === 'daily' ? 'day' : 'month'),
+          key === '*' ? undefined : key,
+        );
+        if (used < limit * 0.8) continue;
+        if (key === '*') tight = true;
+        else if (used >= limit && b.hardStop) blocked.push(key);
+        else tightProviders.push(key);
+      }
+    }
+    return { tight, tightProviders, blocked };
+  }
+
+  /**
+   * "Auto": classifies the request, picks a connected model for it (price tier, capabilities,
+   * budget) and logs why (audit event "auto_route", read back with autoLog). The configured
+   * non-auto model of the role, if any, is the fallback when nothing fits.
+   */
+  async routeAuto(task: AutoTask, role: Role = 'chat'): Promise<AutoDecision & { reason: string }> {
+    const { reason, ...d } = await this.autoPreview(task, role);
+    const { provider, model } = parseModelRef(d.ref);
+    audit(this.db, 'auto_route', {
+      provider,
+      model,
+      detail: {
+        role,
+        kind: d.kind,
+        tier: d.tier,
+        why: d.why,
+        candidates: d.candidates,
+        alternates: d.alternates,
+        reason,
+      },
+    });
+    this.logger.info('auto route', { ref: d.ref, kind: d.kind, why: d.why });
+    return { ...d, reason };
+  }
+
+  /** Fase 1.5b: the rules of "Auto", complete (the config keeps only what differs). */
+  autoRules(): AutoRules {
+    return normalizeAutoRules(this.config.autoRules as Partial<AutoRules> | undefined);
+  }
+
+  /** Saves the rules of "Auto" (only the changes from the defaults; null = defaults). */
+  setAutoRules(rules: Partial<AutoRules> | null): AutoRules {
+    const full = normalizeAutoRules(rules);
+    const diff = diffAutoRules(full);
+    const { autoRules: _old, ...rest } = this.config;
+    this.saveConfig(Object.keys(diff).length ? { ...rest, autoRules: diff } : rest);
+    return full;
+  }
+
+  /**
+   * What "Auto" would pick for a task now, with its reasons, without logging it (the rules
+   * screen tries a request with it). `rules` tries unsaved rules.
+   */
+  async autoPreview(
+    task: AutoTask,
+    role: Role = 'chat',
+    rules?: Partial<AutoRules>,
+  ): Promise<AutoDecision & { reason: string }> {
+    const configured = [this.config.roles[role], this.config.defaultModel].find(
+      (m): m is string => Boolean(m) && !isAutoModel(m),
+    );
+    let d: AutoDecision;
+    try {
+      d = chooseModel(task, await this.autoCandidates(), {
+        budget: this.autoBudget(),
+        rules: rules ? normalizeAutoRules(rules) : this.autoRules(),
+        ...(configured ? { fallback: configured } : {}),
+      });
+    } catch (e) {
+      throw new OmniError('config', (e as Error).message, { retryable: false });
+    }
+    return { ...d, reason: autoReasonText(d, this.config.locale ?? 'es') };
+  }
+
+  /** The latest "Auto" decisions with their reasons, newest first. */
+  autoLog(limit = 50): AutoLogEntry[] {
+    const rows = this.db
+      .prepare(
+        "SELECT ts, provider, model, detail_json FROM audit WHERE event = 'auto_route' ORDER BY id DESC LIMIT ?",
+      )
+      .all(limit) as {
+      ts: number;
+      provider: string;
+      model: string;
+      detail_json: string | null;
+    }[];
+    return rows.map((r) => {
+      const d = (r.detail_json ? JSON.parse(r.detail_json) : {}) as Partial<AutoLogEntry>;
+      return {
+        ts: r.ts,
+        ref: `${r.provider}/${r.model}`,
+        role: d.role ?? 'chat',
+        kind: d.kind ?? 'question',
+        tier: d.tier ?? 'cheap',
+        why: d.why ?? [],
+        candidates: d.candidates ?? 0,
+        reason: d.reason ?? '',
+      };
+    });
   }
 
   price(ref: ModelRef): Price | undefined {
@@ -275,7 +499,7 @@ export class OmniCore {
     const adapter = this.catalog.providers.get(ref.provider)?.adapter ?? 'openai-compatible';
     return computeCost(this.price(ref), usage.inputTokens, usage.outputTokens, usage.cachedTokens, {
       cacheWrite: usage.cacheWriteTokens,
-      rates: cacheRates(adapter),
+      rates: cacheRates(adapter, ref.model),
     });
   }
 
@@ -366,10 +590,19 @@ export class OmniCore {
    */
   async *stream(req: StreamRequest, signal: AbortSignal): AsyncGenerator<OmniEvent> {
     const role = req.role ?? 'chat';
-    const primary = this.resolveModel(req.model, role);
+    const spec = req.model ?? this.config.roles[role] ?? this.config.defaultModel;
+    let primary: ModelRef;
+    let alternates: string[] = [];
+    if (isAutoModel(spec)) {
+      // Fase 1.5a: "Auto" picks the model for this request and says why.
+      const d = await this.routeAuto(autoTaskOf(req), role);
+      yield { type: 'notice', kind: 'auto', message: d.reason };
+      primary = parseModelRef(d.ref);
+      alternates = d.alternates;
+    } else primary = this.resolveModel(req.model, role);
     const chain = [primary];
     if (!req.noFallback) {
-      for (const f of this.config.fallbacks) {
+      for (const f of [...alternates, ...this.config.fallbacks]) {
         const ref = parseModelRef(f);
         if (!chain.some((c) => c.provider === ref.provider && c.model === ref.model))
           chain.push(ref);

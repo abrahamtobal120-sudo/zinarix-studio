@@ -1,0 +1,5 @@
+{
+  "title": "Run the project's tests and fix two unrelated bugs",
+  "category": "tests",
+  "prompt": "Run the tests of this project with `npm test`. Make all of them pass by fixing the code in src/; do not change the tests."
+}

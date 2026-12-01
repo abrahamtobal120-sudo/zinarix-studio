@@ -1,0 +1,128 @@
+@layer features {
+  /* Fase 2.4b: Settings › Memories: the category filter, the category of each memory and the
+     topics that are never saved. */
+  .memory-cats {
+    margin-block: var(--space-2);
+  }
+  .memory-cat-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .memory-cat-head .memory-cat-count {
+    font-weight: 400;
+    color: var(--fg-dim);
+  }
+  .knowledge-list li > .memory-cat-select {
+    width: auto;
+    flex: none;
+  }
+  .memory-blocked {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--warn);
+  }
+
+  .memory-sensitive {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-block: var(--space-4);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+  }
+  .memory-sensitive h4 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-size: var(--text-md);
+    color: var(--fg-strong);
+  }
+  .memory-sensitive-intro,
+  .memory-sensitive-ex {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .memory-sensitive-matching {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    color: var(--fg-strong);
+  }
+  .memory-sensitive-matching > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .memory-sensitive-topics {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .memory-sensitive-topics legend,
+  .memory-sensitive-custom > label,
+  .memory-sensitive-try > label {
+    margin-bottom: var(--space-1);
+    padding: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .memory-sensitive-topic {
+    display: flex;
+    flex-direction: column;
+  }
+  .memory-sensitive-custom,
+  .memory-sensitive-try {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .memory-sensitive-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .memory-sensitive-chips > li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    color: var(--fg-strong);
+  }
+  .memory-sensitive-result {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--ok);
+  }
+  .memory-sensitive-result.is-blocked {
+    color: var(--warn);
+  }
+}

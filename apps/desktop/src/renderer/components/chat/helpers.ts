@@ -57,7 +57,8 @@ export interface Slash {
   hint: string;
   prompt?: string;
   agent?: boolean;
-  action?: 'new' | 'agent' | 'chat' | 'plan' | 'rules' | 'commit' | 'docs' | 'phases' | 'compact';
+  action?:
+    'new' | 'agent' | 'chat' | 'plan' | 'rules' | 'commit' | 'docs' | 'phases' | 'compact' | 'goal';
 }
 export function slashCommands(): Slash[] {
   return [
@@ -89,6 +90,7 @@ export function slashCommands(): Slash[] {
     { name: 'init', en: 'init', hint: t('slashInit'), prompt: t('slashInitPrompt'), agent: true },
     { name: 'agente', en: 'agent', hint: t('slashAgent'), action: 'agent' },
     { name: 'plan', en: 'plan', hint: t('slashPlan'), action: 'plan' },
+    { name: 'meta', en: 'goal', hint: t('slashGoal'), action: 'goal' },
     { name: 'fases', en: 'phases', hint: ps().menu, action: 'phases' },
     { name: 'chat', en: 'chat', hint: t('slashChat'), action: 'chat' },
     { name: 'nuevo', en: 'new', hint: t('newChat'), action: 'new' },
@@ -134,6 +136,10 @@ export const MENTION_HINT = {
   problems: 'mentionProblems',
   web: 'mentionWeb',
   docs: 'mentionDocs',
+  mapa: 'mentionMapa',
+  wiki: 'mentionWiki',
+  coleccion: 'mentionColeccion',
+  mcp: 'mentionMcp',
 } as const satisfies Record<MentionKind, string>;
 
 export interface Suggest {

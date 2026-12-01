@@ -9,6 +9,8 @@ allowBuilds:
   ffmpeg-static: true
   # onnxruntime-web -> onnx-proto: its postinstall only prints a version warning.
   protobufjs: false
+  # @jupyter-widgets/html-manager -> fontawesome: its postinstall only prints a notice.
+  '@fortawesome/fontawesome-free': false
 # Install native prebuilds for both CPU architectures so one macOS runner can package
 # Apple Silicon and Intel builds (node-pty, keyring).
 supportedArchitectures:

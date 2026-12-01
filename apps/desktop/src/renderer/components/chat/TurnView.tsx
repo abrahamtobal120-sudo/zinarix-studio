@@ -142,6 +142,7 @@ function TurnBody({
       className={`turn ${turn.role}`}
       aria-label={turnLabel(turn, defaultModel)}
       tabIndex={-1}
+      data-turn-id={turn.id}
     >
       {turn.role === 'user' ? (
         <>

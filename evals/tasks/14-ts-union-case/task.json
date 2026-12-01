@@ -1,0 +1,6 @@
+{
+  "title": "Add a case to a discriminated union and handle it everywhere",
+  "category": "typescript",
+  "requires": ["typescript"],
+  "prompt": "Add a triangle to the Shape type in src/shapes.ts, with numeric fields `base` and `height` (both required). area() must return base * height / 2 and describe() must follow the format of the other shapes, e.g. 'triangle 3×4'. Every switch over the shape kind must handle it, and `tsc --noEmit -p .` must pass."
+}

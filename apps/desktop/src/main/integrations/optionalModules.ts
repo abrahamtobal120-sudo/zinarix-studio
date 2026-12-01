@@ -14,6 +14,7 @@ import { models3d } from './models3d.js';
 import { notify } from './notify.js';
 import { registerOptional, type OptionalModule } from './optional.js';
 import { social } from './social.js';
+import { webSearch } from '../webSearch.js';
 
 /**
  * Every module of the optional integrations, one per group of services. index.ts adds them
@@ -35,6 +36,8 @@ export const OPTIONAL_MODULES: readonly OptionalModule[] = [
   bambu,
   jlcpcb,
   latam,
+  // Fase 2.5a: web_search (Brave, Tavily, Exa, SearXNG and the AI provider's search).
+  webSearch,
 ];
 
 registerOptional(...OPTIONAL_MODULES);

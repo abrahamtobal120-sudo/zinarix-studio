@@ -38,6 +38,15 @@ beforeEach(() => {
   } as unknown as typeof ResizeObserver;
   (window as unknown as { omni: unknown }).omni = {
     bg: { status: () => Promise.resolve({ available: false, models: {} }) },
+    // 0C.1: the AI panel lists image models; the upscaler and the cloud option ask their state.
+    media: {
+      models: () => Promise.resolve([]),
+      estimate: () => Promise.resolve({ usd: null, approximate: true, detail: '' }),
+    },
+    photo: {
+      upscaleStatus: () => Promise.resolve({ available: false, ready: false, bytes: 0 }),
+      cloudConnected: () => Promise.resolve(false),
+    },
     on: () => () => {},
   };
 });

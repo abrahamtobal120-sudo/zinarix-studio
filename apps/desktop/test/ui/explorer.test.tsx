@@ -167,12 +167,15 @@ describe('Explorer (F4.3.2)', () => {
     expect(row('readme.md').getAttribute('aria-selected')).toBe('true');
   });
 
-  it('a right click on the empty room only offers to create', async () => {
+  it('a right click on the empty room only offers to create (or add a folder)', async () => {
     await mount();
     fireEvent.contextMenu(screen.getByRole('tree'));
     const menu = await screen.findByRole('menu');
     expect(menu.getAttribute('aria-label')).toBe('proj');
-    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    // New file, new folder and (0B.5) add a folder to the workspace.
+    const items = screen.getAllByRole('menuitem');
+    expect(items).toHaveLength(3);
+    expect(items[2]!.textContent).toMatch(/Add folder to workspace/);
   });
 
   it('a failed rename shows its error next to the row', async () => {

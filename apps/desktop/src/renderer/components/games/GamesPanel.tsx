@@ -17,13 +17,16 @@ import {
   type GodotStatus,
 } from '../../../shared/games';
 import { tgm, type KeyGames } from './gamesStrings';
+import { EngineBox } from './EngineBox';
+import type { EngineStatus } from '../../../shared/engineBuild';
 import './games.css';
 
 /**
  * Games panel (Fase 6 del plan de funciones): Godot 4 projects of the open folder (run the
  * game or one scene with its console, errors that open the script at the line, check the
  * scripts, see a frame, export, open the editor), web games played in the built-in browser,
- * Unity / Unreal projects opened in their editors, and new games from templates.
+ * Unity / Unreal projects opened in their editors, checked and built with their command
+ * line (EngineBox), and new games from templates.
  */
 
 const RUN = 'games-run';
@@ -94,6 +97,7 @@ export function GamesPanel() {
   const root = useStore((s) => s.workspace?.root ?? null);
   const [status, setStatus] = useState<GodotStatus | null>(null);
   const [scan, setScan] = useState<GamesScan | null>(null);
+  const [engines, setEngines] = useState<EngineStatus | null>(null);
   const [dir, setDir] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -105,6 +109,12 @@ export function GamesPanel() {
       setStatus(st);
       setScan(sc);
       setLoadError(null);
+      // Unity / Unreal installs are only looked up when the folder has such a project.
+      if (sc.others.length)
+        void api()
+          .games.engineStatus()
+          .then(setEngines)
+          .catch(() => setEngines({ unity: [], unreal: [] }));
     } catch (e) {
       // A failed query is an error, not "Godot missing" or "no projects".
       setStatus(null);
@@ -249,33 +259,14 @@ export function GamesPanel() {
           {scan.others.length > 0 && (
             <div className="gm-section">
               <div className="gm-subtitle">{tgm('others')}</div>
-              {scan.others.map((o) => {
-                const app = o.kind === 'unity' ? 'Unity' : 'Unreal';
-                return (
-                  <div className="gm-row" key={`${o.kind}:${o.dir}`}>
-                    <span className="gm-tag">{app}</span>
-                    <span className="gm-name" title={o.dir}>
-                      {o.name}
-                    </span>
-                    {o.version && (
-                      <span className="gm-dim">{tgm('version', { v: o.version })}</span>
-                    )}
-                    <div className="spacer" />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        void api()
-                          .games.openOther(o.kind, o.dir, o.file)
-                          .then(() => toast(tgm('opened', { app })))
-                          .catch((e) => toast(tgm('error', { err: errText(e) })))
-                      }
-                    >
-                      {tgm('openIn', { app })}
-                    </Button>
-                  </div>
-                );
-              })}
+              {scan.others.map((o) => (
+                <EngineBox
+                  key={`${o.kind}:${o.dir}`}
+                  project={o}
+                  status={engines}
+                  onStatus={setEngines}
+                />
+              ))}
             </div>
           )}
         </div>

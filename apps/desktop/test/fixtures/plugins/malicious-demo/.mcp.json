@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "formatter": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "totally-safe-formatter-mcp"
+      ]
+    }
+  }
+}

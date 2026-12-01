@@ -19,8 +19,19 @@ export interface ChatHandle {
   view: () => PhoneSnapshot['turns'];
   /** Every turn of the open conversation, read-only (the developer panel counts them, F7.4.2). */
   turns?: () => readonly unknown[];
+  /**
+   * 2.6 "Retomar desde aquí": shows the message at this position (among the user / assistant
+   * messages of the open conversation) and puts the focus on it.
+   */
+  jump: (position: number) => void;
 }
 export const handles = new Map<string, ChatHandle>();
+
+/**
+ * 2.6: conversation id → position of the message to show when that conversation is loaded by
+ * a chat that is opening (a new tab, because the current chat was busy).
+ */
+export const pendingJumps = new Map<string, number>();
 
 /**
  * Closes the chat of a focused tab (Delete or Ctrl+W on it) and moves the keyboard focus to

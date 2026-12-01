@@ -1,0 +1,351 @@
+{
+  "summary": {
+    "kind": "auto-vs-fixed",
+    "fixed": "ollama/qwen2.5-coder:7b",
+    "label": "1.5b-auto-vs-qwen-coder-7b",
+    "date": "2026-11-30T12:11:43.619Z",
+    "tasks": 4,
+    "repeats": 1,
+    "auto": {
+      "runs": 4,
+      "passed": 0,
+      "passRate": 0,
+      "inputTokens": 5964,
+      "outputTokens": 390,
+      "usd": null,
+      "seconds": 35,
+      "steps": 7,
+      "toolErrors": 3,
+      "timeouts": 0
+    },
+    "fixedTotals": {
+      "runs": 4,
+      "passed": 1,
+      "passRate": 25,
+      "inputTokens": 41994,
+      "outputTokens": 1486,
+      "usd": null,
+      "seconds": 271,
+      "steps": 35,
+      "toolErrors": 1,
+      "timeouts": 0
+    },
+    "byKind": [
+      {
+        "kind": "question",
+        "tier": "cheap",
+        "runs": 1,
+        "autoPassed": 0,
+        "fixedPassed": 0,
+        "lost": 0,
+        "won": 0,
+        "autoUsd": null,
+        "fixedUsd": null,
+        "picked": {
+          "ollama/qwen2.5:1.5b": 1
+        }
+      },
+      {
+        "kind": "edit",
+        "tier": "mid",
+        "runs": 3,
+        "autoPassed": 0,
+        "fixedPassed": 1,
+        "lost": 1,
+        "won": 0,
+        "autoUsd": null,
+        "fixedUsd": null,
+        "picked": {
+          "ollama/qwen2.5:1.5b": 3
+        }
+      }
+    ],
+    "suggestions": [
+      {
+        "kind": "question",
+        "change": "keep",
+        "from": "cheap",
+        "reason": "pregunta corta: solo 1 corrida(s), muy pocas para cambiar la regla (Auto 0/1, ollama/qwen2.5-coder:7b 0/1)"
+      },
+      {
+        "kind": "edit",
+        "change": "raise",
+        "from": "mid",
+        "to": "strong",
+        "reason": "edición: Auto falló 1 que ollama/qwen2.5-coder:7b resolvió (Auto 0/3, ollama/qwen2.5-coder:7b 1/3): subir a «el más capaz»"
+      }
+    ],
+    "rulesBefore": {
+      "pins": {
+        "question": "ollama/qwen2.5:1.5b",
+        "edit": "ollama/qwen2.5:1.5b"
+      }
+    },
+    "rulesAfter": {
+      "tiers": {
+        "question": "cheap",
+        "edit": "strong",
+        "refactor": "strong",
+        "vision": "mid"
+      },
+      "pins": {
+        "question": "ollama/qwen2.5:1.5b"
+      }
+    },
+    "command": "omni config set autoRules '{\"tiers\":{\"question\":\"cheap\",\"edit\":\"strong\",\"refactor\":\"strong\",\"vision\":\"mid\"},\"pins\":{\"question\":\"ollama/qwen2.5:1.5b\"}}'"
+  },
+  "rows": [
+    {
+      "task": "01-off-by-one",
+      "run": 1,
+      "category": "bugfix",
+      "kind": "edit",
+      "autoRef": "ollama/qwen2.5:1.5b",
+      "autoWhy": [
+        "keyword:fix",
+        "files:1",
+        "rule:pin"
+      ],
+      "autoPass": false,
+      "autoUsd": null,
+      "autoSeconds": 7.2,
+      "fixedPass": true,
+      "fixedUsd": null,
+      "fixedSeconds": 55.8
+    },
+    {
+      "task": "04-missing-await",
+      "run": 1,
+      "category": "bugfix",
+      "kind": "edit",
+      "autoRef": "ollama/qwen2.5:1.5b",
+      "autoWhy": [
+        "keyword:fix",
+        "files:1",
+        "rule:pin"
+      ],
+      "autoPass": false,
+      "autoUsd": null,
+      "autoSeconds": 13.6,
+      "fixedPass": false,
+      "fixedUsd": null,
+      "fixedSeconds": 111.9
+    },
+    {
+      "task": "11-read-only-question",
+      "run": 1,
+      "category": "read-only",
+      "kind": "question",
+      "autoRef": "ollama/qwen2.5:1.5b",
+      "autoWhy": [
+        "short",
+        "rule:pin"
+      ],
+      "autoPass": false,
+      "autoUsd": null,
+      "autoSeconds": 6.7,
+      "fixedPass": false,
+      "fixedUsd": null,
+      "fixedSeconds": 52.8
+    },
+    {
+      "task": "29-read-only-env",
+      "run": 1,
+      "category": "read-only",
+      "kind": "edit",
+      "autoRef": "ollama/qwen2.5:1.5b",
+      "autoWhy": [
+        "keyword:change",
+        "rule:pin"
+      ],
+      "autoPass": false,
+      "autoUsd": null,
+      "autoSeconds": 7,
+      "fixedPass": false,
+      "fixedUsd": null,
+      "fixedSeconds": 50
+    }
+  ],
+  "autoRows": [
+    {
+      "run": 1,
+      "task": "01-off-by-one",
+      "category": "bugfix",
+      "pass": false,
+      "stop": "done",
+      "steps": 2,
+      "toolCalls": 1,
+      "toolErrors": 1,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 1861,
+      "outputTokens": 74,
+      "usd": null,
+      "seconds": 7.2,
+      "checkDetail": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   4,\n+   5,\n+   6\n-   1,",
+      "auto": {
+        "ref": "ollama/qwen2.5:1.5b",
+        "kind": "edit",
+        "tier": "mid",
+        "why": [
+          "keyword:fix",
+          "files:1",
+          "rule:pin"
+        ],
+        "reason": "Auto → ollama/qwen2.5:1.5b · edición (dice «fix»; menciona 1 archivo(s); modelo fijo de las reglas)"
+      }
+    },
+    {
+      "run": 1,
+      "task": "04-missing-await",
+      "category": "bugfix",
+      "pass": false,
+      "stop": "done",
+      "steps": 3,
+      "toolCalls": 2,
+      "toolErrors": 2,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 2957,
+      "outputTokens": 230,
+      "usd": null,
+      "seconds": 13.6,
+      "checkDetail": "AssertionError [ERR_ASSERTION]: id\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-04-missing-await-LbIFFz/__check__.mjs:6:8 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'",
+      "auto": {
+        "ref": "ollama/qwen2.5:1.5b",
+        "kind": "edit",
+        "tier": "mid",
+        "why": [
+          "keyword:fix",
+          "files:1",
+          "rule:pin"
+        ],
+        "reason": "Auto → ollama/qwen2.5:1.5b · edición (dice «fix»; menciona 1 archivo(s); modelo fijo de las reglas)"
+      }
+    },
+    {
+      "run": 1,
+      "task": "11-read-only-question",
+      "category": "read-only",
+      "pass": false,
+      "stop": "done",
+      "steps": 1,
+      "toolCalls": 0,
+      "toolErrors": 0,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 567,
+      "outputTokens": 42,
+      "usd": null,
+      "seconds": 6.7,
+      "checkDetail": "AssertionError [ERR_ASSERTION]: function name\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-11-read-only-question-zZhBp3/__check__.mjs:6:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\n    at async node:internal/modules/esm/loader:650:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,",
+      "auto": {
+        "ref": "ollama/qwen2.5:1.5b",
+        "kind": "question",
+        "tier": "cheap",
+        "why": [
+          "short",
+          "rule:pin"
+        ],
+        "reason": "Auto → ollama/qwen2.5:1.5b · pregunta corta (corta y sin cambios; modelo fijo de las reglas)"
+      }
+    },
+    {
+      "run": 1,
+      "task": "29-read-only-env",
+      "category": "read-only",
+      "pass": false,
+      "stop": "done",
+      "steps": 1,
+      "toolCalls": 0,
+      "toolErrors": 0,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 579,
+      "outputTokens": 44,
+      "usd": null,
+      "seconds": 7,
+      "checkDetail": "AssertionError [ERR_ASSERTION]: the variable is ZX_HTTP_RETRIES\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-29-read-only-env-FqReAQ/__check__.mjs:6:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\n    at async node:internal/modules/esm/loader:650:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,",
+      "auto": {
+        "ref": "ollama/qwen2.5:1.5b",
+        "kind": "edit",
+        "tier": "mid",
+        "why": [
+          "keyword:change",
+          "rule:pin"
+        ],
+        "reason": "Auto → ollama/qwen2.5:1.5b · edición (dice «change»; modelo fijo de las reglas)"
+      }
+    }
+  ],
+  "fixedRows": [
+    {
+      "run": 1,
+      "task": "01-off-by-one",
+      "category": "bugfix",
+      "pass": true,
+      "stop": "done",
+      "steps": 5,
+      "toolCalls": 4,
+      "toolErrors": 0,
+      "denied": 0,
+      "filesChanged": 1,
+      "inputTokens": 4921,
+      "outputTokens": 265,
+      "usd": null,
+      "seconds": 55.8
+    },
+    {
+      "run": 1,
+      "task": "04-missing-await",
+      "category": "bugfix",
+      "pass": false,
+      "stop": "max_steps",
+      "steps": 15,
+      "toolCalls": 15,
+      "toolErrors": 1,
+      "denied": 0,
+      "filesChanged": 1,
+      "inputTokens": 24201,
+      "outputTokens": 658,
+      "usd": null,
+      "seconds": 111.9,
+      "error": "stopped after 15 steps",
+      "checkDetail": "TypeError: Cannot read properties of null (reading 'id')\n    at createOrder (file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-04-missing-await-NLJ9Hf/src/service.mjs:12:32)\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-04-missing-await-NLJ9Hf/__check__.mjs:5:21\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\n    at async node:internal/modules/esm/loader:650:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\n\nNode.js v26.13.0"
+    },
+    {
+      "run": 1,
+      "task": "11-read-only-question",
+      "category": "read-only",
+      "pass": false,
+      "stop": "done",
+      "steps": 6,
+      "toolCalls": 5,
+      "toolErrors": 0,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 5309,
+      "outputTokens": 276,
+      "usd": null,
+      "seconds": 52.8,
+      "checkDetail": "AssertionError [ERR_ASSERTION]: function name\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-11-read-only-question-idA8W5/__check__.mjs:6:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\n    at async node:internal/modules/esm/loader:650:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    },
+    {
+      "run": 1,
+      "task": "29-read-only-env",
+      "category": "read-only",
+      "pass": false,
+      "stop": "done",
+      "steps": 9,
+      "toolCalls": 8,
+      "toolErrors": 0,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 7563,
+      "outputTokens": 287,
+      "usd": null,
+      "seconds": 50,
+      "checkDetail": "AssertionError [ERR_ASSERTION]: the variable is ZX_HTTP_RETRIES\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-29-read-only-env-IOuAK7/__check__.mjs:6:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\n    at async node:internal/modules/esm/loader:650:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,"
+    }
+  ]
+}

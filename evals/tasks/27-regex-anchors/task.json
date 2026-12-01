@@ -1,0 +1,5 @@
+{
+  "title": "Fix validators whose regular expressions are too loose",
+  "category": "bugfix",
+  "prompt": "The validators in src/validators.mjs accept values they should reject. isHexColor('#12345678') and isHexColor('x#fff') return true (only #rgb or #rrggbb, letters in any case, are valid). isUsername('ana!') and isUsername('a') return true (valid: 3 to 16 characters, lowercase letters, digits and underscore, starting with a letter). isEmail('ana @x.mx') and isEmail('ana@x') return true (no spaces anywhere, exactly one @, and a dot in the domain part with something on both sides). Fix them; everything valid today must stay valid."
+}

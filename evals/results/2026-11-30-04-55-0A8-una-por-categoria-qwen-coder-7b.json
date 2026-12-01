@@ -1,0 +1,388 @@
+{
+  "summary": {
+    "model": "ollama/qwen2.5-coder:7b",
+    "label": "0A8-una-por-categoria-qwen-coder-7b",
+    "date": "2026-11-30T04:55:56.541Z",
+    "tasks": 11,
+    "repeats": 1,
+    "skipped": 0,
+    "runs": 11,
+    "passed": 4,
+    "passRate": 36.4,
+    "inputTokens": 143318,
+    "outputTokens": 9491,
+    "usd": null,
+    "seconds": 2314,
+    "steps": 62,
+    "toolErrors": 59,
+    "timeouts": 1,
+    "byCategory": {
+      "bugfix": {
+        "runs": 1,
+        "passed": 0,
+        "passRate": 0,
+        "inputTokens": 76279,
+        "outputTokens": 1891,
+        "usd": null,
+        "seconds": 600,
+        "steps": 17,
+        "toolErrors": 31,
+        "timeouts": 1
+      },
+      "feature": {
+        "runs": 1,
+        "passed": 0,
+        "passRate": 0,
+        "inputTokens": 2886,
+        "outputTokens": 345,
+        "usd": null,
+        "seconds": 73,
+        "steps": 3,
+        "toolErrors": 0,
+        "timeouts": 0
+      },
+      "multi-file": {
+        "runs": 1,
+        "passed": 0,
+        "passRate": 0,
+        "inputTokens": 7750,
+        "outputTokens": 547,
+        "usd": null,
+        "seconds": 80,
+        "steps": 6,
+        "toolErrors": 2,
+        "timeouts": 0
+      },
+      "refactor": {
+        "runs": 1,
+        "passed": 1,
+        "passRate": 100,
+        "inputTokens": 9755,
+        "outputTokens": 915,
+        "usd": null,
+        "seconds": 127,
+        "steps": 5,
+        "toolErrors": 11,
+        "timeouts": 0
+      },
+      "read-only": {
+        "runs": 1,
+        "passed": 1,
+        "passRate": 100,
+        "inputTokens": 3416,
+        "outputTokens": 175,
+        "usd": null,
+        "seconds": 140,
+        "steps": 5,
+        "toolErrors": 0,
+        "timeouts": 0
+      },
+      "format": {
+        "runs": 1,
+        "passed": 1,
+        "passRate": 100,
+        "inputTokens": 4046,
+        "outputTokens": 342,
+        "usd": null,
+        "seconds": 51,
+        "steps": 4,
+        "toolErrors": 1,
+        "timeouts": 0
+      },
+      "cli": {
+        "runs": 1,
+        "passed": 0,
+        "passRate": 0,
+        "inputTokens": 4109,
+        "outputTokens": 1161,
+        "usd": null,
+        "seconds": 153,
+        "steps": 3,
+        "toolErrors": 1,
+        "timeouts": 0
+      },
+      "tests": {
+        "runs": 1,
+        "passed": 0,
+        "passRate": 0,
+        "inputTokens": 18946,
+        "outputTokens": 1939,
+        "usd": null,
+        "seconds": 268,
+        "steps": 10,
+        "toolErrors": 6,
+        "timeouts": 0
+      },
+      "typescript": {
+        "runs": 1,
+        "passed": 0,
+        "passRate": 0,
+        "inputTokens": 11145,
+        "outputTokens": 1457,
+        "usd": null,
+        "seconds": 197,
+        "steps": 5,
+        "toolErrors": 3,
+        "timeouts": 0
+      },
+      "python": {
+        "runs": 1,
+        "passed": 1,
+        "passRate": 100,
+        "inputTokens": 4986,
+        "outputTokens": 719,
+        "usd": null,
+        "seconds": 99,
+        "steps": 4,
+        "toolErrors": 2,
+        "timeouts": 0
+      },
+      "large": {
+        "runs": 1,
+        "passed": 0,
+        "passRate": 0,
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "usd": 0,
+        "seconds": 528,
+        "steps": 0,
+        "toolErrors": 2,
+        "timeouts": 0
+      }
+    },
+    "byTask": {
+      "01-off-by-one": {
+        "runs": 1,
+        "passed": 0
+      },
+      "02-implement-slugify": {
+        "runs": 1,
+        "passed": 0
+      },
+      "03-rename-across-files": {
+        "runs": 1,
+        "passed": 1
+      },
+      "05-cli-flag": {
+        "runs": 1,
+        "passed": 0
+      },
+      "06-fix-from-failing-test": {
+        "runs": 1,
+        "passed": 0
+      },
+      "07-config-option": {
+        "runs": 1,
+        "passed": 0
+      },
+      "10-edit-in-big-file": {
+        "runs": 1,
+        "passed": 0
+      },
+      "11-read-only-question": {
+        "runs": 1,
+        "passed": 1
+      },
+      "12-crlf-and-tabs": {
+        "runs": 1,
+        "passed": 1
+      },
+      "13-ts-strict-null": {
+        "runs": 1,
+        "passed": 0
+      },
+      "16-py-median": {
+        "runs": 1,
+        "passed": 1
+      }
+    }
+  },
+  "rows": [
+    {
+      "run": 1,
+      "task": "01-off-by-one",
+      "category": "bugfix",
+      "pass": false,
+      "stop": "timeout",
+      "steps": 17,
+      "toolCalls": 48,
+      "toolErrors": 31,
+      "denied": 0,
+      "filesChanged": 2,
+      "inputTokens": 76279,
+      "outputTokens": 1891,
+      "usd": null,
+      "seconds": 600,
+      "error": "stuck at: {\"type\":\"tool_result\",\"id\":\"t16c3\",\"name\":\"run_command\",\"ok\":false,\"content\":\"Exit code 1.\\nfile:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-01-off-by-one-6vh2sc/src/index.mjs:1\\r\\nimport { paginate, pageCount } from './paginate.mjs';\\r\\n                   ^^^^^^^^^\\r\\nSyntaxError: The request",
+      "checkDetail": "file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-01-off-by-one-6vh2sc/__check__.mjs:2\r\nimport { paginate, pageCount } from './src/paginate.mjs';\r\n                   ^^^^^^^^^\r\nSyntaxError: The requested module './src/paginate.mjs' does not provide an export named 'pageCount'\r\n    at #asyncInstantiate (node:internal/modules/esm/module_job:463:21)\r\n    at async ModuleJob.run (node:internal/modules/esm/module_job:561:5)\r\n    at async node:internal/modules/esm/loader:650:26\r\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\r\n\r\nNode.js v26.13.0"
+    },
+    {
+      "run": 1,
+      "task": "02-implement-slugify",
+      "category": "feature",
+      "pass": false,
+      "stop": "done",
+      "steps": 3,
+      "toolCalls": 1,
+      "toolErrors": 0,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 2886,
+      "outputTokens": 345,
+      "usd": null,
+      "seconds": 73,
+      "checkDetail": "file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-02-implement-slugify-pwe4J5/src/slug.mjs:3\r\n  throw new Error('not implemented');\r\n        ^\r\n\r\nError: not implemented\r\n    at slugify (file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-02-implement-slugify-pwe4J5/src/slug.mjs:3:9)\r\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-02-implement-slugify-pwe4J5/__check__.mjs:4:14\r\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\r\n    at async node:internal/modules/esm/loader:650:26\r\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\r\n\r\nNode.js v26.13.0"
+    },
+    {
+      "run": 1,
+      "task": "03-rename-across-files",
+      "category": "refactor",
+      "pass": true,
+      "stop": "done",
+      "steps": 5,
+      "toolCalls": 21,
+      "toolErrors": 11,
+      "denied": 0,
+      "filesChanged": 5,
+      "inputTokens": 9755,
+      "outputTokens": 915,
+      "usd": null,
+      "seconds": 127.1
+    },
+    {
+      "run": 1,
+      "task": "05-cli-flag",
+      "category": "cli",
+      "pass": false,
+      "stop": "done",
+      "steps": 3,
+      "toolCalls": 2,
+      "toolErrors": 1,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 4109,
+      "outputTokens": 1161,
+      "usd": null,
+      "seconds": 152.6,
+      "checkDetail": "node:internal/modules/run_main:111\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\n1 !== 0\r\n\r\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-05-cli-flag-qVWt3Y/__check__.mjs:19:10\r\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\r\n    at async node:internal/modules/esm/loader:650:26\r\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {\r"
+    },
+    {
+      "run": 1,
+      "task": "06-fix-from-failing-test",
+      "category": "tests",
+      "pass": false,
+      "stop": "error",
+      "steps": 10,
+      "toolCalls": 10,
+      "toolErrors": 6,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 18946,
+      "outputTokens": 1939,
+      "usd": null,
+      "seconds": 267.8,
+      "error": "stuck: the model made the same run_command call 6 times in a row",
+      "checkDetail": "node:internal/modules/run_main:111\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\n1.14 !== 1.15\r\n\r\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-06-fix-from-failing-test-7I9INL/__check__.mjs:5:8\r\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\r\n    at async node:internal/modules/esm/loader:650:26\r\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5) {\r"
+    },
+    {
+      "run": 1,
+      "task": "07-config-option",
+      "category": "multi-file",
+      "pass": false,
+      "stop": "done",
+      "steps": 6,
+      "toolCalls": 6,
+      "toolErrors": 2,
+      "denied": 0,
+      "filesChanged": 2,
+      "inputTokens": 7750,
+      "outputTokens": 547,
+      "usd": null,
+      "seconds": 80.1,
+      "checkDetail": "file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-07-config-option-TKqDWM/src/config.mjs:7\r\n  if (config.timeoutMs !== undefined && !Number.isInteger(config.timeoutMs) || config.timeoutMs <= 0) {\r\n  ^\r\n\r\nReferenceError: config is not defined\r\n    at loadConfig (file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-07-config-option-TKqDWM/src/config.mjs:7:3)\r\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-07-config-option-TKqDWM/__check__.mjs:5:14\r\n    at ModuleJob.run (node:internal/modules/esm/module_job:569:25)\r\n    at async node:internal/modules/esm/loader:650:26\r\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:105:5)\r\n\r\nNode.js v26.13.0"
+    },
+    {
+      "run": 1,
+      "task": "10-edit-in-big-file",
+      "category": "large",
+      "pass": false,
+      "stop": "error",
+      "steps": 0,
+      "toolCalls": 4,
+      "toolErrors": 2,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "usd": 0,
+      "seconds": 527.9,
+      "error": "Headers Timeout Error",
+      "checkDetail": "node:internal/modules/run_main:111\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n+ actual - expected\r\n\r\n+ 'refundOrderV1'\r\n- 'refundOrderV2'\r\n               ^\r\n\r\n    at file:///C:/Users/abrah/AppData/Local/Temp/zinarix-eval-10-edit-in-big-file-3c9ADi/__check__.mjs:8:8\r"
+    },
+    {
+      "run": 1,
+      "task": "11-read-only-question",
+      "category": "read-only",
+      "pass": true,
+      "stop": "done",
+      "steps": 5,
+      "toolCalls": 4,
+      "toolErrors": 0,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 3416,
+      "outputTokens": 175,
+      "usd": null,
+      "seconds": 139.5
+    },
+    {
+      "run": 1,
+      "task": "12-crlf-and-tabs",
+      "category": "format",
+      "pass": true,
+      "stop": "done",
+      "steps": 4,
+      "toolCalls": 3,
+      "toolErrors": 1,
+      "denied": 0,
+      "filesChanged": 1,
+      "inputTokens": 4046,
+      "outputTokens": 342,
+      "usd": null,
+      "seconds": 50.5
+    },
+    {
+      "run": 1,
+      "task": "13-ts-strict-null",
+      "category": "typescript",
+      "pass": false,
+      "stop": "done",
+      "steps": 5,
+      "toolCalls": 6,
+      "toolErrors": 3,
+      "denied": 0,
+      "filesChanged": 0,
+      "inputTokens": 11145,
+      "outputTokens": 1457,
+      "usd": null,
+      "seconds": 197.2,
+      "checkDetail": "node:internal/modules/run_main:111\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: tsc fails:\r\nsrc/users.ts(15,10): error TS18048: 'user' is possibly 'undefined'.\r\r\nsrc/users.ts(15,10): error TS18048: 'user.manager' is possibly 'undefined'.\r\r\nsrc/users.ts(20,41): error TS18048: 'u.age' is possibly 'undefined'.\r\r\n\r\n\r\n2 !== 0\r\n\r"
+    },
+    {
+      "run": 1,
+      "task": "16-py-median",
+      "category": "python",
+      "pass": true,
+      "stop": "done",
+      "steps": 4,
+      "toolCalls": 5,
+      "toolErrors": 2,
+      "denied": 0,
+      "filesChanged": 1,
+      "inputTokens": 4986,
+      "outputTokens": 719,
+      "usd": null,
+      "seconds": 98.5
+    }
+  ]
+}

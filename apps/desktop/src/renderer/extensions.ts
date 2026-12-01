@@ -2,6 +2,7 @@ import type { InstalledExtension } from '../shared/devtools';
 import { extThemeId, langConfig, snippetItems, themeToApp } from '../shared/extContrib';
 import { errText } from './errText';
 import { addLanguageFiles, monaco } from './monaco';
+import { setExtensionGrammars } from './tmMonaco';
 import { api, applyTheme, getState } from './store';
 import {
   EXT_THEME_KEY,
@@ -154,7 +155,8 @@ function registerSnippets(list: InstalledExtension[]): void {
   const byLang = new Map<string, { ext: string; items: ReturnType<typeof snippetItems> }[]>();
   for (const ext of list)
     for (const s of ext.snippets) {
-      if (!known.has(s.language)) continue;
+      // 4.5a: "*" (snippets imported for every language) is Monaco's selector for all of them.
+      if (s.language !== '*' && !known.has(s.language)) continue;
       const items = snippetItems(s.snippets);
       if (!items.length) continue;
       const cur = byLang.get(s.language) ?? [];
@@ -202,6 +204,8 @@ export async function loadExtensions(): Promise<InstalledExtension[]> {
   loaded = true;
   const enabled = installed.filter((e) => e.enabled);
   for (const ext of enabled) registerLanguages(ext);
+  // 0B.4: after the languages, so a grammar finds the language it colors.
+  setExtensionGrammars(enabled.flatMap((e) => e.grammars ?? []));
   registerSnippets(enabled);
   // The chosen theme went away (uninstalled or disabled): back to the built-in one.
   const active = extThemeOverride();

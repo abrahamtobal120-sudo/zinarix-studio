@@ -5,6 +5,7 @@ import { ActivityBar, StatusBar } from './components/Chrome';
 import { EditorArea } from './components/Editor';
 import { comboFromEvent } from './keys';
 import { isLocalCommand } from './localShortcuts';
+import { loadKeybindings, startKeybindings } from './keybindings';
 import { Modals } from './components/Modals';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -22,6 +23,7 @@ import {
   refreshLicense,
   refreshModels,
   refreshSettings,
+  selectChat,
   setState,
   initWorkspace,
   switchWorkspace,
@@ -48,6 +50,8 @@ import { focusRegionById, trackRegionFocus, type RegionId } from './layout/regio
 import './layout/titlebar.css';
 import { lazyNamed } from './lazy';
 import { startExtensions } from './extensions';
+import { wireDiagramExport } from './diagramExport';
+import { tidyNotice } from './components/memoryTidy/tidyNotice';
 import { PerfOverlay } from './components/dev/PerfOverlay';
 
 // C2: loaded the first time it is shown (see lazy.tsx).
@@ -99,6 +103,8 @@ function LayoutSync() {
   const chatOpen = useStore((s) => s.chatOpen);
   const studio = useV((v) => v.open && !v.minimized);
   const zen = useLayout((l) => l.zen);
+  // 2.2b: this window draws the Mermaid of the agent's diagram tool.
+  useEffect(() => wireDiagramExport(), []);
   // Opening or closing an area while in Zen leaves Zen, so the change is visible.
   const prev = useRef({ sidebar, panelOpen, chatOpen, studio });
   useEffect(() => {
@@ -212,7 +218,8 @@ export function App() {
 
   useEffect(() => {
     void (async () => {
-      await Promise.all([refreshSettings(), loadPrefs(), refreshLicense()]);
+      const keys = startKeybindings();
+      await Promise.all([refreshSettings(), loadPrefs(), refreshLicense(), keys]);
       applyTheme(getState().settings.theme);
       startExtensions();
       initWorkspace(await api().workspace.current());
@@ -266,6 +273,8 @@ export function App() {
         void syncOpenFiles(ev.paths);
       }
       if (ev.type === 'command') void runCommand(ev.command);
+      if (ev.type === 'agents:focus') selectChat(ev.tab);
+      if (ev.type === 'memory:tidy') tidyNotice(ev.state, ev.fresh);
       if (ev.type === 'phone') runPhoneAction(ev.action);
       if (ev.type === 'phone:target') setPhoneTarget(ev.on);
       if (ev.type === 'phone:status') {
@@ -291,6 +300,7 @@ export function App() {
           // A bot chat keeps the bot's name as its title.
           if (c.conversationId === ev.conversationId && !c.bot)
             updateChat(c.id, { title: ev.title });
+      if (ev.type === 'keybindings:changed') void loadKeybindings();
       // Another window changed models, keys, theme or preferences.
       if (ev.type === 'settings:changed')
         void (async () => {

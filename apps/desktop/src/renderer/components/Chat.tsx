@@ -19,10 +19,24 @@ import type {
   OmniApi,
   ToolDecision,
 } from '../../shared/api';
+import { AUTO_MODEL } from '../../shared/api';
+import { foldersOf, type CollectionEntry } from '../../shared/collections';
+import {
+  agentMentionContext,
+  mentionAgentsFromBoard,
+  mentionModules,
+  parseAgentMentions,
+  slugAgents,
+  type AgentMentions,
+  type MentionModule,
+  type SluggedAgent,
+} from '../../shared/mentions';
 import { agentKitItems, type KitKind } from './AgentKitMenu';
+import { GOAL_DEFAULTS, type GoalSpec } from '../../shared/agentKit';
 import { NEW_TASK_EVENT, TasksPanel, taskBadge, useTasks, type NewTaskSeed } from './TasksPanel';
 import { confirmDialog } from '../confirm';
 import { errText } from '../errText';
+import { announce } from '../announce';
 import { lang, t } from '../i18n';
 import { TURN_PAGE, hiddenTurns, showEarlier } from '../virtualList';
 import {
@@ -72,12 +86,20 @@ import {
 } from '../../shared/agentModes';
 import { listTerminals, sendTerminalToChat, type TerminalSession } from './Terminal';
 import { ChatList, ChatStatus, chatStatusText, folderName } from './chat/ChatList';
-import { passThroughTracker } from './chat/passThrough';
 import { CompactCard, TurnView } from './chat/TurnView';
 import { announceAnswerEnd, announceAnswerStart, runTurnCommand } from './chat/chatA11y';
 import { listenMainAnnouncements, runAgentCommand } from './chat/agentA11y';
-import { handles, requestCloseChat, type ChatHandle } from './chat/handles';
-import { EDIT_TOOLS, imageAlt, stepsOf, type Turn, type TurnActions } from './chat/types';
+import { handles, pendingJumps, requestCloseChat, type ChatHandle } from './chat/handles';
+import {
+  EDIT_TOOLS,
+  imageAlt,
+  stepsOf,
+  type ToolStep,
+  type Turn,
+  type TurnActions,
+} from './chat/types';
+import { approvalChoices } from '../../shared/agentsBoard';
+import { actionQuestion, ProgressNarrator } from '../../shared/voiceNarration';
 
 import {
   IMAGE_MIME,
@@ -116,10 +138,21 @@ import {
   SuggestList,
   suggestOptionId,
 } from './chat/Composer';
+import { DictationButton } from './chat/DictationButton';
+import { tdict } from './chat/dictationStrings';
+import { useDictation } from './chat/useDictation';
+import { VoiceBar, VoiceButton } from './chat/VoiceBar';
+import { useVoiceChat } from './chat/useVoiceChat';
+import { tvoice } from './chat/voiceStrings';
+import { insertDictation } from '../../shared/dictation';
 import { Button, IconButton, Menu, PanelState, Tabs, Tooltip, type TabItem } from '../ui';
-import { currentFileContext, mentionContext, suggestFor } from './chat/context';
+import { currentFileContext, mentionContext, suggestFor, type SuggestSource } from './chat/context';
 import { applyUpdates, batcher, chatHistory, eventUpdate, nearEnd } from './chat/stream';
+import { passThroughTracker } from './chat/passThrough';
 import { runSlashCommand } from './chat/slash';
+import { ResourceWatch, staleResourceContext } from './chat/mcpWatch';
+import { MCP_APP_MESSAGE, type McpAppMessageDetail } from './mcpApps/McpAppFrame';
+import type { McpPromptView, McpResourceView } from '../../shared/mcpContext';
 import { dragHasImage, useDragHover } from './chat/dragHover';
 
 export { closeChatFromTab, focusedChatTab } from './chat/handles';
@@ -231,6 +264,17 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   const turnsNow = useRef(turns);
   turnsNow.current = turns;
   const [input, setInput] = useState('');
+  // 4.1d: an MCP App of one of this chat's answers asks to send a message (ui/message): it
+  // goes to the message box, where the user reads it and sends it (or not).
+  useEffect(() => {
+    const onAppMessage = (e: Event) => {
+      const d = (e as CustomEvent<McpAppMessageDetail>).detail;
+      if (!d?.rid || !turnsNow.current.some((x) => x.rid === d.rid)) return;
+      setInput((cur) => (cur.trim() ? `${cur}\n\n${d.text}` : d.text));
+    };
+    window.addEventListener(MCP_APP_MESSAGE, onAppMessage);
+    return () => window.removeEventListener(MCP_APP_MESSAGE, onAppMessage);
+  }, []);
   /** "Mejorar prompt": working, and the text the user had before (to go back to it). */
   const [improving, setImproving] = useState(false);
   const [beforeImprove, setBeforeImprove] = useState<string | null>(null);
@@ -343,7 +387,144 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       // no docs: the menu just shows nothing
     }
   };
+  /** 2.1c: the project's modules for "@wiki:" / "@mapa:" (the cached map, read again after 1 min). */
+  const modulesRef = useRef<{ list: MentionModule[]; at: number; loading: boolean }>({
+    list: [],
+    at: 0,
+    loading: false,
+  });
+  const loadModules = async (): Promise<boolean> => {
+    const r = modulesRef.current;
+    if (r.loading || Date.now() - r.at < 60_000) return false;
+    r.loading = true;
+    try {
+      const map = await api().knowledge.projectMap();
+      r.list = map ? mentionModules(map) : [];
+      r.at = Date.now();
+      return true;
+    } catch {
+      return false; // no folder: the menu just shows nothing
+    } finally {
+      r.loading = false;
+    }
+  };
+  /** 2.3: the project's context collections for "@colección:" (read again after 20 s). */
+  const collectionsRef = useRef<{ list: CollectionEntry[]; at: number; loading: boolean }>({
+    list: [],
+    at: 0,
+    loading: false,
+  });
+  const loadCollections = async (): Promise<boolean> => {
+    const r = collectionsRef.current;
+    if (r.loading || Date.now() - r.at < 20_000) return false;
+    r.loading = true;
+    try {
+      r.list = await api().collections.list();
+      r.at = Date.now();
+      return true;
+    } catch {
+      return false;
+    } finally {
+      r.loading = false;
+    }
+  };
+  /** 4.1b: resources ("@mcp:") and prompts ("/server:prompt") of the MCP servers (20 s). */
+  const mcpRef = useRef<{
+    resources: McpResourceView[];
+    prompts: McpPromptView[];
+    at: number;
+    loading: Promise<boolean> | null;
+  }>({ resources: [], prompts: [], at: 0, loading: null });
+  const loadMcp = (force = false): Promise<boolean> => {
+    const r = mcpRef.current;
+    if (r.loading) return r.loading;
+    if (!force && Date.now() - r.at < 20_000) return Promise.resolve(false);
+    r.loading = Promise.all([api().mcp.resources(), api().mcp.prompts()])
+      .then(([resources, prompts]) => {
+        Object.assign(r, { resources, prompts, at: Date.now() });
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => {
+        r.loading = null;
+      });
+    return r.loading;
+  };
+  /** 4.1b: the MCP resources this chat mentioned, watched for changes. */
+  const mcpWatch = useRef(new ResourceWatch()).current;
+  useEffect(() => {
+    const off = api().on((ev) => {
+      if (ev.type === 'mcp:resourceUpdated' && mcpWatch.markUpdated(ev.server, ev.uri))
+        toast(t('mcpResourceUpdated', { server: ev.server, uri: ev.uri }));
+    });
+    return () => {
+      off();
+      for (const r of mcpWatch.dispose())
+        void api()
+          .mcp.unwatchResource(r.server, r.uri)
+          .catch(() => undefined);
+    };
+  }, [mcpWatch]);
+  /** Fase 1.2b: the other agent sessions for "@backend-de-pagos" (read from the board). */
+  const agentsRef = useRef<SluggedAgent[]>([]);
+  const loadAgents = async (): Promise<SluggedAgent[]> => {
+    try {
+      const snap = await api().agents.list();
+      const self = snap.self === undefined ? undefined : `chat:${snap.self}:${id}`;
+      agentsRef.current = slugAgents(mentionAgentsFromBoard(snap.cards, self));
+    } catch {
+      // no board (tests): no agents to mention
+    }
+    return agentsRef.current;
+  };
+  /**
+   * "@agente texto": the text goes to those agents' inboxes as the user's message; this chat
+   * shows it and where it went, without asking its own model.
+   */
+  const relayToAgents = async (
+    prompt: string,
+    m: AgentMentions,
+    fromQueue: boolean,
+    /** Regenerate / edit: the turns to continue from. */
+    base?: Turn[],
+  ) => {
+    let results: Awaited<ReturnType<OmniApi['agents']['message']>>;
+    try {
+      results = await api().agents.message(
+        id,
+        m.agents.map((a) => a.id),
+        m.text,
+      );
+    } catch (err) {
+      toast(errText(err));
+      return;
+    }
+    const names = new Map(m.agents.map((a) => [a.id, a.name]));
+    const lines = results.map((r) =>
+      r.ok
+        ? t(r.active ? 'mentionAgentStep' : 'mentionAgentTurn', { name: r.name })
+        : t('mentionAgentFailed', { name: names.get(r.to) ?? r.to, error: r.error }),
+    );
+    if (!fromQueue) setInput('');
+    if (!chatTab(id)?.title) updateChat(id, { title: prompt.trim().split('\n')[0]!.slice(0, 60) });
+    stick.current = true;
+    const note = lines.join('\n\n');
+    setTurns((x) => [
+      ...(base ?? x),
+      { id: newTurnId(), role: 'user', content: prompt },
+      // no model wrote it: no model name on top
+      {
+        id: newTurnId(),
+        role: 'assistant',
+        content: note,
+        parts: [{ kind: 'text', text: note }],
+        model: '',
+      },
+    ]);
+  };
   const [files, setFiles] = useState<string[]>([]);
+  /** 2.3: the folders of the project, for "@carpeta/". */
+  const folders = useMemo(() => foldersOf(files), [files]);
   const [rulesView, setRulesView] = useState<ActiveRulesView | null>(null);
   const projectRules = useStore((s) => s.prefs.projectRules);
   const fsVersion = useStore((s) => s.fsVersion);
@@ -430,6 +611,14 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       live = false;
     };
   }, [root, ownFolder, noFolder, fsVersion, kitTick]);
+  // 4.3a: a plugin installed, removed, turned on or off changes the "/" commands and skills.
+  useEffect(() => {
+    const a = api();
+    if (typeof a.on !== 'function') return;
+    return a.on((ev) => {
+      if (ev.type === 'plugins:changed') setKitTick((n) => n + 1);
+    });
+  }, []);
   const kitCommands = kit?.commands ?? NO_KIT_COMMANDS;
   const kitSkills = kit?.skills ?? NO_KIT_SKILLS;
   // Fase 5: background tasks (worktrees).
@@ -476,9 +665,14 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     updateChat(id, { resume: undefined });
   };
 
-  /** Shows a saved conversation; resolves with its turns (null when it could not be read). */
-  const loadConversation = async (cid: string): Promise<Turn[] | null> => {
+  /**
+   * Shows a saved conversation; resolves with its turns (null when it could not be read).
+   * `at` (2.6): position of a message to show instead of the end ("Retomar desde aquí").
+   */
+  const loadConversation = async (cid: string, at?: number): Promise<Turn[] | null> => {
     const seq = ++openSeq.current;
+    if (at === undefined && pendingJumps.has(cid)) at = pendingJumps.get(cid);
+    pendingJumps.delete(cid);
     // The skeleton only when the read is not instant (no flash on a quick open).
     const slow = setTimeout(() => {
       if (openSeq.current === seq) setOpening({ cid });
@@ -549,7 +743,25 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     setChanged([]);
     setShowHistory(false);
     stick.current = true;
+    if (at !== undefined) jumpIn(loaded, data.conversation.id, at);
     return loaded;
+  };
+
+  /** 2.6: the turn of the message at `position` of conversation `cid` (−1: not there). */
+  const turnAt = (list: Turn[], cid: string, position: number): number =>
+    list.findIndex((x) => x.id.startsWith(`${cid}:${position}:`));
+
+  /**
+   * 2.6 "Retomar desde aquí": mounts the turns from that message on (it may sit among the
+   * hidden older ones), stops following the end and asks to scroll to it.
+   */
+  const jumpIn = (list: Turn[], cid: string, position: number): void => {
+    const i = turnAt(list, cid, position);
+    if (i < 0) return;
+    stick.current = false;
+    setAtBottom(false);
+    setHiddenState((h) => Math.min(h, Math.max(0, i - 1)));
+    setJump({ id: list[i]!.id, n: Date.now() });
   };
 
   /**
@@ -573,21 +785,23 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
    * Opens a saved conversation without interrupting anything that is running, in the folder it
    * was saved in (the window opens that folder too).
    */
-  const openConversation = (cid: string, project: string | null = null) => {
+  const openConversation = (cid: string, project: string | null = null, at?: number) => {
     const there = getState().chats.find((c) => c.conversationId === cid);
     if (there) {
       selectChat(there.id);
       setShowHistory(false);
+      if (at !== undefined) handles.get(there.id)?.jump(at);
       return;
     }
     const folder = project && project !== getState().workspace?.root ? project : undefined;
     if (busy) {
       setShowHistory(false);
+      if (at !== undefined) pendingJumps.set(cid, at);
       newChat({ conversationId: cid, ...(project ? { folder } : {}) });
       return;
     }
     if (project) updateChat(id, { folder });
-    void loadConversation(cid);
+    void loadConversation(cid, at);
     selectChat(id);
   };
 
@@ -618,11 +832,171 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   }, []);
   const scroller = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  // 3.1a: dictation. The text goes where the caret of the box is (or replaces its selection).
+  const dictation = useDictation({
+    onText: (text) => {
+      const el = textarea.current;
+      const cur = el?.value ?? '';
+      const r = insertDictation(
+        cur,
+        el?.selectionStart ?? cur.length,
+        el?.selectionEnd ?? cur.length,
+        text,
+      );
+      setInput(r.value);
+      requestAnimationFrame(() => {
+        const t2 = textarea.current;
+        if (!t2) return;
+        t2.focus();
+        t2.setSelectionRange(r.caret, r.caret);
+      });
+    },
+    onEmpty: () => toast(tdict('empty')),
+    onError: (kind, err) =>
+      toast(
+        kind === 'denied'
+          ? tdict('denied')
+          : tdict(kind === 'mic' ? 'noMic' : 'failed', { e: errText(err) }),
+      ),
+    // 3.1b: the names of the file open in the editor lead the project hint.
+    hint: () => ({ path: getState().active ?? undefined }),
+  });
+  // 3.2a: "Hablar con el agente". What the user says goes to this chat as a message (the voice
+  // model asks through ask_agent; the local fallback sends what whisper heard) and the chat's
+  // final answer goes back to be said aloud.
+  const voiceAsk = useRef<string | null>(null);
+  // 3.2b: while the agent works for a voice request, its progress is said aloud and its
+  // approvals are asked aloud (a spoken "sí" answers them with the card's own choices).
+  const voiceNarrator = useRef<ProgressNarrator | null>(null);
+  const voiceApproval = useRef<string | null>(null);
+  const answerVoice = () => {
+    const ask = voiceAsk.current;
+    if (!ask) return;
+    voiceAsk.current = null;
+    voiceNarrator.current = null;
+    voiceApproval.current = null;
+    const last = turnsNow.current.at(-1);
+    const text = last?.role === 'assistant' ? last.content.trim() || last.error || '' : '';
+    voice.answer(ask, text || tvoice('noAnswer'));
+  };
+  const voice = useVoiceChat(id, {
+    onAsk: (ask, text) => {
+      if (handle.current?.busy()) {
+        voice.answer(ask, tvoice('busy'));
+        return;
+      }
+      voiceAsk.current = ask;
+      voiceNarrator.current = new ProgressNarrator(lang === 'en' ? 'en' : 'es');
+      voiceApproval.current = null;
+      void send(text);
+      // A message that never started (no model, an error before sending) still gets an answer.
+      setTimeout(() => {
+        if (voiceAsk.current === ask && !handle.current?.busy()) answerVoice();
+      }, 2500);
+    },
+    onError: (kind, err) =>
+      toast(
+        kind === 'denied'
+          ? tvoice('denied')
+          : tvoice(kind === 'mic' ? 'noMic' : 'failed', { e: errText(err) }),
+      ),
+    onStarted: (label) => announce(tvoice('started', { b: label })),
+    onEnded: () => {
+      voiceAsk.current = null;
+      voiceNarrator.current = null;
+      voiceApproval.current = null;
+      announce(tvoice('ended'));
+    },
+    // 3.2b: "sí" / "no" / "siempre" said aloud: applied like the buttons of the card, and
+    // only when the card offers that choice (approvalPolicy's rule, via approvalChoices).
+    onDecision: (callId, d) => {
+      const turn = turnsNow.current.find(
+        (x) =>
+          x.rid &&
+          running.includes(x.rid) &&
+          x.parts?.some((p) => p.kind === 'tool' && p.id === callId && p.status === 'approval'),
+      );
+      const step = turn?.parts?.find((p): p is ToolStep => p.kind === 'tool' && p.id === callId);
+      if (!turn || !step) return;
+      if (!approvalChoices({ name: step.name, noAlways: step.preview?.noAlways }).includes(d))
+        return;
+      if (voiceApproval.current === callId) voiceApproval.current = null;
+      decide(callId, d, turn.rid);
+      announce(
+        tvoice('decided', {
+          d: tvoice(d === 'approve' ? 'dApprove' : d === 'always' ? 'dAlways' : 'dDeny'),
+        }),
+      );
+    },
+    onStopAgent: () => {
+      stop();
+      announce(tvoice('stopped'));
+    },
+  });
+  /** 3.2b: what the agent of a voice request did, and what it asks, said aloud. */
+  const voiceSteps = useEffectEvent(() => {
+    const narrator = voiceNarrator.current;
+    if (!voice.live || !voiceAsk.current || !narrator) return;
+    const turn = turnsNow.current.findLast(
+      (x) => x.role === 'assistant' && x.rid && running.includes(x.rid),
+    );
+    const steps = (turn?.parts ?? []).filter((p): p is ToolStep => p.kind === 'tool');
+    const waiting = steps.find((p) => p.status === 'approval' && p.name !== 'ask_user');
+    const asked = voiceApproval.current;
+    if (asked && waiting?.id !== asked) {
+      voiceApproval.current = null;
+      voice.approvalDone(asked);
+    }
+    if (waiting) {
+      if (voiceApproval.current === waiting.id) return;
+      voiceApproval.current = waiting.id;
+      const l = lang === 'en' ? 'en' : 'es';
+      // "Ya cambié 3 archivos. ¿Corro las pruebas?" (the progress only if not said yet).
+      const done = narrator.unsaid(steps.filter((p) => p.id !== waiting.id));
+      narrator.mark(steps);
+      voice.approval(
+        waiting.id,
+        [done, actionQuestion(waiting, l)].filter(Boolean).join(' '),
+        approvalChoices({ name: waiting.name, noAlways: waiting.preview?.noAlways }),
+      );
+      return;
+    }
+    const said = narrator.next(steps);
+    if (said) voice.narrate(said);
+  });
+  useEffect(() => voiceSteps(), [turns, voice.live]);
+  // A step that ended too soon after the last thing said is told a little later.
+  useEffect(() => {
+    if (voice.snap.state !== 'working') return;
+    const t = setInterval(() => voiceSteps(), 2000);
+    return () => clearInterval(t);
+  }, [voice.snap.state]);
+  /** Ctrl+Space is being held: releasing Space or Ctrl ends the dictation. */
+  const dictHold = useRef(false);
+  const stopDictation = dictation.stop;
+  useEffect(() => {
+    const end = () => {
+      if (!dictHold.current) return;
+      dictHold.current = false;
+      stopDictation();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space' || e.key === ' ' || e.key === 'Control') end();
+    };
+    window.addEventListener('keyup', up, true);
+    window.addEventListener('blur', end);
+    return () => {
+      window.removeEventListener('keyup', up, true);
+      window.removeEventListener('blur', end);
+    };
+  }, [stopDictation]);
   const stick = useRef(true);
   const [atBottom, setAtBottom] = useState(true);
   // Long conversations (C5): only the last turns are mounted; older ones come back as the
   // reader scrolls up. `hidden` counts the turns left out at the start.
   const [hiddenState, setHiddenState] = useState(0);
+  /** 2.6: a message to bring into view and focus (n makes the same one jump again). */
+  const [jump, setJump] = useState<{ id: string; n: number } | null>(null);
   const hidden = hiddenTurns(hiddenState, turns.length, atBottom);
   if (hidden !== hiddenState) setHiddenState(hidden);
   // Distance to the end of the chat when older turns were asked for: kept after they mount, so
@@ -677,6 +1051,22 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [turns]);
 
+  // 2.6 "Retomar desde aquí": once the message is mounted, it comes into view, takes the focus
+  // (the reader's keys go on from there) and is marked for a moment.
+  useEffect(() => {
+    if (!jump || !visible) return;
+    const el = scroller.current?.querySelector<HTMLElement>(
+      `[data-turn-id="${CSS.escape(jump.id)}"]`,
+    );
+    if (!el) return;
+    stick.current = false;
+    el.scrollIntoView({ block: 'start' });
+    el.focus({ preventScroll: true });
+    el.classList.add('turn-found');
+    setTimeout(() => el.classList.remove('turn-found'), 2600);
+    setJump(null);
+  }, [jump, visible, hidden]);
+
   // A hidden chat cannot scroll: once shown (e.g. opened in the split pane) it catches up.
   useEffect(() => {
     if (!visible) return;
@@ -696,14 +1086,39 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     fromQueue = false,
     /** Fase 3: this request's mode instead of the chat's (an approved plan runs as agent). */
     modeOverride?: ChatMode,
+    /** Fase 1.7a: "/meta": the checks main runs until they pass (or a limit). */
+    goal?: GoalSpec,
+    /** Modo Fases: sent without the earlier turns (a new agent session, a small context). */
+    fresh = false,
   ) => {
     if (!prompt.trim()) return;
     setShowHistory(false);
     setSuggest(null);
     if (sent.current[sent.current.length - 1] !== prompt) sent.current.push(prompt);
     sentIdx.current = -1;
+    // Fase 1.2b: "@agente texto" is for that agent (its inbox); "@agente" in the middle of a
+    // message tells this chat's model who that is.
+    const toAgents = prompt.includes('@') ? parseAgentMentions(prompt, await loadAgents()) : null;
+    if (toAgents?.direct && !modeOverride && !imagesNow.current.length) {
+      await relayToAgents(prompt, toAgents, fromQueue, base);
+      return;
+    }
+    if (toAgents?.agents.length)
+      extra = [
+        ...extra,
+        {
+          source: `agents:${toAgents.agents.map((a) => a.slug).join(' ')}`,
+          content: agentMentionContext(toAgents.agents),
+        },
+      ];
     const pending = getState().chatAttachments;
-    const mentions = await mentionContext(prompt, files);
+    const mentions = await mentionContext(prompt, files, mcpWatch);
+    // 4.1b: the MCP resources mentioned before that changed since go along again.
+    mentions.push(
+      ...(await staleResourceContext(mcpWatch, mentions, (server, uri) =>
+        api().mcp.readResource(server, uri),
+      )),
+    );
     // A normal chat (no folder) never carries the open file.
     const fileCtx = includeFile && !noFolder ? currentFileContext() : [];
     const context = [
@@ -719,16 +1134,19 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     if (!chatTab(id)?.title) updateChat(id, { title: prompt.trim().split('\n')[0]!.slice(0, 60) });
     const turns = base ?? turnsNow.current;
     if (base) setTurns(base);
-    const history = chatHistory(
-      turns,
-      (rid) => runs.current.has(rid),
-      compactedHistory,
-      MAX_HISTORY,
-    );
+    const history = fresh
+      ? []
+      : chatHistory(turns, (rid) => runs.current.has(rid), compactedHistory, MAX_HISTORY);
     // Sent alongside a first message whose conversation is not known yet: wait for it, so both
     // land in the same conversation.
     for (let i = 0; i < 60 && runs.current.size && !conversationNow.current; i++)
       await new Promise((ok) => setTimeout(ok, 50));
+    // Modo Fases: the agent forgets the earlier subphases too (its own transcript), so each one
+    // starts a new session instead of carrying the whole run.
+    if (fresh && conversationNow.current)
+      await api()
+        .ai.resetContext(conversationNow.current)
+        .catch(() => undefined);
     const requestId = newRequestId();
     // A queued message, or one sent while others wait in the queue: retried on passing errors.
     if (fromQueue || (chatTab(id)?.queued.length ?? 0) > 0) queuedRuns.current.add(requestId);
@@ -845,6 +1263,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         ...(meta?.bot ? { bot: meta.bot } : {}),
         ...(reasoning ? { reasoning } : {}),
         ...(saverOn ? { saver: true } : {}),
+        ...(goal && useAgent ? { goal } : {}),
+        // Fase 1.1b: every turn of this tab is the same card of the agents board.
+        tab: { id, title: chatTab(id)?.title || undefined },
         ...(sentImages.length
           ? { images: sentImages.map(({ mediaType, data }) => ({ mediaType, data })) }
           : {}),
@@ -865,7 +1286,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     // Its files are read and saved through the window's folder.
     root: ownFolder ? undefined : root,
     chatMode,
-    send: (prompt, context, mode) => void send(prompt, context, false, undefined, true, mode),
+    send: (prompt, context, mode, fresh) =>
+      void send(prompt, context, false, undefined, true, mode, undefined, fresh),
   });
 
   /** Empties this chat (a new conversation in the same tab). */
@@ -894,6 +1316,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     decide: (toolCallId, d) => decide(toolCallId, d),
     view: () => phoneTurns(turnsNow.current),
     turns: () => turnsNow.current,
+    jump: (position) => {
+      if (conversationId) jumpIn(turnsNow.current, conversationId, position);
+    },
   };
   useEffect(() => {
     const proxy: ChatHandle = {
@@ -908,6 +1333,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       decide: (...a) => handle.current!.decide(...a),
       view: () => handle.current!.view(),
       turns: () => handle.current!.turns!(),
+      jump: (position) => handle.current!.jump(position),
     };
     handles.set(id, proxy);
     return () => {
@@ -924,6 +1350,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     updateChat(id, { queued: rest });
     void send(next, [], false, undefined, true);
   };
+  /** 3.2a: the answer to what was asked by voice goes back to be said aloud. */
+  const voiceFinished = useEffectEvent(() => answerVoice());
   const onFinished = useEffectEvent(() => {
     const byUser = stopped.current;
     stopped.current = false;
@@ -996,7 +1424,10 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       waiting,
       ...(finished && !isChatVisible(id) ? { unread: true } : {}),
     });
-    if (finished) onFinished();
+    if (finished) {
+      voiceFinished();
+      onFinished();
+    }
   }, [id, busy, waiting]);
   // The phone remote follows the chat being looked at.
   useEffect(() => {
@@ -1116,11 +1547,23 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       busy: busy !== null,
       root,
       ownFolder,
+      mcpPrompts: () => loadMcp(true).then(() => mcpRef.current.prompts),
       clearInput: () => {
         setInput('');
         setSuggest(null);
       },
       send: (prompt, agent) => void send(prompt, [], agent),
+      // A goal edits: it runs as the agent even in plain chat or plan mode.
+      sendGoal: (prompt, goal) =>
+        void send(
+          prompt,
+          [],
+          true,
+          undefined,
+          false,
+          chatMode === 'ask' || chatMode === 'plan' ? 'agent' : chatMode,
+          goal,
+        ),
       resetChat,
       setAgentMode,
       setChatMode,
@@ -1129,17 +1572,64 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       compact: () => void compactChat(),
     });
 
+  /**
+   * Fase 1.7b: "Hasta que pasen las pruebas": a goal (1.7a) whose check is the project's
+   * tests, run by the Test Explorer. What is in the box goes along as the instruction.
+   */
+  const untilTests = () => {
+    const text = input.trim();
+    const title = `🧪 ${t('untilTests')}`;
+    setInput('');
+    setSuggest(null);
+    void send(
+      text ? `${title}\n\n${text}` : title,
+      [],
+      true,
+      undefined,
+      false,
+      chatMode === 'ask' || chatMode === 'plan' ? 'agent' : chatMode,
+      {
+        condition: text ? `${text} (${t('untilTestsCondition')})` : t('untilTestsCondition'),
+        commands: [],
+        tests: true,
+        ...GOAL_DEFAULTS,
+      },
+    );
+  };
+
+  /** What the "/" and "@" menu lists; `load` asks for the lists that arrive later. */
+  const suggestSource = (load: boolean): SuggestSource => ({
+    commands: kitCommands,
+    skills: kitSkills,
+    files,
+    docNames: docNamesRef.current,
+    loadDocs: load ? () => void loadDocNames() : () => undefined,
+    agents: agentsRef.current,
+    modules: modulesRef.current.list,
+    collections: collectionsRef.current.list,
+    folders,
+    mcpResources: mcpRef.current.resources,
+    mcpPrompts: mcpRef.current.prompts,
+    ...(load
+      ? {
+          loadMcp: () => void loadMcp().then((got) => got && reopenSuggest()),
+          loadAgents: () => void loadAgents().then(reopenSuggest),
+          loadModules: () => void loadModules().then((got) => got && reopenSuggest()),
+          loadCollections: () => void loadCollections().then((got) => got && reopenSuggest()),
+        }
+      : {}),
+  });
+  /** A list arrived after the first keystroke: show it in the open "@" menu. */
+  const reopenSuggest = () => {
+    const el = textarea.current;
+    const left = el?.value.slice(0, el.selectionStart) ?? '';
+    // "@…" menus, and the "/" menu (4.1b: the MCP prompts arrive after the first keystroke)
+    if (el && (/(^|\s)@[^\s@]*$/.test(left) || /^\/\S*$/.test(left)))
+      setSuggest(suggestFor(el.value, el.selectionStart, suggestSource(false)));
+  };
   /** Opens the "/" or "@" menu for the text left of the caret. */
   const updateSuggest = (value: string, caret: number) =>
-    setSuggest(
-      suggestFor(value, caret, {
-        commands: kitCommands,
-        skills: kitSkills,
-        files,
-        docNames: docNamesRef.current,
-        loadDocs: () => void loadDocNames(),
-      }),
-    );
+    setSuggest(suggestFor(value, caret, suggestSource(true)));
 
   const pickSuggest = (s: Suggest, i = s.index) => {
     const item = s.items[i];
@@ -1152,6 +1642,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     setTimeout(() => {
       textarea.current?.focus();
       textarea.current?.setSelectionRange(caret, caret);
+      // "@colección:", "@wiki:", "@docs:" wait for a name: show the names right away.
+      if (insert.endsWith(':')) updateSuggest(next, caret);
     }, 0);
   };
 
@@ -1266,6 +1758,32 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   // Shift+Tab leaves the box when the focus came in from Tab / F6 (passThrough.ts).
   const passThrough = useRef(passThroughTracker());
   const onInputKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    // 3.1a: hold Ctrl+Space to dictate; Esc cancels a dictation in progress.
+    if (
+      e.ctrlKey &&
+      !e.altKey &&
+      !e.shiftKey &&
+      !e.metaKey &&
+      (e.code === 'Space' || e.key === ' ')
+    ) {
+      e.preventDefault();
+      if (!e.repeat && dictation.state === 'idle' && !voice.live) {
+        dictHold.current = true;
+        void dictation.start();
+      }
+      return;
+    }
+    if (e.key === 'Escape' && dictation.state !== 'idle') {
+      e.preventDefault();
+      dictHold.current = false;
+      dictation.abort();
+      return;
+    }
+    if (e.key === 'Escape' && voice.live && !suggest) {
+      e.preventDefault();
+      voice.stop();
+      return;
+    }
     // F6.1.4: change mode, stop and send in parallel use the keys of Settings → Shortcuts.
     const local = localCommandFor(e.nativeEvent, 'chat');
     // F6.2.2: Alt+↑ / Alt+↓ / Alt+End (before ↑ / ↓ walk through the prompts sent before).
@@ -1614,7 +2132,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       {showHistory && (
         <ChatHistory
           current={conversationId}
-          onOpen={(cid, project) => openConversation(cid, project)}
+          onOpen={(cid, project, at) => openConversation(cid, project, at)}
           onClose={() => setShowHistory(false)}
           onDeleted={(cid) => {
             // The deleted conversation may be open in any chat: empty those.
@@ -1813,6 +2331,13 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
           }}
           onRemove={(i) => updateChat(id, { queued: queued.filter((_, j) => j !== i) })}
         />
+        <VoiceBar
+          snap={voice.snap}
+          backend={voice.backend}
+          level={voice.level}
+          captions={voice.captions}
+          onStop={() => voice.stop()}
+        />
         <textarea
           ref={textarea}
           data-chat-input
@@ -1898,6 +2423,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             onToggleSaver={toggleSaver}
             onToggleIncludeFile={() => setIncludeFile(!includeFile)}
             onTasks={() => setTasksOpen(true)}
+            onUntilTests={root ? untilTests : null}
             onOpenTerminal={() => setState({ panelOpen: true })}
             onTerminal={(tid, what) => {
               sendTerminalToChat(tid, what);
@@ -2007,13 +2533,38 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               size="sm"
               className={`model-chip ${chatModel ? 'own' : ''}`}
               aria-haspopup="dialog"
-              start={shownModel && <ProviderLogo id={shownModel.split('/')[0]!} size={13} />}
+              start={
+                shownModel === AUTO_MODEL ? (
+                  <Icon name="sparkle" size={13} />
+                ) : (
+                  shownModel && <ProviderLogo id={shownModel.split('/')[0]!} size={13} />
+                )
+              }
               onClick={pickModel}
             >
-              <span className="model-chip-label">{shownModel ?? t('noModel')}</span>
+              <span className="model-chip-label">
+                {shownModel === AUTO_MODEL ? t('autoModel') : (shownModel ?? t('noModel'))}
+              </span>
               <Icon name="chevronDown" size={12} />
             </Button>
           </Tooltip>
+          {!voice.live && (
+            <DictationButton
+              state={dictation.state}
+              level={dictation.level}
+              elapsed={dictation.elapsed}
+              onStart={() => void dictation.start()}
+              onStop={() => dictation.stop()}
+              onCancel={() => dictation.abort()}
+            />
+          )}
+          {dictation.state === 'idle' && (
+            <VoiceButton
+              live={voice.live}
+              onStart={() => void voice.start()}
+              onStop={() => voice.stop()}
+            />
+          )}
           {beforeImprove !== null && (
             <IconButton
               className="bar-btn"

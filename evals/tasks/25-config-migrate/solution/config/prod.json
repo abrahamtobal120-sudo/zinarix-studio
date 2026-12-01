@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "database": {
+    "host": "db.prod.internal",
+    "port": 5433,
+    "name": "shop"
+  },
+  "debug": false
+}

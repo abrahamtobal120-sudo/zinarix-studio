@@ -1,0 +1,5 @@
+{
+  "title": "Remove an unused function and the helpers only it used",
+  "category": "refactor",
+  "prompt": "legacyFormat() in src/format.mjs is no longer used anywhere. Remove it, together with any helper and constant that only it used. Keep everything else exactly as it works today."
+}

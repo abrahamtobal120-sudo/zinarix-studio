@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream, statSync } from 'node:fs';
 import { mkdir, rename, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   BG_MODELS,
   maskFromOutput,
@@ -38,6 +38,50 @@ export function bgViaProcess(script: string, fork?: ForkUtility): BgRunner {
     if (r.why === 'timeout') throw new Error('Quitar el fondo tardó demasiado y se detuvo.');
     throw new Error(`El modelo falló (código ${r.code ?? '?'}): ${r.stderr.trim().slice(-400)}`);
   };
+}
+
+/**
+ * Downloads a model file to `dest` (through dest.part), refusing anything bigger than `bytes`
+ * or with another SHA-256. Shared by the background and the upscale models.
+ */
+export async function downloadChecked(
+  url: string,
+  dest: string,
+  bytes: number,
+  sha256: string,
+  signal: AbortSignal,
+  progress: (got: number) => void,
+): Promise<void> {
+  await mkdir(dirname(dest), { recursive: true });
+  const part = `${dest}.part`;
+  const res = await fetch(url, { signal, redirect: 'follow' });
+  if (!res.ok || !res.body) throw new Error(`No se pudo descargar el modelo (HTTP ${res.status}).`);
+  const hash = createHash('sha256');
+  const out = createWriteStream(part);
+  let got = 0;
+  let last = 0;
+  try {
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      got += chunk.byteLength;
+      if (got > bytes) throw new Error('El modelo descargado es más grande de lo esperado.');
+      hash.update(chunk);
+      if (!out.write(chunk)) await new Promise<void>((r) => out.once('drain', () => r()));
+      if (got - last > 1_000_000) {
+        last = got;
+        progress(got);
+      }
+    }
+    await new Promise<void>((ok, bad) => out.end((e?: Error | null) => (e ? bad(e) : ok())));
+    if (got !== bytes || hash.digest('hex') !== sha256)
+      throw new Error('El modelo descargado no pasó la verificación (SHA-256). No se usará.');
+    await rename(part, dest);
+    progress(got);
+  } catch (e) {
+    out.destroy();
+    await rm(part, { force: true });
+    if (signal.aborted) throw new Error('Descarga cancelada.');
+    throw e;
+  }
 }
 
 export class BgRemoveService {
@@ -106,38 +150,7 @@ export class BgRemoveService {
 
   private async fetchModel(id: BgModelId, signal: AbortSignal, progress: (got: number) => void) {
     const m = BG_MODELS[id];
-    await mkdir(this.userDir, { recursive: true });
-    const dest = join(this.userDir, m.file);
-    const part = `${dest}.part`;
-    const res = await fetch(m.url, { signal, redirect: 'follow' });
-    if (!res.ok || !res.body)
-      throw new Error(`No se pudo descargar el modelo (HTTP ${res.status}).`);
-    const hash = createHash('sha256');
-    const out = createWriteStream(part);
-    let got = 0;
-    let last = 0;
-    try {
-      for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
-        got += chunk.byteLength;
-        if (got > m.bytes) throw new Error('El modelo descargado es más grande de lo esperado.');
-        hash.update(chunk);
-        if (!out.write(chunk)) await new Promise<void>((r) => out.once('drain', () => r()));
-        if (got - last > 1_000_000) {
-          last = got;
-          progress(got);
-        }
-      }
-      await new Promise<void>((ok, bad) => out.end((e?: Error | null) => (e ? bad(e) : ok())));
-      if (got !== m.bytes || hash.digest('hex') !== m.sha256)
-        throw new Error('El modelo descargado no pasó la verificación (SHA-256). No se usará.');
-      await rename(part, dest);
-      progress(got);
-    } catch (e) {
-      out.destroy();
-      await rm(part, { force: true });
-      if (signal.aborted) throw new Error('Descarga cancelada.');
-      throw e;
-    }
+    await downloadChecked(m.url, join(this.userDir, m.file), m.bytes, m.sha256, signal, progress);
   }
 
   /** Runs a model on its prepared input; returns its side × side output. */

@@ -1,0 +1,7 @@
+{
+  "workbench.colorTheme": "Cursor Dark",
+  "editor.fontSize": 13,
+  "editor.fontSize": 14,
+  "editor.tabSize": 99,
+  "cursor.cpp.enableAutoImport": true
+}

@@ -1,0 +1,5 @@
+{
+  "title": "Extract duplicated validation into one shared function",
+  "category": "refactor",
+  "prompt": "The three handlers in src/handlers/ repeat the same required-field validation. Move it into a single function requireFields(body, fields) exported from a new file src/validate.mjs, and use it in all three handlers. Behaviour, including the error messages, must stay exactly the same."
+}

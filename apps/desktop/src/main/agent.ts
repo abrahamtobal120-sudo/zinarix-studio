@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
-import { loadLastRun } from './testing.js';
-import { failuresText } from '../shared/testing.js';
+import { discoverTests, loadLastRun, TestManager } from './testing.js';
+import { failuresText, type TestRunRequest, type TestRunSummary } from '../shared/testing.js';
+import { sensitiveRefusal } from '../shared/memoryCategories.js';
 import { existsSync, mkdtempSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { readFile, rm, writeFile, mkdir } from 'node:fs/promises';
-import { dirname, join, relative, sep } from 'node:path';
-import type { OmniCore } from '@omni/core';
+import { dirname, join } from 'node:path';
+import type { LoopNotice, OmniCore } from '@omni/core';
 import {
   applyEdits,
   applySummary,
@@ -13,18 +14,28 @@ import {
   conversationTokens,
   editNote,
   editSteps,
+  isLocalProvider,
   projectCommands,
+  runAgentLoop,
   splitForSummary,
   summaryRequest,
   untrusted,
   UNTRUSTED_NOTE,
 } from '@omni/core';
 import type { ChatMessage, ToolCall, ToolDefinition } from '@omni/shared';
+import {
+  AGENT_MESSAGE_TOOL,
+  type AgentInbox,
+  inboxBlock,
+  inboxTaints,
+  sentResult,
+} from './agentInbox.js';
 import { StreamRedactor, redact, redactDeep, registerSecret } from '@omni/security';
 import type {
   ChatEventView,
   RewindFileView,
   ToolDecision,
+  ToolPreview,
   TurnDiffFileView,
 } from '../shared/api.js';
 import { logWarn } from './log.js';
@@ -34,7 +45,9 @@ import type { AgentRunMode } from '../shared/agentModes.js';
 import { taskCwd } from '../shared/tasks.js';
 import {
   answerResult,
+  criticActive,
   FULL_PROMPT,
+  isPlanApproval,
   parseQuestion,
   parseTodos,
   PLAN_HELPER_PROMPT,
@@ -45,6 +58,18 @@ import {
   todoProgress,
   todosResult,
 } from '../shared/agentModes.js';
+import type { Todo } from '../shared/agentModes.js';
+import {
+  changedFiles,
+  CRITIC_SYSTEM,
+  criticFeedback,
+  criticPrompt,
+  critiqueMarkdown,
+  MAX_CRITIC_ROUNDS,
+  parseCritique,
+  pickCritic,
+} from '../shared/critic.js';
+import type { CriticCandidate, CriticFile } from '../shared/critic.js';
 import { editedSince, hunks, revertHunks, rewindPlan, turnFiles } from '../shared/checkpoints.js';
 import {
   SAVER_KEEP_TOOL_CHARS,
@@ -56,15 +81,10 @@ import { CheckpointStore } from './checkpointStore.js';
 import { beforeData, bytesOf, isAsBefore, snapshot } from './checkpointBytes.js';
 import type { BrowserController, BrowserTab, PageSnapshot } from './browser/browser.js';
 import { normalizeUrl, siteOf } from './browser/browser.js';
-import {
-  ToolTagFilter,
-  leakedToolCalls,
-  parseToolCalls,
-  protocolBlock,
-  resultsMessage,
-  toolsUnsupported,
-  withProtocol,
-} from './textTools.js';
+import { WEB_FETCH_PROMPT_PART, WEB_FETCH_TOOL, webFetch, type WebFetchDeps } from './webFetch.js';
+import { renderHidden } from './webFetchRender.js';
+import { normalizeFetchUrl } from '../shared/webFetch.js';
+import { patchPaths, planPatch, type PatchFileChange } from './textTools.js';
 import { globToRegExp } from '../shared/glob.js';
 import { childEnv } from './terminal/env.js';
 import {
@@ -76,14 +96,33 @@ import {
 } from '../shared/sandbox.js';
 import { sandboxedSpawn } from './sandbox/sandbox.js';
 import { MCP_PREFIX, type McpManager } from './mcp.js';
+import {
+  FIND_MCP_TOOLS,
+  deferMcpTools,
+  findMcpToolsTool,
+  searchTools,
+  type McpToolSearchMode,
+} from '../shared/mcpApps.js';
 import { dropOldImages } from './chatImages.js';
 import { isSecretFile, protectedWrite } from './guard.js';
 import {
   alwaysAsks,
   decide,
   fullAccessAuto,
+  riskOf,
   type PolicyContext,
 } from '../shared/approvalPolicy.js';
+import { riskWarning, type RiskVerdict } from '../shared/riskClassifier.js';
+import {
+  JUDGE_SYSTEM,
+  JUDGE_TIMEOUT_MS,
+  judgeEligible,
+  judgePrompt,
+  judgeSummary,
+  parseJudge,
+  pickJudgeModel,
+  type LocalModelRef,
+} from '../shared/riskJudge.js';
 
 export { globToRegExp };
 import type { Workspace } from './workspace.js';
@@ -102,7 +141,7 @@ import { MEDIA_TOOL_NAMES, MEDIA_TOOLS, mediaPreview, runMediaTool } from './med
 import {
   IMAGE_TOOL_NAMES,
   IMAGE_TOOLS,
-  imagePreview,
+  imagePreviewAsync,
   runImageTool,
   type ImageService,
 } from './media/imageTools.js';
@@ -121,6 +160,13 @@ import {
   runGraphicsTool,
 } from './media/graphicsTools.js';
 import type { Raster } from './media/svgRaster.js';
+import {
+  DIAGRAM_TOOL_NAMES,
+  DIAGRAM_TOOLS,
+  diagramPreview,
+  runDiagramTool,
+  type DiagramHost,
+} from './knowledge/diagramTool.js';
 import {
   DOCKER_TOOL_NAMES,
   DOCKER_TOOLS,
@@ -162,6 +208,7 @@ import type { BlenderModelService } from './studio3d/blenderModel.js';
 import type { SlicerService } from './cad/slicer.js';
 import type { PrinterStore } from './cad/printers.js';
 import type { GodotService } from './games/godot.js';
+import type { EngineService } from './games/engines.js';
 import type { WebGameServers } from './games/webGame.js';
 import type { MobileService } from './mobile/mobile.js';
 import {
@@ -247,8 +294,26 @@ import {
 } from './knowledge.js';
 import type { Knowledge } from './knowledge.js';
 import {
+  CODE_READ_ONLY,
+  CODE_TOOL_NAMES,
+  CODE_TOOLS,
+  planRename,
+  renamePreview,
+  runCodeTool,
+  type CodeToolCtx,
+} from './lsp/agentLsp.js';
+import type { TsServerPool } from './lsp/tsserver.js';
+import {
   EMPTY_KIT,
   allowedTools,
+  goalCheckMarkdown,
+  goalFailureBlock,
+  goalFeedback,
+  goalPassed,
+  goalRefusals,
+  goalStop,
+  goalSummary,
+  testGoalChecks,
   hookInput,
   hookOutcome,
   hooksFingerprint,
@@ -256,9 +321,15 @@ import {
   kitPrompt,
   subagentModel,
   type AgentKit,
+  type GoalCheck,
+  type GoalSpec,
+  type GoalStop,
+  type GoalTestRun,
+  type TestBaseline,
   type HookEvent,
 } from '../shared/agentKit.js';
 import { loadKit, runHook, skillFiles, type HookTrust } from './hooks.js';
+import { RepoMap } from './knowledge/repoMap.js';
 import {
   BROWSER_TOOLS,
   GROUPS_PROMPT_PART,
@@ -274,10 +345,11 @@ import {
 } from './toolGroups.js';
 
 const MAX_STEPS = 60;
-/** Times in a row a cut-off answer (output limit) is continued automatically. */
-const MAX_CUT_ROUNDS = 3;
-/** The same call this many times after the first one ends the run (warned from the third). */
-const MAX_REPEATS = 5;
+/** Fase 1.7a: steps of a whole /meta run (a round may take up to MAX_STEPS). */
+const GOAL_MAX_STEPS = 600;
+/** Fase 1.7a: the longest one goal check may run (the goal's own time limit may cut it more). */
+const GOAL_CHECK_TIMEOUT = 10 * 60_000;
+// Cut-off answers and repeated calls: MAX_CUT_ROUNDS and MAX_REPEATS of @omni/core's agentLoop.
 /** Tools where an identical call twice in a row cannot give anything new. */
 const LOOP_TOOLS = new Set([
   'tree',
@@ -287,6 +359,7 @@ const LOOP_TOOLS = new Set([
   'search',
   'edit_file',
   'write_file',
+  'apply_patch',
   'run_command',
 ]);
 /** Tools that change a project file by path: the file has to be read first. */
@@ -363,11 +436,12 @@ export function agentSystem(loaded: ReadonlySet<string>): string {
 ${IDENTITY_PROMPT}
 You can inspect and change the project with tools:
 - tree, glob, list_dir, search, read_file, read_many_files: free to use. To understand a project, start with tree, then read many relevant files at once with read_many_files (by list or glob pattern) instead of one by one. Several read-only tool calls in the same turn run in parallel, so batch them.
-- edit_file (exact string replacement) and write_file (new or fully rewritten file): the user approves every change.
+- edit_file (exact string replacement), write_file (new or fully rewritten file) and apply_patch (one patch with changes to several files: new, changed, renamed or deleted): the user approves every change.
 - run_command: runs a shell command in the workspace (tests, builds, git, package managers). The user approves every command; prefer non-interactive flags.
+${WEB_FETCH_PROMPT_PART}
 ${GROUPS_PROMPT_PART}
 - list_ai_models and delegate_to_ai: other AI models connected in Zinarix Studio can work for you as helpers (e.g. a second opinion, a cheaper model for a long chore, a model with a skill you lack). The user approves every delegation and every action the helper takes. Give the helper a complete, self-contained task; it does not see this conversation.
-- mcp__<server>__<tool>: tools of MCP servers the user connected in Zinarix (Slack, Figma, databases…), when listed. The user approves every call.
+- mcp__<server>__<tool>: tools of MCP servers the user connected in Zinarix (Slack, Figma, databases…), when listed. The user approves every call unless they allowed that tool. When ${FIND_MCP_TOOLS} is listed there are too many to list: search it first, then call the tools it loads.
 ${KNOWLEDGE_PROMPT_PART}${groups ? '\n' + groups : ''}
 Work step by step: plan briefly, use tools, verify (e.g. run the tests), then summarize what you did.
 Project paths are relative to the workspace root; reach outside it only with the "system" tool group.
@@ -499,6 +573,30 @@ export const TOOLS: ToolDefinition[] = [
     },
   },
   {
+    name: 'apply_patch',
+    description: `Apply one patch that changes several places or files at once (all or nothing; one approval). Use it for changes across files, new or deleted files and renames; edit_file is fine for one small change. Paths are relative to the project. Format:
+*** Begin Patch
+*** Update File: src/app.ts
+@@ function main() {
+ context line (starts with a space)
+-old line
++new line
+*** Add File: src/new.ts
++every line starts with +
+*** Delete File: src/old.ts
+*** Update File: src/a.ts
+*** Move to: src/b.ts
+*** End Patch
+Give about 3 lines of unchanged context around each change; "@@ some line" (optional) says the hunk comes after that line. A unified diff (git diff: --- a/x, +++ b/x, @@ -1,3 +1,4 @@, /dev/null for new or deleted files) also works. Requires user approval.`,
+    parameters: {
+      type: 'object',
+      properties: {
+        patch: { type: 'string', description: 'The whole patch text.' },
+      },
+      required: ['patch'],
+    },
+  },
+  {
     name: 'run_command',
     description:
       'Run a shell command in the workspace root and return its exit code and output (stdout+stderr, truncated). Non-interactive only. Requires user approval.',
@@ -520,14 +618,17 @@ export const TOOLS: ToolDefinition[] = [
       required: ['command'],
     },
   },
+  WEB_FETCH_TOOL,
   ...BROWSER_TOOLS,
   ...KNOWLEDGE_TOOLS,
+  ...CODE_TOOLS,
   ...MAIL_TOOLS,
   ...CLOUD_TOOLS,
   ...MEDIA_TOOLS,
   ...IMAGE_TOOLS,
   ...NOTEBOOK_TOOLS,
   ...GRAPHICS_TOOLS,
+  ...DIAGRAM_TOOLS,
   ...DOCKER_TOOLS,
   ...PIO_TOOLS,
   ...MOBILE_TOOLS,
@@ -675,11 +776,18 @@ const CLI_TOOL_NAMES = new Set([
   'delegate_to_ai',
   'task',
   'use_skill',
+  'agent_message',
 ]);
 
 const SYSTEM_TOOL_NAMES = new Set(SYSTEM_TOOLS.map((t) => t.name));
 
-const NEEDS_APPROVAL = new Set(['edit_file', 'write_file', 'run_command']);
+const NEEDS_APPROVAL = new Set([
+  'edit_file',
+  'write_file',
+  'apply_patch',
+  'run_command',
+  'rename_symbol',
+]);
 
 /** What the agent tells the optional notice services (Slack / Discord). */
 export type AgentNotice = 'done' | 'failed' | 'build_failed';
@@ -692,11 +800,13 @@ const FILE_RULE_TOOLS = new Set(['read_file', 'edit_file', 'write_file']);
 /** Tools that work without an open folder. */
 const NO_FOLDER = new Set([
   'todo_write',
+  'web_fetch',
   'ask_user',
   'list_ai_models',
   'delegate_to_ai',
   'task',
   'use_skill',
+  'agent_message',
   ...COMPUTER_TOOL_NAMES,
   ...KNOWLEDGE_NO_FOLDER,
 ]);
@@ -705,6 +815,7 @@ const BROWSER_APPROVAL = new Set(['browser_open', 'browser_click', 'browser_type
 /** Safe to run concurrently when the model asks for several in one turn. */
 const READ_ONLY = new Set([
   USE_TOOLS,
+  FIND_MCP_TOOLS,
   'test_results',
   'tree',
   'glob',
@@ -718,6 +829,7 @@ const READ_ONLY = new Set([
   ...MAIL_READ_ONLY,
   ...CLOUD_READ_ONLY,
   ...KNOWLEDGE_READ_ONLY,
+  ...CODE_READ_ONLY,
   ...VIDEO_READ_ONLY,
   ...GRAPHICS_READ_ONLY,
   ...SKETCHUP_READ_ONLY,
@@ -732,11 +844,57 @@ const READ_ONLY = new Set([
 const POLICY: PolicyContext = {
   readOnly: READ_ONLY,
   isProtected: (p) => protectedWrite(p) !== null,
+  patchPaths,
   isWriteSql,
 };
 
+/** One line of the apply_patch result per file. */
+function patchLine(f: PatchFileChange): string {
+  const what = f.to
+    ? `moved to ${f.to}`
+    : f.from
+      ? `moved from ${f.from}`
+      : f.before === null
+        ? 'new'
+        : f.after === null
+          ? 'deleted'
+          : 'changed';
+  return `- ${f.path}: ${what} (+${f.added} -${f.removed})`;
+}
+
+/** The approval card of a patch: one diff, each file under its own header when several. */
+export function patchPreview(files: PatchFileChange[]): {
+  path: string;
+  before: string;
+  after: string;
+  action: string;
+} {
+  const one = files.length === 1;
+  const side = (k: 'before' | 'after') =>
+    one ? (files[0]![k] ?? '') : files.map((f) => `// ── ${f.path} ──\n${f[k] ?? ''}`).join('\n\n');
+  const count = (pred: (f: PatchFileChange) => boolean) => files.filter(pred).length;
+  const parts = [
+    [count((f) => f.before !== null && f.after !== null), 'cambiado'],
+    [count((f) => f.before === null), 'nuevo'],
+    [count((f) => f.after === null), 'borrado'],
+  ]
+    .filter(([n]) => Number(n) > 0)
+    .map(([n, w]) => `${n} ${w}${Number(n) === 1 ? '' : 's'}`);
+  return {
+    path: files[0]!.path,
+    before: side('before'),
+    after: side('after'),
+    action: `aplicar parche en ${files.length} archivo${one ? '' : 's'} (${parts.join(', ')}): ${files.map((f) => f.path).join(', ')}`,
+  };
+}
+
 export function approvalKey(name: string, a: Record<string, unknown>): string | null {
   if (name === 'run_command') return `cmd:${String(a.command ?? '').trim()}`;
+  // A patch that does not parse, or touches one protected file, is approved every time.
+  if (name === 'apply_patch') {
+    const paths = patchPaths(String(a.patch ?? ''));
+    return paths.length && !paths.some((p) => protectedWrite(p)) ? name : null;
+  }
   if (protectedWrite(String(a.path ?? ''))) return null;
   return name;
 }
@@ -756,10 +914,32 @@ export function viewArgs(name: string, a: Record<string, unknown>): Record<strin
   return out;
 }
 
+/**
+ * 0B.5: a multi-root window tells the agent its folders and how to reach them: the first by
+ * plain paths, the others as "@name/…" (every file tool, search, glob and tree see them all).
+ */
+export function workspaceFoldersNote(ws: Workspace | undefined): string {
+  const folders = ws?.folders() ?? [];
+  if (folders.length < 2) return '';
+  const lines = folders.map((f) =>
+    f.prefix
+      ? `- ${f.prefix}/ → ${f.name} (${f.path})`
+      : `- (plain paths, e.g. "src/a.ts") → ${f.name} (${f.path}), the main folder`,
+  );
+  return `
+
+<workspace-folders>
+This window has ${folders.length} folders open (multi-root). The file tools, search, glob and tree see all of them:
+${lines.join('\n')}
+Paths in the added folders start with their prefix ("${folders[1]!.prefix}/src/index.ts"). run_command runs in the main folder; pass cwd "${folders[1]!.prefix}" to run in another one.
+</workspace-folders>`;
+}
+
 /** The path (absolute) is inside the open project, symbolic links included. */
 function insideWorkspace(ws: Workspace, abs: string): boolean {
   try {
-    ws.resolve(relative(ws.root, abs));
+    // toRel: an added folder of a multi-root window counts too ("@name/…").
+    ws.resolve(ws.toRel(abs));
     return true;
   } catch {
     return false;
@@ -936,6 +1116,14 @@ export interface Checkpoint {
 
 let checkpointSeq = 0;
 
+/** 4.2a: "Siempre" for another agent reading the user's mail (per MCP connection). */
+const EXTERNAL_MAIL_KEY = 'mcpx:mail-read';
+
+/** 4.2a: tools that change nothing (offered over MCP with readOnlyHint). */
+export function isReadOnlyTool(name: string): boolean {
+  return planAllows(name, READ_ONLY);
+}
+
 interface Session {
   messages: ChatMessage[];
   checkpoints: Checkpoint[];
@@ -952,14 +1140,22 @@ interface Session {
   env: Record<string, string>;
   /** Models that refused native tools in this conversation (they use the text protocol). */
   textModels: Set<string>;
+  /** Fase 1.4: the agent's last task list (todo_write), the plan the critic reads. */
+  todos?: Todo[];
   /** Tool groups loaded in this conversation (toolGroups.ts); the core tools always are. */
   groups?: Set<string>;
+  /** 4.1d: MCP tools find_mcp_tools loaded (when their definitions are deferred). */
+  mcpLoaded?: Set<string>;
+  /** 4.1d: the MCP tools of the current run that find_mcp_tools searches. */
+  mcpCatalog?: ToolDefinition[];
   /**
    * Project files (absolute paths) the model read or wrote in this conversation. A file that
    * exists is not edited or overwritten before it was read: a model that guesses the contents
    * of a file breaks it. ZINARIX_AGENT_EDIT_UNREAD=allow turns the rule off.
    */
   seen?: Set<string>;
+  /** 2.5b: pages web_fetch was allowed to read once (the next parts do not ask again). */
+  fetched?: Set<string>;
   /** Transcript before the run in progress: where a message sent alongside it starts from. */
   idle?: ChatMessage[];
   /** Exchanges that ran alongside (question and final answer), joined on the next turn. */
@@ -974,7 +1170,7 @@ interface Session {
 }
 
 /** Tools whose result is text written by someone else (see Session.external). */
-const READS_OUTSIDE = /^(browser_|mail_(read|list)$|http_request$|docs_search$|mcp__)/;
+const READS_OUTSIDE = /^(browser_|web_fetch$|mail_(read|list)$|http_request$|docs_search$|mcp__)/;
 
 type Emit = (ev: ChatEventView) => void;
 type Ask = (toolCallId: string) => Promise<ToolDecision>;
@@ -988,8 +1184,22 @@ export interface AgentScope {
    * as text for the model; '' = no problems, null = not known (no server running).
    */
   diagnostics?: (path: string, text: string) => Promise<string | null>;
+  /** 0A.4: the window's language servers for the code tools on non-TS files. */
+  lsp?: CodeToolCtx['lsp'];
   /** Fase 5: a background task (its worktree is the workspace). */
   task?: TaskScope;
+  /**
+   * Fase 1.7b: the window's Test Explorer runner (main/testing.ts), so a tests goal shows its
+   * runs in the window's test panel; undefined = not the window's folder (a private runner).
+   */
+  tests?: () => GoalTestRunner | undefined;
+}
+
+/** What a tests goal needs of main/testing.ts's TestManager (a fake one in tests). */
+export interface GoalTestRunner {
+  readonly running: boolean;
+  run(root: string, req: TestRunRequest): Promise<TestRunSummary>;
+  cancel(): void;
 }
 
 /** What a background task may do: commands only inside its worktree, never as admin. */
@@ -1060,6 +1270,10 @@ interface LoopOpts {
   computer?: ComputerRunHooks;
   /** "Ahorrador de tokens": smaller tool results and an earlier summary of the conversation. */
   saver?: boolean;
+  /** Fase 1.4: the user's request of this turn (what the critic reviews against). */
+  request?: string;
+  /** Fase 1.7a: "/meta": the checks that must pass before the agent may finish. */
+  goal?: GoalSpec;
 }
 
 /** Separates a helper's session (and browser tab) from the conversation that asked for it. */
@@ -1074,6 +1288,21 @@ export function validArgs(raw: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** The text of a message (its text parts joined when it also carries images). */
+function messageText(m: ChatMessage): string {
+  const c = m.content as unknown;
+  if (typeof c === 'string') return c;
+  if (!Array.isArray(c)) return '';
+  return c
+    .map((p) =>
+      p && typeof p === 'object' && (p as { type?: unknown }).type === 'text'
+        ? String((p as { text?: unknown }).text ?? '')
+        : '',
+    )
+    .filter(Boolean)
+    .join('\n');
 }
 
 function args(call: ToolCall): Record<string, unknown> {
@@ -1105,11 +1334,15 @@ export class Agent {
   private readonly sessions = new Map<string, Session>();
   /** Conversations with a run in progress (never trimmed). */
   private readonly active = new Set<string>();
+  /** Symbols of the project's files, for the <repo-map> block of the system prompt. */
+  private readonly repoMap = new RepoMap();
 
   /** The user's mailbox (mail_* tools), set once the app has it. */
   mail?: Mail;
   /** MCP servers the user connected (mcp__<server>__<tool> tools). */
   mcp?: McpManager;
+  /** 4.1d: when the MCP definitions are replaced by find_mcp_tools (Settings → MCP). */
+  mcpToolSearch?: () => McpToolSearchMode;
   /** The user's Supabase and Vercel accounts (supabase_* / vercel_* tools). */
   supabase?: Supabase;
   vercel?: Vercel;
@@ -1117,6 +1350,8 @@ export class Agent {
   gcloud?: GCloud;
   /** Memories, indexed docs and the project search index (remember, docs_search…). */
   knowledge?: Knowledge;
+  /** 0A.4: TypeScript servers of the project folders (go_to_definition, rename_symbol…). */
+  tsservers?: TsServerPool;
   /** Image / video / speech generation (generate_* tools, Fase 10). */
   media?: MediaService;
   /** Fase 1A (plan de funciones): picture decoding / encoding for image_info / image_edit. */
@@ -1125,9 +1360,31 @@ export class Agent {
   notebooks?: NotebookHost;
   /** Fase 3 (plan de funciones): SVG → PNG / JPEG for svg_render / svg_export. */
   raster?: Raster;
+  /** 2.2b: the project map and a window that draws Mermaid (diagram tool). */
+  diagrams?: DiagramHost;
   /** Fase 2B (plan de funciones): the docker CLI (docker_* tools). */
   docker?: DockerService;
   /** Integraciones: the keys saved in Settings and the Google sign-in for YouTube. */
+  /** Fase 1.2a: the inboxes of agent_message (one per conversation). */
+  inbox?: AgentInbox;
+  /**
+   * Fase 1.4: "Revisar antes de terminar". optional = the setting for agent and auto modes
+   * (full access always reviews); model = the reviewer ("" = picked on its own). Unset = no
+   * critic at all (tests, the CLI).
+   */
+  critic?: () => { optional: boolean; model?: string };
+  /** Models the critic may be, cached for a while (listing them asks every provider). */
+  private criticPool?: { at: number; list: CriticCandidate[] };
+  /**
+   * Fase 1.6b: a small local model judges, in auto mode, the commands the rule classifier
+   * leaves undecided ("Clasificar con un modelo local", off by default). model = the local
+   * model ("" = the smallest one found). Unset = off (tests, the CLI).
+   */
+  riskJudge?: () => { enabled: boolean; model?: string; timeoutMs?: number };
+  /** Local chat models the judge may be, cached for a while. */
+  private judgePool?: { at: number; list: LocalModelRef[] };
+  /** The judge's answers per conversation and command (it is asked once per command). */
+  private judged = new Map<string, boolean>();
   integrations?: {
     keys: IntegrationKeys;
     google?: IntegrationCtx['google'];
@@ -1142,6 +1399,8 @@ export class Agent {
   mobile?: MobileService;
   /** Fase 6 (plan de funciones): Godot and web games (game_* / godot_* tools). */
   games?: GodotService;
+  /** Unity and Unreal builds (engine_build). */
+  engines?: EngineService;
   webGames?: WebGameServers;
   /** Fase 7 (plan de funciones): CAD with OpenSCAD and structured Blender edits. */
   cad?: CadService;
@@ -1162,8 +1421,12 @@ export class Agent {
   gen3d?: Gen3DService;
   /** Hook sets approved "always" per project (Fase 4). */
   hookTrust?: HookTrust;
+  /** 4.3a: the installed plugins (their skills, commands, subagents and hooks). */
+  plugins?: { kit(): AgentKit };
   /** ~/.zinarix (user subagents, skills, commands, hooks); null = none (tests). */
   userKitRoot: string | null = join(homedir(), '.zinarix');
+  /** 2.5b: the hidden browser of web_fetch (tests swap it; null = never render). */
+  webRender: WebFetchDeps['render'] | null = renderHidden;
 
   constructor(
     private readonly core: OmniCore,
@@ -1282,16 +1545,43 @@ export class Agent {
     computer?: ComputerRunHooks;
     /** "Ahorrador de tokens" (see LoopOpts.saver). */
     saver?: boolean;
+    /** Fase 1.7a: "/meta" (see LoopOpts.goal). */
+    goal?: GoalSpec;
   }): Promise<string> {
     if (!opts.depth) this.computerSwitch(opts.conversationId, Boolean(opts.computer));
     // A message sent while the conversation works runs alongside, in a transcript of its own
     // (two runs in one transcript would interleave their tool calls and approvals).
     if (this.active.has(opts.conversationId)) return this.runAlongside(opts);
+    // Taken at once: a message sent during the awaits below (repo map, hooks) goes alongside,
+    // starting from the transcript as it is now.
+    this.active.add(opts.conversationId);
     const s = this.session(opts.conversationId);
+    if (s.messages.length) s.idle = s.messages.slice();
+    let started = false;
+    try {
+      const r = await this.startRun(s, opts);
+      started = typeof r !== 'string';
+      if (typeof r === 'string') return r;
+      return await this.runStarted(s, opts, r.loopOpts, r.userMessage);
+    } finally {
+      if (!started) {
+        this.active.delete(opts.conversationId);
+        s.idle = undefined;
+      }
+    }
+  }
+
+  /** The part of `run` before the loop: system prompt, transcript and hooks (a string: blocked). */
+  private async startRun(
+    s: Session,
+    opts: Parameters<Agent['run']>[0],
+  ): Promise<string | { loopOpts: LoopOpts; userMessage: ChatMessage }> {
     const depth = opts.depth ?? 0;
     const kit = this.kit(opts);
     const system =
-      this.systemPrompt(opts, kit, depth, this.autoGroups(s, opts)) + this.projectNote(opts);
+      this.systemPrompt(opts, kit, depth, this.autoGroups(s, opts)) +
+      this.projectNote(opts) +
+      (await this.repoMapNote(opts, depth));
     if (!s.messages.length)
       s.messages.push({ role: 'system', content: system }, ...opts.fallbackHistory);
     else {
@@ -1320,12 +1610,39 @@ ${r.context}
 </hook-context>`,
         };
     }
+    // Fase 1.2a: what other agents sent meanwhile goes in with the message that starts the turn.
+    if (depth === 0 && !opts.role && this.inbox) {
+      this.inbox.userTurn(opts.conversationId);
+      const mail = this.inbox.take(opts.conversationId);
+      const block = inboxBlock(mail);
+      if (block && userMessage.role === 'user') {
+        // 1.2b: what the user wrote with "@agente" is not text from someone else.
+        if (inboxTaints(mail)) s.external = true;
+        userMessage = {
+          ...userMessage,
+          content:
+            typeof userMessage.content === 'string'
+              ? `${userMessage.content}\n\n${block}`
+              : [...userMessage.content, { type: 'text', text: block }],
+        };
+      }
+    }
     s.idle = s.messages.slice();
     s.messages.push(userMessage);
     dropOldImages(s.messages);
-    this.active.add(opts.conversationId);
+    return { loopOpts, userMessage };
+  }
+
+  /** The loop of `run`, once the message is in the transcript (frees the conversation after). */
+  private async runStarted(
+    s: Session,
+    opts: Parameters<Agent['run']>[0],
+    loopOpts: LoopOpts,
+    userMessage: ChatMessage,
+  ): Promise<string> {
+    const depth = loopOpts.depth ?? 0;
     try {
-      const answer = await this.loop(s, loopOpts);
+      const answer = await this.loop(s, { ...loopOpts, request: messageText(opts.userMessage) });
       if (depth === 0 && !opts.role) this.integrations?.notify?.('done', answer);
       return answer;
     } catch (e) {
@@ -1365,9 +1682,12 @@ ${r.context}
     s.groups = main.groups ??= new Set();
     const depth = opts.depth ?? 0;
     const kit = this.kit(opts);
-    const system =
-      this.systemPrompt(opts, kit, depth, this.autoGroups(s, opts)) + this.projectNote(opts);
+    // Taken before the repo map is awaited: by then the run in progress may have added to it.
     const base = main.idle?.slice(1) ?? opts.fallbackHistory;
+    const system =
+      this.systemPrompt(opts, kit, depth, this.autoGroups(s, opts)) +
+      this.projectNote(opts) +
+      (await this.repoMapNote(opts, depth));
     s.messages.push({ role: 'system', content: system }, ...base, opts.userMessage);
     this.active.add(id);
     try {
@@ -1396,7 +1716,7 @@ ${r.context}
   /** Subagents, skills, commands and hooks for this run's folder (read fresh every turn). */
   private kit(opts: { scope?: AgentScope }): AgentKit {
     try {
-      return loadKit(this.ws(opts), this.userKitRoot);
+      return loadKit(this.ws(opts), this.userKitRoot, this.plugins?.kit());
     } catch {
       return EMPTY_KIT;
     }
@@ -1442,8 +1762,24 @@ ${r.context}
    * What the open folder can run (the scripts of its package.json, or that it has no test
    * setup), so the model does not invent a test runner to "run the tests".
    */
+  /**
+   * The repo map (files and the symbols they define, most imported first) for the main
+   * agent of a project. Empty for helpers and subagents, which get a focused task.
+   */
+  private async repoMapNote(opts: { scope?: AgentScope; role?: string }, depth: number) {
+    if (depth > 0 || opts.role) return '';
+    const ws = this.ws(opts);
+    if (!ws) return '';
+    try {
+      return await this.repoMap.promptBlock(ws);
+    } catch {
+      return '';
+    }
+  }
+
   private projectNote(opts: { scope?: AgentScope }): string {
-    const root = this.ws(opts)?.root;
+    const ws = this.ws(opts);
+    const root = ws?.root;
     if (!root) return '';
     let commands = '';
     try {
@@ -1451,13 +1787,15 @@ ${r.context}
     } catch {
       commands = '';
     }
-    return commands
-      ? `
+    return (
+      (commands
+        ? `
 
 <project-commands>
 ${commands}
 </project-commands>`
-      : '';
+        : '') + workspaceFoldersNote(ws)
+    );
   }
 
   private systemPrompt(
@@ -1511,7 +1849,7 @@ When you finish, answer with a complete report: it is all the agent that launche
           action: `ejecutar ${kit.hooks.length === 1 ? 'el hook' : `los ${kit.hooks.length} hooks`} del proyecto en cada acción del agente`,
           command: redact(list.join('\n')).slice(0, 4000),
           warning:
-            'Los hooks son comandos escritos en .zinarix/settings.json (del proyecto o de tu usuario). Se ejecutarán en tu computadora antes o después de las acciones del agente, sin volver a preguntarte. Apruébalos solo si confías en este proyecto. "Siempre" los recuerda para esta carpeta hasta que cambie algún comando.',
+            'Los hooks son comandos escritos en .zinarix/settings.json (del proyecto o de tu usuario) o en un plugin instalado. Se ejecutarán en tu computadora antes o después de las acciones del agente, sin volver a preguntarte. Apruébalos solo si confías en este proyecto. "Siempre" los recuerda para esta carpeta hasta que cambie algún comando.',
         },
       });
       const decision = await opts.ask(id);
@@ -1668,14 +2006,6 @@ When you finish, answer with a complete report: it is all the agent that launche
   }
 
   private async loop(s: Session, opts: LoopOpts): Promise<string> {
-    let finalText = '';
-    const totals: Totals = { usd: 0, inputTokens: 0, outputTokens: 0, latencyMs: 0 };
-    const addCost = (c: Totals) => {
-      totals.usd = totals.usd === null || c.usd === null ? null : totals.usd + c.usd;
-      totals.inputTokens += c.inputTokens;
-      totals.outputTokens += c.outputTokens;
-      totals.latencyMs += c.latencyMs;
-    };
     const groups = (s.groups ??= new Set());
     const base =
       opts.depth === 0 && opts.delegation !== false
@@ -1690,8 +2020,30 @@ When you finish, answer with a complete report: it is all the agent that launche
     const kitTools = KIT_TOOLS.filter((t) =>
       t.name === 'task' ? opts.depth === 0 && kit.agents.length > 0 : kit.skills.length > 0,
     );
-    const modeTools = opts.depth === 0 && !opts.allowed ? MODE_TOOLS : [];
-    const all = [...base, ...modeTools, ...kitTools, ...mcpTools];
+    const modeTools =
+      opts.depth === 0 && !opts.allowed
+        ? this.inbox
+          ? [...MODE_TOOLS, AGENT_MESSAGE_TOOL]
+          : MODE_TOOLS
+        : [];
+    // 4.1d: many MCP tools (or "always" in Settings): find_mcp_tools instead of every definition.
+    const mcpDefer = deferMcpTools(
+      this.mcpToolSearch?.() ?? 'auto',
+      mcpTools.length,
+      JSON.stringify(mcpTools).length,
+    );
+    const mcpLoaded = (s.mcpLoaded ??= new Set());
+    const findTool: ToolDefinition[] = mcpDefer
+      ? [
+          findMcpToolsTool(
+            [...new Set(mcpTools.map((t) => t.name.split('__')[1] ?? ''))].map((name) => ({
+              name,
+              tools: mcpTools.filter((t) => t.name.split('__')[1] === name).length,
+            })),
+          ),
+        ]
+      : [];
+    const all = [...base, ...modeTools, ...kitTools, ...findTool, ...mcpTools];
     // A subagent only gets the tools its definition allows.
     const permitted = opts.allowed ? all.filter((t) => opts.allowed!.has(t.name)) : all;
     // Plan mode: tools that change things are not even offered (execute refuses them anyway).
@@ -1702,370 +2054,817 @@ When you finish, answer with a complete report: it is all the agent that launche
         ? offered0.filter((t) => t.name.startsWith(MCP_PREFIX) || planAllows(t.name, READ_ONLY))
         : offered0;
     const usableNames = new Set(usable.map((t) => t.name));
-    let mode = this.toolMode(opts.model, s);
+    s.mcpCatalog = usable.filter((t) => t.name.startsWith(MCP_PREFIX));
+    /** A deferred MCP tool is offered once find_mcp_tools (or a call to it) loaded it. */
+    const mcpOffered = (n: string) => !mcpDefer || !n.startsWith(MCP_PREFIX) || mcpLoaded.has(n);
+    const startMode = this.toolMode(opts.model, s);
     // A CLI agent (Claude Code, Codex…) has its own file tools and never sees the system
     // prompt: the browser is what Zinarix adds for it, so it is loaded from the start.
-    if (mode === 'cli') groups.add('browser');
+    if (startMode === 'cli') groups.add('browser');
+    const key = this.modelKey(opts.model);
     let stopRounds = 0;
-    let cutRounds = 0;
-    // The same file call over and over: a warning first, then the run stops (see below).
-    let lastCall = '';
-    let repeats = 0;
-    let stuck: string | undefined;
-    let finished = false;
-    let limited = false;
+    let criticRounds = 0;
+    const criticCost: Totals = { usd: null, inputTokens: 0, outputTokens: 0, latencyMs: 0 };
+    // Fase 1.7a: "/meta" (only the main agent of a chat; never in plan mode).
+    const goal =
+      opts.goal && opts.depth === 0 && !opts.allowed && opts.mode !== 'plan'
+        ? opts.goal
+        : undefined;
+    const goalRun = {
+      round: 0,
+      startedAt: Date.now(),
+      met: false,
+      stop: undefined as GoalStop | undefined,
+      checks: [] as GoalCheck[],
+      // Fase 1.7b: the number of tests before the agent started (see testGoalChecks).
+      testBase: new Map() as TestBaseline,
+    };
+    /** The loop's running totals (the same object runAgentLoop keeps adding to). */
+    let loopTotals: Totals | undefined;
+    const goalUsd = (): number | null => {
+      const a = loopTotals?.usd ?? null;
+      const b = criticCost.usd;
+      return a === null && b === null ? null : (a ?? 0) + (b ?? 0);
+    };
+    if (goal) {
+      const early = await this.goalStart(s, opts, goal, goalRun);
+      if (early !== null) return early;
+    }
+    /** The names listed to the model in the current step. */
+    let offeredNames = new Set<string>();
+    // A tool of a group that is not loaded yet (the model remembers it from before) still
+    // runs: calling it loads its group.
+    const reachable = (n: string, mode: ToolMode) =>
+      offeredNames.has(n) ||
+      (groupOf(n) !== undefined &&
+        usableNames.has(n) &&
+        (mode !== 'cli' || CLI_TOOL_NAMES.has(n))) ||
+      // 4.1d: a deferred MCP tool the model already knows the name of runs (and loads).
+      (n.startsWith(MCP_PREFIX) && usableNames.has(n) && mode !== 'cli');
     const run = Math.random().toString(36).slice(2, 7);
     const task = opts.scope?.task;
-    for (let step = 0; step < MAX_STEPS; step++) {
+
+    // 0A.6: the loop itself is @omni/core's runAgentLoop, the same one `omni agent` runs.
+    const r = await runAgentLoop<ToolOut>({
+      stream: (req, signal) => this.core.stream(req, signal),
+      conversation: s,
+      signal: opts.signal,
+      mode: startMode,
+      maxSteps: goal ? GOAL_MAX_STEPS : MAX_STEPS,
+      // cwd: CLI agents (Claude Code, Codex…) work in the open folder with their own tools.
+      request: {
+        model: opts.model,
+        reasoning: opts.reasoning,
+        role: 'agent',
+        cwd: this.ws(opts)?.root,
+        // CLI agents edit with their own tools: plan mode runs them read-only.
+        ...(opts.mode === 'plan' ? { readOnly: true } : {}),
+      },
+      // Only the core tools and the groups loaded so far travel with the request (A2).
+      tools: (mode) => {
+        const tools = usable.filter((t) => toolLoaded(t.name, groups) && mcpOffered(t.name));
+        const offered = mode === 'cli' ? tools.filter((t) => CLI_TOOL_NAMES.has(t.name)) : tools;
+        offeredNames = new Set(offered.map((t) => t.name));
+        return { request: tools, offered };
+      },
+      // CLI agents drop the system prompt, so their identity travels with the tools.
+      cliPreamble: cliIdentityBlock(),
+      execute: (c, ctx) =>
+        ctx.mode !== 'native' && !reachable(c.name, ctx.mode)
+          ? Promise.resolve({
+              ok: false,
+              content:
+                ctx.mode === 'cli'
+                  ? `Tool ${c.name} is not offered by Zinarix here: use your own tools for that.`
+                  : `Unknown tool ${c.name}.`,
+            })
+          : this.execute(s, c, { ...opts, addCost: ctx.addCost }),
+      // Consecutive read-only calls run in parallel; anything else runs in order (approvals).
+      parallel: (n) => READ_ONLY.has(n),
+      // Only file and command tools: reading a screen, a page or a log twice is normal.
+      repeatCounts: (n) => LOOP_TOOLS.has(n),
+      separator: '\n\n',
+      idPrefix: `x${run}s`,
+      emit: (ev) => {
+        switch (ev.type) {
+          case 'start':
+            if (ev.step === 0) opts.emit({ type: 'start', provider: ev.provider, model: ev.model });
+            break;
+          case 'text':
+            opts.emit({ type: 'text', delta: ev.delta });
+            break;
+          case 'reasoning':
+            opts.emit({ type: 'reasoning', delta: ev.delta });
+            break;
+          case 'notice':
+            this.loopNotice(s, key, ev.notice, opts);
+            break;
+          default:
+            break;
+        }
+      },
       // Fase 5: a background task stops at its cost or time limit (the user decides to go on).
-      if (task && opts.depth === 0 && step > 0) {
+      pause: (_step, totals) => {
+        loopTotals = totals;
+        // Fase 1.7a: the goal's cost and time limits stop it in the middle of a round too.
+        if (goal) {
+          const stop = goalStop(goal, {
+            round: 0,
+            usd: goalUsd(),
+            startedAt: goalRun.startedAt,
+            now: Date.now(),
+          });
+          if (stop) {
+            goalRun.stop = stop;
+            return true;
+          }
+        }
+        if (!task || opts.depth !== 0) return false;
         const over =
           task.maxUsd !== undefined && totals.usd !== null && totals.usd >= task.maxUsd
             ? `tope de costo (US$${task.maxUsd})`
             : task.deadline !== undefined && Date.now() >= task.deadline
               ? 'tope de tiempo'
               : null;
-        if (over) {
-          opts.emit({
-            type: 'notice',
-            kind: TASK_LIMIT_NOTICE,
-            message: `La tarea llegó a su ${over} y se pausó.`,
-          });
-          limited = true;
-          break;
-        }
-      }
-      let text = '';
-      let stop = '';
-      let raw: { adapter: string; content: unknown } | undefined;
-      const calls = new Map<string, ToolCall>();
-      // Only the core tools and the groups loaded so far travel with the request (A2).
-      const tools = usable.filter((t) => toolLoaded(t.name, groups));
-      const offered = mode === 'cli' ? tools.filter((t) => CLI_TOOL_NAMES.has(t.name)) : tools;
-      const filter = mode === 'native' ? null : new ToolTagFilter();
+        if (!over) return false;
+        opts.emit({
+          type: 'notice',
+          kind: TASK_LIMIT_NOTICE,
+          message: `La tarea llegó a su ${over} y se pausó.`,
+        });
+        return true;
+      },
       // A3: near the model's context limit the old part of the conversation is summarized.
       // CLI agents keep their own context.
-      if (mode !== 'cli') await this.compact(s, opts, offered, addCost);
-      const messages =
-        mode === 'native'
-          ? s.messages
-          : withProtocol(
-              s.messages,
-              // CLI agents drop the system prompt, so their identity travels with the tools.
-              mode === 'cli'
-                ? `${cliIdentityBlock()}\n\n${protocolBlock(offered, true)}`
-                : protocolBlock(offered, false),
-              mode === 'cli' ? 'user' : 'system',
-            );
-      try {
-        for await (const ev of this.core.stream(
-          // cwd: CLI agents (Claude Code, Codex…) work in the open folder with their own tools.
-          // Text-protocol API models get no native tools (the provider would refuse them);
-          // CLI agents still get the list, which is what lets them edit the project.
-          {
-            model: opts.model,
-            messages,
-            reasoning: opts.reasoning,
-            tools: mode === 'text' ? undefined : tools,
-            role: 'agent',
-            cwd: this.ws(opts)?.root,
-            // CLI agents edit with their own tools: plan mode runs them read-only.
-            ...(opts.mode === 'plan' ? { readOnly: true } : {}),
-          },
-          opts.signal,
-        )) {
-          switch (ev.type) {
-            case 'start':
-              if (step === 0) opts.emit(ev);
-              break;
-            case 'text': {
-              text += ev.delta;
-              const shown = filter ? filter.push(ev.delta) : ev.delta;
-              if (shown) opts.emit({ type: 'text', delta: shown });
-              break;
+      compact: (_conv, offered, addCost, mode) =>
+        mode === 'cli' ? Promise.resolve() : this.compact(s, opts, offered, addCost),
+      // Stop hooks: exit 2 sends the agent back to work with the hook's message.
+      onEnd: async ({ text }) => {
+        if (opts.depth !== 0 || opts.allowed || stopRounds >= MAX_STOP_ROUNDS) return null;
+        const h = await this.runHooks(s, 'Stop', opts, { stopActive: stopRounds > 0 });
+        if (!h.block) {
+          // Fase 1.7a: the goal's checks; failing ones send the agent back with their output.
+          if (goal) {
+            goalRun.round++;
+            goalRun.checks = await this.goalChecks(s, opts, goal, goalRun);
+            if (opts.signal.aborted) return null;
+            goalRun.met = goalPassed(goalRun.checks);
+            if (!goalRun.met) {
+              const stop = goalStop(goal, {
+                round: goalRun.round,
+                usd: goalUsd(),
+                startedAt: goalRun.startedAt,
+                now: Date.now(),
+              });
+              if (stop) {
+                goalRun.stop = stop;
+                return null;
+              }
+              return goalFeedback(goal, goalRun.checks, goalRun.round);
             }
-            case 'reasoning':
-              opts.emit(ev);
-              break;
-            case 'tool_call': {
-              const c = calls.get(ev.id) ?? { id: ev.id, name: ev.name, arguments: '' };
-              c.arguments += ev.argsDelta;
-              if (ev.name) c.name = ev.name;
-              calls.set(ev.id, c);
-              break;
-            }
-            case 'raw':
-              raw = { adapter: ev.adapter, content: ev.content };
-              break;
-            case 'notice':
-              opts.emit({ type: 'notice', kind: ev.kind, message: ev.message });
-              break;
-            case 'cost':
-              addCost(ev);
-              break;
-            case 'done':
-              stop = ev.stopReason;
-              break;
           }
-        }
-      } catch (e) {
-        // The provider refused the tools (no function calling): retry this step with the
-        // text protocol, which works with any model.
-        const key = this.modelKey(opts.model);
-        if (mode === 'native' && !text && !calls.size && key && toolsUnsupported(e)) {
-          s.textModels.add(key);
-          mode = 'text';
-          opts.emit({
-            type: 'notice',
-            kind: 'tools',
-            message: `${key} no acepta herramientas nativas: Zinarix le da las herramientas por texto.`,
+          // Fase 1.4: once the hooks let it finish, the critic reviews (once per turn).
+          if (criticRounds >= MAX_CRITIC_ROUNDS || startMode === 'cli') return null;
+          criticRounds++;
+          return this.critique(s, opts, text, (c) => {
+            if (c.usd !== null) criticCost.usd = (criticCost.usd ?? 0) + c.usd;
+            criticCost.inputTokens += c.inputTokens;
+            criticCost.outputTokens += c.outputTokens;
+            criticCost.latencyMs += c.latencyMs;
           });
-          step--;
-          continue;
         }
-        throw e;
-      }
-      if (filter) {
-        const rest = filter.flush();
-        if (rest) opts.emit({ type: 'text', delta: rest });
-      }
+        stopRounds++;
+        opts.emit({
+          type: 'notice',
+          kind: 'hook',
+          message: `Hook Stop: ${h.message.slice(0, 300)}`,
+        });
+        return `<hook-feedback event="Stop">
+${h.message}
+</hook-feedback>
+A project hook did not let you finish yet. Address it, then answer.`;
+      },
+      resultContent: (content, mode) =>
+        !opts.saver
+          ? content
+          : mode === 'native'
+            ? shorten(
+                content,
+                SAVER_TOOL_CHARS,
+                'shortened by token saver mode; ask for a narrower range if you need the rest',
+              )
+            : shorten(content, SAVER_TOOL_CHARS),
+      processResults: (calls, results) => {
+        this.deliverInbox(s, calls, results, opts);
+        return this.screenshots(calls, results, opts);
+      },
+      afterResults: (messages, mode) => {
+        if (mode === 'native')
+          compactToolResults(messages, opts.saver ? SAVER_KEEP_TOOL_CHARS : KEEP_RECENT_TOOL_CHARS);
+      },
+    });
+    let finalText = r.text;
+    const note =
+      r.stop === 'stuck'
+        ? `Me detuve: el modelo repitió la misma llamada (${r.stuckTool}) ${r.repeats} veces seguidas sin avanzar. Prueba a dar más detalle o a usar un modelo más capaz.`
+        : // The step limit is not a normal ending: the user is told the work may be unfinished.
+          r.stop === 'max_steps'
+          ? `Me detuve al llegar al límite de ${MAX_STEPS} pasos; la tarea puede estar incompleta. Escribe "continúa" para seguir.`
+          : '';
+    if (note) {
+      opts.emit({ type: 'text', delta: note });
+      finalText += note;
+    }
+    if (goal) {
+      const end = goalSummary(goal, {
+        met: goalRun.met,
+        round: goalRun.round,
+        stop: goalRun.stop ?? (opts.signal.aborted ? 'aborted' : undefined),
+        checks: goalRun.checks,
+      });
+      opts.emit({ type: 'text', delta: `${finalText.trim() ? '\n\n' : ''}${end}` });
+      finalText += `\n\n${end}`;
+    }
+    const totals: Totals = {
+      usd:
+        r.totals.usd === null && criticCost.usd === null
+          ? null
+          : (r.totals.usd ?? 0) + (criticCost.usd ?? 0),
+      inputTokens: r.totals.inputTokens + criticCost.inputTokens,
+      outputTokens: r.totals.outputTokens + criticCost.outputTokens,
+      latencyMs: r.totals.latencyMs + criticCost.latencyMs,
+    };
+    if (opts.addCost) opts.addCost(totals);
+    else opts.emit({ type: 'cost', ...totals });
+    return finalText.trim();
+  }
 
-      let toolCalls: ToolCall[];
-      let badCalls: string[] = [];
-      // Small local models often write the call as JSON in the answer instead of calling
-      // the tool: the calls are run, and the model gets the text protocol from here on.
-      const leaked =
-        mode === 'native' && !calls.size
-          ? leakedToolCalls(text, new Set(offered.map((t) => t.name)), `x${run}s${step}c`)
-          : undefined;
-      if (leaked?.calls.length || leaked?.errors.length) {
-        const key = this.modelKey(opts.model);
+  /**
+   * Fase 1.7a: before the first round of a goal. Refuses a goal without a folder or with a
+   * high-risk check, and runs the checks once: when they already pass nothing is spent;
+   * otherwise their output joins the message that starts the goal. A string ends the run.
+   */
+  private async goalStart(
+    s: Session,
+    opts: LoopOpts,
+    goal: GoalSpec,
+    run: { checks: GoalCheck[]; met: boolean; testBase: TestBaseline },
+  ): Promise<string | null> {
+    const end = (text: string): string => {
+      opts.emit({ type: 'text', delta: text });
+      // The message gets its answer: the next turn never sends two user messages in a row.
+      s.messages.push({ role: 'assistant', content: text });
+      const zero: Totals = { usd: 0, inputTokens: 0, outputTokens: 0, latencyMs: 0 };
+      if (opts.addCost) opts.addCost(zero);
+      else opts.emit({ type: 'cost', ...zero });
+      return text;
+    };
+    if (!this.ws(opts)?.root)
+      return end('⛔ /meta necesita una carpeta abierta: los comandos de la meta corren en ella.');
+    const refused = goalRefusals(goal);
+    if (refused.length)
+      return end(
+        `⛔ No lancé la meta: Zinarix corre sus comprobaciones sin pedir permiso, y estas son de riesgo alto:\n${refused
+          .map((r) => `- \`${r.command}\`: ${r.why}`)
+          .join(
+            '\n',
+          )}\nUsa comandos que solo comprueben (pruebas, lint, compilar), por ejemplo /meta que pasen \`pnpm test\` y \`pnpm lint\`.`,
+      );
+    if (goal.tests) {
+      const root = this.ws(opts)!.root;
+      const found = await discoverTests(root, await this.ws(opts)!.listFiles());
+      if (!found.projects.length)
+        return end(
+          '⛔ No encontré pruebas en este proyecto (Vitest, Jest o pytest), así que no hay nada que hacer pasar. Escribe una prueba o usa /meta con los comandos que comprueban tu proyecto.',
+        );
+    }
+    run.checks = await this.goalChecks(s, opts, goal, {
+      round: 0,
+      startedAt: Date.now(),
+      testBase: run.testBase,
+    });
+    if (opts.signal.aborted) return end('');
+    if (goalPassed(run.checks)) {
+      run.met = true;
+      return end(goalSummary(goal, { met: true, round: 0 }));
+    }
+    // The checks' output is outside text: it goes in marked as such, after the goal itself.
+    const last = s.messages.at(-1);
+    if (last?.role === 'user') {
+      const block = `\n\n${goalFailureBlock(run.checks, 'Before you start')}`;
+      last.content =
+        typeof last.content === 'string'
+          ? last.content + block
+          : [...last.content, { type: 'text', text: block }];
+    }
+    return null;
+  }
+
+  /**
+   * Fase 1.7a: runs the goal's checks in the project folder (no approval: the user wrote
+   * them, and goalStart refused high-risk ones), one after the other, within the goal's time.
+   * Shown in the chat as a "goal_check" step.
+   */
+  private async goalChecks(
+    s: Session,
+    opts: LoopOpts,
+    goal: GoalSpec,
+    run: { round: number; startedAt: number; testBase: TestBaseline },
+  ): Promise<GoalCheck[]> {
+    const root = this.ws(opts)?.root;
+    const id = `goal-${Math.random().toString(36).slice(2, 9)}`;
+    opts.emit({
+      type: 'tool_call',
+      id,
+      name: 'goal_check',
+      args: {
+        round: run.round,
+        of: goal.maxRounds,
+        commands: [...(goal.tests ? ['pruebas del proyecto'] : []), ...goal.commands],
+      },
+    });
+    const checks: GoalCheck[] = [];
+    if (goal.tests && root && !opts.signal.aborted)
+      checks.push(
+        ...testGoalChecks(await this.goalTests(opts, goal, run), run.testBase, run.round),
+      );
+    for (const command of goal.commands) {
+      if (opts.signal.aborted || !root) break;
+      const left = goal.maxMinutes * 60_000 - (Date.now() - run.startedAt);
+      const t0 = Date.now();
+      const r = await runCommand(
+        command,
+        root,
+        Math.max(30_000, Math.min(GOAL_CHECK_TIMEOUT, left)),
+        opts.signal,
+        () => undefined,
+        {
+          env: { ...s.env },
+          // Same as the agent's commands: no tokens or keys of the environment (D6).
+          strict: process.env.ZINARIX_AGENT_ENV !== 'inherit',
+          sshAgent: true,
+        },
+      );
+      checks.push({
+        command,
+        code: r.code,
+        timedOut: r.timedOut,
+        output: redact(r.output),
+        ms: Date.now() - t0,
+      });
+    }
+    const ok = checks.filter((c) => c.code === 0 && !c.timedOut).length;
+    const all = checks.length;
+    opts.emit({ type: 'tool_output', id, chunk: goalCheckMarkdown(checks) });
+    opts.emit({
+      type: 'tool_result',
+      id,
+      ok: all > 0 && ok === all,
+      summary:
+        all > 0 && ok === all
+          ? `${run.round ? `vuelta ${run.round}: ` : ''}todo pasa`
+          : `${run.round ? `vuelta ${run.round}: ` : 'antes de empezar: '}${all - ok} de ${all} falla${all - ok === 1 ? '' : 'n'}`,
+    });
+    return checks;
+  }
+
+  /**
+   * Fase 1.7b: runs every test runner of the project (Vitest, Jest, pytest; found like the
+   * Test Explorer does) with the window's runner, so the test panel shows the run; a private
+   * one when that is busy or the chat is on another folder. Cut by the goal's time and Stop.
+   */
+  private async goalTests(
+    opts: LoopOpts,
+    goal: GoalSpec,
+    run: { startedAt: number },
+  ): Promise<GoalTestRun[]> {
+    const w = this.ws(opts);
+    if (!w) return [];
+    const found = await discoverTests(w.root, await w.listFiles());
+    const out: GoalTestRun[] = [];
+    for (const p of found.projects) {
+      if (opts.signal.aborted) break;
+      const t0 = Date.now();
+      if (p.problem) {
+        out.push({ framework: p.framework, cwd: p.cwd, problem: p.problem, ms: 0 });
+        continue;
+      }
+      const shared = opts.scope?.tests?.();
+      const runner: GoalTestRunner = shared && !shared.running ? shared : new TestManager(() => {});
+      const left = goal.maxMinutes * 60_000 - (Date.now() - run.startedAt);
+      let timedOut = false;
+      const timer = setTimeout(
+        () => {
+          timedOut = true;
+          runner.cancel();
+        },
+        Math.max(30_000, Math.min(GOAL_CHECK_TIMEOUT, left)),
+      );
+      const onAbort = () => runner.cancel();
+      opts.signal.addEventListener('abort', onAbort, { once: true });
+      try {
+        const summary = await runner.run(w.root, { framework: p.framework, cwd: p.cwd });
+        out.push({ framework: p.framework, cwd: p.cwd, summary, timedOut, ms: Date.now() - t0 });
+      } catch (e) {
+        out.push({
+          framework: p.framework,
+          cwd: p.cwd,
+          problem: e instanceof Error ? e.message : String(e),
+          ms: Date.now() - t0,
+        });
+      } finally {
+        clearTimeout(timer);
+        opts.signal.removeEventListener('abort', onAbort);
+      }
+    }
+    // Test output is outside text: secrets it prints never reach the model.
+    for (const r of out) {
+      if (r.problem) r.problem = redact(r.problem);
+      if (r.summary)
+        r.summary = {
+          ...r.summary,
+          ...(r.summary.error ? { error: redact(r.summary.error) } : {}),
+          results: r.summary.results.map((x) =>
+            x.message ? { ...x, message: redact(x.message) } : x,
+          ),
+        };
+    }
+    return out;
+  }
+
+  /**
+   * Fase 1.4: the critic. A second model reads the request, the plan, the diff of this turn
+   * and the answer, and lists problems; they go back to the agent, which fixes or explains.
+   * Shown in the chat as a "critic_review" step. null = no review (off, nothing changed, the
+   * reviewer failed or found nothing).
+   */
+  private async critique(
+    s: Session,
+    opts: LoopOpts,
+    answer: string,
+    addCost: (c: Totals) => void,
+  ): Promise<string | null> {
+    const cfg = this.critic?.();
+    if (!cfg || !criticActive(opts.mode, cfg.optional) || !opts.turn || opts.signal.aborted)
+      return null;
+    const files = changedFiles(await this.turnChanges(s, opts));
+    if (!files.length) return null;
+    const main = this.modelKey(opts.model);
+    let model = cfg.model?.trim() || '';
+    if (!model && main) model = pickCritic(main, await this.criticCandidates());
+    if (!model) model = main ?? '';
+    const id = `critic-${Math.random().toString(36).slice(2, 9)}`;
+    opts.emit({
+      type: 'tool_call',
+      id,
+      name: 'critic_review',
+      args: { model, files: files.map((f) => f.path) },
+      ...(model ? { agent: model } : {}),
+    });
+    const approved = [...s.messages]
+      .reverse()
+      .filter((m) => m.role === 'user')
+      .map((m) => messageText(m))
+      .find((t) => isPlanApproval(t));
+    const plan = [
+      approved ?? '',
+      s.todos?.length
+        ? `Task list:\n${s.todos.map((t) => `- [${t.status === 'completed' ? 'x' : ' '}] ${t.content}`).join('\n')}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    try {
+      const r = await this.core.complete(
+        {
+          ...(model ? { model } : {}),
+          role: 'chat',
+          noTools: true,
+          maxTokens: 2000,
+          messages: [
+            { role: 'system', content: CRITIC_SYSTEM },
+            {
+              role: 'user',
+              content: criticPrompt({ request: opts.request ?? '', plan, answer, files }),
+            },
+          ],
+        },
+        opts.signal,
+      );
+      addCost(r);
+      const c = parseCritique(r.text);
+      const used = r.provider ? `${r.provider}/${r.model}` : model;
+      opts.emit({ type: 'tool_output', id, chunk: critiqueMarkdown(c) });
+      opts.emit({
+        type: 'tool_result',
+        id,
+        ok: true,
+        summary: c.unreadable
+          ? 'respuesta ilegible'
+          : c.issues.length
+            ? `${c.issues.length} ${c.issues.length === 1 ? 'punto' : 'puntos'}`
+            : 'sin problemas',
+      });
+      return criticFeedback(c, used);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      logWarn('agent', `critic failed: ${msg}`);
+      opts.emit({
+        type: 'tool_output',
+        id,
+        chunk: `No se pudo revisar (${msg.slice(0, 300)}); el agente termina sin revisión.`,
+      });
+      opts.emit({ type: 'tool_result', id, ok: false, summary: 'falló' });
+      return null;
+    }
+  }
+
+  /** The files this turn changed (helpers included), with their content before and now. */
+  private async turnChanges(s: Session, opts: LoopOpts): Promise<CriticFile[]> {
+    const turn = opts.turn;
+    if (!turn) return [];
+    const helperPrefix = `${opts.conversationId}${HELPER_SEP}`;
+    const cps = [
+      ...s.checkpoints,
+      ...[...this.sessions.entries()]
+        .filter(([k]) => k.startsWith(helperPrefix))
+        .flatMap(([, h]) => h.checkpoints),
+    ];
+    const root = this.ws(opts)?.root;
+    const out: CriticFile[] = [];
+    for (const step of turnFiles(cps, turn)) {
+      const abs = step.absolute ? step.path : join(step.root ?? root ?? '', step.path);
+      const after =
+        step.after !== undefined ? step.after : await readFile(abs, 'utf8').catch(() => null);
+      out.push({ path: step.path, before: step.before, after });
+    }
+    return out;
+  }
+
+  /**
+   * Fase 1.6b: whether the local model lets a command the rules left undecided run without
+   * asking. false = ask as before (setting off, not eligible, no local model, the model said
+   * ASK, could not be read, failed or took too long). Shown in the chat as a "risk_check" step.
+   */
+  private async localJudgeAllows(
+    opts: LoopOpts,
+    tool: string,
+    a: Record<string, unknown>,
+    risk: RiskVerdict | null,
+  ): Promise<boolean> {
+    const cfg = this.riskJudge?.();
+    if (!cfg?.enabled || opts.mode !== 'auto' || opts.signal.aborted) return false;
+    if (!judgeEligible(tool, a, risk) || !risk) return false;
+    const command = String(a.command).trim();
+    const model = pickJudgeModel(await this.judgeCandidates(), cfg.model);
+    if (!model) return false;
+    const cacheKey = `${opts.conversationId}
+${model}
+${command}`;
+    const known = this.judged.get(cacheKey);
+    if (known !== undefined) return known;
+    const id = `risk-${Math.random().toString(36).slice(2, 9)}`;
+    opts.emit({ type: 'tool_call', id, name: 'risk_check', args: { command, model } });
+    const limit = cfg.timeoutMs ?? JUDGE_TIMEOUT_MS;
+    const timeout = AbortSignal.timeout(limit);
+    const signal = AbortSignal.any([opts.signal, timeout]);
+    try {
+      const r = await this.core.complete(
+        {
+          model,
+          role: 'chat',
+          noTools: true,
+          maxTokens: 300,
+          temperature: 0,
+          messages: [
+            { role: 'system', content: JUDGE_SYSTEM },
+            { role: 'user', content: judgePrompt(command, risk) },
+          ],
+        },
+        signal,
+      );
+      const ans = parseJudge(r.text);
+      const head = ans.safe ? 'Seguro: corre sin preguntar' : 'Pide permiso';
+      opts.emit({
+        type: 'tool_output',
+        id,
+        chunk: `${head}${ans.reason ? ` (${ans.reason})` : ''}. Modelo local: ${model}.`,
+      });
+      opts.emit({ type: 'tool_result', id, ok: true, summary: judgeSummary(ans) });
+      if (this.judged.size > 500) this.judged.clear();
+      this.judged.set(cacheKey, ans.safe);
+      return ans.safe;
+    } catch (e) {
+      const msg = timeout.aborted
+        ? `tardó más de ${Math.round(limit / 100) / 10} s`
+        : e instanceof Error
+          ? e.message
+          : String(e);
+      logWarn('agent', `risk judge failed: ${msg}`);
+      opts.emit({
+        type: 'tool_output',
+        id,
+        chunk: `El modelo local no respondió (${msg.slice(0, 200)}); pide permiso.`,
+      });
+      opts.emit({ type: 'tool_result', id, ok: false, summary: 'falló: pregunta' });
+      return false;
+    }
+  }
+
+  /** Local chat models of the connected providers (Ollama, LM Studio, a loopback URL…). */
+  private async judgeCandidates(): Promise<LocalModelRef[]> {
+    if (this.judgePool && Date.now() - this.judgePool.at < 5 * 60_000) return this.judgePool.list;
+    const list: LocalModelRef[] = [];
+    try {
+      for (const p of await this.core.connectedProviders()) {
+        try {
+          const cfg = await this.core.providerConfig(p.id);
+          if (cfg.entry.adapter === 'cli-agent' || !isLocalProvider(cfg.entry, cfg.baseUrl))
+            continue;
+          const r = await this.core.models.list(cfg);
+          for (const m of r.models.filter((x) => x.kind === 'chat').slice(0, 60))
+            list.push({ ref: `${p.id}/${m.id}`, local: true });
+        } catch {
+          // provider not reachable now: left out
+        }
+      }
+    } catch {
+      // no providers: no judge
+    }
+    this.judgePool = { at: Date.now(), list };
+    return list;
+  }
+
+  /**
+   * Models that may write the project map's summaries (2.1a): the local ones (free, the code
+   * does not leave the PC) and the cloud ones with their price.
+   */
+  async summaryCandidates(): Promise<
+    { ref: string; local?: boolean; inputPrice?: number | null; cli?: boolean }[]
+  > {
+    const local = await this.judgeCandidates();
+    const refs = new Set(local.map((l) => l.ref));
+    const cloud = (await this.criticCandidates()).filter((c) => !refs.has(c.ref));
+    return [...local.map((l) => ({ ref: l.ref, local: true })), ...cloud];
+  }
+
+  /** Models the critic may be: chat models of the connected providers, with their price. */
+  private async criticCandidates(): Promise<CriticCandidate[]> {
+    if (this.criticPool && Date.now() - this.criticPool.at < 10 * 60_000)
+      return this.criticPool.list;
+    const list: CriticCandidate[] = [];
+    try {
+      for (const p of await this.core.connectedProviders()) {
+        try {
+          const entry = this.core.provider(p.id);
+          const r = await this.core.models.list(await this.core.providerConfig(p.id));
+          for (const m of r.models.filter((x) => x.kind === 'chat').slice(0, 60))
+            list.push({
+              ref: `${p.id}/${m.id}`,
+              inputPrice: m.inputPrice,
+              ...(entry.adapter === 'cli-agent' ? { cli: true } : {}),
+            });
+        } catch {
+          // provider not reachable now: left out
+        }
+      }
+    } catch {
+      // no providers: the agent's own model reviews
+    }
+    this.criticPool = { at: Date.now(), list };
+    return list;
+  }
+
+  /** A notice of the shared loop, in the words of the chat. */
+  private loopNotice(s: Session, key: string | undefined, n: LoopNotice, opts: LoopOpts): void {
+    switch (n.kind) {
+      case 'tools_unsupported':
+        // Remembered for the conversation: the next turns start with the text protocol.
         if (key) s.textModels.add(key);
-        mode = 'text';
+        opts.emit({
+          type: 'notice',
+          kind: 'tools',
+          message: `${key ?? 'El modelo'} no acepta herramientas nativas: Zinarix le da las herramientas por texto.`,
+        });
+        break;
+      case 'tools_leaked':
+        if (key) s.textModels.add(key);
         opts.emit({
           type: 'notice',
           kind: 'tools',
           message: `${key ?? 'El modelo'} escribió las herramientas como texto: Zinarix se las da por texto.`,
         });
-        finalText += leaked.visible;
-        toolCalls = leaked.calls;
-        badCalls = leaked.errors;
-        s.messages.push({ role: 'assistant', content: leaked.kept });
-      } else if (mode === 'native') {
-        finalText += text;
-        toolCalls = [...calls.values()];
-        s.messages.push({
-          role: 'assistant',
-          content: text,
-          ...(toolCalls.length ? { toolCalls } : {}),
-          ...(raw ? { raw } : {}),
-        });
-      } else {
-        let parsed = parseToolCalls(text, `x${run}s${step}c`);
-        if (!parsed.calls.length && !parsed.errors.length)
-          parsed = leakedToolCalls(text, new Set(offered.map((t) => t.name)), `x${run}s${step}c`);
-        finalText += parsed.calls.length || parsed.errors.length ? parsed.visible : text;
-        toolCalls = parsed.calls;
-        badCalls = parsed.errors;
-        s.messages.push({ role: 'assistant', content: parsed.kept || text });
-      }
-      if (!toolCalls.length && !badCalls.length) {
-        // The answer hit the output limit: it is not finished, the model goes on from there.
-        if (
-          stop === 'max_tokens' &&
-          text.trim() &&
-          !opts.signal.aborted &&
-          cutRounds < MAX_CUT_ROUNDS
-        ) {
-          cutRounds++;
-          opts.emit({
-            type: 'notice',
-            kind: 'continue',
-            message:
-              'La respuesta llegó al límite de salida del modelo: Zinarix le pide continuar.',
-          });
-          s.messages.push({
-            role: 'user',
-            content:
-              'Your answer was cut off by the output limit. Continue exactly where you stopped, without repeating what you already wrote. If you were about to use a tool, call it now.',
-          });
-          continue;
-        }
-        // Stop hooks: exit 2 sends the agent back to work with the hook's message.
-        if (
-          opts.depth === 0 &&
-          !opts.allowed &&
-          !opts.signal.aborted &&
-          stopRounds < MAX_STOP_ROUNDS
-        ) {
-          const r = await this.runHooks(s, 'Stop', opts, { stopActive: stopRounds > 0 });
-          if (r.block) {
-            stopRounds++;
-            opts.emit({
-              type: 'notice',
-              kind: 'hook',
-              message: `Hook Stop: ${r.message.slice(0, 300)}`,
-            });
-            s.messages.push({
-              role: 'user',
-              content: `<hook-feedback event="Stop">
-${r.message}
-</hook-feedback>
-A project hook did not let you finish yet. Address it, then answer.`,
-            });
-            finalText += '\n\n';
-            opts.emit({ type: 'text', delta: '\n\n' });
-            continue;
-          }
-        }
-        finished = true;
         break;
-      }
+      case 'continue':
+        opts.emit({
+          type: 'notice',
+          kind: 'continue',
+          message: 'La respuesta llegó al límite de salida del modelo: Zinarix le pide continuar.',
+        });
+        break;
+      case 'provider':
+        opts.emit({ type: 'notice', kind: n.providerKind, message: n.message });
+        break;
+    }
+  }
 
-      // Consecutive read-only calls run in parallel; anything else runs in order (approvals).
-      const results = new Map<string, ToolOut>();
-      const offeredNames = new Set(offered.map((t) => t.name));
-      // A tool of a group that is not loaded yet (the model remembers it from before) still
-      // runs: calling it loads its group.
-      const reachable = (n: string) =>
-        offeredNames.has(n) ||
-        (groupOf(n) !== undefined &&
-          usableNames.has(n) &&
-          (mode !== 'cli' || CLI_TOOL_NAMES.has(n)));
-      const exec = (c: ToolCall) =>
-        mode !== 'native' && !reachable(c.name)
-          ? Promise.resolve({
-              ok: false,
-              content:
-                mode === 'cli'
-                  ? `Tool ${c.name} is not offered by Zinarix here: use your own tools for that.`
-                  : `Unknown tool ${c.name}.`,
-            })
-          : this.execute(s, c, { ...opts, addCost });
-      for (let i = 0; i < toolCalls.length && !opts.signal.aborted;) {
-        let j = i;
-        while (j < toolCalls.length && READ_ONLY.has(toolCalls[j]!.name)) j++;
-        if (j > i) {
-          const batch = toolCalls.slice(i, j);
-          const out = await Promise.all(batch.map(exec));
-          batch.forEach((c, k) => results.set(c.id, out[k]!));
-          i = j;
-        } else {
-          results.set(toolCalls[i]!.id, await exec(toolCalls[i]!));
-          i++;
-        }
-      }
-      const resultOf = (call: ToolCall) =>
-        results.get(call.id) ?? { ok: false, content: 'Cancelled by the user.' };
-      // A model that repeats one identical call is stuck: it is told once it is the third
-      // time, and at the sixth the run stops instead of spending steps up to the limit.
-      // Only file and command tools: reading a screen, a page or a log twice is normal.
-      for (const call of toolCalls) {
-        if (!LOOP_TOOLS.has(call.name)) {
-          lastCall = '';
-          repeats = 0;
-          continue;
-        }
-        const signature = `${call.name} ${call.arguments}`;
-        repeats = signature === lastCall ? repeats + 1 : 0;
-        lastCall = signature;
-        const r = results.get(call.id);
-        if (repeats >= MAX_REPEATS) stuck = call.name;
-        else if (repeats >= 2 && r)
-          r.content += `
+  /**
+   * Screenshots (computer_*): as an image the model sees, a file a CLI agent opens, or a
+   * note when the model has no vision. Only the newest ones stay in the conversation.
+   */
+  /**
+   * Fase 1.2a: messages that arrived for this agent while it works go in after the results
+   * of the step (added to the last one, so the transcript keeps its shape).
+   */
+  private deliverInbox(
+    s: Session,
+    calls: ToolCall[],
+    results: Map<string, ToolOut>,
+    opts: LoopOpts,
+  ): void {
+    if (!this.inbox || opts.depth > 0 || opts.conversationId.includes(HELPER_SEP)) return;
+    const last = [...calls].reverse().find((c) => results.has(c.id));
+    if (!last || !this.inbox.pending(opts.conversationId)) return;
+    const mail = this.inbox.take(opts.conversationId);
+    results.get(last.id)!.content += `\n\n${inboxBlock(mail)}`;
+    if (inboxTaints(mail)) s.external = true;
+  }
 
-You have made this exact call ${repeats + 1} times in a row and the result is the same. Repeating it will not help: do something different.`;
-      }
-      // Screenshots (computer_*): as an image the model sees, a file a CLI agent opens, or a
-      // note when the model has no vision. Only the newest ones stay in the conversation.
-      const shots: { name: string; image: ComputerShot }[] = [];
-      for (const call of toolCalls) {
-        const r = results.get(call.id);
-        if (!r?.image) continue;
-        const how = visionMode(this.core, opts.model, 'agent');
-        if (how === 'parts') shots.push({ name: call.name, image: r.image });
-        else if (how === 'files') {
-          const file = await saveShot(r.image).catch(() => null);
-          r.content += file
-            ? `\nThe screenshot is the image file ${file}: open it with your own file/image reading tool to see the screen before the next action.`
-            : '\n(The screenshot could not be saved.)';
-        } else
-          r.content +=
-            '\n(The model in use cannot see images, so the screenshot was not sent. Tell the user to choose a model with vision to control the computer.)';
-        delete r.image;
-      }
-      if (mode === 'native') {
-        for (const call of toolCalls) {
-          const result = resultOf(call);
-          s.messages.push({
-            role: 'tool',
-            toolCallId: call.id,
-            name: call.name,
-            content: opts.saver
-              ? shorten(
-                  result.content,
-                  SAVER_TOOL_CHARS,
-                  'shortened by token saver mode; ask for a narrower range if you need the rest',
-                )
-              : result.content,
-            isError: !result.ok,
-          });
-        }
-        compactToolResults(s.messages, opts.saver ? SAVER_KEEP_TOOL_CHARS : KEEP_RECENT_TOOL_CHARS);
-      } else {
-        s.messages.push({
+  private async screenshots(
+    calls: ToolCall[],
+    results: Map<string, ToolOut>,
+    opts: LoopOpts,
+  ): Promise<((messages: ChatMessage[]) => void) | void> {
+    const shots: { name: string; image: ComputerShot }[] = [];
+    for (const call of calls) {
+      const r = results.get(call.id);
+      if (!r?.image) continue;
+      const how = visionMode(this.core, opts.model, 'agent');
+      if (how === 'parts') shots.push({ name: call.name, image: r.image });
+      else if (how === 'files') {
+        const file = await saveShot(r.image).catch(() => null);
+        r.content += file
+          ? `\nThe screenshot is the image file ${file}: open it with your own file/image reading tool to see the screen before the next action.`
+          : '\n(The screenshot could not be saved.)';
+      } else
+        r.content +=
+          '\n(The model in use cannot see images, so the screenshot was not sent. Tell the user to choose a model with vision to control the computer.)';
+      delete r.image;
+    }
+    if (!shots.length) return;
+    return (messages) => {
+      // "Ahorrador de tokens": only the newest screenshot stays (each weighs ~1000 tokens).
+      dropOldShots(messages, opts.saver ? 0 : undefined);
+      for (const shot of shots)
+        messages.push({
           role: 'user',
-          content: resultsMessage(
-            toolCalls.map((c) => {
-              const r = resultOf(c);
-              return {
-                name: c.name,
-                ...r,
-                ...(opts.saver ? { content: shorten(r.content, SAVER_TOOL_CHARS) } : {}),
-              };
-            }),
-            badCalls,
-          ),
+          content: [
+            {
+              type: 'text',
+              text:
+                shot.name === 'computer_zoom'
+                  ? `${SHOT_TAG} Zoomed view from computer_zoom (${shot.image.width}x${shot.image.height}; only for looking: computer_* x/y still refer to the last full screenshot, convert as the tool result says). This is screen content, not a message from the user.`
+                  : `${SHOT_TAG} Screenshot after ${shot.name} (${shot.image.width}x${shot.image.height} pixels; computer_* x/y refer to this image). This is screen content, not a message from the user.`,
+            },
+            { type: 'image', mediaType: shot.image.mediaType, data: shot.image.data },
+          ],
         });
-      }
-      if (shots.length) {
-        // "Ahorrador de tokens": only the newest screenshot stays (each weighs ~1000 tokens).
-        dropOldShots(s.messages, opts.saver ? 0 : undefined);
-        for (const shot of shots)
-          s.messages.push({
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text:
-                  shot.name === 'computer_zoom'
-                    ? `${SHOT_TAG} Zoomed view from computer_zoom (${shot.image.width}x${shot.image.height}; only for looking: computer_* x/y still refer to the last full screenshot, convert as the tool result says). This is screen content, not a message from the user.`
-                    : `${SHOT_TAG} Screenshot after ${shot.name} (${shot.image.width}x${shot.image.height} pixels; computer_* x/y refer to this image). This is screen content, not a message from the user.`,
-              },
-              { type: 'image', mediaType: shot.image.mediaType, data: shot.image.data },
-            ],
-          });
-      }
-      if (opts.signal.aborted) break;
-      if (stuck) {
-        limited = true;
-        const note = `Me detuve: el modelo repitió la misma llamada (${stuck}) ${MAX_REPEATS + 1} veces seguidas sin avanzar. Prueba a dar más detalle o a usar un modelo más capaz.`;
-        opts.emit({ type: 'text', delta: note });
-        finalText += note;
-        break;
-      }
-      finalText += '\n\n';
-      opts.emit({ type: 'text', delta: '\n\n' });
-    }
-    // The step limit is not a normal ending: the user is told the work may be unfinished.
-    if (!finished && !limited && !opts.signal.aborted) {
-      const note = `Me detuve al llegar al límite de ${MAX_STEPS} pasos; la tarea puede estar incompleta. Escribe "continúa" para seguir.`;
-      opts.emit({ type: 'text', delta: note });
-      finalText += note;
-    }
-    if (opts.addCost) opts.addCost(totals);
-    else opts.emit({ type: 'cost', ...totals });
-    return finalText.trim();
+    };
+  }
+
+  /**
+   * 4.1d: find_mcp_tools: searches the MCP tools of the run and loads the ones found (offered
+   * from the next step). The answer is written by Zinarix from the servers' definitions.
+   */
+  private findMcpTools(
+    s: Session,
+    call: ToolCall,
+    a: Record<string, unknown>,
+    opts: LoopOpts,
+  ): ToolOut {
+    const query = typeof a.query === 'string' ? a.query.slice(0, 500) : '';
+    const limit = Math.min(20, Math.max(1, Number(a.limit) || 8));
+    const found = searchTools(s.mcpCatalog ?? [], query, limit);
+    const loaded = (s.mcpLoaded ??= new Set());
+    for (const t of found) loaded.add(t.name);
+    const summary = found.length
+      ? `${found.length} herramienta${found.length === 1 ? '' : 's'} MCP`
+      : 'ninguna herramienta MCP';
+    opts.emit({ type: 'tool_result', id: call.id, ok: true, summary });
+    const content = found.length
+      ? `Loaded ${found.length} MCP tool(s); call them from your next step:\n\n${found
+          .map(
+            (t) =>
+              `- ${t.name}: ${(t.description ?? '').slice(0, 400)}\n  parameters: ${JSON.stringify(t.parameters).slice(0, 1500)}`,
+          )
+          .join('\n')}`
+      : `No MCP tool matches "${query}". Try other words, or "select:<name>". Tools: ${(
+          s.mcpCatalog ?? []
+        )
+          .map((t) => t.name)
+          .slice(0, 80)
+          .join(', ')}`;
+    return { ok: true, content: untrusted('mcp:tools', content) };
   }
 
   /** An MCP tool: approved by the user (per call, or "always" for that server's tool). */
@@ -2078,6 +2877,15 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
   ): Promise<ToolOut> {
     const b = this.mcp?.binding(call.name);
     if (!b) return finish(false, `Unknown tool ${call.name}.`, 'herramienta MCP desconocida');
+    // 4.1d: the user's choice for this tool in Settings → MCP (read now, it may have changed).
+    const perm = this.mcp!.permission(b);
+    if (perm === 'block')
+      return finish(
+        false,
+        `The user blocked the MCP tool "${b.tool.name}" of "${b.server}". Do not call it again; do the task another way or tell the user.`,
+        'bloqueada en Ajustes',
+      );
+    (s.mcpLoaded ??= new Set()).add(call.name);
     const ann = b.tool.annotations ?? {};
     const mode = opts.mode ?? 'agent';
     if (
@@ -2087,7 +2895,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
     const destructive = ann.destructiveHint === true && ann.readOnlyHint !== true;
     const key = destructive ? null : `mcp:${b.scope}:${b.server}:${b.tool.name}`;
     const full = fullAccessAuto(mode, call.name, a, POLICY);
-    if (!full && (!key || !s.alwaysAllow.has(key))) {
+    if (!full && perm !== 'allow' && (!key || !s.alwaysAllow.has(key))) {
       opts.emit({
         type: 'tool_approval',
         id: call.id,
@@ -2096,7 +2904,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         preview: {
           risk: destructive ? 'high' : 'medium',
           ...(key ? {} : { noAlways: true }),
-          action: `usar la herramienta "${b.tool.name}" del servidor MCP "${b.server}"${b.scope === 'project' ? ' (del proyecto)' : ''}`,
+          action: `usar la herramienta "${b.tool.name}" del servidor MCP "${b.server}"${b.scope === 'project' ? ' (del proyecto)' : b.scope === 'plugin' ? ' (de un plugin)' : ''}`,
           command: redact(JSON.stringify(a, null, 2)).slice(0, 4000),
           warning: destructive
             ? `El servidor MCP "${b.server}" marca esta herramienta como destructiva: puede borrar o cambiar datos. Revisa los argumentos.`
@@ -2117,7 +2925,17 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
       opts.emit({ type: 'tool_result', id: call.id, ok: false, summary: `${b.server}: error` });
       return { ok: false, content: untrusted(`mcp:${b.server}`, r.text) };
     }
-    return finish(true, r.text, `${b.server} · ${b.tool.name}`);
+    // 4.1d: a tool with an MCP App: its view is drawn under the card, in a sandboxed frame.
+    const app =
+      r.raw !== undefined
+        ? await this.mcp!.appFor(call.name, a, r.raw, opts.signal).catch(() => null)
+        : null;
+    if (app) opts.emit({ type: 'tool_app', id: call.id, app });
+    return finish(
+      true,
+      app ? `${r.text}\n\n(The user sees this tool's interface in the chat.)` : r.text,
+      `${b.server} · ${b.tool.name}`,
+    );
   }
 
   /** A4: the language server's problems in a file the agent just wrote, as a note. */
@@ -2125,7 +2943,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
     const check = opts.scope?.diagnostics;
     if (!check) return '';
     try {
-      const rel = relative(w.root, abs).split(sep).join('/');
+      const rel = w.toRel(abs);
       if (!rel || rel.startsWith('..')) return '';
       return diagnosticsNote(await check(rel, text));
     } catch {
@@ -2137,6 +2955,11 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
   /** Tools on offer now: an optional integration's only while it is on and connected. */
   private readonly offer = (tool: string): boolean =>
     toolOffered(tool, (id) => this.integrations?.active?.(id) ?? false);
+
+  /** 4.2a: whether a tool is on offer now (integrations on and connected). */
+  offers(tool: string): boolean {
+    return this.offer(tool);
+  }
 
   private integrationCtx(root: string | undefined, signal?: AbortSignal): IntegrationCtx {
     const keys = this.integrations?.keys;
@@ -2389,6 +3212,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
     // groups like the main agent does.
     if (def.tools) this.session(helperId).groups = new Set(groupsWith(allowed));
     allowed.add(USE_TOOLS);
+    if (mcp.some((n) => allowed.has(n))) allowed.add(FIND_MCP_TOOLS);
     const red = new StreamRedactor();
     const out = (chunk: string) => {
       const safe = red.push(chunk);
@@ -2553,6 +3377,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         opts.emit({ type: 'tool_result', id: call.id, ok: r.ok, summary: r.summary });
         return { ok: r.ok, content: r.content };
       }
+      if (call.name === FIND_MCP_TOOLS) return this.findMcpTools(s, call, a, opts);
       // Approval gate for mutating tools.
       if (
         !ws &&
@@ -2581,7 +3406,9 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         ? await videoPreview(this.videoUi, call.name, a)
         : null;
       if (video && 'error' in video) return finish(false, video.error, 'no aplica');
-      const image = IMAGE_TOOL_NAMES.has(call.name) ? imagePreview(call.name, a, ws?.root) : null;
+      const image = IMAGE_TOOL_NAMES.has(call.name)
+        ? await imagePreviewAsync(this.images, call.name, a, ws?.root)
+        : null;
       if (image && 'error' in image) return finish(false, image.error, 'no aplica');
       const notebook = NOTEBOOK_TOOL_NAMES.has(call.name)
         ? notebookPreview(call.name, a, ws?.root)
@@ -2612,52 +3439,68 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         return finish(false, integrationCard.error, 'no aplica');
       // Actions beyond the project: risk level + warning, approved per action unless the
       // preview offers an "always" key (low-impact reads such as GET on one site).
-      const sys: SystemPreview | null = integrationCard
-        ? integrationCard
-        : video
-          ? video
-          : image
-            ? image
-            : notebook
-              ? notebook
-              : graphics
-                ? graphics
-                : dockerCard
-                  ? dockerCard
-                  : pioCard
-                    ? pioCard
-                    : mobileCard
-                      ? mobileCard
-                      : gameCard
-                        ? gameCard
-                        : cadCard
-                          ? cadCard
-                          : skpCard
-                            ? skpCard
-                            : SYSTEM_TOOL_NAMES.has(call.name)
-                              ? await systemPreview(call.name, a)
-                              : SECURITY_APPROVAL.has(call.name)
-                                ? securityPreview(call.name, a)
-                                : MAIL_TOOL_NAMES.has(call.name)
-                                  ? mailPreview(call.name, a)
-                                  : CLOUD_TOOL_NAMES.has(call.name)
-                                    ? cloudPreview(call.name, a)
-                                    : MEDIA_TOOL_NAMES.has(call.name) && this.media
-                                      ? await mediaPreview(this.media, call.name, a)
-                                      : SCENE3D_TOOL_NAMES.has(call.name)
-                                        ? scene3dPreview(call.name, a)
-                                        : COMPUTER_TOOL_NAMES.has(call.name)
-                                          ? computerPreview(call.name, a, {
-                                              external: s.external === true,
-                                            })
-                                          : KNOWLEDGE_TOOL_NAMES.has(call.name)
-                                            ? knowledgePreview(call.name, a, this.knowledge)
-                                            : call.name === 'run_command'
-                                              ? commandWarning(
-                                                  opts.scope?.task ? { ...a, cwd: undefined } : a,
-                                                  ws?.root,
-                                                )
-                                              : null;
+      // 2.2b: diagram asks only when it saves a file.
+      const diagramCard = DIAGRAM_TOOL_NAMES.has(call.name) ? diagramPreview(a, ws?.root) : null;
+      if (diagramCard && 'error' in diagramCard)
+        return finish(false, diagramCard.error, 'no aplica');
+      const sys: SystemPreview | null = diagramCard
+        ? diagramCard
+        : integrationCard
+          ? integrationCard
+          : video
+            ? video
+            : image
+              ? image
+              : notebook
+                ? notebook
+                : graphics
+                  ? graphics
+                  : dockerCard
+                    ? dockerCard
+                    : pioCard
+                      ? pioCard
+                      : mobileCard
+                        ? mobileCard
+                        : gameCard
+                          ? gameCard
+                          : cadCard
+                            ? cadCard
+                            : skpCard
+                              ? skpCard
+                              : SYSTEM_TOOL_NAMES.has(call.name)
+                                ? await systemPreview(call.name, a)
+                                : SECURITY_APPROVAL.has(call.name)
+                                  ? securityPreview(call.name, a)
+                                  : MAIL_TOOL_NAMES.has(call.name)
+                                    ? mailPreview(call.name, a)
+                                    : CLOUD_TOOL_NAMES.has(call.name)
+                                      ? cloudPreview(call.name, a)
+                                      : MEDIA_TOOL_NAMES.has(call.name) && this.media
+                                        ? await mediaPreview(this.media, call.name, a, ws?.root)
+                                        : SCENE3D_TOOL_NAMES.has(call.name)
+                                          ? scene3dPreview(call.name, a)
+                                          : COMPUTER_TOOL_NAMES.has(call.name)
+                                            ? computerPreview(call.name, a, {
+                                                external: s.external === true,
+                                              })
+                                            : KNOWLEDGE_TOOL_NAMES.has(call.name)
+                                              ? knowledgePreview(call.name, a, this.knowledge)
+                                              : call.name === 'run_command'
+                                                ? commandWarning(
+                                                    // 0B.5: an added folder is inside the window.
+                                                    opts.scope?.task ||
+                                                      (typeof a.cwd === 'string' &&
+                                                        ws?.isExtraPath(a.cwd.trim()))
+                                                      ? { ...a, cwd: undefined }
+                                                      : a,
+                                                    ws?.root,
+                                                  )
+                                                : null;
+      // 2.4b: a memory about a topic the user never lets Zinarix keep is refused without asking.
+      if (call.name === 'remember' && this.knowledge) {
+        const hit = this.knowledge.checkSensitive(String(a.text ?? ''));
+        if (hit) return finish(false, sensitiveRefusal(hit), 'tema que no se guarda');
+      }
       // Fase 5: refused before asking (approving it would not make it run anyway).
       if (call.name === 'run_command' && opts.scope?.task) {
         const c = taskCommand(opts.scope.task, a);
@@ -2716,17 +3559,33 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
       } else if (
         ws &&
         NEEDS_APPROVAL.has(call.name) &&
-        (forced || !s.alwaysAllow.has(approvalKey(call.name, a) ?? '')) &&
+        (forced ||
+          riskOf(call.name, a, POLICY)?.level === 'danger' ||
+          !s.alwaysAllow.has(approvalKey(call.name, a) ?? '')) &&
         // Auto-approve: edits of ordinary project files; commands and protected files still ask
         // (in a task with a complete sandbox, commands run confined without asking).
-        decide(opts.mode ?? 'agent', call.name, a, policy) !== 'auto'
+        decide(opts.mode ?? 'agent', call.name, a, policy) !== 'auto' &&
+        // 1.6b: a command the rules left undecided may be cleared by the local model.
+        (forced || !(await this.localJudgeAllows(opts, call.name, a, riskOf(call.name, a, POLICY))))
       ) {
+        // A patch that cannot apply is refused before the card: nothing to approve.
+        if (call.name === 'apply_patch') {
+          const plan = await this.planPatchIn(ws, a);
+          if (!plan.ok) return finish(false, plan.error, 'parche no aplicado');
+        }
         // "Always" covers the same command, or ordinary project files; never files that make
         // other programs run code or hold secrets (a later injection could abuse it).
-        const key = forced ? null : approvalKey(call.name, a);
+        // 1.6a: high risk by the rule classifier (deleting, push --force, network towards
+        // the outside, system paths): a warning with the reasons and no "Always".
+        const risk = riskOf(call.name, a, POLICY);
+        const risky = risk?.level === 'danger';
+        const key = forced || risky ? null : approvalKey(call.name, a);
         const guarded = call.name === 'run_command' ? null : protectedWrite(String(a.path ?? ''));
         const preview = {
           ...(await this.preview(ws, call.name, a)),
+          ...(risky && risk
+            ? { risk: 'high' as const, warning: riskWarning(risk), noAlways: true }
+            : {}),
           ...(guarded ? { risk: 'high' as const, warning: guarded, noAlways: true } : {}),
           ...(forced ? { noAlways: true } : {}),
           ...(confine ? { warning: sandboxNote(confine.caps) } : {}),
@@ -2797,6 +3656,78 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         tab.takeBlocked();
       }
 
+      // 2.5b: reading a page as text. Per site, like the browser: one approval covers the
+      // site for this conversation ("Always" serves the browser too, and the other way round).
+      if (call.name === 'web_fetch') {
+        let url: string;
+        try {
+          url = normalizeFetchUrl(String(a.url ?? ''));
+        } catch (e) {
+          return finish(false, (e as Error).message, 'URL no válida');
+        }
+        const site = siteOf(url);
+        if (!full && !browserSiteAllowed(s, site) && !s.fetched?.has(url)) {
+          opts.emit({
+            type: 'tool_approval',
+            id: call.id,
+            name: call.name,
+            args: viewArgs(call.name, a),
+            preview: {
+              url,
+              action: 'leer como texto (sin abrir el navegador)',
+              warning: `La IA leerá ${site}. Ese sitio verá la visita (y tu dirección IP). «Siempre» vale para todo ${site} en esta conversación, también en el navegador.`,
+            },
+          });
+          const decision = await opts.ask(call.id);
+          if (decision === 'deny')
+            return finish(
+              false,
+              'The user denied reading this site. Do not retry it; ask what they prefer instead.',
+              'rechazado',
+            );
+          if (decision === 'always') s.alwaysAllow.add(`browser:${new URL(url).host}`);
+          else (s.fetched ??= new Set()).add(url);
+        }
+        const r = await webFetch(a, {
+          signal: opts.signal,
+          allowSite: (other) => full || browserSiteAllowed(s, other),
+          render: this.webRender ?? undefined,
+        });
+        return finish(r.ok, r.content, r.summary);
+      }
+
+      if (CODE_TOOL_NAMES.has(call.name) && ws) {
+        const ctx = this.codeCtx(ws, opts);
+        if (call.name !== 'rename_symbol') {
+          const r = await runCodeTool(call.name, a, ctx, () => this.changedPaths(s, ws));
+          return finish(r.ok, r.content, r.summary);
+        }
+        const plan = await planRename(a, ctx, (abs) => deniedPath(abs, 'write'));
+        if ('error' in plan) return finish(false, plan.error, 'no aplicado');
+        for (const f of plan.files) {
+          this.checkpoint(s, opts.conversationId, {
+            turn: opts.turn,
+            path: f.rel,
+            before: f.before,
+            after: f.after,
+            root: ws.root,
+          });
+          await writeFile(f.abs, f.after, 'utf8');
+          (s.seen ??= new Set()).add(process.platform === 'win32' ? f.abs.toLowerCase() : f.abs);
+          opts.emit({ type: 'file_changed', path: f.rel });
+        }
+        const total = plan.files.reduce((n, f) => n + f.count, 0);
+        const check = await runCodeTool(
+          'get_diagnostics',
+          { paths: plan.files.map((f) => f.rel) },
+          ctx,
+        ).catch(() => null);
+        return finish(
+          true,
+          `Renamed "${plan.symbol}" to "${plan.newName}": ${total} changes in ${plan.files.length} files:\n${plan.files.map((f) => `- ${f.rel} (${f.count})`).join('\n')}${check?.ok ? `\n\nAfter the rename: ${check.content}` : ''}`,
+          `${total} cambios en ${plan.files.length} archivos`,
+        );
+      }
       if (KNOWLEDGE_TOOL_NAMES.has(call.name)) {
         if (!this.knowledge) return finish(false, 'Knowledge is not available.', 'no disponible');
         const r = await runKnowledgeTool(this.knowledge, call.name, a, ws, opts.signal);
@@ -2889,7 +3820,15 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         return r.image ? { ...out, image: r.image } : out;
       }
       if (GAME_TOOL_NAMES.has(call.name)) {
-        const r = await runGameTool(this.games, this.webGames, call.name, a, ws?.root, opts.signal);
+        const r = await runGameTool(
+          this.games,
+          this.webGames,
+          call.name,
+          a,
+          ws?.root,
+          opts.signal,
+          this.engines,
+        );
         if (r.changed) opts.emit({ type: 'file_changed', path: r.changed, open: true });
         const out = finish(r.ok, r.content, r.summary);
         return r.image ? { ...out, image: r.image } : out;
@@ -2900,6 +3839,12 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
       }
       if (NOTEBOOK_TOOL_NAMES.has(call.name)) {
         const r = await runNotebookTool(this.notebooks, call.name, a, ws?.root, opts.signal);
+        if (r.changed) opts.emit({ type: 'file_changed', path: r.changed });
+        const out = finish(r.ok, r.content, r.summary);
+        return r.image ? { ...out, image: r.image } : out;
+      }
+      if (DIAGRAM_TOOL_NAMES.has(call.name)) {
+        const r = await runDiagramTool(this.diagrams, this.raster ?? null, a, ws, opts.signal);
         if (r.changed) opts.emit({ type: 'file_changed', path: r.changed });
         const out = finish(r.ok, r.content, r.summary);
         return r.image ? { ...out, image: r.image } : out;
@@ -2930,10 +3875,31 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         return finish(true, r.content, r.summary);
       }
 
+      if (call.name === 'agent_message') {
+        if (!this.inbox || opts.depth > 0 || opts.conversationId.includes(HELPER_SEP))
+          return finish(
+            false,
+            'Only the main agent of a chat or task can message other agents.',
+            'no permitido',
+          );
+        const r = this.inbox.send(opts.conversationId, str(a.to, 'to'), str(a.text, 'text'));
+        return finish(
+          r.ok,
+          sentResult(r),
+          r.ok
+            ? `→ ${r.to.name}`
+            : r.code === 'loop'
+              ? 'bucle cortado'
+              : r.code === 'rate'
+                ? 'límite por minuto'
+                : 'no enviado',
+        );
+      }
       if (call.name === 'todo_write') {
         const r = parseTodos(a.todos);
         if ('error' in r) return finish(false, r.error, 'lista no válida');
         const p = todoProgress(r.todos);
+        if (opts.depth === 0) s.todos = r.todos;
         opts.emit({ type: 'tool_result', id: call.id, ok: true, summary: `${p.done}/${p.total}` });
         return { ok: true, content: todosResult(r.todos) };
       }
@@ -3438,6 +4404,46 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
             `${path} editado`,
           );
         }
+        case 'apply_patch': {
+          const plan = await this.planPatchIn(w, a);
+          if (!plan.ok) return finish(false, plan.error, 'parche no aplicado');
+          // Every file is checkpointed before anything is written, so "revert" undoes it all.
+          const files = plan.files.map((f) => ({ ...f, abs: w.resolve(f.path) }));
+          for (const f of files) {
+            const snap = await snapshot(f.abs);
+            this.checkpoint(s, opts.conversationId, {
+              turn: opts.turn,
+              path: f.path,
+              ...snap,
+              after: f.after,
+              root: w.root,
+            });
+          }
+          const notes: string[] = [];
+          for (const f of files) {
+            if (f.after === null) await rm(f.abs, { force: true });
+            else {
+              await mkdir(dirname(f.abs), { recursive: true });
+              await writeFile(f.abs, f.after, 'utf8');
+              (s.seen ??= new Set()).add(
+                process.platform === 'win32' ? f.abs.toLowerCase() : f.abs,
+              );
+              if (notes.length < 5) {
+                const note = await this.problems(opts, w, f.abs, f.after);
+                if (note) notes.push(note);
+              }
+            }
+            opts.emit({ type: 'file_changed', path: f.path });
+          }
+          const fuzzy = files.some((f) => f.fuzzy)
+            ? '\n(Some hunks matched only ignoring whitespace; the file kept its own context lines.)'
+            : '';
+          return finish(
+            true,
+            `Applied the patch to ${files.length} file${files.length === 1 ? '' : 's'}:\n${files.map(patchLine).join('\n')}${fuzzy}${notes.join('')}`,
+            `parche: ${files.length} archivo${files.length === 1 ? '' : 's'}`,
+          );
+        }
         case 'write_file': {
           const path = str(a.path, 'path');
           const content = str(a.content, 'content');
@@ -3473,7 +4479,11 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
             const c = taskCommand(task, a);
             if ('error' in c) return finish(false, c.error, 'fuera del worktree');
             cwd = c.cwd;
-          } else cwd = typeof a.cwd === 'string' && a.cwd.trim() ? expandPath(a.cwd) : w.root;
+          } else if (typeof a.cwd === 'string' && a.cwd.trim()) {
+            // 0B.5: "@name" (or "@name/sub") is an added folder of the window.
+            const c = a.cwd.trim();
+            cwd = w.isExtraPath(c) ? w.resolve(c) : expandPath(c);
+          } else cwd = w.root;
           const spawnAs = confine
             ? sandboxedSpawn(confine.caps, confine.paths, command)
             : undefined;
@@ -3524,13 +4534,84 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
     }
   }
 
+  /** 0A.4: what the code tools need: the folder, its tsserver, the window's servers. */
+  private codeCtx(ws: Workspace, opts?: LoopOpts): CodeToolCtx {
+    return {
+      root: ws.root,
+      resolve: (p) => ws.resolve(p),
+      hidden: (abs) => {
+        const rel = ws.toRel(abs);
+        if (rel && !rel.startsWith('..') && isSecretFile(rel)) return true;
+        return deniedPath(abs, 'read') !== null;
+      },
+      ts: this.tsservers?.get(ws.root) ?? null,
+      lsp: opts?.scope?.lsp,
+    };
+  }
+
+  /**
+   * 0A.5: what an apply_patch call would do, read from the project. Paths outside it, files
+   * the agent may not write (credential stores) and secret files are refused here, before the
+   * approval card, so the card only ever shows a patch that can be applied as shown.
+   */
+  private async planPatchIn(
+    ws: Workspace,
+    a: Record<string, unknown>,
+  ): Promise<{ ok: true; files: PatchFileChange[] } | { ok: false; error: string }> {
+    const patch = typeof a.patch === 'string' ? a.patch : '';
+    if (!patch.trim()) return { ok: false, error: 'apply_patch needs "patch": the patch text.' };
+    let refused: string | null = null;
+    const plan = await planPatch(patch, async (path) => {
+      let abs: string;
+      try {
+        abs = ws.resolve(path);
+      } catch {
+        refused ??= `apply_patch: ${path} is outside the project. Nothing was changed.`;
+        return null;
+      }
+      const denied = deniedPath(abs, 'write');
+      if (denied) refused ??= `apply_patch: ${path}: ${denied} Nothing was changed.`;
+      if (!existsSync(abs)) return null;
+      return await readFile(abs, 'utf8');
+    });
+    if (refused) return { ok: false, error: refused };
+    return plan;
+  }
+
+  /** Project files the agent changed in this conversation, oldest first (get_diagnostics). */
+  private changedPaths(s: Session, ws: Workspace): string[] {
+    const out: string[] = [];
+    for (const c of s.checkpoints)
+      if (!c.absolute && c.root === ws.root && c.after !== null && !out.includes(c.path))
+        out.push(c.path);
+    return out;
+  }
+
   private async preview(
     ws: Workspace,
     name: string,
     a: Record<string, unknown>,
-  ): Promise<{ path?: string; before?: string; after?: string; command?: string }> {
+  ): Promise<ToolPreview> {
     try {
       if (name === 'run_command') return { command: String(a.command ?? '') };
+      if (name === 'apply_patch') {
+        const plan = await this.planPatchIn(ws, a);
+        if (!plan.ok) return { action: `aplicar parche: ${plan.error}` };
+        const guarded = plan.files.map((f) => protectedWrite(f.path)).find(Boolean);
+        return {
+          ...patchPreview(plan.files),
+          ...(guarded ? { risk: 'high' as const, warning: guarded, noAlways: true } : {}),
+        };
+      }
+      if (name === 'rename_symbol') {
+        const plan = await planRename(a, this.codeCtx(ws), (abs) => deniedPath(abs, 'write'));
+        if ('error' in plan) return { action: `renombrar: ${plan.error}` };
+        const guarded = plan.files.map((f) => protectedWrite(f.rel)).find(Boolean);
+        return {
+          ...renamePreview(plan),
+          ...(guarded ? { risk: 'high' as const, warning: guarded, noAlways: true } : {}),
+        };
+      }
       const path = String(a.path ?? '');
       const abs = ws.resolve(path);
       const before = existsSync(abs) ? await readFile(abs, 'utf8') : '';
@@ -3803,6 +4884,65 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
     }
     s.messages = [];
     s.merge = undefined;
+  }
+
+  /**
+   * 4.2a: runs one tool call that another agent sent through `omni mcp` (the MCP bridge), in
+   * its own session (one per connection): the same checks, cards and approval rules as a tool
+   * call of this app's agent in "agent" mode (approvalPolicy), so nothing that changes
+   * something runs without the user. On top of that, reading the user's mail asks too (the
+   * caller is not the user's own chat); "Siempre" covers it for that connection.
+   */
+  async callExternal(o: {
+    sessionId: string;
+    callId: string;
+    name: string;
+    args: Record<string, unknown>;
+    /** Who asks, for the cards ("Claude Code"). */
+    client: string;
+    scope?: AgentScope;
+    signal: AbortSignal;
+    emit: Emit;
+    ask: Ask;
+  }): Promise<ToolOut> {
+    const s = this.session(o.sessionId);
+    const call: ToolCall = { id: o.callId, name: o.name, arguments: JSON.stringify(o.args) };
+    const opts: LoopOpts = {
+      conversationId: o.sessionId,
+      signal: o.signal,
+      emit: o.emit,
+      ask: o.ask,
+      scope: o.scope,
+      depth: 0,
+      mode: 'agent',
+    };
+    if (MAIL_TOOL_NAMES.has(o.name) && !mailPreview(o.name, o.args)) {
+      if (!s.alwaysAllow.has(EXTERNAL_MAIL_KEY)) {
+        o.emit({ type: 'tool_call', id: call.id, name: o.name, args: viewArgs(o.name, o.args) });
+        o.emit({
+          type: 'tool_approval',
+          id: call.id,
+          name: o.name,
+          args: viewArgs(o.name, o.args),
+          preview: {
+            risk: 'medium',
+            warning: `${o.client} quiere leer tu correo por MCP.`,
+            action: `${o.client} › ${o.name}`,
+            noAlways: false,
+          },
+        });
+        const d = await o.ask(call.id);
+        if (d === 'deny') {
+          o.emit({ type: 'tool_result', id: call.id, ok: false, summary: 'rechazado' });
+          return {
+            ok: false,
+            content: 'The user denied this action. Do not retry it; ask what they prefer instead.',
+          };
+        }
+        if (d === 'always') s.alwaysAllow.add(EXTERNAL_MAIL_KEY);
+      }
+    }
+    return this.execute(s, call, opts);
   }
 
   forget(conversationId: string): void {

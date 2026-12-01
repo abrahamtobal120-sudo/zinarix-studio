@@ -1,0 +1,5 @@
+{
+  "title": "Fix a race in an async cache",
+  "category": "bugfix",
+  "prompt": "getOrFetch() in src/cache.mjs is meant to call the fetcher once per key, but when several callers ask for the same key at the same time each of them triggers its own fetch. Fix it so concurrent callers share one fetch. Also, a fetch that fails must not stay cached: the error goes to every waiting caller, and the next call fetches again."
+}

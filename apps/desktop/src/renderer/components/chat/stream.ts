@@ -57,6 +57,8 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
         status: e.ok ? 'ok' : 'error',
         summary: e.summary,
       }));
+    case 'tool_app':
+      return stepUpdate(e.id, (s) => ({ ...s, app: e.app }));
     case 'cost':
       return (turn) => ({ ...turn, meta: meta(e) });
     case 'error':
