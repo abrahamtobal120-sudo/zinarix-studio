@@ -1,6 +1,7 @@
 // Backs up the private signing keys that only live on this PC, encrypted with a passphrase:
 //   ~/.omni-signing/catalog.key   signs catalog/providers.json and plugins.json (sign-catalog.mjs)
 //   ~/.omni-signing/license.key   signs Pro licenses (ZX1.… keys)
+//   ~/.omni-signing/config.key    signs website/app-config.json (sign-app-config.mjs, D8)
 //   ~/.omni-signing/issued.json   the licenses issued so far
 //   ~/.zinarix-minisign/*         the minisign key of the releases (SHA256SUMS), when present
 // Losing catalog.key or license.key means rotating the key and breaking every installed app's
@@ -20,6 +21,7 @@ const MAGIC = Buffer.from('ZXKEYS1\n');
 const SOURCES = [
   join(homedir(), '.omni-signing', 'catalog.key'),
   join(homedir(), '.omni-signing', 'license.key'),
+  join(homedir(), '.omni-signing', 'config.key'),
   join(homedir(), '.omni-signing', 'issued.json'),
   ...(existsSync(join(homedir(), '.zinarix-minisign'))
     ? readdirSync(join(homedir(), '.zinarix-minisign'))
