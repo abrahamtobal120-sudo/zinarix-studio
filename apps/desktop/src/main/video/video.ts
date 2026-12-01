@@ -100,7 +100,9 @@ export function findFfmpeg(appRoot: string, resourcesPath?: string): FfmpegInfo 
 /** Runs a binary and collects stdout (Buffer) — rejects with the end of stderr on failure. */
 function run(bin: string, args: string[], timeoutMs = 120_000): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const p = spawn(bin, args, { windowsHide: true });
+    // No stdin: FFmpeg watches it for keys ("q"), and an open, empty pipe made exports hang on
+    // GitHub's Windows runners (Fase 3.5). Cancelling kills the process instead.
+    const p = spawn(bin, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
     const out: Buffer[] = [];
     let err = '';
     const timer = setTimeout(() => p.kill('SIGKILL'), timeoutMs);
@@ -703,7 +705,12 @@ export class VideoService {
   ): Promise<{ ok: boolean; error?: string; log?: string }> {
     return new Promise((resolve) => {
       if (job.state === 'canceled') return resolve({ ok: false, error: 'canceled' });
-      const p = spawn(ffmpeg, args, { windowsHide: true, cwd });
+      // No stdin (see run() above): an export never waits on a pipe nobody writes to.
+      const p = spawn(ffmpeg, ['-nostdin', ...args], {
+        windowsHide: true,
+        cwd,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
       this.procs.set(job.id, p);
       let err = '';
       let buf = '';
