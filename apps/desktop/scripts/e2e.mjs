@@ -127,7 +127,10 @@ async function splitEditor(run, project, fail) {
   // 120 px: on a 1024 px screen (CI runners) each half gets under 200 px with the side panels.
   if (!box || !main || box.width < 120 || main.width < 120 || box.height < 100)
     return fail(`the split editors have no room: ${JSON.stringify({ box, main })}`);
-  await side.locator('.view-line').first().click();
+  await side
+    .locator('.monaco-editor .view-lines')
+    .first()
+    .click({ position: { x: 40, y: 8 } });
   await win.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home');
   await win.keyboard.type('LADO ');
   // One document, two views: the main editor shows what was typed in the side one.
@@ -149,7 +152,10 @@ async function splitEditor(run, project, fail) {
     .catch(() => fail('the main group did not change file while split'));
   if (!(await side.locator('.view-line', { hasText: 'LADO' }).count()))
     fail('the side group lost its file when the main one changed');
-  await side.locator('.view-line').first().click();
+  await side
+    .locator('.monaco-editor .view-lines')
+    .first()
+    .click({ position: { x: 40, y: 8 } });
   await menuKey(run, 'CmdOrCtrl+S');
   const file = join(project, 'revisar.txt');
   const deadline = Date.now() + 5_000;
@@ -192,7 +198,10 @@ async function splitEditor(run, project, fail) {
   const half = await mainWidth();
   if (Math.abs(half - row.width / 2) > 24)
     fail(`double click on the divider gave ${Math.round(half)} px of ${Math.round(row.width)}`);
-  await side.locator('.view-line').first().click();
+  await side
+    .locator('.monaco-editor .view-lines')
+    .first()
+    .click({ position: { x: 40, y: 8 } });
   // Ctrl+W there closes the side file only; it was the last one, so the group goes away.
   await menuKey(run, 'CmdOrCtrl+W');
   await side
