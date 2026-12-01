@@ -317,6 +317,7 @@ describe('anthropic', () => {
         auth: { type: 'header', header: 'x-api-key' },
       }),
       baseUrl: srv.url,
+      // zinarix-ignore: valor falso de la prueba
       apiKey: new Secret('sk-ant-test-0000000000000000'),
     };
     const chunks = await collect(anthropic, cfg, { tools: true });
@@ -336,6 +337,7 @@ describe('anthropic', () => {
     expect(chunks.at(-1)).toEqual({ type: 'done', stopReason: 'tool_use' });
     const req = srv.requests[0]!;
     expect(req.url).toBe('/messages');
+    // zinarix-ignore: valor falso de la prueba
     expect(req.headers['x-api-key']).toBe('sk-ant-test-0000000000000000');
     expect(req.headers['anthropic-version']).toBe('2023-06-01');
     const body = JSON.parse(req.body);

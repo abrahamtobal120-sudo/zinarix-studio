@@ -7,6 +7,7 @@ const MP_TEST = 'TEST-1234567890123456-112233-abcdefabcdef0123';
 const MP_LIVE = 'APP_USR-1234567890123456-112233-abcdefabcdef0123';
 const ML_CREDS = {
   clientId: '1234567',
+  // zinarix-ignore: valor falso de la prueba
   clientSecret: 'ml-client-secret-xyz',
   redirect: 'https://x.dev/',
 };
@@ -186,6 +187,7 @@ describe('Mercado Libre', () => {
       url.endsWith('/oauth/token')
         ? {
             body: {
+              // zinarix-ignore: valor falso de la prueba
               access_token: 'APP_USR-access-new-654321',
               refresh_token: 'TG-refresh-new-654321',
               expires_in: 21600,
@@ -207,6 +209,7 @@ describe('Mercado Libre', () => {
     expect(Object.fromEntries(form)).toEqual({
       grant_type: 'refresh_token',
       client_id: '1234567',
+      // zinarix-ignore: valor falso de la prueba
       client_secret: 'ml-client-secret-xyz',
       refresh_token: 'TG-refresh-old-123456',
     });

@@ -29,6 +29,7 @@ const { discordBody, notify, slackText } = await import('../src/main/integration
 const { OptionalIntegrations } = await import('../src/main/integrations/optionalState.js');
 type Ctx = import('../src/main/integrations/types.js').IntegrationCtx;
 
+// zinarix-ignore: valor falso de la prueba
 const SLACK = 'https://hooks.slack.com/services/T000/B000/abcdefabcdef';
 const DISCORD = 'https://discord.com/api/webhooks/123456/tok-EN_abc';
 

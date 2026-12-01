@@ -51,6 +51,7 @@ afterEach(() => {
 describe('sanitize', () => {
   it('hides apiKey, accessToken, Authorization, licenseKey and password', () => {
     const out = sanitize({
+      // zinarix-ignore: valor falso de la prueba
       apiKey: 'sk-live-1',
       accessToken: 'tok',
       Authorization: 'Bearer abc',

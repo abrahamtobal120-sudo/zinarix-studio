@@ -17,6 +17,7 @@ import { join } from 'node:path';
 afterEach(() => clearRegisteredSecrets());
 
 describe('Secret', () => {
+  // zinarix-ignore: valor falso de la prueba
   const raw = 'sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXa9F2';
 
   it('never stringifies to the raw value', () => {
@@ -54,10 +55,12 @@ describe('redact patterns', () => {
     ['hf', 'hf' + '_abcdefghijklmnopqrstuvwxyzABCDEFGH'],
     [
       'jwt',
+      // zinarix-ignore: valor falso de la prueba
       'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U',
     ],
     ['bearer', 'Authorization: Bearer abcdefghijklmnop1234567890'],
     ['assignment', 'DB_PASSWORD="hunter2hunter2hunter2"'],
+    // zinarix-ignore: valor falso de la prueba
     ['url', 'postgres://admin:s3cr3tpass@db.internal:5432/app'],
     ['pem', '-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----'],
   ];

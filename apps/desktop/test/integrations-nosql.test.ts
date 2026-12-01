@@ -82,15 +82,18 @@ describe('redis classification and cards', () => {
     expect(parseRedisUrl('redis://:pw123456@localhost')).toMatchObject({
       port: 6379,
       db: 0,
+      // zinarix-ignore: valor falso de la prueba
       password: 'pw123456',
     });
     expect(parseRedisUrl('redis://:pw123456@localhost').user).toBeUndefined();
+    // zinarix-ignore: valor falso de la prueba
     expect(maskUrl('redis://bob:hunter2@h:1/0')).toBe('redis://bob:••••@h:1/0');
     expect(maskUrl('redis://hunter2@h')).toBe('redis://••••@h');
     expect(() => parseRedisUrl('http://x')).toThrow();
   });
 
   it('reads are medium per host; writes high without allowKey; danger warns', () => {
+    // zinarix-ignore: valor falso de la prueba
     const url = 'redis://u:topsecret99@db.local:6379/0';
     const r = redisPreview({ url, command: ['GET', 'k'] });
     expect(r).toMatchObject({ risk: 'medium', allowKey: 'redis:read:db.local:6379' });
@@ -172,6 +175,7 @@ describe('redis over a real socket', () => {
 
 describe('mongo', () => {
   it('parses urls (also several hosts and srv) and keeps the password out', () => {
+    // zinarix-ignore: valor falso de la prueba
     const t = parseMongoUrl('mongodb://admin:p%40ss123@h1:27017,h2:27017/shop?replicaSet=rs0');
     expect(t).toMatchObject({ hosts: 'h1:27017,h2:27017', db: 'shop', password: 'p@ss123' });
     expect(parseMongoUrl('mongodb+srv://c0.abc.mongodb.net').db).toBe('test');
@@ -214,6 +218,7 @@ describe('mongo', () => {
   });
 
   it('reads are medium per host:db, writes high, delete-all warns', () => {
+    // zinarix-ignore: valor falso de la prueba
     const url = 'mongodb://u:verysecret1@db.example.com:27017/shop';
     const r = mongoPreview({ url, operation: 'find', collection: 'orders', filter: { a: 1 } });
     expect(r).toMatchObject({ risk: 'medium', allowKey: 'mongo:read:db.example.com:27017:shop' });

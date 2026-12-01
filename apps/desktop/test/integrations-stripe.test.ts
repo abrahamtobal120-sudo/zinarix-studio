@@ -47,6 +47,7 @@ describe('encodeForm', () => {
 describe('test mode only', () => {
   it('accepts only test keys', () => {
     expect(stripeKey(ctx(TEST_KEY))).toBe(TEST_KEY);
+    // zinarix-ignore: valor falso de la prueba
     expect(() => stripeKey(ctx('sk_live_abcdefghijklmnop1234'))).toThrow(/modo de prueba/);
     expect(() => stripeKey(ctx('pk_test_abcdefghijklmnop1234'))).toThrow(/modo de prueba/);
     expect(() => stripeKey(ctx())).toThrow(/no está conectado/);
@@ -64,6 +65,7 @@ describe('test mode only', () => {
     const r = await stripe.run(
       'stripe_list',
       { kind: 'products' },
+      // zinarix-ignore: valor falso de la prueba
       ctx('sk_live_abcdefghijklmnop1234'),
     );
     expect(r.ok).toBe(false);
@@ -153,6 +155,7 @@ describe('preview', () => {
   });
   it('bad calls and live keys are errors', () => {
     expect(
+      // zinarix-ignore: valor falso de la prueba
       stripe.preview('stripe_create_product', { name: 'Pro' }, ctx('sk_live_abcdefghijklmnop1234')),
     ).toHaveProperty('error');
     expect(
@@ -189,6 +192,7 @@ describe('run (mocked fetch)', () => {
             url: 'https://x.com/wh',
             status: 'enabled',
             enabled_events: ['checkout.session.completed'],
+            // zinarix-ignore: valor falso de la prueba
             secret: 'whsec_supersecretvalue9876',
             livemode: false,
           }),

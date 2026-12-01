@@ -53,6 +53,7 @@ describe('request()', () => {
   });
 
   it('does not retry 401 and never leaks the key in the error', async () => {
+    // zinarix-ignore: valor falso de la prueba
     const key = 'sk-proj-SECRETSECRETSECRETSECRET0000';
     let n = 0;
     const srv = await mockServer((req, res) => {

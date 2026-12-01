@@ -215,6 +215,7 @@ describe('requests and approval', () => {
     );
     const card = apiClient.preview(
       'http_send',
+      // zinarix-ignore: valor falso de la prueba
       { url: 'https://api.x.com/a', headers: { 'X-Api-Key': 'zzsecretzz42' } },
       ctx(),
     ) as Record<string, string>;

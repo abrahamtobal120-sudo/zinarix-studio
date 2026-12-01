@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { readBuildInfo } from './scripts/build-info.mjs';
 import { writeKnowledge } from './scripts/helper-knowledge.mjs';
 import { writeMainPackages } from './scripts/notices.mjs';
+import { homedir } from 'node:os';
 
 const root = dirname(fileURLToPath(import.meta.url));
 
@@ -50,7 +51,7 @@ rmSync(join(root, 'dist/preload'), { recursive: true, force: true });
 
 /**
  * The "Sign in with Google" client built into the installer, so customers never configure
- * one: ZINARIX_GOOGLE_CLIENT_ID/_SECRET (CI secrets) or google-oauth.local.json (gitignored).
+ * one: ZINARIX_GOOGLE_CLIENT_ID/_SECRET (CI secrets) or ~/.zinarix-private/google-oauth.json.
  */
 const googleClient = (() => {
   const env = {
@@ -58,8 +59,13 @@ const googleClient = (() => {
     clientSecret: process.env.ZINARIX_GOOGLE_CLIENT_SECRET ?? '',
   };
   if (env.clientId) return env;
-  const file = join(root, 'google-oauth.local.json');
-  if (!existsSync(file)) return env;
+  // Kept outside the project so the security audit of the repo never finds the secret
+  // (~/.zinarix-private/google-oauth.json); the old place inside apps/desktop still works.
+  const file = [
+    join(homedir(), '.zinarix-private', 'google-oauth.json'),
+    join(root, 'google-oauth.local.json'),
+  ].find((f) => existsSync(f));
+  if (!file) return env;
   const j = JSON.parse(readFileSync(file, 'utf8'));
   // Also accepts the JSON Google downloads ({ "installed": { client_id, client_secret } }).
   const c = j.installed ?? j;

@@ -52,6 +52,7 @@ const post = (kind: string, body: unknown, token?: string, ip = '1.1.1.1') =>
   });
 const account = (body: unknown, token?: string) => post('account', body, token);
 const admin = (body: unknown, token = ADMIN) => post('admin', body, token);
+// zinarix-ignore: valor falso de la prueba
 const register = (email = 'ana@example.com', password = 'secreto-123') =>
   account({ action: 'register', email, password, name: 'Ana' });
 
@@ -66,6 +67,7 @@ describe('accounts', () => {
     const login = await account({
       action: 'login',
       email: 'ana@example.com',
+      // zinarix-ignore: valor falso de la prueba
       password: 'secreto-123',
     });
     expect(login.status).toBe(200);
@@ -84,11 +86,13 @@ describe('accounts', () => {
     const wrong = await account({
       action: 'login',
       email: 'ana@example.com',
+      // zinarix-ignore: valor falso de la prueba
       password: 'otra-cosa',
     });
     const unknown = await account({
       action: 'login',
       email: 'x@example.com',
+      // zinarix-ignore: valor falso de la prueba
       password: 'otra-cosa',
     });
     expect(wrong.status).toBe(401);
@@ -109,6 +113,7 @@ describe('accounts', () => {
     const a = await register();
     await account({ action: 'logout' }, a.body.token);
     expect((await account({ action: 'me' }, a.body.token)).status).toBe(401);
+    // zinarix-ignore: valor falso de la prueba
     const b = await account({ action: 'login', email: 'ana@example.com', password: 'secreto-123' });
     clock += 91 * DAY;
     expect((await account({ action: 'me' }, b.body.token)).status).toBe(401);
@@ -116,13 +121,16 @@ describe('accounts', () => {
 
   it('changing the password signs every other device out', async () => {
     const a = await register();
+    // zinarix-ignore: valor falso de la prueba
     const b = await account({ action: 'login', email: 'ana@example.com', password: 'secreto-123' });
     const bad = await account(
+      // zinarix-ignore: valor falso de la prueba
       { action: 'password', current: 'no', password: 'nueva-clave-1' },
       a.body.token,
     );
     expect(bad.status).toBe(401);
     const ok = await account(
+      // zinarix-ignore: valor falso de la prueba
       { action: 'password', current: 'secreto-123', password: 'nueva-clave-1' },
       a.body.token,
     );

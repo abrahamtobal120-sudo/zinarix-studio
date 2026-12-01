@@ -72,6 +72,7 @@ const SECRETS = JSON.stringify({
       type: 'Opaque',
       data: {
         DATABASE_URL: 'cG9zdGdyZXM6Ly91c2VyOnN1cGVyc2VjcmV0QGRi',
+        // zinarix-ignore: valor falso de la prueba
         PASSWORD: 'c3VwZXJzZWNyZXQ=',
       },
     },

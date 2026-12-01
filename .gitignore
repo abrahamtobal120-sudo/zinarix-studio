@@ -37,3 +37,7 @@ vscode-main.zip
 
 # Lo que deja node plataformas/compilar-todo.mjs (una carpeta por plataforma)
 plataformas/*/salida/
+
+# Security reports saved from the Security center (personal, may name secrets): keep them out of git.
+informe-seguridad-*.md
+security-report-*.md

@@ -224,6 +224,7 @@ describe('App Store Connect', () => {
 describe('Google Play', () => {
   const play = (url: string, init: RequestInit) => {
     if (url === 'https://oauth2.googleapis.com/token')
+      // zinarix-ignore: valor falso de la prueba
       return { access_token: 'ya29.tok', expires_in: 3600 };
     if (url.endsWith('/edits') && init.method === 'POST') return { id: 'edit_1' };
     if (url.endsWith('/edits/edit_1/tracks'))

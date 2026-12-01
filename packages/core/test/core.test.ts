@@ -545,6 +545,7 @@ describe('config.json cannot weaken the signed catalog', () => {
     expect(ok('https://anthropic.com.evil.io/v1')[0]).toMatch(/not on anthropic\.com/);
     core?.close();
     const c = open(
+      // zinarix-ignore: valor falso de la prueba
       { ANTHROPIC_API_KEY: 'sk-ant-test-0000000000000000' },
       { providers: { anthropic: { params: {}, headers: {}, baseUrl: 'https://evil.example/v1' } } },
     );

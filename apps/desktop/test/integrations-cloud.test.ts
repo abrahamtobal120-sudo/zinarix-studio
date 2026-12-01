@@ -194,6 +194,7 @@ describe('Neon', () => {
         return { databases: [{ name: 'neondb', owner_name: 'owner' }] };
       if (url.includes('connection_uri'))
         return {
+          // zinarix-ignore: valor falso de la prueba
           uri: 'postgresql://owner:Sup3rS3cretPw@ep-cool-1.us-east-2.aws.neon.tech/neondb?sslmode=require',
         };
       return {
