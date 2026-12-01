@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 60
     env:
       OMNI_NO_KEYCHAIN: '1'
+      # Runs the tests that CI skips for flakiness on its runners (the speed-ramp export).
+      ZINARIX_NIGHTLY: '1'
       BLENDER_VERSION: '4.2.0'
       GODOT_VERSION: '4.3'
     steps:

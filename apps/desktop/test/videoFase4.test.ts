@@ -360,8 +360,10 @@ describe.skipIf(!tools.ffmpeg || !tools.ffprobe)('Fase 4 with FFmpeg', () => {
   // GitHub's hosted Windows runner never finishes this export (on a real Windows PC it takes
   // about 3 s; macOS and Linux runners pass it). Starting FFmpeg without stdin (Fase 3.5) did
   // not change it on 2026-11-30, so it stays skipped only there.
-  const hostedWindows = process.platform === 'win32' && !!process.env.GITHUB_ACTIONS;
-  it.skipIf(hostedWindows)(
+  // The tag run of 0.7.0 then hung on the Linux runner too (passing on the same commit's PR run):
+  // it is flaky on every 4-core CI runner, so CI skips it; it runs on a PC and in the nightly.
+  const ciRunner = !!process.env.GITHUB_ACTIONS && !process.env.ZINARIX_NIGHTLY;
+  it.skipIf(ciRunner)(
     'exports a clip with a speed ramp (every step, with sound) to the planned length',
     // FFmpeg now and then never finishes on the 4-core CI runners (not reproduced on a PC).
     { timeout: 120_000, retry: 3 },
