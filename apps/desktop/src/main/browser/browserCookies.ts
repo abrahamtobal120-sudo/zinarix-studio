@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { app, session } from 'electron';
 import { COOKIE_FILE_MAX, parseCookieFile } from '../../shared/cookieFile.js';
 import type { ImportCookie } from '../../shared/cookieFile.js';
-import { BROWSER_PARTITION } from './browser.js';
+import { AI_BROWSER_PARTITION, BROWSER_PARTITION } from './browser.js';
 
 /** What the browser settings show about its cookies. */
 export interface CookieInfo {
@@ -84,9 +84,11 @@ export async function importCookieFile(file: string): Promise<CookieImportResult
 
 /** Deletes every cookie of the built-in browser (signs out of every site). */
 export async function clearCookies(): Promise<void> {
-  await ses().clearStorageData({ storages: ['cookies'] });
-  await ses()
-    .cookies.flushStore()
-    .catch(() => {});
+  // The user's tabs and the AI tabs (their own cookie store since D9).
+  for (const p of [BROWSER_PARTITION, AI_BROWSER_PARTITION]) {
+    const s = session.fromPartition(p);
+    await s.clearStorageData({ storages: ['cookies'] });
+    await s.cookies.flushStore().catch(() => {});
+  }
   rmSync(marker(), { force: true });
 }

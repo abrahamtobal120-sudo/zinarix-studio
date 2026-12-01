@@ -6,8 +6,18 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { verifyFfmpeg } from './ffmpeg-checksum.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// D9: refuse to package an FFmpeg that is not the pinned one (ffmpeg-checksum.mjs).
+verifyFfmpeg(
+  join(
+    root,
+    'node_modules',
+    'ffmpeg-static',
+    `ffmpeg${process.platform === 'win32' ? '.exe' : ''}`,
+  ),
+);
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const c = structuredClone(pkg.build);
 

@@ -8,6 +8,11 @@ import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2).filter((a) => a !== '--');
+// D9: the FFmpeg that goes into the installer must be the pinned one (ffmpeg-checksum.mjs).
+const ff = spawnSync(process.execPath, [join(root, 'scripts', 'ffmpeg-checksum.mjs')], {
+  stdio: 'inherit',
+});
+if (ff.status !== 0) process.exit(ff.status ?? 1);
 const r = spawnSync(
   join(root, 'node_modules', '.bin', 'electron-builder'),
   args.length ? args : ['--publish', 'never'],

@@ -44,8 +44,17 @@ export interface PageSnapshot {
 }
 
 const PARTITION = 'persist:zinarix-browser';
-/** Session (cookie store) of the built-in browser. */
+/** Session (cookie store) of the user's tabs of the built-in browser. */
 export const BROWSER_PARTITION = PARTITION;
+/**
+ * D9: the tabs an AI drives have a cookie store of their own. The user's logins and the
+ * cookies imported from another browser stay in BROWSER_PARTITION, out of the agent's reach;
+ * what the user signs in to inside an AI tab (it is a real page they can use) stays there.
+ */
+export const AI_BROWSER_PARTITION = 'persist:zinarix-ai-browser';
+/** The session of a tab: the user's own, or the AI one. */
+export const partitionFor = (owner: string | null): string =>
+  owner === null ? PARTITION : AI_BROWSER_PARTITION;
 /** Sessions already given the permission/download handlers. */
 const configured = new WeakSet<Session>();
 const NAV_TIMEOUT = 25_000;
@@ -62,10 +71,11 @@ export function browserData(): BrowserData {
   store = BrowserData.inDir(app.getPath('userData'));
   app.once('before-quit', () => {
     store?.flush();
-    void session
-      .fromPartition(PARTITION)
-      .cookies.flushStore()
-      .catch(() => {});
+    for (const p of [PARTITION, AI_BROWSER_PARTITION])
+      void session
+        .fromPartition(p)
+        .cookies.flushStore()
+        .catch(() => {});
   });
   return store;
 }
@@ -318,7 +328,8 @@ export class BrowserTab {
         'Se cerró la pestaña del navegador de esta conversación. Usa browser_open para abrir la página otra vez.',
       );
     if (this.view && !this.view.webContents.isDestroyed()) return this.view;
-    const ses = session.fromPartition(PARTITION);
+    const partition = partitionFor(this.owner);
+    const ses = session.fromPartition(partition);
     // The partition's session outlives the views: set it up once, not on every new view.
     if (!configured.has(ses)) {
       configured.add(ses);
@@ -329,7 +340,7 @@ export class BrowserTab {
     }
     const view = new WebContentsView({
       webPreferences: {
-        partition: PARTITION,
+        partition,
         sandbox: true,
         contextIsolation: true,
         nodeIntegration: false,

@@ -13,8 +13,18 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { verifyFfmpeg } from './ffmpeg-checksum.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// D9: refuse to package an FFmpeg that is not the pinned one (ffmpeg-checksum.mjs).
+verifyFfmpeg(
+  join(
+    root,
+    'node_modules',
+    'ffmpeg-static',
+    `ffmpeg${process.platform === 'win32' ? '.exe' : ''}`,
+  ),
+);
 // Keep in sync with src/shared/edition.ts (the app reads its edition from there).
 const EDITIONS = {
   standard: { name: 'Zinarix Studio', slug: 'zinarix-studio', appId: 'dev.zinarix.studio' },
