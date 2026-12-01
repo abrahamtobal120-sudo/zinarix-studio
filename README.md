@@ -22,7 +22,7 @@ irm https://zinarix-studio.vercel.app/install.ps1 | iex
 
 El script descarga la última versión desde GitHub Releases y comprueba su SHA-256 (el `digest` que publica GitHub o el archivo `SHA256SUMS` del release) antes de instalar; si no puede obtener la suma, se detiene. Opciones: `bash -s -- --appimage` (Linux sin sudo), `--version X.Y.Z`, `--uninstall`, `--dry-run`, `--insecure` (instalar sin verificar; no recomendado). En Windows: `$env:ZINARIX_VERSION='X.Y.Z'`, `$env:ZINARIX_UNINSTALL='1'` para desinstalar, `$env:ZINARIX_INSECURE='1'` para instalar sin verificar.
 
-> La suma SHA-256 viene del mismo release que el binario: comprueba que la descarga llegó íntegra, no quién la publicó. Los binarios todavía **no tienen firma de código** (Authenticode / notarización de Apple) y `SHA256SUMS` aún no está firmado con minisign o cosign.
+> `SHA256SUMS` va firmado con minisign (llave pública `RWRNlLpnAVFVPbwX+65Ai62xCzzfoF/TyFUp833rESez866U0cJLYSAf`): los scripts comprueban la firma, así que una descarga cambiada en el release se rechaza aunque su suma coincida, y la app hace lo mismo antes de instalar una actualización. Los binarios todavía **no tienen firma de código** (Authenticode / notarización de Apple).
 
 ![Zinarix Studio](website/assets/shots/shot-agent.webp)
 
@@ -155,11 +155,15 @@ Más: [.md/es/arquitectura.md](.md/es/arquitectura.md) · [.md/es/agregar-provee
 
 ## English
 
-Zinarix Studio is a VS Code–style, multi-AI IDE: bring your own API keys for 62 providers and pick any model in one click.
-**Status: Phase 1 complete** — editor-independent AI core, provider adapters (OpenAI-compatible, OpenAI Responses, Anthropic, Gemini), a verified 62-provider catalog with signed hot updates, an OS-keychain key vault, and the `omni` CLI (`auth`, `providers`, `models`, `use`, `ask`, `chat`, `compare`, `usage`, `history`, `catalog`, `config`, `completion`, `wipe`).
+Zinarix Studio is a desktop code editor (Windows, macOS, Linux) that works with any AI: 62 providers and 300+ models, from frontier models to cheap ones, or local and free with Ollama, LM Studio or vLLM. Bring your own API keys (kept in the OS keychain) or use a local model.
 
-Requires Node ≥ 24.7 and pnpm. `pnpm install && pnpm build && pnpm test`. Set `OMNI_LANG=en` or pass `--lang en` for English UI strings.
-See [.md/en/architecture.md](.md/en/architecture.md) and [.md/en/adding-a-provider.md](.md/en/adding-a-provider.md).
+- **Chat and agent:** the agent reads the project, edits files with a diff to approve, runs terminal commands with your approval and can drive the built-in browser; several chats work in parallel, each with its own model.
+- **Editor:** Monaco, integrated terminal, search, Git and GitHub, run and debug panels, extensions from Open VSX.
+- **Studios:** video editor, design and photo editing, 3D/CAD (OpenSCAD, Blender, slicing for 3D printers), games (Godot, web), notebooks, hardware (PlatformIO) and phone apps.
+- **Accessibility:** keyboard-only use, screen-reader names and announcements, text up to 200 %, high-contrast themes (see [docs/rediseno/ACCESIBILIDAD.md](docs/rediseno/ACCESIBILIDAD.md), in Spanish).
+- **CLI `omni`:** the same models from the terminal (`ask`, `chat`, `compare`, `agent`, `usage`…).
+
+Requires Node ≥ 24.7 and pnpm: `pnpm install && pnpm build && pnpm test`, then `pnpm desktop`. The interface is in Spanish and English (Settings → Appearance → Language); the CLI takes `--lang en` or `OMNI_LANG=en`. Architecture: [.md/en/architecture.md](.md/en/architecture.md); adding a provider: [.md/en/adding-a-provider.md](.md/en/adding-a-provider.md). Changes per version: [CHANGELOG.md](CHANGELOG.md) (Spanish).
 
 License: GNU GPL v3 or later (see `LICENSE`). Copyright (C) 2026 Zinarix Studio contributors. This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed WITHOUT ANY WARRANTY. The installers also include FFmpeg and FFprobe as separate programs under the GPL v3; see `apps/desktop/build/ffmpeg/FFMPEG-NOTICE.txt`.
 
