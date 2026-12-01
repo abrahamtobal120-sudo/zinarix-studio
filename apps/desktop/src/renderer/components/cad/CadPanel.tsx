@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { openLink } from '../../links';
 import { api, openFile, toast, useStore } from '../../store';
 import { errText } from '../../errText';
-import { lang } from '../../i18n';
+import { lang, t as ti } from '../../i18n';
+import { Button, Field, IconButton, Input, PanelState, Select } from '../../ui';
 import { askInChat } from '../Chat';
 import { Icon } from '../Icon';
 import { CAD_TEMPLATES, isMeshPath, type CadEnginesView } from '../../../shared/cad';
@@ -19,19 +20,31 @@ export function CadPanel() {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [enginesError, setEnginesError] = useState<string | null>(null);
+  const [filesError, setFilesError] = useState<string | null>(null);
+
   const load = useCallback(async (refresh = false) => {
-    setEngines(
-      await api()
-        .cad.engines(refresh)
-        .catch(() => ({ native: null, builtin: false, blender: null })),
-    );
+    try {
+      setEngines(await api().cad.engines(refresh));
+      setEnginesError(null);
+    } catch (e) {
+      // A failed probe is an error, not "no engine installed".
+      setEngines(null);
+      setEnginesError(errText(e));
+    }
   }, []);
 
   const loadFiles = useCallback(async () => {
     if (!workspace) return setFiles({ scad: [], mesh: [] });
-    const all = await api()
-      .workspace.listFiles()
-      .catch(() => [] as string[]);
+    let all: string[];
+    try {
+      all = await api().workspace.listFiles();
+      setFilesError(null);
+    } catch (e) {
+      setFiles({ scad: [], mesh: [] });
+      setFilesError(errText(e));
+      return;
+    }
     setFiles({
       scad: all.filter((f) => /\.scad$/i.test(f)).slice(0, 200),
       mesh: all.filter((f) => isMeshPath(f) || /\.(gcode|gco)$/i.test(f)).slice(0, 200),
@@ -72,18 +85,23 @@ export function CadPanel() {
       <div className="sidebar-title">
         <span className="panel-title">{tc('title')}</span>
         <span className="sidebar-actions">
-          <button
-            title={tc('recheck')}
+          <IconButton
             aria-label={tc('recheck')}
+            icon={<Icon name="refresh" size={15} />}
             onClick={() => (void load(true), void loadFiles())}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
+          />
         </span>
       </div>
       <div className="cad-panel-body">
-        {!engines ? (
-          <p className="cad-hint">{tc('loading')}</p>
+        {enginesError !== null ? (
+          <PanelState
+            kind="error"
+            message={ti('panelLoadFailed')}
+            detail={enginesError}
+            onRetry={() => void load(true)}
+          />
+        ) : !engines ? (
+          <PanelState kind="loading" label={tc('loading')} />
         ) : (
           <section className="cad-card">
             <div className={`cad-engine ${engines.native || engines.builtin ? 'ok' : 'bad'}`}>
@@ -101,16 +119,13 @@ export function CadPanel() {
             {!engines.native && <p className="cad-hint">{tc('engineBuiltinHint')}</p>}
             <div className="cad-row-btns">
               {!engines.native && (
-                <button
-                  className="btn ghost cad-small"
-                  onClick={() => openLink('https://openscad.org/downloads.html')}
-                >
+                <Button size="sm" onClick={() => openLink('https://openscad.org/downloads.html')}>
                   {tc('download')}
-                </button>
+                </Button>
               )}
-              <button className="btn ghost cad-small" onClick={() => void pick()}>
+              <Button size="sm" onClick={() => void pick()}>
                 {tc('pick')}
-              </button>
+              </Button>
             </div>
             <p className="cad-hint">
               {engines.blender ? tc('blender', { v: engines.blender }) : tc('noBlender')}
@@ -118,40 +133,37 @@ export function CadPanel() {
           </section>
         )}
         {!workspace ? (
-          <p className="cad-hint">{tc('noFolder')}</p>
+          <PanelState kind="empty" icon={<Icon name="folder" />} title={tc('noFolder')} />
         ) : (
           <>
             <section className="cad-card">
               <h3 className="cad-h">{tc('newModel')}</h3>
-              <label className="cad-field">
-                <span>{tc('template')}</span>
-                <select value={tpl} onChange={(e) => setTpl(e.target.value)}>
-                  {CAD_TEMPLATES.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {label(t)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="cad-field">
-                <span>{tc('fileName')}</span>
-                <input
+              <Field label={tc('template')} className="cad-field">
+                <Select
+                  value={tpl}
+                  onChange={(e) => setTpl(e.target.value)}
+                  options={CAD_TEMPLATES.map((t) => ({ value: t.id, label: label(t) }))}
+                />
+              </Field>
+              <Field label={tc('fileName')} className="cad-field">
+                <Input
                   value={name}
                   placeholder={`modelos/${template.id}.scad`}
                   onChange={(e) => setName(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && void create()}
                 />
-              </label>
+              </Field>
               <div className="cad-row-btns">
-                <button className="btn cad-small" disabled={busy} onClick={() => void create()}>
+                <Button variant="primary" size="sm" loading={busy} onClick={() => void create()}>
                   {tc('create')}
-                </button>
-                <button
-                  className="btn ghost cad-small"
+                </Button>
+                <Button
+                  size="sm"
+                  start={<Icon name="message" size={13} />}
                   onClick={() => askInChat(tc('askAiPrompt'))}
                 >
-                  <Icon name="message" size={13} /> {tc('askAi')}
-                </button>
+                  {tc('askAi')}
+                </Button>
               </div>
               <p className="cad-hint">{tc('howTo')}</p>
             </section>
@@ -161,14 +173,27 @@ export function CadPanel() {
                 <ul className="cad-files">
                   {files.scad.map((f) => (
                     <li key={f}>
-                      <button className="cad-file" title={f} onClick={() => void openFile(f)}>
-                        <Icon name="compass" /> {f}
-                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="cad-file"
+                        start={<Icon name="compass" />}
+                        onClick={() => void openFile(f)}
+                      >
+                        {f}
+                      </Button>
                     </li>
                   ))}
                 </ul>
+              ) : filesError !== null ? (
+                <PanelState
+                  kind="error"
+                  message={ti('panelLoadFailed')}
+                  detail={filesError}
+                  onRetry={() => void loadFiles()}
+                />
               ) : (
-                <p className="cad-hint">{tc('noModels')}</p>
+                <PanelState kind="empty" icon={<Icon name="compass" />} title={tc('noModels')} />
               )}
             </section>
             {files.mesh.length > 0 && (
@@ -177,9 +202,15 @@ export function CadPanel() {
                 <ul className="cad-files">
                   {files.mesh.map((f) => (
                     <li key={f}>
-                      <button className="cad-file" title={f} onClick={() => void openFile(f)}>
-                        <Icon name={/\.(gcode|gco)$/i.test(f) ? 'layers' : 'cube'} /> {f}
-                      </button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="cad-file"
+                        start={<Icon name={/\.(gcode|gco)$/i.test(f) ? 'layers' : 'cube'} />}
+                        onClick={() => void openFile(f)}
+                      >
+                        {f}
+                      </Button>
                     </li>
                   ))}
                 </ul>

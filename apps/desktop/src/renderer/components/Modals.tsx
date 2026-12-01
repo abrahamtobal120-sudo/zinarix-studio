@@ -1,7 +1,5 @@
-import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { CustomProviderSpec, OmniApi, ProviderView } from '../../shared/api';
-import { commands } from '../commands';
-import { pressable } from '../a11y';
 import { t } from '../i18n';
 import { openLink } from '../links';
 import { confirmDialog } from '../confirm';
@@ -26,7 +24,20 @@ import { Scanner } from './Scanner';
 import { CloneRepo, CommitView, GitDiff, PublishRepo } from './GitModals';
 import { SettingsPanel } from './Settings';
 import { Icon } from './Icon';
-import { ModalShell } from './ModalShell';
+import {
+  Badge,
+  Button,
+  Field,
+  Input,
+  List,
+  ListRow,
+  Modal,
+  PanelState,
+  SegmentedControl,
+  Select,
+  Switch,
+  Textarea,
+} from '../ui';
 import { clearProvidersOptions, peekProvidersOptions } from './providersNav';
 import { QuickPick } from './QuickPick';
 import { Palette as UnifiedPalette } from './Palette';
@@ -35,6 +46,7 @@ import { ProviderLogo } from './ProviderLogo';
 import { LicensePanel, Onboarding, UpgradeModal, WhatsNew, afterQuiz } from './Plan';
 import { Questionnaire } from './Questionnaire';
 import { Licenses } from './Licenses';
+import { ShortcutsDialog } from './ShortcutsDialog';
 
 const close = () => setState({ modal: null });
 
@@ -220,37 +232,28 @@ function AddProvider({
 
   return (
     <>
-      <h2>{t('provAddTitle')}</h2>
-      <div className="prov-chips">
-        <button
-          className={`prov-chip ${kind === 'api' ? 'on' : ''}`}
-          aria-pressed={kind === 'api'}
-          onClick={() => setKind('api')}
-        >
-          {t('provAddApi')}
-        </button>
-        <button
-          className={`prov-chip ${kind === 'cli' ? 'on' : ''}`}
-          aria-pressed={kind === 'cli'}
-          onClick={() => setKind('cli')}
-        >
-          {t('provAddCli')}
-        </button>
-      </div>
-      <label className="field">
-        {t('provAddName')}
-        <input
+      <h3>{t('provAddTitle')}</h3>
+      <SegmentedControl
+        label={t('provAddTitle')}
+        value={kind}
+        onValueChange={setKind}
+        options={[
+          { value: 'api', label: t('provAddApi') },
+          { value: 'cli', label: t('provAddCli') },
+        ]}
+      />
+      <Field label={t('provAddName')}>
+        <Input
           autoFocus
           value={name}
           placeholder={kind === 'api' ? t('provAddNamePhApi') : t('provAddNamePhCli')}
           onChange={(e) => setName(e.target.value)}
         />
-      </label>
+      </Field>
       {kind === 'api' ? (
         <>
-          <label className="field">
-            {t('provAddAdapter')}
-            <select
+          <Field label={t('provAddAdapter')}>
+            <Select
               value={adapter}
               onChange={(e) => {
                 const v = e.target.value as typeof adapter;
@@ -260,105 +263,94 @@ function AddProvider({
                     v === 'anthropic' ? 'x-api-key' : v === 'google-gemini' ? 'x-goog-api-key' : '',
                   );
               }}
-            >
-              <option value="openai-compatible">OpenAI-compatible (/chat/completions)</option>
-              <option value="openai-responses">OpenAI Responses (/responses)</option>
-              <option value="anthropic">Anthropic (/messages)</option>
-              <option value="google-gemini">Google Gemini</option>
-            </select>
-          </label>
-          <label className="field">
-            {t('provAddBaseUrl')}
-            <input
+              options={[
+                { value: 'openai-compatible', label: 'OpenAI-compatible (/chat/completions)' },
+                { value: 'openai-responses', label: 'OpenAI Responses (/responses)' },
+                { value: 'anthropic', label: 'Anthropic (/messages)' },
+                { value: 'google-gemini', label: 'Google Gemini' },
+              ]}
+            />
+          </Field>
+          <Field label={t('provAddBaseUrl')}>
+            <Input
               value={baseUrl}
               placeholder="https://…/v1"
               onChange={(e) => setBaseUrl(e.target.value)}
             />
-          </label>
-          <label className="settings-toggle">
-            <span>{t('provAddNoAuth')}</span>
-            <input type="checkbox" checked={noAuth} onChange={(e) => setNoAuth(e.target.checked)} />
-          </label>
+          </Field>
+          <Switch label={t('provAddNoAuth')} checked={noAuth} onCheckedChange={setNoAuth} />
           {!noAuth && (
             <>
-              <label className="field">
-                {t('apiKey')}
-                <input
+              <Field label={t('apiKey')}>
+                <Input
                   type="password"
                   autoComplete="off"
                   value={key}
                   placeholder="sk-…"
                   onChange={(e) => setKey(e.target.value)}
                 />
-              </label>
-              <label className="field">
-                {t('provAddAuthHeader')}
-                <input
+              </Field>
+              <Field label={t('provAddAuthHeader')}>
+                <Input
                   value={authHeader}
                   placeholder="Authorization"
                   onChange={(e) => setAuthHeader(e.target.value)}
                 />
-              </label>
+              </Field>
             </>
           )}
-          <label className="settings-toggle">
-            <span>{t('provAddLocal')}</span>
-            <input type="checkbox" checked={local} onChange={(e) => setLocal(e.target.checked)} />
-          </label>
+          <Switch label={t('provAddLocal')} checked={local} onCheckedChange={setLocal} />
         </>
       ) : (
         <>
           <p className="provider-notes">{t('provAddCliHint')}</p>
-          <label className="field">
-            {t('provAddCommand')}
-            <input
+          <Field label={t('provAddCommand')}>
+            <Input
               value={command}
               placeholder={t('phAgentCommand')}
               onChange={(e) => setCommand(e.target.value)}
             />
-          </label>
-          <label className="field">
-            {t('provAddProfile')}
-            <select value={profile} onChange={(e) => setProfile(e.target.value)}>
-              <option value="generic">{t('provAddGeneric')}</option>
-              {CLI_PROFILES.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {t('provAddLike', { name: label })}
-                </option>
-              ))}
-            </select>
-          </label>
+          </Field>
+          <Field label={t('provAddProfile')}>
+            <Select
+              value={profile}
+              onChange={(e) => setProfile(e.target.value)}
+              options={[
+                { value: 'generic', label: t('provAddGeneric') },
+                ...CLI_PROFILES.map(([id, label]) => ({
+                  value: id,
+                  label: t('provAddLike', { name: label }),
+                })),
+              ]}
+            />
+          </Field>
           {profile === 'generic' && (
-            <label className="field">
-              {t('provAddArgs')}
-              <input
+            <Field label={t('provAddArgs')}>
+              <Input
                 value={args}
                 placeholder="--message-stdin --no-color"
                 onChange={(e) => setArgs(e.target.value)}
               />
-            </label>
+            </Field>
           )}
         </>
       )}
-      <label className="field">
-        {t('provAddModels')}
-        <input
+      <Field label={t('provAddModels')}>
+        <Input
           value={models}
           placeholder={kind === 'api' ? 'llama-3.3-70b, qwen-2.5-coder' : 'sonnet, gpt-5'}
           onChange={(e) => setModels(e.target.value)}
         />
-      </label>
+      </Field>
       <div className="row">
-        <button className="primary" disabled={busy || !ready} onClick={() => void submit()}>
+        <Button variant="primary" loading={busy} disabled={!ready} onClick={() => void submit()}>
           {t('provAddSave')}
-        </button>
-        <button onClick={onCancel}>{t('provAddCancel')}</button>
+        </Button>
+        <Button onClick={onCancel}>{t('provAddCancel')}</Button>
       </div>
-      {error && (
-        <div className="err" role="alert">
-          {error}
-        </div>
-      )}
+      <div className="err" role="alert">
+        {error}
+      </div>
     </>
   );
 }
@@ -371,7 +363,9 @@ function Providers({ focus }: { focus?: string }) {
     close();
     opts.onClose?.();
   };
-  const [list, setList] = useState<ProviderView[]>([]);
+  // null while the first load runs.
+  const [list, setList] = useState<ProviderView[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | undefined>(focus);
   const [filter, setFilter] = useState('');
   const [kind, setKind] = useState<'all' | 'connected' | 'cli' | 'api' | 'local'>(
@@ -382,11 +376,18 @@ function Providers({ focus }: { focus?: string }) {
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const reload = async () => setList(await api().ai.providers());
+  const reload = async () => {
+    try {
+      setList(await api().ai.providers());
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : String(err));
+    }
+  };
   useEffect(() => {
     void reload();
   }, []);
-  const p = list.find((x) => x.id === selected);
+  const p = list?.find((x) => x.id === selected);
   // Reset the form when another provider is picked or the list first loads (not on every reload,
   // which would wipe the result of "Save and test").
   const resetForm = useEffectEvent(() => {
@@ -396,9 +397,9 @@ function Providers({ focus }: { focus?: string }) {
   });
   useEffect(() => {
     resetForm();
-  }, [selected, list.length]);
+  }, [selected, list?.length]);
 
-  const shown = list
+  const shown = (list ?? [])
     .filter(
       (x) =>
         (!filter ||
@@ -445,59 +446,63 @@ function Providers({ focus }: { focus?: string }) {
     }
   };
 
+  const kinds = [
+    ['all', t('provFilterAll')],
+    ['connected', `${t('provFilterConnected')} (${list?.filter((x) => x.connected).length ?? 0})`],
+    ['cli', 'CLI'],
+    ['api', 'API'],
+    ['local', t('provFilterLocal')],
+  ] as const;
+  const groups = [
+    { key: 'cli', title: t('providersCli'), items: shown.filter((x) => x.adapter === 'cli-agent') },
+    { key: 'api', title: t('providersApi'), items: shown.filter((x) => x.adapter !== 'cli-agent') },
+  ].filter((g) => g.items.length);
+
   return (
-    <ModalShell onClose={closeProviders} className="providers" label={t('providers')}>
+    <Modal onClose={closeProviders} size="lg" className="providers" title={t('providers')}>
       <div className="providers-list">
-        <input
+        <Input
           autoFocus
+          type="search"
           aria-label={t('providerSearch')}
           placeholder={t('providerSearch')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
-        <button className="prov-add" onClick={() => setAdding(true)}>
+        <Button className="prov-add" onClick={() => setAdding(true)}>
           {t('provAdd')}
-        </button>
-        <div className="prov-chips">
-          {(
-            [
-              ['all', t('provFilterAll')],
-              [
-                'connected',
-                `● ${t('provFilterConnected')} (${list.filter((x) => x.connected).length})`,
-              ],
-              ['cli', 'CLI'],
-              ['api', 'API'],
-              ['local', t('provFilterLocal')],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              className={`prov-chip ${kind === k ? 'on' : ''}`}
-              aria-pressed={kind === k}
-              onClick={() => setKind(k)}
-            >
+        </Button>
+        <div className="prov-chips" role="group" aria-label={t('provFilterLabel')}>
+          {kinds.map(([k, label]) => (
+            <Button key={k} size="sm" pressed={kind === k} onClick={() => setKind(k)}>
               {label}
-            </button>
+            </Button>
           ))}
         </div>
         <div className="providers-scroll">
-          {[
-            {
-              key: 'cli',
-              title: t('providersCli'),
-              items: shown.filter((x) => x.adapter === 'cli-agent'),
-            },
-            {
-              key: 'api',
-              title: t('providersApi'),
-              items: shown.filter((x) => x.adapter !== 'cli-agent'),
-            },
-          ]
-            .filter((g) => g.items.length)
-            .map((g) => (
+          {loadError ? (
+            <PanelState
+              kind="error"
+              message={t('provLoadError')}
+              detail={loadError}
+              onRetry={() => void reload()}
+            />
+          ) : !list ? (
+            <PanelState kind="loading" rows={8} label={t('provLoading')} />
+          ) : !groups.length ? (
+            <PanelState
+              kind="empty"
+              title={t('noMatches')}
+              action={
+                <Button size="sm" onClick={() => (setFilter(''), setKind('all'))}>
+                  {t('provFilterClear')}
+                </Button>
+              }
+            />
+          ) : (
+            groups.map((g) => (
               <div key={g.key} className="provider-group">
-                <div className="provider-group-title">
+                <div className="provider-group-title" id={`prov-group-${g.key}`}>
                   {g.title} <span className="dim">{g.items.length}</span>
                   {g.items.some((x) => x.connected) && (
                     <span className="provider-group-on">
@@ -507,33 +512,35 @@ function Providers({ focus }: { focus?: string }) {
                     </span>
                   )}
                 </div>
-                {g.items.map((x) => (
-                  <div
-                    key={x.id}
-                    className={`provider-row ${x.id === selected ? 'active' : ''}`}
-                    {...pressable(() => (setAdding(false), setSelected(x.id)))}
-                  >
-                    <ProviderLogo id={x.id} name={x.name} size={22} />
-                    <span className="provider-name">{x.name}</span>
-                    <span className={`dot ${x.connected ? 'on' : ''}`} />
-                    {x.status !== 'active' && (
-                      <span className={`badge ${x.status}`}>{provStatus(x.status)}</span>
-                    )}
-                  </div>
-                ))}
+                <List aria-labelledby={`prov-group-${g.key}`}>
+                  {g.items.map((x) => (
+                    <ListRow
+                      key={x.id}
+                      className="provider-row"
+                      selected={x.id === selected}
+                      onPress={() => (setAdding(false), setSelected(x.id))}
+                      icon={<ProviderLogo id={x.id} name={x.name} size={22} />}
+                      title={x.name}
+                      meta={
+                        <>
+                          {x.status !== 'active' && (
+                            <span className={`badge ${x.status}`}>{provStatus(x.status)}</span>
+                          )}
+                          <span className={`dot ${x.connected ? 'on' : ''}`} aria-hidden="true" />
+                          <span className="ui-sr-only">
+                            {x.connected ? t('connected') : t('notConnected')}
+                          </span>
+                        </>
+                      }
+                    />
+                  ))}
+                </List>
               </div>
-            ))}
+            ))
+          )}
         </div>
       </div>
       <div className="providers-detail">
-        <button
-          className="modal-x"
-          onClick={closeProviders}
-          aria-label={t('close')}
-          title={t('close')}
-        >
-          <Icon name="close" size={16} />
-        </button>
         {adding ? (
           <AddProvider
             onCancel={() => setAdding(false)}
@@ -546,18 +553,19 @@ function Providers({ focus }: { focus?: string }) {
           />
         ) : !p ? (
           <div className="dim">
-            <h2>{t('providers')}</h2>
-            <p>
-              {list.filter((x) => x.connected).length} / {list.length}
-            </p>
+            {list && (
+              <p>
+                {list.filter((x) => x.connected).length} / {list.length}
+              </p>
+            )}
             <p>{t('providerPick')}</p>
           </div>
         ) : (
           <>
-            <h2 className="provider-title">
+            <h3 className="provider-title">
               <ProviderLogo id={p.id} name={p.name} size={40} />
-              {p.name} {p.connected && <span className="badge ok">{t('connected')}</span>}
-            </h2>
+              {p.name} {p.connected && <Badge tone="ok">{t('connected')}</Badge>}
+            </h3>
             <div className="dim">
               {provCategory(p.category)} · {provAdapter(p.adapter)} · {provStatus(p.status)}
               {p.custom && ` · ${t('provCustom')}`}
@@ -570,10 +578,9 @@ function Providers({ focus }: { focus?: string }) {
             )}
             {p.adapter === 'cli-agent' && <p className="provider-notes">{t('cliHint')}</p>}
             {p.params.map((bp) => (
-              <label key={bp.name} className="field">
-                {bp.label}
+              <Field key={bp.name} label={bp.label}>
                 {p.adapter === 'cli-agent' && bp.name === 'mode' ? (
-                  <select
+                  <Select
                     value={params[bp.name] || 'edit'}
                     disabled={busy}
                     onChange={(e) => {
@@ -591,26 +598,32 @@ function Providers({ focus }: { focus?: string }) {
                             ),
                           );
                     }}
-                  >
-                    <option value="read">{t('cliModeRead')}</option>
-                    <option value="edit">{t('cliModeEdit')}</option>
-                    <option value="full">{t('cliModeFull')}</option>
-                  </select>
+                    options={[
+                      { value: 'read', label: t('cliModeRead') },
+                      { value: 'edit', label: t('cliModeEdit') },
+                      { value: 'full', label: t('cliModeFull') },
+                    ]}
+                  />
                 ) : (
-                  <input
+                  <Input
                     value={params[bp.name] ?? ''}
                     placeholder={bp.placeholder}
                     onChange={(e) => setParams({ ...params, [bp.name]: e.target.value })}
                   />
                 )}
-              </label>
+              </Field>
             ))}
             {p.needsKey || p.category === 'local' ? (
-              <label className="field">
-                {t('apiKey')} {!p.needsKey && <span className="dim">{t('optional')}</span>}
+              <Field
+                label={
+                  <>
+                    {t('apiKey')} {!p.needsKey && <span className="dim">{t('optional')}</span>}
+                  </>
+                }
+              >
                 {p.adapter === 'google-vertex' ? (
                   // Accepts an API key, a pasted service-account JSON or an access token.
-                  <textarea
+                  <Textarea
                     className="secret-area"
                     autoComplete="off"
                     spellCheck={false}
@@ -624,7 +637,7 @@ function Providers({ focus }: { focus?: string }) {
                     onChange={(e) => setKey(e.target.value)}
                   />
                 ) : (
-                  <input
+                  <Input
                     type="password"
                     autoComplete="off"
                     value={key}
@@ -634,29 +647,33 @@ function Providers({ focus }: { focus?: string }) {
                     onChange={(e) => setKey(e.target.value)}
                   />
                 )}
-              </label>
+              </Field>
             ) : null}
             <div className="row">
-              <button
-                className="primary"
-                disabled={busy || !p.implemented}
+              <Button
+                variant="primary"
+                loading={busy}
+                disabled={!p.implemented}
                 onClick={() => void save()}
               >
                 {t('saveAndTest')}
-              </button>
+              </Button>
               {p.keyUrl && (
-                <button onClick={() => openLink(p.keyUrl!)}>
-                  <Icon name="key" size={13} /> {t('getKey')}
-                </button>
+                <Button start={<Icon name="key" size={13} />} onClick={() => openLink(p.keyUrl!)}>
+                  {t('getKey')}
+                </Button>
               )}
               {p.docsUrl && (
-                <button onClick={() => openLink(p.docsUrl!)}>
-                  <Icon name="books" size={13} /> {t('provDocs')}
-                </button>
+                <Button
+                  start={<Icon name="books" size={13} />}
+                  onClick={() => openLink(p.docsUrl!)}
+                >
+                  {t('provDocs')}
+                </Button>
               )}
               {p.connected && p.store !== 'env' && (
-                <button
-                  className="danger"
+                <Button
+                  variant="danger"
                   onClick={async () => {
                     if (
                       !(await confirmDialog(t('provDisconnectConfirm', { name: p.name }), {
@@ -671,11 +688,12 @@ function Providers({ focus }: { focus?: string }) {
                   }}
                 >
                   {t('disconnect')}
-                </button>
+                </Button>
               )}
               {p.custom && (
-                <button
-                  className="danger"
+                <Button
+                  variant="danger"
+                  start={<Icon name="trash" size={13} />}
                   onClick={async () => {
                     if (
                       !(await confirmDialog(t('provDeleteConfirm', { name: p.name }), {
@@ -690,20 +708,22 @@ function Providers({ focus }: { focus?: string }) {
                     await refreshSettings();
                   }}
                 >
-                  <Icon name="trash" size={13} /> {t('provDelete')}
-                </button>
+                  {t('provDelete')}
+                </Button>
               )}
             </div>
-            {status && (
-              <div className={status.ok ? 'ok-text' : 'err'} role={status.ok ? 'status' : 'alert'}>
-                {status.text}
-              </div>
-            )}
+            {/* Always in the page, so a screen reader hears each new result. */}
+            <div className="ok-text" role="status">
+              {status?.ok ? status.text : null}
+            </div>
+            <div className="err" role="alert">
+              {status && !status.ok ? status.text : null}
+            </div>
             {p.adapter !== 'cli-agent' && <p className="dim small">{t('keyStoredNote')}</p>}
           </>
         )}
       </div>
-    </ModalShell>
+    </Modal>
   );
 }
 
@@ -838,22 +858,20 @@ function AiEdit() {
   };
 
   return (
-    <ModalShell
+    <Modal
       onClose={() => (
         phase === 'gen' && requestRef.current ? void api().ai.abort(requestRef.current) : undefined,
         close()
       )}
       className="ai-edit"
-      labelledBy="ai-edit-head"
+      title={
+        <>
+          <Icon name="message" size={14} /> {t('aiEdit')}
+        </>
+      }
+      description={`${getState().settings.roles.inline ?? getState().settings.defaultModel ?? t('noModel')} · ${sel.startLineNumber}–${sel.endLineNumber}`}
     >
-      <div className="ai-edit-head" id="ai-edit-head">
-        <Icon name="message" size={14} /> {t('aiEdit')}{' '}
-        <span className="dim">
-          · {getState().settings.roles.inline ?? getState().settings.defaultModel ?? t('noModel')} ·{' '}
-          {sel.startLineNumber}–{sel.endLineNumber}
-        </span>
-      </div>
-      <input
+      <Input
         autoFocus
         value={instruction}
         disabled={phase === 'gen'}
@@ -864,13 +882,15 @@ function AiEdit() {
           if (e.key === 'Enter') void run();
         }}
       />
-      {phase === 'gen' && <pre className="ai-edit-stream">{result || t('generating')}</pre>}
-      {error && (
-        <div className="err" role="alert">
-          {error}
-        </div>
+      {phase === 'gen' && (
+        <pre className="ai-edit-stream" aria-busy="true">
+          {result || t('generating')}
+        </pre>
       )}
-    </ModalShell>
+      <div className="err" role="alert">
+        {error}
+      </div>
+    </Modal>
   );
 }
 
@@ -882,19 +902,15 @@ export function stripFences(text: string): string {
 function InputBox() {
   const box = useStore((s) => s.inputBox)!;
   const [value, setValue] = useState(box.value);
-  const labelId = useId();
   const done = (v: string | null) => {
     setState({ inputBox: null });
     box.resolve(v);
   };
   return (
-    <ModalShell onClose={() => done(null)} className="quick-pick" labelledBy={labelId}>
-      <div className="input-label" id={labelId}>
-        {box.label}
-      </div>
-      <input
+    <Modal size="sm" className="input-box" title={box.label} onClose={() => done(null)}>
+      <Input
         autoFocus
-        aria-labelledby={labelId}
+        aria-label={box.label}
         value={value}
         onFocus={(e) => {
           const dot = e.target.value.lastIndexOf('.');
@@ -905,28 +921,10 @@ function InputBox() {
           if (e.key === 'Enter') done(value);
         }}
       />
-    </ModalShell>
+    </Modal>
   );
 }
 
 function Shortcuts() {
-  return (
-    <ModalShell onClose={close} className="shortcuts" labelledBy="shortcuts-title">
-      <h2 id="shortcuts-title">{t('shortcuts')}</h2>
-      <table>
-        <tbody>
-          {commands()
-            .filter((c) => c.keys)
-            .map((c) => (
-              <tr key={c.id}>
-                <td>{c.label}</td>
-                <td>
-                  <kbd>{c.keys}</kbd>
-                </td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </ModalShell>
-  );
+  return <ShortcutsDialog onClose={close} />;
 }

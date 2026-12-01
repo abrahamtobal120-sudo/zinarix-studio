@@ -1,6 +1,7 @@
 import { Icon } from './Icon';
 import { useEffect, useRef, useState } from 'react';
-import { tabKeyDown } from '../a11y';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import { diskPath } from '../diskPath';
 import { t } from '../i18n';
 import { monaco } from '../monaco';
 import { registerInlineCompletions } from '../inline';
@@ -14,17 +15,23 @@ import { DebugToolbar } from './DebugPanel';
 import { monacoTheme } from '../themes';
 import {
   BROWSER_TAB,
+  DEV_BUNDLE_TAB,
+  DEV_TAB,
+  GALLERY_TAB,
   PLAYGROUND_TAB,
   SECURITY_TAB,
   WHATSAPP_TAB,
   activate,
+  api,
   attachEditor,
   focusEditorGroup,
   openToSide,
   closeTab,
   getDoc,
   getState,
+  moveTab,
   setState,
+  toast,
   toggleMaximized,
   useStore,
 } from '../store';
@@ -36,8 +43,12 @@ import { tg } from './graphics/graphicsStrings';
 import { isGcodePath, isScenePath, isSvgPath, setTabViewer } from '../store';
 import { tc } from './cad/cadStrings';
 import { lazyNamed } from '../lazy';
+import { ErrorBoundary } from './ErrorBoundary';
 import { SideEditor, prefOptions } from './EditorSplit';
 import { SymbolCrumbs } from './SymbolCrumbs';
+import { Button, ContextMenu, IconButton, Tabs, Tooltip } from '../ui';
+import type { MenuItem } from '../ui';
+import { editorAriaLabel } from '../readerTexts';
 
 // C2: loaded the first time they are shown (see lazy.tsx).
 const PlaygroundPane = lazyNamed(() => import('./Playground'), 'PlaygroundPane');
@@ -51,6 +62,95 @@ const CadPreview = lazyNamed(() => import('./cad/CadPreview'), 'CadPreview');
 const ModelView = lazyNamed(() => import('./cad/ModelView'), 'ModelView');
 const GcodeView = lazyNamed(() => import('./cad/GcodeView'), 'GcodeView');
 const SkpView = lazyNamed(() => import('./sketchup/SketchupPanel'), 'SkpView');
+const Gallery = lazyNamed(() => import('../ui/Gallery'), 'Gallery');
+const DevPanel = lazyNamed(() => import('./dev/DevPanel'), 'DevPanel');
+const BundleView = lazyNamed(() => import('./dev/BundleView'), 'BundleView');
+
+/** The area that every editor tab controls (F3.2.3): the tab list stays outside it. */
+const EDITOR_PANEL = 'editor-tabpanel';
+
+/** Icon of the tabs that are not files. */
+function tabIcon(path: string): ReactNode {
+  if (path === SECURITY_TAB) return <Icon name="shield" size={13} />;
+  if (path === WHATSAPP_TAB) return <Icon name="whatsapp" size={13} />;
+  if (path === PLAYGROUND_TAB) return <Icon name="beaker" size={13} />;
+  if (path === GALLERY_TAB) return <Icon name="palette" size={13} />;
+  if (path === DEV_TAB) return <Icon name="wrench" size={13} />;
+  if (path !== BROWSER_TAB) return undefined;
+  return (
+    <svg className="tab-globe" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+    </svg>
+  );
+}
+
+/** Closes tabs one after another (each unsaved one asks first). */
+async function closeEach(paths: string[]): Promise<void> {
+  for (const path of paths) await closeTab(path);
+}
+
+function copyText(text: string): void {
+  void navigator.clipboard.writeText(text).then(
+    () => toast(t('copied')),
+    () => {},
+  );
+}
+
+/** The context menu of one tab. */
+function tabMenuItems(path: string): MenuItem[] {
+  const tabs = getState().tabs;
+  const at = tabs.findIndex((x) => x.path === path);
+  if (at < 0) return [];
+  const root = getState().workspace?.root;
+  const file = !path.startsWith('::');
+  const others = () => getState().tabs.filter((x) => x.path !== path);
+  return [
+    { label: t('close'), onSelect: () => void closeTab(path) },
+    {
+      label: t('edCloseOthers'),
+      disabled: tabs.length < 2,
+      onSelect: () => void closeEach(others().map((x) => x.path)),
+    },
+    {
+      label: t('edCloseRight'),
+      disabled: at === tabs.length - 1,
+      onSelect: () => {
+        const now = getState().tabs;
+        const i = now.findIndex((x) => x.path === path);
+        void closeEach(now.slice(i + 1).map((x) => x.path));
+      },
+    },
+    {
+      label: t('edCloseSaved'),
+      disabled: !tabs.some((x) => !x.dirty),
+      onSelect: () =>
+        void closeEach(
+          getState()
+            .tabs.filter((x) => !x.dirty)
+            .map((x) => x.path),
+        ),
+    },
+    { type: 'separator' },
+    {
+      label: t('copyPath'),
+      disabled: !file || !root,
+      onSelect: () => copyText(diskPath(root ?? '', path)),
+    },
+    { label: t('copyRelPath'), disabled: !file, onSelect: () => copyText(path) },
+    {
+      label: t('revealInFolder'),
+      disabled: !file,
+      onSelect: () => void api().workspace.reveal(path),
+    },
+    { type: 'separator' },
+    { label: t('edOpenSide'), disabled: !getDoc(path), onSelect: () => openToSide(path) },
+  ];
+}
 
 export function EditorArea() {
   const prefs = useStore((s) => s.prefs);
@@ -87,6 +187,7 @@ export function EditorArea() {
       padding: { top: 6 },
       // Breakpoints and the debugger's current line.
       glyphMargin: true,
+      ariaLabel: editorAriaLabel(),
     });
     const dbg = attachDebugToEditor(ed);
     // Fase 8: next-edit prediction (Tab jumps / applies).
@@ -124,6 +225,7 @@ export function EditorArea() {
     const doc = active ? getDoc(active) : undefined;
     doc?.model.updateOptions({ tabSize: getState().prefs.tabSize });
     ed.setModel(doc?.model ?? null);
+    ed.updateOptions({ ariaLabel: editorAriaLabel(active ?? undefined) });
     if (doc?.viewState) ed.restoreViewState(doc.viewState);
     else if (doc?.cursor) {
       // A tab brought back from the last session: put the cursor where it was.
@@ -135,190 +237,265 @@ export function EditorArea() {
 
   const isBrowser = active === BROWSER_TAB;
   const isSecurity = active === SECURITY_TAB;
+  const isGallery = active === GALLERY_TAB;
+  // F7.4.1: the developer panel exists only while developer mode is on.
+  const devMode = prefs.devMode;
+  const isDev = active === DEV_TAB;
+  const hasDevTab = tabs.some((x) => x.path === DEV_TAB);
+  useEffect(() => {
+    if (!devMode && hasDevTab) void closeTab(DEV_TAB);
+  }, [devMode, hasDevTab]);
+  // F7.4.9: the read-only content of the diagnostic bundle, also only with the mode on.
+  const isDevBundle = active === DEV_BUNDLE_TAB;
+  const hasDevBundleTab = tabs.some((x) => x.path === DEV_BUNDLE_TAB);
+  useEffect(() => {
+    if (!devMode && hasDevBundleTab) void closeTab(DEV_BUNDLE_TAB);
+  }, [devMode, hasDevBundleTab]);
   const hasBrowserTab = tabs.some((x) => x.path === BROWSER_TAB);
   const isWhatsApp = active === WHATSAPP_TAB;
   const hasWhatsAppTab = tabs.some((x) => x.path === WHATSAPP_TAB);
   const isPlayground = active === PLAYGROUND_TAB;
   const hasPlaygroundTab = tabs.some((x) => x.path === PLAYGROUND_TAB);
-  const special = isBrowser || isSecurity || isWhatsApp || isPlayground;
+  const special =
+    isBrowser || isSecurity || isWhatsApp || isPlayground || isGallery || isDev || isDevBundle;
   const showEditor = Boolean(activeTab && !activeTab.notice && !activeTab.viewer && !special);
   // Fase 7: a .scad shows its 3D view beside the code (hidden per file until shown again).
   const [cadHidden, setCadHidden] = useState<ReadonlySet<string>>(new Set());
   const isCad = showEditor && !!active && /\.scad$/i.test(active);
+
+  /** The tab under an element of the bar; the .ui-tab boxes follow the order of `tabs`. */
+  const tabAt = (target: EventTarget): string | null => {
+    const box = (target as Element).closest?.('.ui-tab');
+    if (!box?.parentElement) return null;
+    const boxes = [...box.parentElement.children].filter((el) => el.classList.contains('ui-tab'));
+    return tabs[boxes.indexOf(box)]?.path ?? null;
+  };
+  const [menuTab, setMenuTab] = useState<string | null>(null);
+  const pickMenuTab = (e: MouseEvent<HTMLElement>) => {
+    const path = tabAt(e.target);
+    if (path) {
+      setMenuTab(path);
+      return;
+    }
+    // Off the tabs (the "more" button, the empty room): no menu.
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const tabMenu = menuTab ? tabMenuItems(menuTab) : [];
+  /** Ctrl+Shift+PageUp / PageDown move the tab in front one place (in the code or on the bar). */
+  const moveKeys = (e: KeyboardEvent<HTMLElement>) => {
+    if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey) return;
+    const step = e.key === 'PageUp' ? -1 : e.key === 'PageDown' ? 1 : 0;
+    const at = tabs.findIndex((x) => x.path === active);
+    if (!step || at < 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    moveTab(tabs[at]!.path, at + step);
+  };
   return (
-    <div className="editor-area" id="editor-tabpanel" role="tabpanel">
+    <div className="editor-area" onKeyDown={moveKeys}>
       {tabs.length > 0 && (
-        <div className="tabs" role="tablist">
-          {tabs.map((tab) => (
+        <div className="editor-tabbar">
+          <ContextMenu items={tabMenu} label={t('edTabMenu')}>
             <div
-              key={tab.path}
-              role="tab"
-              aria-selected={tab.path === active}
-              aria-controls="editor-tabpanel"
-              tabIndex={tab.path === active || (!activeTab && tab === tabs[0]) ? 0 : -1}
-              className={`tab ${tab.path === active ? 'active' : ''}`}
-              title={tab.path}
-              onClick={() => activate(tab.path)}
-              onKeyDown={(e) =>
-                tabKeyDown(
-                  e,
-                  () => activate(tab.path),
-                  () => void closeTab(tab.path),
-                )
-              }
+              className="editor-tabs"
+              onContextMenuCapture={pickMenuTab}
               onMouseDown={(e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  void closeTab(tab.path);
-                }
+                // Middle click closes, as before.
+                const path = e.button === 1 ? tabAt(e.target) : null;
+                if (!path) return;
+                e.preventDefault();
+                void closeTab(path);
               }}
             >
-              <span className="tab-name">
-                {tab.path === SECURITY_TAB && <Icon name="shield" size={13} />}
-                {tab.path === WHATSAPP_TAB && <Icon name="whatsapp" size={13} />}
-                {tab.path === PLAYGROUND_TAB && <Icon name="beaker" size={13} />}
-                {tab.path === BROWSER_TAB && (
-                  <svg
-                    className="tab-globe"
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                )}
-                {tab.name}
-              </span>
-              <button
-                className={`tab-close ${tab.dirty ? 'dirty' : ''}`}
-                aria-label={t('close')}
-                tabIndex={-1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void closeTab(tab.path);
-                }}
-              >
-                {tab.dirty ? '●' : <Icon name="x" size={13} />}
-              </button>
+              <Tabs
+                label={t('edTabsLabel')}
+                items={tabs.map((tab) => ({
+                  value: tab.path,
+                  label: tab.name,
+                  title: tab.path,
+                  icon: tabIcon(tab.path),
+                  dirty: tab.dirty,
+                  closable: true,
+                }))}
+                value={active ?? ''}
+                onValueChange={(path) => activate(path)}
+                onClose={(path) => void closeTab(path)}
+                onReorder={moveTab}
+                overflow="menu"
+                activationMode="manual"
+                panelId={EDITOR_PANEL}
+                closeLabel={t('close')}
+                moreLabel={t('edTabsMore')}
+                dirtyLabel={t('edTabUnsaved')}
+              />
             </div>
-          ))}
-          <div className="spacer" />
-          <button
-            className="max-btn"
-            title={t('editorSplitRight')}
+          </ContextMenu>
+          <IconButton
+            size="sm"
             aria-label={t('editorSplitRight')}
+            icon={<Icon name="columns" size={14} />}
             disabled={!showEditor}
             onClick={() => openToSide(active)}
-          >
-            <Icon name="columns" size={14} />
-          </button>
-          <button
-            className={`max-btn ${maximized ? 'on' : ''}`}
-            title={maximized ? t('restoreSize') : t('maximize')}
+          />
+          <IconButton
+            size="sm"
             aria-label={maximized ? t('restoreSize') : t('maximize')}
+            icon={<Icon name={maximized ? 'minimize' : 'maximize'} size={14} />}
             onClick={() => toggleMaximized('editor')}
-          >
-            <Icon name={maximized ? 'minimize' : 'maximize'} size={14} />
-          </button>
-        </div>
-      )}
-      {activeTab && !special && (
-        <div className="breadcrumbs">
-          <span className="crumb-path">{activeTab.path.split('/').join(' › ')}</span>
-          {showEditor && <SymbolCrumbs path={activeTab.path} />}
-          {/* Fase 3B: an SVG open as text can go back to the design editor. */}
-          {!activeTab.viewer && !activeTab.notice && isSvgPath(activeTab.path) && (
-            <button
-              className="crumb-action"
-              title={tg('designHint')}
-              onClick={() => setTabViewer(activeTab.path, 'design')}
-            >
-              <Icon name="palette" size={12} /> {tg('design')}
-            </button>
-          )}
-          {/* Fase 6: a Godot scene open as text can go back to its node tree. */}
-          {!activeTab.viewer && !activeTab.notice && isScenePath(activeTab.path) && (
-            <button
-              className="crumb-action"
-              title={tgm('sceneHint')}
-              onClick={() => setTabViewer(activeTab.path, 'scene')}
-            >
-              <Icon name="tree" size={12} /> {tgm('sceneTitle')}
-            </button>
-          )}
-          {/* Fase 7: a G-code open as text can go back to its layers. */}
-          {!activeTab.viewer && !activeTab.notice && isGcodePath(activeTab.path) && (
-            <button className="crumb-action" onClick={() => setTabViewer(activeTab.path, 'gcode')}>
-              <Icon name="layers" size={12} /> {tc('sliceOpen')}
-            </button>
-          )}
+          />
         </div>
       )}
       <div
-        className={`editor-split ${split ? 'has-side' : ''} ${sideFocused ? 'side-focused' : ''}`}
-        style={{ display: showEditor ? 'flex' : 'none' }}
+        className="editor-body"
+        id={EDITOR_PANEL}
+        role={tabs.length > 0 ? 'tabpanel' : undefined}
+        aria-label={activeTab?.name}
       >
+        {activeTab && !special && (
+          <nav className="breadcrumbs" aria-label={t('edCrumbs')}>
+            {/* F4.3.1: the path, then the symbols around the cursor, as one list. */}
+            <ol className="crumb-list">
+              {activeTab.path.split('/').map((part, i) => (
+                <li key={i} className="crumb-part">
+                  {part}
+                </li>
+              ))}
+              {showEditor && <SymbolCrumbs path={activeTab.path} />}
+            </ol>
+            {/* Fase 3B: an SVG open as text can go back to the design editor. */}
+            {!activeTab.viewer && !activeTab.notice && isSvgPath(activeTab.path) && (
+              <Tooltip content={tg('designHint')}>
+                <Button
+                  size="sm"
+                  className="crumb-action"
+                  start={<Icon name="palette" size={12} />}
+                  onClick={() => setTabViewer(activeTab.path, 'design')}
+                >
+                  {tg('design')}
+                </Button>
+              </Tooltip>
+            )}
+            {/* Fase 6: a Godot scene open as text can go back to its node tree. */}
+            {!activeTab.viewer && !activeTab.notice && isScenePath(activeTab.path) && (
+              <Tooltip content={tgm('sceneHint')}>
+                <Button
+                  size="sm"
+                  className="crumb-action"
+                  start={<Icon name="tree" size={12} />}
+                  onClick={() => setTabViewer(activeTab.path, 'scene')}
+                >
+                  {tgm('sceneTitle')}
+                </Button>
+              </Tooltip>
+            )}
+            {/* Fase 7: a G-code open as text can go back to its layers. */}
+            {!activeTab.viewer && !activeTab.notice && isGcodePath(activeTab.path) && (
+              <Button
+                size="sm"
+                className="crumb-action"
+                start={<Icon name="layers" size={12} />}
+                onClick={() => setTabViewer(activeTab.path, 'gcode')}
+              >
+                {tc('sliceOpen')}
+              </Button>
+            )}
+          </nav>
+        )}
         <div
-          className="editor-host"
-          ref={host}
-          style={split ? { flexGrow: splitRatio } : undefined}
-        />
-        {isCad && active && !cadHidden.has(active) && (
-          <CadPreview
-            key={active}
-            path={active}
-            onHide={() => setCadHidden((s) => new Set(s).add(active))}
+          className={`editor-split ${split ? 'has-side' : ''} ${sideFocused ? 'side-focused' : ''}`}
+          style={{ display: showEditor ? 'flex' : 'none' }}
+        >
+          <div
+            className="editor-host"
+            ref={host}
+            style={split ? { flexGrow: splitRatio } : undefined}
           />
+          {isCad && active && !cadHidden.has(active) && (
+            <ErrorBoundary scope="editor:cad" resetKey={active}>
+              <CadPreview
+                key={active}
+                path={active}
+                onHide={() => setCadHidden((s) => new Set(s).add(active))}
+              />
+            </ErrorBoundary>
+          )}
+          {isCad && active && cadHidden.has(active) && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="cad-show"
+              onClick={() =>
+                setCadHidden((s) => {
+                  const n = new Set(s);
+                  n.delete(active);
+                  return n;
+                })
+              }
+            >
+              {tc('show')}
+            </Button>
+          )}
+          {split && <SideEditor split={split} />}
+        </div>
+        {activeTab?.notice && <div className="notice-pane">{activeTab.notice}</div>}
+        {/* One barrier per viewer tab: a broken viewer clears when another tab is shown. */}
+        <ErrorBoundary scope="editor:viewer" resetKey={activeTab?.path}>
+          {activeTab?.viewer === 'notebook' ? (
+            <NotebookView key={activeTab.path} path={activeTab.path} />
+          ) : activeTab?.viewer === 'design' ? (
+            <VectorEditor key={activeTab.path} path={activeTab.path} />
+          ) : activeTab?.viewer === 'paint' ? (
+            <PaintView key={activeTab.path} path={activeTab.path} />
+          ) : activeTab?.viewer === 'scene' ? (
+            <SceneView key={activeTab.path} path={activeTab.path} />
+          ) : activeTab?.viewer === 'model' ? (
+            <ModelView key={activeTab.path} path={activeTab.path} />
+          ) : activeTab?.viewer === 'gcode' ? (
+            <GcodeView key={activeTab.path} path={activeTab.path} />
+          ) : activeTab?.viewer === 'sketchup' ? (
+            <SkpView key={activeTab.path} path={activeTab.path} />
+          ) : (
+            activeTab?.viewer && <FileViewerPane key={activeTab.path} tab={activeTab} />
+          )}
+        </ErrorBoundary>
+        {hasBrowserTab && (
+          <ErrorBoundary scope="editor:browser" hidden={!isBrowser}>
+            <BrowserPane visible={isBrowser} />
+          </ErrorBoundary>
         )}
-        {isCad && active && cadHidden.has(active) && (
-          <button
-            className="btn ghost cad-show"
-            onClick={() =>
-              setCadHidden((s) => {
-                const n = new Set(s);
-                n.delete(active);
-                return n;
-              })
-            }
-          >
-            {tc('show')}
-          </button>
+        {hasWhatsAppTab && (
+          <ErrorBoundary scope="editor:whatsapp" hidden={!isWhatsApp}>
+            <WhatsAppPane visible={isWhatsApp} />
+          </ErrorBoundary>
         )}
-        {split && <SideEditor split={split} />}
+        {/* Kept mounted while open so runs keep streaming when you switch tabs. */}
+        {hasPlaygroundTab && (
+          <ErrorBoundary scope="editor:playground" hidden={!isPlayground}>
+            <PlaygroundPane visible={isPlayground} />
+          </ErrorBoundary>
+        )}
+        {isSecurity && (
+          <ErrorBoundary scope="editor:security">
+            <SecuritySection />
+          </ErrorBoundary>
+        )}
+        {isGallery && <Gallery />}
+        {isDev && devMode && (
+          <ErrorBoundary scope="editor:dev">
+            <DevPanel />
+          </ErrorBoundary>
+        )}
+        {isDevBundle && devMode && (
+          <ErrorBoundary scope="editor:dev-bundle">
+            <BundleView />
+          </ErrorBoundary>
+        )}
+        {!activeTab && <Welcome />}
       </div>
       <div className="dbg-float">
         <DebugToolbar />
       </div>
-      {activeTab?.notice && <div className="notice-pane">{activeTab.notice}</div>}
-      {activeTab?.viewer === 'notebook' ? (
-        <NotebookView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'design' ? (
-        <VectorEditor key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'paint' ? (
-        <PaintView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'scene' ? (
-        <SceneView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'model' ? (
-        <ModelView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'gcode' ? (
-        <GcodeView key={activeTab.path} path={activeTab.path} />
-      ) : activeTab?.viewer === 'sketchup' ? (
-        <SkpView key={activeTab.path} path={activeTab.path} />
-      ) : (
-        activeTab?.viewer && <FileViewerPane key={activeTab.path} tab={activeTab} />
-      )}
-      {hasBrowserTab && <BrowserPane visible={isBrowser} />}
-      {hasWhatsAppTab && <WhatsAppPane visible={isWhatsApp} />}
-      {/* Kept mounted while open so runs keep streaming when you switch tabs. */}
-      {hasPlaygroundTab && <PlaygroundPane visible={isPlayground} />}
-      {isSecurity && <SecuritySection />}
-      {!activeTab && <Welcome />}
     </div>
   );
 }

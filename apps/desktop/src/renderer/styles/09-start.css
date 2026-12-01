@@ -2,45 +2,22 @@
  * the layers is declared once, at the top of ui/tokens.css. */
 @layer features {
   /* ---------- start screen: drop a folder ---------- */
-  .drop-zone {
-    margin: 22px 0 14px;
-    width: min(520px, 80%);
-    padding: 30px 24px;
-    border: 2px dashed var(--border);
-    border-radius: var(--radius-lg);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    transition:
-      border-color 0.15s,
-      background 0.15s;
-  }
-  .drop-zone:hover {
-    border-color: var(--focus);
-    background: color-mix(in srgb, var(--focus) 6%, transparent);
-  }
   .drop-icon {
     font-size: var(--text-hero);
   }
-  .drop-title {
-    font-size: var(--text-lg);
-    color: var(--fg-strong);
-  }
-  .drop-zone button {
-    margin-top: 8px;
-  }
   .drop-overlay {
     position: fixed;
-    inset: 0;
+    inset: var(--safe-top) 0 0 0;
     z-index: var(--z-drop);
     background: color-mix(in srgb, var(--bg) 70%, transparent);
     display: grid;
     place-items: center;
     pointer-events: none;
+    /* F5.4.2: the veil fades in; the box scales in and then "breathes" while the drag is over. */
+    animation: m-fade-in var(--motion-short) var(--ease-enter) both;
   }
   .drop-box {
+    position: relative;
     padding: 40px 70px;
     border: 3px dashed var(--focus);
     border-radius: var(--radius-lg);
@@ -48,37 +25,166 @@
     font-size: var(--text-xl);
     color: var(--fg-strong);
     text-align: center;
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
+    animation: m-scale-in var(--motion-medium) var(--ease-enter) both;
   }
-  .recent {
-    width: min(520px, 80%);
-    margin-bottom: 10px;
+  /* The breath: a ring just outside the dashed border pulses, so the text never dims. */
+  .drop-overlay.is-over .drop-box::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    border: 2px solid var(--focus);
+    border-radius: calc(var(--radius-lg) + 7px);
+    pointer-events: none;
+    animation: m-pulse calc(var(--motion-long) * 4) var(--ease-standard) var(--motion-medium)
+      infinite both;
   }
-  .recent-title {
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    padding: 0 8px 4px;
+  /* Dropped: the box pops, then the veil fades out. */
+  .drop-overlay.is-dropped {
+    animation: m-fade-out calc(var(--motion-short) * 0.7) var(--ease-exit) var(--motion-short) both;
   }
-  .recent-row {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 5px 8px;
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-    white-space: nowrap;
+  .drop-overlay.is-dropped .drop-box {
+    animation: m-pop var(--motion-short) var(--ease-spring);
   }
-  .recent-row .dim {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--text-xs);
+  /* Left without dropping: only the fade out. */
+  .drop-overlay.is-leaving {
+    animation: m-fade-out calc(var(--motion-short) * 0.7) var(--ease-exit) both;
   }
-  .recent-row:hover {
-    background: var(--hover);
+  .drop-overlay.is-leaving .drop-box {
+    animation: none;
+  }
+  /* Reduced motion: fades only (no scale, no pop, no breath) and nothing waits. */
+  html[data-motion='reduce'] .drop-box,
+  html[data-motion='reduce'] .drop-overlay.is-dropped .drop-box {
+    animation: none;
+  }
+  html[data-motion='reduce'] .drop-overlay.is-over .drop-box::after {
+    animation: none;
+  }
+  html[data-motion='reduce'] .drop-overlay[data-phase] {
+    animation-duration: var(--motion-micro) !important;
+    animation-delay: 0s;
   }
   button.link {
     background: transparent;
     color: var(--focus);
+  }
+
+  /* ---------- start screen (Welcome.tsx): Start, Recent, Useful shortcuts ---------- */
+  /* Higher than the older .welcome rules (04-editor, 15-onboarding): this screen scrolls when
+     the window is short instead of cutting its blocks, and never sideways. */
+  .welcome.start-screen {
+    justify-content: safe center;
+    gap: var(--space-4);
+    padding: var(--space-6) var(--space-4);
+    overflow-x: hidden;
+    overflow-y: auto;
+    text-align: start;
+  }
+  .start-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    text-align: center;
+  }
+  .start-head h1 {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .start-sub {
+    margin: 0;
+    color: var(--fg-dim);
+  }
+  .start-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: var(--space-3);
+    width: min(920px, 100%);
+    min-width: 0;
+  }
+  .start-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-2);
+  }
+  .start-card h2 {
+    margin: 0;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fg-dim);
+  }
+  /* "Start" is also where a folder is dropped: dashed frame, stronger while a drag is over it. */
+  .start-begin {
+    border-style: dashed;
+    transition:
+      border-color var(--motion-micro) var(--ease-standard),
+      background var(--motion-micro) var(--ease-standard);
+  }
+  .start-begin.is-over {
+    border-color: var(--focus);
+    background: color-mix(in srgb, var(--focus) 8%, var(--bg-2));
+  }
+  .start-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-2) 0;
+    color: var(--fg-dim);
+    text-align: center;
+  }
+  .start-begin.is-over .start-drop {
+    color: var(--fg-strong);
+  }
+  .start-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+  }
+  .start-actions .ui-btn {
+    justify-content: flex-start;
+  }
+  .start-recent .ui-list-row-subtitle {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .start-keys .ui-kbd {
+    flex-shrink: 0;
+  }
+  /* No AI connected yet: one card above the blocks. */
+  .start-ai {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    width: min(920px, 100%);
+    border-color: var(--accent);
+  }
+  .start-ai > .icon {
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .start-ai-text {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .start-ai-text h2 {
+    color: var(--fg-strong);
+  }
+  .start-ai-text p {
+    margin: var(--space-0-5) 0 0;
+    color: var(--fg-dim);
   }
 
   /* ---------- usage ---------- */
@@ -89,7 +195,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     padding: 18px 22px;
     position: relative;
     user-select: text;
@@ -209,35 +315,12 @@
   .usage-budget input {
     width: 70px;
   }
-  .budget-bar {
-    position: relative;
-    display: block;
-    height: 20px;
-    background: var(--bg-4);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    cursor: pointer;
-  }
-  .budget-fill {
-    position: absolute;
-    inset: 0 auto 0 0;
-    background: var(--ok);
-  }
-  .budget-fill.warn {
-    background: var(--warn);
-  }
-  .budget-fill.over {
-    background: var(--danger);
-  }
   .budget-text {
     position: relative;
     font-size: var(--text-xs);
     padding: 0 8px;
     line-height: 20px;
     color: var(--fg-strong);
-  }
-  .usage-empty {
-    padding: 20px 0;
   }
 
   /* ---------- provider logos ---------- */
@@ -246,7 +329,7 @@
     place-items: center;
     flex-shrink: 0;
     background: var(--paper);
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--black) 8%, transparent);
     overflow: hidden;
     vertical-align: middle;
   }
@@ -255,8 +338,12 @@
     height: 66%;
     object-fit: contain;
   }
+  /* The fill is the provider's own color, not a theme one: white text in every theme (the
+     high contrast dark theme turns --on-color black for its light fills). */
   .plogo.initials {
-    color: var(--on-color);
+    /* --plogo-c comes from the component; the high contrast themes darken it (--id-fill-keep). */
+    background: color-mix(in srgb, var(--plogo-c) var(--id-fill-keep), var(--black));
+    color: var(--white);
     font-weight: 700;
     box-shadow: none;
     letter-spacing: 0.3px;
@@ -267,11 +354,7 @@
     gap: 10px;
     min-width: 0;
   }
-  .turn-model {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+
   .provider-title {
     display: flex;
     align-items: center;
@@ -281,9 +364,6 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-  }
-  .provider-row .dot {
-    margin-left: auto;
   }
 
   /* ---------- chat history ---------- */
@@ -303,11 +383,6 @@
     gap: 8px;
     padding: 4px 12px 8px;
   }
-  .ch-back {
-    background: transparent;
-    padding: 2px 8px;
-    font-size: var(--text-lg);
-  }
   .ch-title {
     font-weight: 600;
     color: var(--fg-strong);
@@ -319,24 +394,20 @@
     padding: 0 12px 8px;
     border-bottom: 1px solid var(--border);
   }
-  .ch-tools input {
+  .ch-tools .ui-input {
     width: 100%;
   }
+  /* The folder name can be long: each half of the switch takes the same room and cuts it. */
   .ch-scope {
     display: flex;
-    gap: 4px;
   }
-  .ch-scope button {
+  .ch-scope > * {
     flex: 1;
-    font-size: var(--text-sm);
-    padding: 4px 8px;
+    min-width: 0;
+  }
+  .ch-scope .ui-segment-label {
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ch-scope button.on {
-    background: var(--accent);
-    color: var(--accent-fg);
   }
   .ch-list {
     flex: 1;
@@ -387,20 +458,9 @@
     gap: 2px;
   }
   .ch-item:hover .ch-actions,
+  .ch-item:focus-within .ch-actions,
   .ch-item.active .ch-actions {
     display: flex;
-  }
-  .ch-actions button {
-    background: transparent;
-    padding: 2px 5px;
-    font-size: var(--text-sm);
-  }
-  .ch-actions button:hover {
-    background: var(--bg-4);
-  }
-  .ch-empty {
-    padding: 30px 14px;
-    text-align: center;
   }
   .ch-dot {
     width: 22px;

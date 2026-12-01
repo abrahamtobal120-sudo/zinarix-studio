@@ -24,7 +24,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/cli/**', 'scripts/**', 'tests/**', 'apps/*/scripts/**', 'evals/**'],
+    files: [
+      'apps/cli/**',
+      'scripts/**',
+      'tests/**',
+      'apps/*/scripts/**',
+      'evals/**',
+      'plataformas/**/*.mjs',
+    ],
     rules: { 'no-console': 'off' },
   },
   // Security lint for code that runs with full privileges (main process, CLI, core).
@@ -67,6 +74,28 @@ export default tseslint.config(
     rules: {
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
+      // F6.1.3: a <div>/<span> with onClick needs a role and a key handler, or it
+      // cannot be used with the keyboard (WCAG 2.1.1). Use a <button>, ui/ListRow
+      // or pressable() instead. Not counted: an onClick that only stops the event
+      // (a wrapper that keeps clicks on its buttons from reaching the row), and
+      // role="option" (an aria-activedescendant listbox: its box has the keys).
+      // Exceptions carry an eslint-disable comment with the reason and are listed
+      // in test/ui/a11yStatic.test.ts (10 at most).
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "JSXOpeningElement[name.name=/^(div|span)$/]:has(> JSXAttribute[name.name='onClick']:not([value.expression.body.callee.property.name='stopPropagation']):not([value.expression.name=/^stop/])):not(:has(> JSXAttribute[name.name='role'])):not(:has(> JSXAttribute[name.name='onKeyDown']))",
+          message:
+            'onClick on a <div>/<span> without role and onKeyDown is mouse-only: use <button>, ui/ListRow or pressable().',
+        },
+        {
+          selector:
+            "JSXOpeningElement[name.name=/^(div|span)$/]:has(> JSXAttribute[name.name='onClick']):has(> JSXAttribute[name.name='role']):not(:has(> JSXAttribute[name.name='role'][value.value='option'])):not(:has(> JSXAttribute[name.name='onKeyDown'])):not(:has(> JSXSpreadAttribute))",
+          message:
+            'onClick with a role but no onKeyDown: Enter/Space do nothing. Add a key handler or use pressable().',
+        },
+      ],
     },
   },
 );

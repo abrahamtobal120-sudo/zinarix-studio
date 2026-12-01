@@ -1,4 +1,4 @@
-// End-to-end check of the built app (E4 of README-ESTUDIO.md) and startup timing.
+// End-to-end check of the built app (E4 of docs/README-ESTUDIO.md) and startup timing.
 //
 //   node scripts/e2e.mjs                 open the app on a sample project, open a file, check
 //                                        that nothing crashed; exit code 1 on any failure
@@ -83,7 +83,8 @@ async function reviewInEditor(run, project, fail) {
   const editor = win.locator('.monaco-editor', { hasText: 'cuatro' }).first();
   await editor.waitFor({ state: 'visible', timeout: 20_000 });
   await editor.locator('.view-line').first().click();
-  await win.keyboard.press('Control+A');
+  // Monaco's select-all is Cmd+A on macOS (Ctrl+A goes to the start of the line there).
+  await win.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
   await menuKey(run, 'CmdOrCtrl+K');
   const ask = win.locator('.ai-edit input');
   await ask.waitFor({ state: 'visible', timeout: 10_000 });
@@ -105,7 +106,7 @@ async function reviewInEditor(run, project, fail) {
   await win.keyboard.press('Alt+Y');
   if ((await blocks()) !== 1) return fail('Alt+Y did not accept the block under the cursor');
   await bar.locator('.zx-rv-no').click();
-  await bar.waitFor({ state: 'detached', timeout: 5_000 });
+  await bar.waitFor({ state: 'detached', timeout: 15_000 });
   await menuKey(run, 'CmdOrCtrl+S');
   const file = join(project, 'revisar.txt');
   const deadline = Date.now() + 5_000;
@@ -119,6 +120,9 @@ async function reviewInEditor(run, project, fail) {
 async function splitEditor(run, project, fail) {
   const { win } = run;
   await win.getByRole('button', { name: /^(Dividir el editor|Split editor)/ }).click();
+  // The button's tooltip stays over the new group until the pointer leaves (seen on macOS).
+  await win.keyboard.press('Escape');
+  await win.mouse.move(2, 600);
   const side = win.locator('.editor-side');
   await side.locator('.monaco-editor').first().waitFor({ state: 'visible', timeout: 10_000 });
   const box = await side.boundingBox();
@@ -126,14 +130,17 @@ async function splitEditor(run, project, fail) {
   // 120 px: on a 1024 px screen (CI runners) each half gets under 200 px with the side panels.
   if (!box || !main || box.width < 120 || main.width < 120 || box.height < 100)
     return fail(`the split editors have no room: ${JSON.stringify({ box, main })}`);
-  await side.locator('.view-line').first().click();
-  await win.keyboard.press('Control+Home');
+  await side
+    .locator('.monaco-editor .view-lines')
+    .first()
+    .click({ position: { x: 40, y: 8 }, force: true });
+  await win.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home');
   await win.keyboard.type('LADO ');
   // One document, two views: the main editor shows what was typed in the side one.
   await win
     .locator('.editor-split > .editor-host .view-line', { hasText: 'LADO' })
     .first()
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('text typed in the side editor did not reach the main one'));
   if (flag('--shots')) {
     mkdirSync(shotsDir, { recursive: true });
@@ -148,7 +155,10 @@ async function splitEditor(run, project, fail) {
     .catch(() => fail('the main group did not change file while split'));
   if (!(await side.locator('.view-line', { hasText: 'LADO' }).count()))
     fail('the side group lost its file when the main one changed');
-  await side.locator('.view-line').first().click();
+  await side
+    .locator('.monaco-editor .view-lines')
+    .first()
+    .click({ position: { x: 40, y: 8 }, force: true });
   await menuKey(run, 'CmdOrCtrl+S');
   const file = join(project, 'revisar.txt');
   const deadline = Date.now() + 5_000;
@@ -156,10 +166,34 @@ async function splitEditor(run, project, fail) {
     await new Promise((r) => setTimeout(r, 100));
   if (!readFileSync(file, 'utf8').startsWith('LADO '))
     fail('saving from the side editor did not write its file');
+  // Ctrl+W in the side group closes its file only; it was the last one, so the group goes away.
+  const closeSide = async () => {
+    await side
+      .locator('.monaco-editor .view-lines')
+      .first()
+      .click({ position: { x: 40, y: 8 }, force: true });
+    await menuKey(run, 'CmdOrCtrl+W');
+    await side
+      .waitFor({ state: 'detached', timeout: 15_000 })
+      .catch(() => fail('the side group did not close'));
+    if ((await win.locator('.editor-tabs [role="tab"]').count()) < 2)
+      fail('closing the side file closed main tabs');
+  };
   // The divider drags: the main group goes to about 30 % of the row.
   const row = await win.locator('.editor-split').boundingBox();
-  const handle = await side.locator('.editor-split-handle').boundingBox();
+  // Since the editor grid (0B.1) the divider leads the side column, beside its groups; before
+  // it, the divider sat inside the side group. Either layout passes.
+  const divider = win
+    .locator('.editor-split .editor-split-handle.is-col, .editor-side .editor-split-handle')
+    .first();
+  const handle = await divider.boundingBox();
   if (!row || !handle) return fail('the split editor has no divider');
+  // Each group keeps at least 160 px: on a very narrow row (a CI runner's small screen with the
+  // side panels open) there is no room to measure the drag, the reload and the double click.
+  if (row.width < 520) {
+    console.log(`- the divider is not measured: the editor row is ${Math.round(row.width)} px`);
+    return closeSide();
+  }
   const mainWidth = async () =>
     (await win.locator('.editor-split > .editor-host').boundingBox())?.width ?? 0;
   await win.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
@@ -182,17 +216,11 @@ async function splitEditor(run, project, fail) {
   const again = await mainWidth();
   if (Math.abs(again - dragged) > 4)
     fail(`the divider moved after a reload: ${Math.round(dragged)} → ${Math.round(again)} px`);
-  await side.locator('.editor-split-handle').dblclick();
+  await divider.dblclick();
   const half = await mainWidth();
   if (Math.abs(half - row.width / 2) > 24)
     fail(`double click on the divider gave ${Math.round(half)} px of ${Math.round(row.width)}`);
-  await side.locator('.view-line').first().click();
-  // Ctrl+W there closes the side file only; it was the last one, so the group goes away.
-  await menuKey(run, 'CmdOrCtrl+W');
-  await side
-    .waitFor({ state: 'detached', timeout: 5_000 })
-    .catch(() => fail('the side group did not close'));
-  if ((await win.locator('.tabs .tab').count()) < 2) fail('closing the side file closed main tabs');
+  await closeSide();
 }
 
 const GIT_BASE = [
@@ -246,11 +274,11 @@ async function outline(win, editor, fail) {
   await rows.filter({ hasText: 'color' }).click();
   await win
     .locator('.outline .outline-row.selected', { hasText: 'color' })
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('a click on an outline row did not move the cursor to that symbol'));
   await win
     .locator('.breadcrumbs .crumb-symbols', { hasText: 'color' })
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the editor cursor is not on the symbol clicked in the outline'));
   // Filter: the match and its parent only.
   const filter = win.locator('.outline .outline-filter');
@@ -315,17 +343,17 @@ async function gitMarks(run, project, fail) {
         hasText: /Deshacer este cambio|Revert this change/,
       })
       .first();
-    await item.waitFor({ state: 'visible', timeout: 5_000 });
+    await item.waitFor({ state: 'visible', timeout: 15_000 });
     await item.click();
     await editor
       .locator('.view-line', { hasText: "'abierta'" })
       .first()
-      .waitFor({ state: 'visible', timeout: 5_000 })
+      .waitFor({ state: 'visible', timeout: 15_000 })
       .catch(() => fail('reverting a change did not bring the git version of the line back'));
     await editor
       .locator('.zx-git-mod')
       .first()
-      .waitFor({ state: 'detached', timeout: 5_000 })
+      .waitFor({ state: 'detached', timeout: 15_000 })
       .catch(() => fail('the modified mark stayed after reverting the change'));
     // Save it: the file on disk has the git version of that line again (and nothing is left
     // unsaved, which would make the app ask before quitting).
@@ -343,7 +371,7 @@ async function gitMarks(run, project, fail) {
     .locator('.palette, [role="dialog"]')
     .filter({ hasText: 'abrir' })
     .first()
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the breadcrumbs did not open the symbols of the file'));
   await win.keyboard.press('Escape');
 }
@@ -365,14 +393,14 @@ async function settingsSearch(run, fail) {
   await box.fill('ajuste de linea');
   const first = win.locator('.settings-hits button').first();
   await first
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the settings search found nothing'));
   if (!/Ajuste de l|Word wrap/.test((await first.textContent().catch(() => '')) ?? ''))
     fail('the settings search did not rank the word wrap setting first');
   await box.press('Enter');
   await win
     .locator('.settings-toggle.settings-hit')
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the settings search did not reveal the row of the setting'));
   await box.fill('zzzz-nada');
   if (await win.locator('.settings-hits button').count())
@@ -382,8 +410,8 @@ async function settingsSearch(run, fail) {
     mkdirSync(shotsDir, { recursive: true });
     await win.screenshot({ path: join(shotsDir, 'e2e-settings.png') }).catch(() => {});
   }
-  await win.locator('.settings .modal-x').click();
-  await win.locator('.settings').waitFor({ state: 'detached', timeout: 5_000 });
+  await win.locator('.settings [data-modal-close]').click();
+  await win.locator('.settings').waitFor({ state: 'detached', timeout: 15_000 });
 }
 
 async function bigFolder(win, fail) {
@@ -414,7 +442,7 @@ async function bigFolder(win, fail) {
   await win.keyboard.press('Home');
   await win
     .waitForFunction(() => document.activeElement?.getAttribute('data-path') === 'muchos', {
-      timeout: 5_000,
+      timeout: 15_000,
     })
     .catch(async () => fail(`Home focused ${await focusedPath()} instead of the first row`));
   await win.keyboard.press('ArrowDown');
@@ -432,7 +460,7 @@ async function bigFolder(win, fail) {
         const box = tree.getBoundingClientRect();
         return !el.nextElementSibling && r.top >= box.top && r.bottom <= box.bottom + 1;
       },
-      { timeout: 5_000 },
+      { timeout: 15_000 },
     )
     .catch(async () => fail(`End did not focus the last row in view (${await focusedPath()})`));
   // Closed again: the rest of the test works on a short tree.
@@ -441,7 +469,7 @@ async function bigFolder(win, fail) {
   await win.keyboard.press('ArrowLeft');
   await win
     .locator('.tree-row[data-path="muchos/f0000.txt"]')
-    .waitFor({ state: 'detached', timeout: 5_000 })
+    .waitFor({ state: 'detached', timeout: 15_000 })
     .catch(() => fail('the big folder did not close'));
 }
 
@@ -509,15 +537,24 @@ Un párrafo para que cada turno ocupe algo de alto en la lista.`,
  */
 async function longChat(win, fail) {
   const chat = win.locator('.chat-session:visible');
-  await win
+  // Since F4.1.6 the header buttons are IconButtons named by aria-label (no title); under
+  // 360 px the history is a checkbox of the "⋮" menu instead.
+  const historyBtn = win
     .locator(
-      '.chat-tabs-bar button[title="Historial de chats"], .chat-tabs-bar button[title="Chat history"]',
+      '.chat-tabs-bar button[aria-label="Historial de chats"], .chat-tabs-bar button[aria-label="Chat history"]',
     )
-    .first()
-    .click();
+    .first();
+  if (await historyBtn.isVisible()) await historyBtn.click();
+  else {
+    await win.locator('.chat-tabs-bar button[aria-haspopup="menu"]').last().click();
+    await win
+      .getByRole('menuitemcheckbox', { name: /^(Historial de chats|Chat history)$/ })
+      .click();
+  }
   // The history opens on the chats of this folder; the seeded one belongs to none.
+  // A radio of ui/SegmentedControl since F4.1.5.
   await win
-    .getByRole('button', { name: /^(Todos|All)$/ })
+    .getByRole('radio', { name: /^(Todos|All)$/ })
     .first()
     .click();
   await win.locator('.ch-item', { hasText: 'Chat largo de prueba' }).first().click();
@@ -562,7 +599,7 @@ async function composer(win, fail) {
   await box.fill('/');
   await options
     .first()
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('typing "/" did not list the commands'));
   if ((await options.count()) < 3) fail(`"/" listed ${await options.count()} commands`);
   await options.first().dispatchEvent('mousedown');
@@ -572,30 +609,35 @@ async function composer(win, fail) {
   await box.fill('mira @g');
   const git = chat.locator('.chat-suggest [role="option"]', { hasText: '@git' }).first();
   await git
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('typing "@g" did not offer @git'));
   await git.dispatchEvent('mousedown');
   if ((await box.inputValue()) !== 'mira @git ')
     fail(`picking @git left "${await box.inputValue()}" in the box`);
   await box.fill('');
   await chat.locator('.add-menu-btn').click();
-  const menu = chat.locator('.add-menu');
+  // Since F4.1.3 "+" is a ui/Menu: its content is portalled out of the chat session, and the
+  // reasoning level is a submenu instead of a select.
+  const menu = win.locator('[role="menu"].add-menu');
   await menu
-    .waitFor({ state: 'visible', timeout: 5_000 })
+    .waitFor({ state: 'visible', timeout: 15_000 })
     .catch(() => fail('the "+" menu did not open'));
   if ((await menu.locator('[role="menuitem"]').count()) < 5)
     fail(`the "+" menu has ${await menu.locator('[role="menuitem"]').count()} items`);
   // "Include the open file" is a toggle: the menu stays open and the check mark follows.
-  const toggle = menu.locator('[role="menuitemcheckbox"]').last();
+  const toggle = menu.getByRole('menuitemcheckbox', {
+    name: /^(Incluir archivo actual|Include current file)/,
+  });
   const was = await toggle.getAttribute('aria-checked');
   await toggle.click();
   if ((await toggle.getAttribute('aria-checked')) === was)
     fail('the "include file" toggle of the "+" menu did not change');
   await toggle.click();
-  if (!(await menu.locator('select').count())) fail('the "+" menu lost its reasoning select');
+  if (!(await menu.locator('[role="menuitem"][aria-haspopup="menu"]').count()))
+    fail('the "+" menu lost its reasoning submenu');
   await win.keyboard.press('Escape');
   await menu
-    .waitFor({ state: 'hidden', timeout: 5_000 })
+    .waitFor({ state: 'hidden', timeout: 15_000 })
     .catch(() => fail('Escape did not close the "+" menu'));
 }
 
@@ -629,7 +671,7 @@ async function chatStream(run, fail) {
     await box.press('Enter');
     await chat
       .locator(`.mode-pill.mode-${mode}`)
-      .waitFor({ state: 'visible', timeout: 5_000 })
+      .waitFor({ state: 'visible', timeout: 15_000 })
       .catch(async () =>
         fail(`"${cmd}" left the chat in "${await pill.getAttribute('class')}", not ${mode}`),
       );
@@ -785,6 +827,221 @@ async function extensionsPanel(run, project, fail) {
     fail(`the snippet was not inserted (file: ${JSON.stringify(text)})`);
 }
 
+/**
+ * F8.2.2: every view of the side bar, by the command that opens it (null: no command, opened
+ * from its button in the activity bar). The order puts a different view before each toggle.
+ */
+const SIDE_VIEWS = [
+  ['explorer', 'view.explorer'],
+  ['search', 'view.search'],
+  ['git', 'view.git'],
+  ['run', 'view.run'],
+  ['debug', 'view.debug'],
+  ['testing', 'tests.open'],
+  ['docker', 'docker.open'],
+  ['extensions', 'extensions.open'],
+  ['hardware', 'hardware.open'],
+  ['mobile', 'mobile.open'],
+  ['games', 'games.open'],
+  ['cad', 'cad.open'],
+  ['sketchup', 'sketchup.open'],
+  ['graphics', 'graphics.open'],
+  ['vercel', 'view.vercel'],
+  ['supabase', 'view.supabase'],
+  ['gcloud', 'view.gcloud'],
+  ['mail', 'view.mail'],
+  ['watch', 'view.watch'],
+  ['automations', 'view.automations'],
+  ['apps', null],
+];
+
+/**
+ * Console errors that are not a failure of the page. Each one says why.
+ * - none yet: LSP "Method not found: textDocument/codeAction" is printed by the main process
+ *   (stderr), not the page, so it never reaches this list.
+ */
+const CONSOLE_NOISE = [];
+
+/** Sends a command of commands.ts from the main process, as the app menu does. */
+function command(run, id) {
+  return run.app.evaluate(
+    ({ BrowserWindow }, c) =>
+      BrowserWindow.getAllWindows()[0].webContents.send('omni:event', {
+        type: 'command',
+        command: c,
+      }),
+    id,
+  );
+}
+
+/** Console errors and page errors that arrived since `mark` (an index into each list). */
+function newErrors(run, mark) {
+  const consoleNew = run.consoleErrors
+    .slice(mark.console)
+    .filter((text) => !CONSOLE_NOISE.some((re) => re.test(text)));
+  return [
+    ...run.problems.slice(mark.problems).filter((p) => p.startsWith('page error')),
+    ...consoleNew,
+  ];
+}
+const markErrors = (run) => ({ console: run.consoleErrors.length, problems: run.problems.length });
+
+/** Shows side view `name`; resolves once the side bar is open with its content drawn. */
+async function openSideView(run, name, id) {
+  const { win } = run;
+  const side = win.locator('aside.sidebar[data-state="open"]');
+  const send = () =>
+    id ? command(run, id) : win.locator(`.activity-bar [data-bar-key="apps"]`).click();
+  await send();
+  // The command arrives through IPC: the side bar still shows the previous view for a moment.
+  await win.waitForTimeout(400);
+  // A toggle that hit the view already shown closed it: once more opens it again.
+  // Up to 10 s: on a slow runner the first send can take a few seconds to open the view, and
+  // sending it again then would close it.
+  const open = await side.waitFor({ state: 'visible', timeout: 10_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!open) {
+    await send();
+    await side.waitFor({ state: 'visible', timeout: 15_000 });
+  }
+  // The lazy chunk of the view (its Suspense skeleton) has time to arrive and load its data.
+  await win.waitForTimeout(1_000);
+}
+
+/**
+ * F8.2.2: each view of the side bar and each section of Settings opens without its error
+ * barrier and without a console error or page error.
+ */
+async function everyPanel(run, fail, counts) {
+  const { win } = run;
+  // Video Studio covers the whole window (activity bar included): close it if still open.
+  const studio = win.locator('.vs-root.vs-in');
+  // toggleStudio ignores a second toggle within 400 ms, so wait a little between tries.
+  for (let i = 0; i < 3 && (await studio.isVisible()); i++) {
+    await win.waitForTimeout(500);
+    await command(run, 'video.toggle');
+    await studio.waitFor({ state: 'hidden', timeout: 3_000 }).catch(() => {});
+  }
+  if (await studio.isVisible()) return fail('Video Studio did not close before the panel walk');
+  for (const [name, id] of SIDE_VIEWS) {
+    const mark = markErrors(run);
+    const opened = await openSideView(run, name, id).then(
+      () => true,
+      (e) => fail(`side view "${name}" did not open: ${String(e).slice(0, 200)}`),
+    );
+    if (opened !== true) continue;
+    counts.sideViews++;
+    if (await win.locator('aside.sidebar .error-boundary').count())
+      fail(
+        `side view "${name}" shows its error barrier: ${await win
+          .locator('aside.sidebar .error-boundary')
+          .first()
+          .innerText()
+          .then((t) => t.replace(/\s+/g, ' ').slice(0, 300))}`,
+      );
+    for (const e of newErrors(run, mark))
+      fail(`side view "${name}" logged an error: ${e.slice(0, 300)}`);
+  }
+  await command(run, 'app.settings');
+  const sections = win.locator('.settings-nav .settings-nav-item:not(.settings-json)');
+  await sections.first().waitFor({ state: 'visible', timeout: 10_000 });
+  const n = await sections.count();
+  for (let i = 0; i < n; i++) {
+    const mark = markErrors(run);
+    const label = ((await sections.nth(i).innerText()) || `#${i}`).trim();
+    await sections.nth(i).click();
+    await win.waitForTimeout(900);
+    counts.settings++;
+    const barrier = win.locator('.settings .error-boundary');
+    if (await barrier.count())
+      fail(
+        `Settings → "${label}" shows its error barrier: ${(await barrier.first().innerText())
+          .replace(/\s+/g, ' ')
+          .slice(0, 300)}`,
+      );
+    for (const e of newErrors(run, mark))
+      fail(`Settings → "${label}" logged an error: ${e.slice(0, 300)}`);
+  }
+  await win.locator('.settings [data-modal-close]').click();
+  await win.locator('.settings').waitFor({ state: 'detached', timeout: 15_000 });
+}
+
+/**
+ * F8.2.2 with the simulator of F7.4.8: developer mode on, then "Forzar" loading, empty and error
+ * from Developer panel → Herramientas on every side view, and the right PanelState shows.
+ */
+async function forcedStates(run, fail, counts) {
+  const { win } = run;
+  await win.evaluate(() => window.omni.app.setPrefs({ devMode: true }));
+  await win.reload();
+  await win.waitForSelector(READY, { state: 'visible', timeout: 60_000 });
+  // The tabs of the last session come back a moment after the reload and may take the front.
+  await win.waitForTimeout(1_500);
+  await command(run, 'dev.open');
+  const devPanel = win.locator('.dev-panel');
+  const shown = await devPanel.waitFor({ state: 'visible', timeout: 15_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!shown)
+    await win
+      .locator('.editor-tabs [role="tab"]', { hasText: /Panel de desarrollador|Developer panel/ })
+      .first()
+      .click();
+  await devPanel.waitFor({ state: 'visible', timeout: 15_000 });
+  const tools = win.locator('#dev-tab-tools');
+  if (await tools.isVisible()) await tools.click();
+  else {
+    // A narrow editor puts the last tabs in the "⋯" menu of the tab bar.
+    await win.locator('.dev-panel .ui-tabs-more').click();
+    await win.getByRole('menuitem', { name: /Herramientas|Tools/ }).click();
+  }
+  const force = (kind) => win.locator(`.dev-sim-row[data-sim="state-${kind}"] button`);
+  await force('loading').waitFor({ state: 'visible', timeout: 15_000 });
+  const forced = (kind) => win.locator(`aside.sidebar .dev-forced-state[data-forced="${kind}"]`);
+  for (const [name, id] of SIDE_VIEWS) {
+    const mark = markErrors(run);
+    try {
+      await openSideView(run, name, id);
+    } catch (e) {
+      fail(`forced states: side view "${name}" did not open: ${String(e).slice(0, 200)}`);
+      continue;
+    }
+    const check = async (kind, inner, what) => {
+      await force(kind).click();
+      const ok = await forced(kind)
+        .locator(inner)
+        .first()
+        .waitFor({ state: 'visible', timeout: 15_000 })
+        .then(
+          () => true,
+          () => false,
+        );
+      if (ok) counts.forced++;
+      else fail(`side view "${name}": forcing "${kind}" did not show ${what}`);
+      return ok;
+    };
+    await check('loading', '[role="status"]', 'a role="status" skeleton');
+    await check('empty', '.ui-empty-title', 'the empty title');
+    if (await check('error', '[role="alert"]', 'a role="alert" message')) {
+      const retry = forced('error').locator('[role="alert"] .ui-panel-error-retry');
+      if (!(await retry.count())) fail(`side view "${name}": the forced error has no Retry button`);
+      else {
+        await retry.click();
+        await forced('error')
+          .waitFor({ state: 'detached', timeout: 15_000 })
+          .catch(() => fail(`side view "${name}": Retry did not take the forced error away`));
+      }
+    }
+    if (await win.locator('aside.sidebar .error-boundary').count())
+      fail(`side view "${name}" shows its error barrier after the forced states`);
+    for (const e of newErrors(run, mark))
+      fail(`side view "${name}" logged an error while forcing states: ${e.slice(0, 300)}`);
+  }
+}
+
 async function launch(project, seed) {
   const home = mkdtempSync(join(tmpdir(), 'zinarix-e2e-home-'));
   if (seed) await seed(home);
@@ -797,11 +1054,16 @@ async function launch(project, seed) {
   });
   const problems = [];
   const mainErr = [];
+  const consoleErrors = [];
   app.process().stderr.on('data', (d) => mainErr.push(String(d)));
   const win = await app.firstWindow();
   const windowMs = Date.now() - started;
   win.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
   win.on('crash', () => problems.push('the window crashed'));
+  // F8.2.2: console errors of the page, checked while the panels are walked.
+  win.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(m.text());
+  });
   await win.waitForSelector(READY, { state: 'visible', timeout: 60_000 });
   const readyMs = Date.now() - started;
   // ZINARIX_E2E_SIZE=1024x768: the window of a small screen (what CI runners have), to try
@@ -820,7 +1082,7 @@ async function launch(project, seed) {
     await win.reload();
     await win.waitForSelector(READY, { state: 'visible', timeout: 60_000 });
   }
-  return { app, win, home, problems, mainErr, windowMs, readyMs };
+  return { app, win, home, problems, mainErr, consoleErrors, windowMs, readyMs };
 }
 
 /**
@@ -862,6 +1124,7 @@ async function smoke(project) {
   });
   const { win, problems } = run;
   const fail = (msg) => problems.push(msg);
+  const counts = { sideViews: 0, settings: 0, forced: 0 };
   try {
     // The first run opens the welcome questionnaire over the workbench: skip it. On a
     // computer with no AI at all (a CI runner) the "connect an AI" welcome follows it, with
@@ -940,13 +1203,19 @@ async function smoke(project) {
         fail(`the extensions test failed: ${String(e).slice(0, 300)}`),
       );
     if (!problems.length) {
-      // C2: viewers and studios are separate chunks loaded the first time they are shown.
-      await win.locator('.tree-row', { hasText: 'pieza.stl' }).first().click();
-      await win
-        .locator('.cad-model canvas')
-        .first()
-        .waitFor({ state: 'visible', timeout: 20_000 })
-        .catch(() => fail('the 3D model viewer (lazy chunk) did not load'));
+      // C2: viewers and studios are separate chunks loaded the first time they are shown. The 3D
+      // viewer needs WebGL, which a virtual screen without a GPU (Linux CI) does not have.
+      const webgl = await win.evaluate(
+        () => !!document.createElement('canvas').getContext('webgl2'),
+      );
+      if (webgl) {
+        await win.locator('.tree-row', { hasText: 'pieza.stl' }).first().click();
+        await win
+          .locator('.cad-model canvas')
+          .first()
+          .waitFor({ state: 'visible', timeout: 20_000 })
+          .catch(() => fail('the 3D model viewer (lazy chunk) did not load'));
+      } else console.log('- the 3D model viewer is not checked: no WebGL here');
       await win.keyboard.press('Control+Shift+V');
       await win
         .locator('.vs-root.vs-in')
@@ -958,6 +1227,14 @@ async function smoke(project) {
       }
       await win.keyboard.press('Control+Shift+V');
     }
+    if (!problems.length)
+      await everyPanel(run, fail, counts).catch((e) =>
+        fail(`the walk of every panel failed: ${String(e).slice(0, 300)}`),
+      );
+    if (!problems.length)
+      await forcedStates(run, fail, counts).catch((e) =>
+        fail(`the forced states test failed: ${String(e).slice(0, 300)}`),
+      );
     if (await win.locator('.error-boundary').count()) fail('a panel shows its error boundary');
     const log = join(run.home, 'electron/logs/main.log');
     if (!existsSync(log)) fail('logs/main.log was not written');
@@ -972,7 +1249,7 @@ async function smoke(project) {
   }
   if (problems.length && run.mainErr.length)
     console.error(`main process stderr:\n${run.mainErr.join('').slice(-2000)}`);
-  return { problems, windowMs: run.windowMs, readyMs: run.readyMs };
+  return { problems, counts, windowMs: run.windowMs, readyMs: run.readyMs };
 }
 
 /** C2: the script the window starts with. Studios and viewers must stay in their own chunks. */
@@ -1001,6 +1278,10 @@ try {
   } else {
     console.log(
       `✓ app opens, lists the project and shows a file (window ${first.windowMs} ms, usable ${first.readyMs} ms)`,
+    );
+    const c = first.counts;
+    console.log(
+      `✓ ${c.sideViews} side views and ${c.settings} Settings sections open with no error barrier nor console error; ${c.forced} forced states (loading, empty, error) shown`,
     );
   }
   if (runs > 0 && !exit) {

@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ScanResultView } from '../../shared/api';
 import { t } from '../i18n';
 import { api, newRequestId, setState } from '../store';
+import { Button, Checkbox, Field, Input, ProgressBar, SegmentedControl, Tooltip } from '../ui';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
+import { ModalCloseButton } from '../ui/Modal';
+import { tcap } from '../tableStrings';
 
 const presets = (): { id: string; label: string; ports?: string }[] => [
   { id: 'top', label: t('scanTop100'), ports: undefined },
@@ -115,38 +118,31 @@ export function Scanner() {
       className="scanner"
       labelledBy="scanner-title"
     >
-      <button className="modal-x" onClick={close} aria-label={t('close')} title={t('close')}>
-        <Icon name="close" size={16} />
-      </button>
+      <ModalCloseButton corner onClick={close} />
       <h2 id="scanner-title">
         <Icon name="wifi" size={16} /> {t('scannerTitle')}
       </h2>
       <p className="dim">{t('scannerIntro')}</p>
 
       <div className="scan-form">
-        <label className="scan-target">
-          {t('scannerTarget')}
-          <input
+        <Field label={t('scannerTarget')} className="scan-target">
+          <Input
             value={target}
             placeholder={t('phScanTarget')}
             spellCheck={false}
             onChange={(e) => setTarget(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && void run()}
           />
-        </label>
+        </Field>
         <div className="scan-presets">
-          {presets().map((p) => (
-            <button
-              key={p.id}
-              className={`scan-chip ${preset === p.id ? 'on' : ''}`}
-              aria-pressed={preset === p.id}
-              onClick={() => setPreset(p.id)}
-            >
-              {p.label}
-            </button>
-          ))}
+          <SegmentedControl
+            label={t('scanPresetsLabel')}
+            options={presets().map((p) => ({ value: p.id, label: p.label }))}
+            value={preset}
+            onValueChange={setPreset}
+          />
           {preset === 'custom' && (
-            <input
+            <Input
               className="scan-ports"
               aria-label={t('scanCustom')}
               value={customPorts}
@@ -156,51 +152,48 @@ export function Scanner() {
             />
           )}
         </div>
-        <label className="scan-opt">
-          <input type="checkbox" checked={service} onChange={(e) => setService(e.target.checked)} />
-          {t('scannerService')}
-        </label>
+        <Checkbox
+          className="scan-opt"
+          checked={service}
+          onChange={(e) => setService(e.target.checked)}
+          label={t('scannerService')}
+        />
       </div>
 
       {isPublic && (
-        <label className={`scan-authorize ${authorized ? 'ok' : ''}`}>
-          <input
-            type="checkbox"
-            checked={authorized}
-            onChange={(e) => setAuthorized(e.target.checked)}
-          />
-          <span>
-            <Icon name="warning" size={13} /> {t('scannerAuthorize')}
-          </span>
-        </label>
+        <Checkbox
+          className={`scan-authorize ${authorized ? 'ok' : ''}`}
+          checked={authorized}
+          onChange={(e) => setAuthorized(e.target.checked)}
+          label={
+            <>
+              <Icon name="warning" size={13} /> {t('scannerAuthorize')}
+            </>
+          }
+        />
       )}
 
       <div className="scan-actions">
         {busy ? (
-          <button className="danger" onClick={stop}>
-            <Icon name="stop" size={13} /> {t('scannerStop')}
-          </button>
+          <Button variant="danger" start={<Icon name="stop" size={13} />} onClick={stop}>
+            {t('scannerStop')}
+          </Button>
         ) : (
-          <button
-            className="primary"
+          <Button
+            variant="primary"
             disabled={!target.trim() || (isPublic && !authorized)}
+            start={<Icon name="play" size={13} />}
             onClick={() => void run()}
           >
-            <Icon name="play" size={13} /> {t('scannerRun')}
-          </button>
+            {t('scannerRun')}
+          </Button>
         )}
         {progress && (
-          <div
-            className="scan-progress"
-            role="progressbar"
-            aria-label={t('scannerTitle')}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={pct}
-            aria-valuetext={`${pct}% (${progress.done}/${progress.total})`}
-          >
-            <div className="scan-bar" style={{ width: `${pct}%` }} />
-            <span aria-hidden="true">{pct}%</span>
+          <div className="scan-progress">
+            <ProgressBar value={pct / 100} label={t('scannerTitle')} />
+            <span aria-hidden="true">
+              {pct}% ({progress.done}/{progress.total})
+            </span>
           </div>
         )}
       </div>
@@ -228,11 +221,12 @@ export function Scanner() {
                 {h.reverse && <span className="dim"> · {h.reverse}</span>}
               </div>
               <table className="scan-table">
+                <caption className="ui-sr-only">{tcap('ports', { host: h.host })}</caption>
                 <thead>
                   <tr>
-                    <th>{t('scannerPort')}</th>
-                    <th>{t('scannerServiceCol')}</th>
-                    <th>{t('scannerVersion')}</th>
+                    <th scope="col">{t('scannerPort')}</th>
+                    <th scope="col">{t('scannerServiceCol')}</th>
+                    <th scope="col">{t('scannerVersion')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -241,9 +235,11 @@ export function Scanner() {
                       <td>
                         {p.port}{' '}
                         {p.risky && (
-                          <span title={t('scannerRisky')} role="img" aria-label={t('scannerRisky')}>
-                            <Icon name="warning" size={12} />
-                          </span>
+                          <Tooltip content={t('scannerRisky')}>
+                            <span role="img" aria-label={t('scannerRisky')}>
+                              <Icon name="warning" size={12} />
+                            </span>
+                          </Tooltip>
                         )}
                       </td>
                       <td>{p.service}</td>
@@ -255,8 +251,10 @@ export function Scanner() {
             </div>
           ))}
           {totalOpen > 0 && (
-            <button
+            <Button
+              variant="ghost"
               className="scan-explain"
+              start={<Icon name="message" size={13} />}
               onClick={() => {
                 close();
                 import('./Chat').then((m) =>
@@ -274,8 +272,8 @@ export function Scanner() {
                 );
               }}
             >
-              <Icon name="message" size={13} /> {t('scannerExplain')}
-            </button>
+              {t('scannerExplain')}
+            </Button>
           )}
         </div>
       )}

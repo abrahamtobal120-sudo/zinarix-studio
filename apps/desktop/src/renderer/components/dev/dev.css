@@ -1,0 +1,769 @@
+@layer features {
+  /* Rediseño F7.4.1: the developer panel, internal editor tab ::dev (DevPanel.tsx). */
+  .dev-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-4) var(--space-6);
+    gap: var(--space-3);
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .dev-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .dev-head-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .dev-title {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+  /* The shared badge text (10 px) is too small for the panel's main label. */
+  .dev-badge {
+    font-size: var(--text-sm);
+  }
+  .dev-privacy {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--fg-dim);
+  }
+  .dev-disable {
+    flex: none;
+  }
+  .dev-tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .dev-view {
+    flex: 1;
+    min-height: 0;
+    padding-top: var(--space-3);
+  }
+
+  /* F7.4.2: "Estado", the state inspector (StateInspector.tsx). */
+  .dev-state {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+  }
+  .dev-state-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+  .dev-state-search {
+    flex: 1 1 14em;
+    min-width: 10em;
+    max-width: 24em;
+  }
+  .dev-state-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-state-path {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .dev-tree {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding-block: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .dev-tree-row {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-1);
+    min-height: var(--target-min);
+    padding-block: 2px;
+    padding-inline-end: var(--space-2);
+    cursor: default;
+  }
+  .dev-tree-row:hover {
+    background: var(--hover);
+  }
+  .dev-tree-row[aria-selected='true'] {
+    background: var(--sel-soft);
+  }
+  .dev-tree-twisty {
+    flex: none;
+    width: 1.2em;
+    color: var(--fg-dim);
+    text-align: center;
+  }
+  .dev-tree-key {
+    flex: none;
+    max-width: 40%;
+    overflow-wrap: anywhere;
+    color: var(--fg-strong);
+  }
+  .dev-tree-key mark {
+    background: var(--sel-soft);
+    color: inherit;
+    outline: 1px solid var(--accent);
+  }
+  .dev-tree-sep {
+    flex: none;
+    color: var(--fg-dim);
+  }
+  .dev-tree-value {
+    /* Leaf values are <code>: no chip of their own, the row already is monospace. */
+    padding: 0;
+    background: none;
+    font: inherit;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dev-tree-value.is-branch,
+  .dev-tree-value.is-null {
+    color: var(--fg-dim);
+  }
+  .dev-tree-value.is-string {
+    color: var(--accent-text);
+  }
+  .dev-tree-value.is-masked {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--fg-dim);
+  }
+
+  /* F7.4.3: "Registro", the live log (LogViewer.tsx). */
+  .dev-log {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+    /* The row layout follows the width the view gets (the chat and the sidebar take theirs). */
+    container: dev-log / inline-size;
+  }
+  .dev-log-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dev-log-levels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .dev-log-filter {
+    flex: 1 1 12em;
+    min-width: 10em;
+    max-width: 22em;
+  }
+  .dev-log-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-log-paused {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--warn);
+  }
+  .dev-log-head,
+  .dev-log-row {
+    display: grid;
+    grid-template-columns: 8.5em 6.5em minmax(5em, 11em) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .dev-log-head {
+    color: var(--fg-dim);
+    font-family: inherit;
+  }
+  /* Narrow (an editor beside the chat, or 200 % text): the message goes on a second line, full
+     width, instead of being squeezed out. The windowed list measures the taller row by itself. */
+  @container dev-log (max-width: 44em) {
+    .dev-log-head,
+    .dev-log-row {
+      grid-template-columns: 8.5em 6.5em minmax(0, 1fr);
+      row-gap: 0;
+    }
+    .dev-log-head .dev-log-msg,
+    .dev-log-row .dev-log-msg {
+      grid-column: 1 / -1;
+    }
+    .dev-log-row {
+      padding-block: 2px;
+    }
+  }
+  .dev-log-list {
+    height: clamp(12em, 50vh, 48em);
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .dev-log-row {
+    min-height: var(--target-min);
+    cursor: default;
+  }
+  .dev-log-row:hover {
+    background: var(--hover);
+  }
+  .dev-log-row[aria-selected='true'] {
+    background: var(--sel-soft);
+  }
+  /* The keyboard's row (aria-activedescendant): the list has the focus, the row shows where. */
+  .dev-log-list:focus-visible .dev-log-row.is-active {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .dev-log-row > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dev-log-time,
+  .dev-log-scope,
+  .dev-log-data {
+    color: var(--fg-dim);
+  }
+  .dev-log-row .dev-log-level {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .dev-log-row.is-warn .dev-log-level {
+    color: var(--warn);
+  }
+  .dev-log-row.is-error .dev-log-level {
+    color: var(--danger);
+  }
+  .dev-log-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .dev-log-detail-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .dev-log-detail-text {
+    margin: 0;
+    max-height: 12em;
+    overflow: auto;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .dev-log-detail-empty {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+
+  /* Rediseño F7.4.4: "Rendimiento" (PerfMonitor.tsx). */
+  .dev-perf {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .dev-perf-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .dev-perf-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .dev-perf-title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  .dev-perf-hint {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-perf-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+  }
+  .dev-perf-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 8em;
+  }
+  .dev-perf-stats dt {
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-perf-stats dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+  }
+  .dev-perf-chart {
+    display: block;
+    width: 100%;
+    max-width: 40em;
+    height: 6em;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+  }
+  .dev-perf-table {
+    width: 100%;
+    max-width: 48em;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .dev-perf-table caption {
+    padding-bottom: var(--space-1);
+    color: var(--fg-dim);
+    text-align: start;
+  }
+  .dev-perf-table th,
+  .dev-perf-table td {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--border);
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+  .dev-perf-table thead th {
+    color: var(--fg-dim);
+    font-weight: 600;
+  }
+  .dev-perf-table tbody th {
+    font-weight: 400;
+  }
+  .dev-perf-table .is-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  /* Rediseño F7.4.5: "Peticiones de IA" (RequestsViewer.tsx). */
+  .dev-req {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-height: 0;
+    container: dev-req / inline-size;
+  }
+  .dev-req-privacy {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-req-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dev-req-select {
+    min-width: 11em;
+  }
+  .dev-req-totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin: 0;
+  }
+  .dev-req-totals > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 7em;
+  }
+  .dev-req-totals dt {
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-req-totals dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .dev-req-head,
+  .dev-req-row {
+    display: grid;
+    grid-template-columns:
+      5.5em minmax(4em, 9em) minmax(0, 1fr) 6.5em 5.5em 6.5em minmax(6em, 9em)
+      6em;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .dev-req-head {
+    color: var(--fg-dim);
+  }
+  /* Narrow (an editor beside the chat, or 200 % text): the figures go on a second line. */
+  @container dev-req (max-width: 56em) {
+    .dev-req-head,
+    .dev-req-row {
+      grid-template-columns: 5.5em minmax(0, 1fr) minmax(0, 1fr) 6.5em;
+      row-gap: 0;
+    }
+    .dev-req-row {
+      padding-block: 2px;
+    }
+  }
+  .dev-req-list {
+    height: clamp(10em, 40vh, 40em);
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .dev-req-row {
+    min-height: var(--target-min);
+    cursor: default;
+    font-family: var(--font-mono);
+  }
+  .dev-req-row:hover {
+    background: var(--hover);
+  }
+  .dev-req-row[aria-selected='true'] {
+    background: var(--sel-soft);
+  }
+  .dev-req-list:focus-visible .dev-req-row.is-active {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .dev-req-head > span,
+  .dev-req-row > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dev-req-time {
+    color: var(--fg-dim);
+  }
+  .dev-req-row .dev-req-status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--ok);
+  }
+  .dev-req-row.is-error .dev-req-status {
+    color: var(--danger);
+  }
+  .dev-req-num {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+  .dev-req-detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .dev-req-detail-title {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .dev-req-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(14em, 100%), 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .dev-req-fields > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .dev-req-fields dt {
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-req-fields dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .dev-req-detail-empty {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+
+  /* F7.4.6: Flags. */
+  .dev-flags {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .dev-flags-intro,
+  .dev-flag-desc {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-flags-bar,
+  .dev-flags-reload,
+  .dev-flags-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .dev-flags-count {
+    flex: 1 1 auto;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-flags-error {
+    color: var(--danger);
+  }
+  .dev-flag-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .dev-flag {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    min-width: 0;
+  }
+  .dev-flag-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dev-flag-id {
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    overflow-wrap: anywhere;
+  }
+  .dev-flag-mark {
+    font-size: var(--text-sm);
+  }
+  .dev-flag-default {
+    white-space: nowrap;
+  }
+  /* F7.4.7: Herramientas. */
+  .dev-tools {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .dev-tools-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .dev-tools-title {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: 600;
+  }
+  .dev-tools-hint {
+    margin: 0;
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+  }
+  .dev-tools-row,
+  .dev-tools-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .dev-tools-error {
+    color: var(--danger);
+  }
+  .dev-tools-resets {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .dev-tools-reset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    min-width: 0;
+  }
+  .dev-tools-reset-text {
+    display: flex;
+    flex: 1 1 16rem;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  /* F7.4.9: the dialog of the diagnostic bundle (portaled, so not under .dev-tools). */
+  .dev-bundle-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .dev-bundle-sections legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+    font-weight: 600;
+  }
+  .dev-bundle-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .dev-bundle-sub {
+    margin-inline-start: var(--space-6);
+  }
+  .dev-bundle-size {
+    margin: 0 0 var(--space-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .dev-bundle-sizing,
+  .dev-bundle-error {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .dev-bundle-error {
+    color: var(--danger);
+  }
+  /* F7.4.9: the read-only tab of the bundle's content (BundleView). */
+  .dev-bundle-view {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+  /* F7.4.8: Simular errores, at the end of Herramientas. */
+  .dev-sim {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--border);
+    min-width: 0;
+  }
+  .dev-sim-heading {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+  .dev-sim-result {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .dev-sim-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .dev-sim-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    min-width: 0;
+  }
+  .dev-sim-row + .dev-sim-row {
+    border-top: 1px solid var(--border);
+  }
+  .dev-sim-text {
+    display: flex;
+    flex: 1 1 16rem;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .dev-sim-chunk {
+    margin-top: var(--space-2);
+    min-width: 0;
+  }
+  .dev-sim-chunk-ok {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--ok);
+  }
+}

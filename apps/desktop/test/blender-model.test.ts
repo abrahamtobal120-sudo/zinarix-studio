@@ -6,15 +6,15 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BlenderModelService, blenderFailure } from '../src/main/blenderModel.js';
-import { Scene3DService } from '../src/main/scene3d.js';
+import { BlenderModelService, blenderFailure } from '../src/main/studio3d/blenderModel.js';
+import { Scene3DService } from '../src/main/studio3d/scene3d.js';
 import {
   describeBlenderOps,
   describeBlenderReport,
   validateBlenderOps,
 } from '../src/shared/blenderOps.js';
 import { analyzeMesh, checkPrint, parseStl } from '../src/shared/mesh3d.js';
-import { runCadTool } from '../src/main/cadTools.js';
+import { runCadTool } from '../src/main/cad/cadTools.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'zs-bmodel-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));

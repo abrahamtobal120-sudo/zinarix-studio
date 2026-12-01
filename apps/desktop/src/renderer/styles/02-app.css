@@ -1,5 +1,20 @@
 /* Part of the old styles.css, cut without reordering a rule. Layer `features`; the order of
  * the layers is declared once, at the top of ui/tokens.css. */
+/* F6.1.1: one focus ring for everything that takes the keyboard. A solid outline in --focus
+ * (>= 3:1 on the background in every theme): unlike box-shadow it survives Windows contrast themes
+ * and is not hidden by the box-shadow of button.primary or of "on" tabs. Layer `base`, under
+ * `components` (ui/) and `features`: a control that draws its own indicator, or only moves the
+ * offset, wins over it. html[data-focus='thick'] is the "thick focus ring" preference. */
+@layer base {
+  html[data-focus='thick'] {
+    --focus-width: 3px;
+  }
+  :focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
 @layer features {
   body.dragging,
   body.dragging * {
@@ -11,14 +26,14 @@
     color: var(--fg);
     background: var(--bg-4);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 5px 11px;
     cursor: pointer;
     transition:
-      background 0.13s ease,
-      border-color 0.13s ease,
-      box-shadow 0.13s ease,
-      transform 0.06s ease;
+      background var(--motion-short) var(--ease-standard),
+      border-color var(--motion-short) var(--ease-standard),
+      box-shadow var(--motion-short) var(--ease-standard),
+      transform var(--motion-micro) var(--ease-standard);
   }
   button:where(:not([data-ui])):hover {
     /* --hover is darker than --bg-4 in the dark theme, so mixing toward --fg always lightens
@@ -27,18 +42,6 @@
   }
   button:where(:not([data-ui])):active {
     transform: translateY(0.5px);
-  }
-  /* Focus ring: a solid outline in --focus (>= 3:1 on the background in every theme). An outline,
-   unlike box-shadow, survives Windows high-contrast mode and is not overridden by the
-   box-shadow of button.primary or of "on" tabs. */
-  button:where(:not([data-ui])):focus-visible,
-  [role='button']:focus-visible,
-  [role='tab']:focus-visible,
-  [role='treeitem']:focus-visible,
-  [role='option']:focus-visible,
-  [role='separator']:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
   }
   button:where(:not([data-ui])):disabled {
     opacity: 0.45;
@@ -73,13 +76,14 @@
     color: var(--fg);
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 6px 9px;
+    /* Replaced by the border, which turns --focus (>= 3:1) with the focus (F6.1.1). */
     outline: none;
     user-select: text;
     transition:
-      border-color 0.13s ease,
-      box-shadow 0.13s ease;
+      border-color var(--motion-short) var(--ease-standard),
+      box-shadow var(--motion-short) var(--ease-standard);
   }
   input:where(:not([data-ui])):focus,
   textarea:where(:not([data-ui])):focus {
@@ -94,9 +98,10 @@
     color: var(--fg);
     background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     min-height: 26px;
     padding: 2px 6px;
+    /* Replaced by the border, which turns --focus (>= 3:1) with the focus (F6.1.1). */
     outline: none;
   }
   select:where(:not([data-ui])):focus-visible {

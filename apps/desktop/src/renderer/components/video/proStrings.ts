@@ -36,6 +36,10 @@ const es = {
   curves: 'Curvas RGB',
   curvesHint:
     'Arrastra los puntos. Clic en la línea agrega uno; doble clic o clic derecho lo quita.',
+  curvesKeys:
+    'Con el teclado: Tab llega a cada punto; las flechas lo mueven (Mayús, de 10 en 10), + agrega uno a su derecha y Supr lo quita.',
+  curvePoint: 'Punto {n} de {of}',
+  curvePointValue: 'entrada {x}, salida {y}',
   cp_sSoft: 'S suave',
   cp_sStrong: 'S fuerte',
   cp_fade: 'Negros lavados',
@@ -98,6 +102,10 @@ const en: typeof es = {
   resetAll: 'Remove correction',
   curves: 'RGB curves',
   curvesHint: 'Drag the points. Click the line to add one; double-click or right-click removes it.',
+  curvesKeys:
+    'With the keyboard: Tab reaches each point; the arrows move it (Shift, by 10), + adds one to its right and Delete removes it.',
+  curvePoint: 'Point {n} of {of}',
+  curvePointValue: 'input {x}, output {y}',
   cp_sSoft: 'Soft S',
   cp_sStrong: 'Strong S',
   cp_fade: 'Faded blacks',

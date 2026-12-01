@@ -91,6 +91,41 @@ const IGNORE_MARK = /\bzinarix-ignore\b|\bnosec\b|gitleaks:allow/;
 const ignored = (lines: string[], i: number): boolean =>
   IGNORE_MARK.test(lines[i]!) || (i > 0 && IGNORE_MARK.test(lines[i - 1]!));
 
+/** A placeholder word where a user name or password would go: "usuario:contraseña@", "<pass>". */
+const PLACEHOLDER_CRED =
+  /^(?:user(?:name)?|usuario|login|pass(?:word)?|contraseña|clave|pwd|secret|x+|\*+|<[^>]*>|\$\{[^}]*\}|\{\{[^}]*\}\}|%[A-Z_]+%)$/i;
+
+/**
+ * True when a match is an example, not a secret (so documentation, hints and UI texts are not
+ * findings): a value cut with "…", a URL whose user / password are the words "user" and
+ * "password", a private-key header without a key after it, or a "password: 'Contraseña'" label.
+ */
+function isPlaceholder(rule: string, m: RegExpExecArray, line: string, next: string): boolean {
+  const after = line.slice(m.index + m[0].length, m.index + m[0].length + 4);
+  if (/^[\s,]*(?:…|\.\.\.)/.test(after) || m[0].includes('…')) return true;
+  if (rule === 'Contraseña en una URL de conexión') {
+    const cred = /:\/\/\[?([^\s:@/'"]+):([^\s@/'"]+)@/.exec(m[0]);
+    return !!cred && (PLACEHOLDER_CRED.test(cred[1]!) || PLACEHOLDER_CRED.test(cred[2]!));
+  }
+  if (rule === 'Llave privada') {
+    // A real key has its base64 body after the header (same line, after a written "\n", or
+    // on the next line).
+    const rest = line.slice(m.index + m[0].length).replace(/^(?:\\n|\s)+/, '');
+    return !/^[A-Za-z0-9+/=]{40,}/.test(rest) && !/^\s*[A-Za-z0-9+/=]{40,}/.test(next);
+  }
+  if (rule === 'Contraseña o secreto escrito en el código') {
+    const v = /[:=]\s*["']([^"']+)["']/.exec(m[0])?.[1] ?? '';
+    // A label ("Password", "Contraseña") or an autocomplete token ("current-password").
+    // ("supersecret" in lower case alone is still a finding: it could be a real password.)
+    return (
+      /^\p{Lu}\p{Ll}+$/u.test(v) ||
+      (/^\p{Ll}+$/u.test(v) && /[^\x20-\x7e]/.test(v)) ||
+      /^(?:new|current)-password$/.test(v)
+    );
+  }
+  return false;
+}
+
 export function scanSecretsInText(path: string, text: string): SecurityFinding[] {
   const out: SecurityFinding[] = [];
   const lines = text.split('\n');
@@ -99,7 +134,7 @@ export function scanSecretsInText(path: string, text: string): SecurityFinding[]
     if (line.length > 2000 || ignored(lines, i)) continue;
     for (const r of SECRET_RULES) {
       const m = r.re.exec(line);
-      if (!m) continue;
+      if (!m || isPlaceholder(r.name, m, line, lines[i + 1] ?? '')) continue;
       out.push({
         severity: r.severity,
         title: r.name,

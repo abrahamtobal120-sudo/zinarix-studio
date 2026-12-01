@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRovingGroup } from '../../a11y';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   FORMAT_PRESETS,
   FPS_CHOICES,
@@ -8,8 +9,17 @@ import {
   sizeFor,
 } from '../../../shared/video';
 import { api, toast } from '../../store';
+import {
+  CLIP_COMMAND_IDS,
+  localCommandFor,
+  setLocalHandlers,
+  singleKeyAllowed,
+} from '../../localShortcuts';
+import { clipOfEvent, runClipKey } from './timelineKeys';
+import { Button, IconButton, Input, Menu, Modal, modalOpen, Tabs, type MenuItem } from '../../ui';
 import { Icon, type IconName } from '../Icon';
-import { ExportDialog, RenderQueue } from './ExportDialog';
+import { Sash } from '../../layout/Sash';
+import { ExportDialog, RenderQueue, RenderQueueDialog } from './ExportDialog';
 import { Inspector } from './Inspector';
 import { AiPanel } from './AiPanel';
 import { Panel3D } from '../three/Panel3D';
@@ -19,7 +29,7 @@ import { rippleToPlayhead, rollToPlayhead, slideSelected, slipSelected } from '.
 import { tp } from './proStrings';
 import { EffectsPanel, MixerPanel, StickersPanel, TextPanel, TransitionsPanel } from './FxPanels';
 import { MediaLibrary, pickAndImport } from './MediaLibrary';
-import { tv, type VideoKey } from './strings';
+import { presetLabel, tv, type VideoKey } from './strings';
 import {
   addMarkerAtPlayhead,
   deleteSelection,
@@ -38,7 +48,6 @@ import {
   commit,
   closeTopPopover,
   getV,
-  holdEscape,
   importPaths,
   loadLayout,
   minimizeStudio,
@@ -55,6 +64,8 @@ import {
   type StudioTab,
 } from './videoStore';
 import { projectDuration } from '../../../shared/video';
+import { tcap } from '../../tableStrings';
+import { keepScrollRegionsReachable } from '../../scrollRegions';
 
 const TABS: { id: StudioTab; key: VideoKey; icon: IconName; phase?: number; soon?: VideoKey }[] = [
   { id: 'media', key: 'tabMedia', icon: 'folder' },
@@ -68,6 +79,10 @@ const TABS: { id: StudioTab; key: VideoKey; icon: IconName; phase?: number; soon
   { id: 'ai', key: 'tabAi', icon: 'cpu' },
   { id: '3d', key: 'tab3d', icon: 'package' },
 ];
+
+/** Id of the left panel, the one panel the studio tabs point at. */
+const LEFT_PANEL = 'vs-left-panel';
+const tabId = (id: StudioTab) => `vs-tab-${id}`;
 
 /** Top bar + tabs + sash, in px (the rest is viewer and timeline). */
 const CHROME_H = 104;
@@ -93,6 +108,12 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
   const [layout, setLayout] = useState<Layout>(loadLayout);
   const [gone, setGone] = useState(!visible);
 
+  // A side panel that scrolls with only text in it gets a Tab stop (scrollRegions.ts).
+  useEffect(() => {
+    const el = root.current;
+    return el ? keepScrollRegionsReachable(el, '.vs-fx-panel') : undefined;
+  }, []);
+
   // Fade out, then take it out of the layout (it stays mounted).
   useEffect(() => {
     if (visible) {
@@ -107,35 +128,6 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
   useEffect(() => saveLayout(layout), [layout]);
   useStudioKeys(visible);
 
-  const drag =
-    (key: 'left' | 'right' | 'timeline', sign: 1 | -1, axis: 'x' | 'y') =>
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      let last = axis === 'x' ? e.clientX : e.clientY;
-      const move = (ev: MouseEvent) => {
-        const now = axis === 'x' ? ev.clientX : ev.clientY;
-        const d = (now - last) * sign;
-        last = now;
-        setLayout((l) => {
-          const lim =
-            key === 'timeline'
-              ? [150, window.innerHeight - CHROME_H - MIN_VIEWER_H]
-              : [200, Math.min(560, window.innerWidth - MIN_VIEWER_W)];
-          // Start from what is on screen (the saved size may be larger than the window allows).
-          const from = key === 'timeline' ? Math.min(l.timeline, lim[1]!) : l[key];
-          return { ...l, [key]: Math.max(lim[0]!, Math.min(lim[1]!, from + d)) };
-        });
-      };
-      const up = () => {
-        window.removeEventListener('mousemove', move);
-        window.removeEventListener('mouseup', up);
-        document.body.classList.remove('dragging');
-      };
-      document.body.classList.add('dragging');
-      window.addEventListener('mousemove', move);
-      window.addEventListener('mouseup', up);
-    };
-
   // Small windows: panels shrink so the viewer always keeps room; the inspector steps aside.
   const win = useWindowSize();
   const narrow = win.w < 900;
@@ -149,6 +141,23 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
   const rightW = Math.max(180, Math.round(wantRight * k));
   // The timeline never pushes the viewer below a usable height.
   const timelineH = Math.max(150, Math.min(layout.timeline, win.h - CHROME_H - MIN_VIEWER_H));
+  // The three separators (layout/Sash: mouse and arrow keys). A drag starts from the size on
+  // screen (the saved one may be larger than the window allows), then adds the movement.
+  const startResize = () =>
+    setLayout((l) => ({
+      ...l,
+      left: showLeft ? leftW : l.left,
+      right: showRight ? rightW : l.right,
+      timeline: timelineH,
+    }));
+  const resize = (key: 'left' | 'right' | 'timeline', sign: 1 | -1) => (delta: number) =>
+    setLayout((l) => {
+      const [lo, hi] =
+        key === 'timeline'
+          ? [150, window.innerHeight - CHROME_H - MIN_VIEWER_H]
+          : [200, Math.min(560, window.innerWidth - MIN_VIEWER_W)];
+      return { ...l, [key]: Math.max(lo, Math.min(hi, l[key] + delta * sign)) };
+    });
 
   const current = TABS.find((x) => x.id === tab)!;
   return (
@@ -177,59 +186,68 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
       <TopBar />
       {tools && !tools.ffmpeg && <div className="vs-banner">{tv('noFfmpeg')}</div>}
       <nav className="vs-tabs">
-        <div className="vs-tabs-scroll" role="tablist" aria-label={tv('title')}>
-          {TABS.map((x) => (
-            <button
-              key={x.id}
-              role="tab"
-              aria-selected={tab === x.id}
-              className={tab === x.id ? 'on' : ''}
-              onClick={() => {
-                setV({ tab: x.id });
-                if (!layout.showLeft) setLayout((l) => ({ ...l, showLeft: true }));
-              }}
-            >
-              <Icon name={x.icon} size={15} />
-              <span>{tv(x.key)}</span>
-              {x.phase && <i className="vs-tab-soon" aria-hidden="true" />}
-            </button>
-          ))}
+        <div
+          className="vs-tabs-scroll"
+          // A click on the tab already chosen still brings back a hidden left panel.
+          onClickCapture={(e) => {
+            if (!layout.showLeft && (e.target as Element).closest('[role="tab"]'))
+              setLayout((l) => ({ ...l, showLeft: true }));
+          }}
+        >
+          <Tabs
+            label={tv('studioPanels')}
+            moreLabel={tv('morePanels')}
+            overflow="menu"
+            value={tab}
+            panelId={LEFT_PANEL}
+            onValueChange={(v) => {
+              setV({ tab: v as StudioTab });
+              if (!layout.showLeft) setLayout((l) => ({ ...l, showLeft: true }));
+            }}
+            items={TABS.map((x) => ({
+              value: x.id,
+              id: tabId(x.id),
+              label: tv(x.key),
+              icon: <Icon name={x.icon} size={15} />,
+            }))}
+          />
         </div>
         <div className="vs-tabs-tools">
-          <button
-            className="vs-icon-btn"
-            title={tv('shortcuts')}
+          <IconButton
             aria-label={tv('shortcuts')}
+            shortcut="?"
+            tooltipSide="bottom"
+            icon={<Icon name="keyboard" size={15} />}
             onClick={() => setV({ dialog: 'shortcuts' })}
-          >
-            <Icon name="keyboard" size={15} />
-          </button>
-          <button
-            className={`vs-icon-btn ${layout.showLeft ? 'on' : ''}`}
+          />
+          <IconButton
             aria-label={tv('togglePanel')}
-            aria-pressed={layout.showLeft}
-            title={tv('togglePanel')}
+            tooltipSide="bottom"
+            pressed={layout.showLeft}
+            icon={<Icon name="columns" size={15} />}
             onClick={() => setLayout((l) => ({ ...l, showLeft: !l.showLeft }))}
-          >
-            <Icon name="columns" size={15} />
-          </button>
+          />
           {!narrow && (
-            <button
-              className={`vs-icon-btn ${layout.showRight ? 'on' : ''}`}
+            <IconButton
               aria-label={tv('toggleInspector')}
-              aria-pressed={layout.showRight}
-              title={tv('toggleInspector')}
+              tooltipSide="bottom"
+              pressed={layout.showRight}
+              icon={<Icon name="settings" size={15} />}
               onClick={() => setLayout((l) => ({ ...l, showRight: !l.showRight }))}
-            >
-              <Icon name="settings" size={15} />
-            </button>
+            />
           )}
         </div>
       </nav>
       <div className="vs-main">
         {showLeft && (
           <>
-            <section className="vs-left" style={{ width: leftW }} aria-label={tv(current.key)}>
+            <section
+              id={LEFT_PANEL}
+              className="vs-left"
+              style={{ width: leftW }}
+              role="tabpanel"
+              aria-labelledby={tabId(tab)}
+            >
               {tab === 'media' ? (
                 <MediaLibrary />
               ) : tab === 'easy' ? (
@@ -264,11 +282,12 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
                 </div>
               )}
             </section>
-            <div
-              className="vs-sash vs-sash-x"
-              role="separator"
-              aria-orientation="vertical"
-              onMouseDown={drag('left', 1, 'x')}
+            <Sash
+              dir="x"
+              className="vs-sash"
+              label={tv('resizeLeft')}
+              onStart={startResize}
+              onDrag={resize('left', 1)}
             />
           </>
         )}
@@ -277,11 +296,12 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
         </section>
         {showRight && (
           <>
-            <div
-              className="vs-sash vs-sash-x"
-              role="separator"
-              aria-orientation="vertical"
-              onMouseDown={drag('right', -1, 'x')}
+            <Sash
+              dir="x"
+              className="vs-sash"
+              label={tv('resizeRight')}
+              onStart={startResize}
+              onDrag={resize('right', -1)}
             />
             <section className="vs-right" style={{ width: rightW }}>
               <Inspector />
@@ -289,11 +309,12 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
           </>
         )}
       </div>
-      <div
-        className="vs-sash vs-sash-y"
-        role="separator"
-        aria-orientation="horizontal"
-        onMouseDown={drag('timeline', -1, 'y')}
+      <Sash
+        dir="y"
+        className="vs-sash"
+        label={tv('resizeTimeline')}
+        onStart={startResize}
+        onDrag={resize('timeline', -1)}
       />
       <section className="vs-bottom" style={{ height: timelineH }}>
         <Timeline />
@@ -301,6 +322,7 @@ export function VideoStudio({ shown, visible }: { shown: boolean; visible: boole
       {dialog === 'export' && <ExportDialog />}
       {dialog === 'new' && <NewProjectDialog />}
       {dialog === 'shortcuts' && <ShortcutsDialog />}
+      {dialog === 'queue' && <RenderQueueDialog />}
       {prompt && <PromptBox key={prompt.label} />}
     </div>
   );
@@ -314,20 +336,21 @@ function TopBar() {
   const canUndo = useV((s) => s.past.length > 0);
   const canRedo = useV((s) => s.future.length > 0);
   const undoLabel = useV((s) => s.past.at(-1)?.label);
-  const [menu, setMenu] = useState(false);
-  const menuBox = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const away = (e: MouseEvent) => {
-      if (!menuBox.current?.contains(e.target as Node)) setMenu(false);
-    };
-    const release = holdEscape(() => setMenu(false));
-    window.addEventListener('mousedown', away);
-    return () => {
-      release();
-      window.removeEventListener('mousedown', away);
-    };
-  }, [menu]);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  // Back on the menu button first: a dialog opened from here returns the focus to it.
+  const fromMenu = (run: () => void) => () => {
+    menuBtn.current?.focus();
+    run();
+  };
+  const fileItems: MenuItem[] = [
+    { label: tv('newProject'), onSelect: fromMenu(() => setV({ dialog: 'new' })) },
+    { label: tv('openProject'), onSelect: fromMenu(() => void openProjectFile()) },
+    { type: 'separator' },
+    { label: tv('save'), onSelect: fromMenu(() => void saveProject()) },
+    { label: tv('saveAs'), onSelect: fromMenu(() => void saveProject(true)) },
+    { type: 'separator' },
+    { label: tv('import'), onSelect: fromMenu(() => void pickAndImport()) },
+  ];
   const status = dirty
     ? autosavedAt
       ? tv('autosaved', {
@@ -347,46 +370,22 @@ function TopBar() {
       <div className="vs-logo" aria-hidden="true">
         <Icon name="film" size={18} />
       </div>
-      <span className="vs-brand">Video Studio</span>
+      <span className="vs-brand">{tv('openStudio')}</span>
       <span className="vs-top-sep" aria-hidden="true" />
-      <div className="vs-filemenu" ref={menuBox}>
-        <button
-          className="vs-icon-btn"
-          title={tv('fileMenu')}
-          aria-label={tv('fileMenu')}
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-        >
-          <Icon name="menu" size={16} />
-        </button>
-        {menu && (
-          <div className="vs-menu vs-menu-down" role="menu">
-            {(
-              [
-                [tv('newProject'), () => setV({ dialog: 'new' })],
-                [tv('openProject'), () => void openProjectFile()],
-                [tv('save'), () => void saveProject()],
-                [tv('saveAs'), () => void saveProject(true)],
-                [tv('import'), () => void pickAndImport()],
-              ] as const
-            ).map(([label, run]) => (
-              <button
-                key={label}
-                className="vs-menu-item"
-                role="menuitem"
-                onClick={() => {
-                  setMenu(false);
-                  run();
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <input
+      <Menu
+        label={tv('fileMenu')}
+        items={fileItems}
+        trigger={
+          <IconButton
+            ref={menuBtn}
+            className="vs-filemenu"
+            aria-label={tv('fileMenu')}
+            tooltipSide="bottom"
+            icon={<Icon name="menu" size={16} />}
+          />
+        }
+      />
+      <Input
         className="vs-name"
         aria-label={tv('projectName')}
         value={name}
@@ -403,68 +402,63 @@ function TopBar() {
         <span className="vs-save-text">{status}</span>
       </span>
       <div className="vs-top-mid">
-        <button
-          className="vs-icon-btn"
-          title={undoLabel ? `${tv('undo')} · ${undoLabel}` : tv('undo')}
+        <IconButton
           aria-label={tv('undo')}
+          tooltip={undoLabel ? `${tv('undo')} · ${undoLabel}` : undefined}
+          tooltipSide="bottom"
           disabled={!canUndo}
+          icon={<Icon name="undo" size={16} />}
           onClick={undo}
-        >
-          <Icon name="undo" size={16} />
-        </button>
-        <button
-          className="vs-icon-btn"
-          title={tv('redo')}
+        />
+        <IconButton
           aria-label={tv('redo')}
+          tooltipSide="bottom"
           disabled={!canRedo}
+          icon={<Icon name="undo" size={16} className="vs-flip" />}
           onClick={redo}
-        >
-          <Icon name="undo" size={16} className="vs-flip" />
-        </button>
-        <button
-          className="vs-icon-btn"
-          title={tv('save')}
+        />
+        <IconButton
           aria-label={tv('save')}
+          tooltipSide="bottom"
+          icon={<Icon name="download" size={16} />}
           onClick={() => void saveProject()}
-        >
-          <Icon name="download" size={16} />
-        </button>
+        />
       </div>
       <div className="spacer" />
       <RenderQueue />
-      <button
-        className="vs-ghost vs-back"
-        title={tv('backToChat')}
+      <Button
+        variant="ghost"
+        className="vs-back"
         aria-label={tv('backToChat')}
+        start={<Icon name="agent" size={15} />}
         onClick={() => void closeStudio(true)}
       >
-        <Icon name="agent" size={15} />
         <span className="vs-back-label">{tv('backToChat')}</span>
-      </button>
-      <button
-        className="vs-icon-btn"
-        title={tv('minimize')}
+      </Button>
+      <IconButton
         aria-label={tv('minimize')}
+        tooltipSide="bottom"
+        icon={<Icon name="minimize" size={16} />}
         onClick={minimizeStudio}
-      >
-        <Icon name="minimize" size={16} />
-      </button>
-      <button
-        className="primary vs-export"
+      />
+      <Button
+        variant="primary"
+        className="vs-export"
+        start={<Icon name="push" size={15} />}
         onClick={() => {
           if (!projectDuration(getV().project)) return toast(tv('exportEmpty'));
           setV({ dialog: 'export' });
         }}
       >
-        <Icon name="push" size={15} />
-        <span>{tv('exportBtn')}</span>
-      </button>
+        {tv('exportBtn')}
+      </Button>
     </header>
   );
 }
 
-/** Floating pill while the studio is minimized (or closed with an export running). */
+/** "New project": format, resolution and frame rate. */
 function NewProjectDialog() {
+  const formatKeys = useRovingGroup('radio');
   const [aspect, setAspect] = useState(FORMAT_PRESETS[0]!.id);
   const [short, setShort] = useState(1080);
   const [fps, setFps] = useState(30);
@@ -474,26 +468,31 @@ function NewProjectDialog() {
   const custom = { width: even(customText.width), height: even(customText.height) };
   const preset = FORMAT_PRESETS.find((p) => p.id === aspect);
   const size = preset ? sizeFor(preset.width, preset.height, short) : custom;
+  const close = () => setV({ dialog: null });
   return (
-    <div className="vs-dialog-bg" onMouseDown={() => setV({ dialog: null })}>
-      <div
-        className="vs-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={tv('newTitle')}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="vs-dialog-head">
-          <h2>{tv('newTitle')}</h2>
-          <button
-            className="vs-icon-btn"
-            aria-label={tv('close')}
-            onClick={() => setV({ dialog: null })}
+    <Modal
+      layer="studio"
+      title={tv('newTitle')}
+      onClose={close}
+      footer={
+        <>
+          <Button onClick={close}>{tv('cancel')}</Button>
+          <Button
+            variant="primary"
+            onClick={async () => {
+              const w = Math.min(8192, Math.max(16, size.width));
+              const h = Math.min(8192, Math.max(16, size.height));
+              close();
+              await newProjectWith({ width: w, height: h, fps });
+            }}
           >
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-        <div className="vs-formats" role="radiogroup" aria-label={tv('format')}>
+            {tv('create')}
+          </Button>
+        </>
+      }
+    >
+      <div className="vs-modal-body">
+        <div className="vs-formats" role="radiogroup" {...formatKeys} aria-label={tv('format')}>
           {[
             ...FORMAT_PRESETS,
             { id: 'custom', label: tv('custom'), width: custom.width, height: custom.height },
@@ -502,6 +501,7 @@ function NewProjectDialog() {
             return (
               <button
                 key={f.id}
+                type="button"
                 role="radio"
                 aria-checked={aspect === f.id}
                 className={aspect === f.id ? 'on' : ''}
@@ -513,7 +513,7 @@ function NewProjectDialog() {
                     style={{ width: f.width * k, height: f.height * k }}
                   />
                 </span>
-                <span>{f.label}</span>
+                <span>{presetLabel(f)}</span>
               </button>
             );
           })}
@@ -583,40 +583,31 @@ function NewProjectDialog() {
             </select>
           </label>
         </div>
-        <div className="vs-dialog-foot">
-          <div className="spacer" />
-          <button onClick={() => setV({ dialog: null })}>{tv('cancel')}</button>
-          <button
-            className="primary"
-            onClick={async () => {
-              const w = Math.min(8192, Math.max(16, size.width));
-              const h = Math.min(8192, Math.max(16, size.height));
-              setV({ dialog: null });
-              await newProjectWith({ width: w, height: h, fps });
-            }}
-          >
-            {tv('create')}
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
-const SHORTCUTS: [VideoKey, string][] = [
+/** Each action and its keys; a function for keys whose names change with the language. */
+const SHORTCUTS: [VideoKey, string | (() => string)][] = [
   ['kToggle', 'Ctrl+Shift+V'],
-  ['kPlay', 'Espacio / Space'],
+  ['kPlay', () => tv('keySpace')],
   ['kJkl', 'J / K / L'],
   ['kFrame', '← / →'],
   ['kSplit', 'S · Ctrl+B'],
   ['kInOut', 'I / O'],
-  ['kRipple', 'Shift+Supr / Del'],
+  ['kRipple', () => tv('keyRipple')],
   ['kDetach', 'Ctrl+Shift+D'],
   ['kSnap', 'N'],
   ['kMarker', 'M'],
+  ['kClipNav', '← / → / ↑ / ↓'],
+  ['kClipSelect', () => `Enter · ${tv('keySpace')}`],
+  ['kClipMove', 'Alt+← / Alt+→'],
+  ['kClipTrack', 'Alt+↑ / Alt+↓'],
+  ['kClipTrim', '[ / ]'],
   ['kUndo', 'Ctrl+Z / Ctrl+Shift+Z'],
   ['kCopy', 'Ctrl+C / Ctrl+V / Ctrl+D'],
-  ['kZoom', '+ / − · Ctrl+rueda'],
+  ['kZoom', () => tv('keyZoom')],
   ['kSave', 'Ctrl+S'],
   ['kExport', 'Ctrl+E'],
 ];
@@ -630,90 +621,78 @@ const PRO_SHORTCUTS: [() => string, string][] = [
 
 function ShortcutsDialog() {
   return (
-    <div className="vs-dialog-bg" onMouseDown={() => setV({ dialog: null })}>
-      <div
-        className="vs-dialog vs-dialog-sm"
-        role="dialog"
-        aria-modal="true"
-        aria-label={tv('shortcuts')}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="vs-dialog-head">
-          <h2>{tv('shortcuts')}</h2>
-          <button
-            className="vs-icon-btn"
-            aria-label={tv('close')}
-            onClick={() => setV({ dialog: null })}
-          >
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-        <table className="vs-keys">
-          <tbody>
-            {SHORTCUTS.map(([k, combo]) => (
-              <tr key={k}>
-                <td>{tv(k)}</td>
-                <td>
-                  <kbd>{combo}</kbd>
-                </td>
-              </tr>
-            ))}
-            {PRO_SHORTCUTS.map(([label, combo]) => (
-              <tr key={combo}>
-                <td>{label()}</td>
-                <td>
-                  <kbd>{combo}</kbd>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <Modal layer="studio" size="sm" title={tv('shortcuts')} onClose={() => setV({ dialog: null })}>
+      <table className="vs-shortcuts">
+        <caption className="ui-sr-only">{tcap('shortcuts')}</caption>
+        <thead className="ui-sr-only">
+          <tr>
+            <th scope="col">{tcap('action')}</th>
+            <th scope="col">{tcap('keys')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {SHORTCUTS.map(([k, combo]) => (
+            <tr key={k}>
+              <td>{tv(k)}</td>
+              <td>
+                <kbd>{typeof combo === 'string' ? combo : combo()}</kbd>
+              </td>
+            </tr>
+          ))}
+          {PRO_SHORTCUTS.map(([label, combo]) => (
+            <tr key={combo}>
+              <td>{label()}</td>
+              <td>
+                <kbd>{combo}</kbd>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Modal>
   );
 }
 
+/** vPrompt(): one line of text (a marker name, a title…). Esc and the veil answer null. */
 function PromptBox() {
   const prompt = useV((s) => s.prompt)!;
   const [value, setValue] = useState(prompt.value);
+  const formId = useId();
   const done = (v: string | null) => {
     setV({ prompt: null });
     prompt.resolve(v);
   };
   return (
-    <div className="vs-dialog-bg" onMouseDown={() => done(null)}>
+    <Modal
+      layer="studio"
+      size="sm"
+      title={prompt.label}
+      onClose={() => done(null)}
+      footer={
+        <>
+          <Button onClick={() => done(null)}>{tv('cancel')}</Button>
+          <Button variant="primary" type="submit" form={formId}>
+            {tv('ok')}
+          </Button>
+        </>
+      }
+    >
       <form
-        className="vs-dialog vs-dialog-sm"
-        role="dialog"
-        aria-modal="true"
-        aria-label={prompt.label}
-        onMouseDown={(e) => e.stopPropagation()}
+        id={formId}
         onSubmit={(e) => {
           e.preventDefault();
           done(value);
         }}
       >
-        <label className="vs-prompt">
-          <span>{prompt.label}</span>
-          <input
-            autoFocus
-            value={value}
-            maxLength={200}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), done(null))}
-          />
-        </label>
-        <div className="vs-dialog-foot">
-          <div className="spacer" />
-          <button type="button" onClick={() => done(null)}>
-            {tv('cancel')}
-          </button>
-          <button className="primary" type="submit">
-            OK
-          </button>
-        </div>
+        <Input
+          aria-label={prompt.label}
+          autoFocus
+          value={value}
+          maxLength={200}
+          onChange={(e) => setValue(e.target.value)}
+        />
       </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -729,38 +708,119 @@ function typing(e: KeyboardEvent): boolean {
   return false;
 }
 
+/** A ui/ menu (file menu, clip menu, "more panels") is open: it gets every key. */
+function menuOpen(): boolean {
+  return !!document.querySelector('#ui-portal .ui-menu[data-state="open"]');
+}
+
+/** A ui/ tooltip is showing: Esc hides it first (WCAG 1.4.13), the studio stays. */
+function tooltipOpen(): boolean {
+  return !!document.querySelector('#ui-portal [data-ui="tooltip"]:not([data-state="closed"])');
+}
+
+const WIDGET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+/** Arrows, Home and End move inside tabs, option groups, toolbars, sliders and separators instead of the playhead. */
+function inWidget(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement | null;
+  return !!el?.closest?.(
+    '[role="tablist"], [role="radiogroup"], [role="toolbar"], [role="menu"], [role="listbox"], [role="tree"], [role="slider"], [role="separator"], input[type="range"]',
+  );
+}
+
+/**
+ * Keys a point of the curves, the speed ramp or the viewer (role="slider") uses besides the
+ * arrows: Page Up/Down change it by 10, + adds a curve point and Delete removes it. Without this
+ * the studio (which listens first, in the capture phase) would delete the clip or zoom the
+ * timeline instead.
+ */
+const SLIDER_KEYS = new Set(['PageUp', 'PageDown', 'Delete', 'Backspace', '+', '=', '-', 'Insert']);
+function onSlider(e: KeyboardEvent): boolean {
+  return !!(e.target as HTMLElement | null)?.closest?.('[role="slider"]');
+}
+
+/**
+ * Keys a list of options (the transcript words) uses besides the arrows: Enter and Space pick the
+ * word, Delete cuts the chosen ones. Without this the studio would play or delete the clip.
+ * F6.4.1: the same for an element focused itself that says so with data-vs-keys (a library card:
+ * Enter adds it, Space chooses it, Delete removes it).
+ */
+const LISTBOX_KEYS = new Set(['Enter', ' ', 'Delete', 'Backspace']);
+function inListbox(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement | null;
+  return !!el?.closest?.('[role="listbox"]') || !!el?.hasAttribute?.('data-vs-keys');
+}
+
+/**
+ * F6.1.4: what the studio's commands in Settings → Shortcuts do (their keys can be changed there;
+ * localShortcuts.ts says which key press is which).
+ */
+const STUDIO_ACTIONS: Record<string, () => void> = {
+  'video.playPause': togglePlay,
+  'video.split': splitAtPlayhead,
+  'video.delete': () => deleteSelection(false),
+  'video.undo': undo,
+  'video.export': () =>
+    projectDuration(getV().project) ? setV({ dialog: 'export' }) : toast(tv('exportEmpty')),
+  'video.marker': addMarkerAtPlayhead,
+};
+/** F6.4.3: these act on the clip that has the focus (it becomes the selection when it is not in it). */
+const ON_FOCUSED_CLIP = new Set(['video.split', 'video.delete']);
+const notClipKey = (id: string) => !CLIP_COMMAND_IDS.has(id);
+
 function useStudioKeys(active: boolean): void {
   useEffect(() => {
     if (!active) return;
+    const offActions = setLocalHandlers(STUDIO_ACTIONS);
     const onKey = (e: KeyboardEvent) => {
       const s = getV();
       if (!s.open || s.minimized) return;
+      // A dialog is open (ui/Modal): Esc, Tab and every other key belong to it. Only Ctrl+S
+      // still saves the project (e.g. with the render queue open while an export runs).
+      if (modalOpen()) {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          e.stopPropagation();
+          void saveProject(e.shiftKey);
+        }
+        return;
+      }
+      if (menuOpen()) return;
       if (e.key === 'Escape') {
+        if (tooltipOpen()) return;
         e.preventDefault();
-        if (s.prompt) return;
         if (closeTopPopover()) return;
-        if (s.dialog) return setV({ dialog: null });
         if (s.selection.length) return setV({ selection: [] });
         return void closeStudio(true);
       }
       if (s.prompt || typing(e)) return;
       const mod = e.ctrlKey || e.metaKey;
+      if (!mod && !e.altKey && WIDGET_KEYS.has(e.key) && inWidget(e)) return;
+      if (!mod && !e.altKey && SLIDER_KEYS.has(e.key) && onSlider(e)) return;
+      if (!mod && !e.altKey && LISTBOX_KEYS.has(e.key) && inListbox(e)) return;
+      // F6.1.4 (WCAG 2.1.4): a plain letter or symbol only acts with single-key shortcuts on
+      // (Settings) and the focus inside the studio.
+      if (!singleKeyAllowed(e, document.querySelector('.vs-root'))) return;
+      // F6.4.3: arrows, Enter, Space, Alt+arrows, [ and ] on a focused clip of the timeline.
+      if (!s.dialog && runClipKey(e)) return;
       const k = e.key.toLowerCase();
       const run = (fn: () => void) => {
         e.preventDefault();
         e.stopPropagation();
         fn();
       };
+      // Play, split, delete, undo and export: the keys Settings → Shortcuts gives them.
+      const local = localCommandFor(e, 'videoStudio', notClipKey);
+      if (local && STUDIO_ACTIONS[local]) {
+        if (s.dialog && !mod) return;
+        const focused = clipOfEvent(e);
+        if (focused && ON_FOCUSED_CLIP.has(local) && !s.selection.includes(focused))
+          setV({ selection: [focused] });
+        return run(STUDIO_ACTIONS[local]);
+      }
       // Ctrl+S also comes through the app menu (videoCommands.ts): saving twice at once is ignored.
       if (mod && !e.altKey) {
         if (k === 's') return run(() => void saveProject(e.shiftKey));
-        if (k === 'z' && !e.shiftKey) return run(undo);
         if ((k === 'z' && e.shiftKey) || k === 'y') return run(redo);
-        if (k === 'b') return run(splitAtPlayhead);
-        if (k === 'e')
-          return run(() =>
-            projectDuration(s.project) ? setV({ dialog: 'export' }) : toast(tv('exportEmpty')),
-          );
         if (k === 'a') return run(() => setV({ selection: s.project.clips.map((c) => c.id) }));
         if (k === 'c') return run(() => copySelection());
         if (k === 'v' && !e.shiftKey) return run(() => paste(s.playhead));
@@ -776,8 +836,6 @@ function useStudioKeys(active: boolean): void {
       }
       if (s.dialog) return;
       switch (e.key) {
-        case ' ':
-          return run(togglePlay);
         case 'ArrowLeft':
           return run(() => stepFrame(e.shiftKey ? -10 : -1));
         case 'ArrowRight':
@@ -788,7 +846,9 @@ function useStudioKeys(active: boolean): void {
           return run(() => seek(projectDuration(s.project)));
         case 'Delete':
         case 'Backspace':
-          return run(() => deleteSelection(e.shiftKey));
+          // Shift+Delete deletes and closes the gap; plain Delete is "video.delete" above.
+          if (e.shiftKey) return run(() => deleteSelection(true));
+          return;
         case '+':
         case '=':
           return run(() => zoomBy(1.5));
@@ -810,16 +870,12 @@ function useStudioKeys(active: boolean): void {
           return run(() => shuttle(0));
         case 'l':
           return run(() => shuttle(1));
-        case 's':
-          return run(splitAtPlayhead);
         case 'i':
           return run(() => setInOut('in'));
         case 'o':
           return run(() => setInOut('out'));
         case 'n':
           return run(() => setV({ snap: !s.snap }));
-        case 'm':
-          return run(addMarkerAtPlayhead);
         case 'q':
           return run(() => rippleToPlayhead('left'));
         case 'w':
@@ -831,7 +887,10 @@ function useStudioKeys(active: boolean): void {
       }
     };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    return () => {
+      offActions();
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [active]);
 }
 
@@ -847,7 +906,7 @@ function paste(at: number): void {
   const s = getV();
   if (!s.clipboard.length) return;
   const { project, ids } = pasteClips(s.project, s.clipboard, at);
-  commit(project, 'Pegar');
+  commit(project, tv('editPaste'));
   setV({ selection: ids });
 }
 
@@ -857,6 +916,6 @@ function duplicateSelection(): void {
   if (!clips.length) return;
   const end = Math.max(...clips.map(clipEnd));
   const { project, ids } = pasteClips(s.project, clips, end);
-  commit(project, 'Duplicar');
+  commit(project, tv('editDuplicate'));
   setV({ selection: ids });
 }

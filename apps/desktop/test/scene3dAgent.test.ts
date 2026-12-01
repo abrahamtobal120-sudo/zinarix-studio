@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newScene, poseAt } from '../src/shared/scene3d';
 import { applyScene3dOps, describeOps, findNode, sceneStateText } from '../src/shared/scene3dAgent';
-import { scene3dPreview } from '../src/main/scene3dTools';
+import { scene3dPreview } from '../src/main/studio3d/scene3dTools';
 
 describe('scene3d agent ops', () => {
   it('adds, names, colours and animates in one call', () => {

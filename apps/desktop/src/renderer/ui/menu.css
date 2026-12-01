@@ -1,0 +1,88 @@
+/* Menu and ContextMenu (redesign F1.4.5): what the checkbox, radio and danger rows add. Only
+ * tokens. The base look of .ui-menu and .ui-menu-item lives in ui.css. */
+@layer components {
+  .ui-menu-item {
+    min-height: var(--target-min);
+  }
+  .ui-menu {
+    max-height: var(--radix-dropdown-menu-content-available-height, none);
+    overflow-y: auto;
+  }
+
+  /* The mark of a checked row sits in the icon column, so labels stay aligned. Radix mounts the
+   * indicator only while the row is checked. */
+  .ui-menu-check {
+    width: 9px;
+    height: 5px;
+    margin-bottom: 2px;
+    border-left: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+  }
+  /* The mark of a checkbox or radio row that has its own icon, at the right end. */
+  .ui-menu-mark {
+    display: inline-flex;
+    width: 16px;
+    margin-left: auto;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .ui-menu-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: currentColor;
+  }
+
+  .ui-menu-item.is-danger[data-highlighted] {
+    color: var(--danger);
+  }
+
+  .ui-menu-heading {
+    user-select: none;
+  }
+
+  /* Secondary text of a row: dimmed, on the right; it is cut before the label wraps. */
+  .ui-menu-label {
+    flex: 1 0 auto;
+  }
+  .ui-menu-hint {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: var(--space-3);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+  }
+
+  /* F5.2.3: a menu grows out of the edge it opens from (Radix gives that point as a variable)
+   * and shrinks back in 70 % of the time; Radix keeps it mounted until the exit ends. */
+  .ui-menu[data-state] {
+    transform-origin: var(
+      --radix-dropdown-menu-content-transform-origin,
+      var(--radix-context-menu-content-transform-origin, top left)
+    );
+  }
+  .ui-menu[data-state='open'] {
+    animation: m-scale-in var(--motion-short) var(--ease-enter);
+  }
+  .ui-menu[data-state='closed'] {
+    animation: m-scale-out calc(var(--motion-short) * 0.7) var(--ease-exit) forwards;
+  }
+  /* A menu that opens sideways (a submenu) slides out of its row instead. */
+  .ui-menu[data-state='open'][data-side='right'] {
+    animation-name: m-slide-in-left;
+  }
+  .ui-menu[data-state='open'][data-side='left'] {
+    animation-name: m-slide-in-right;
+  }
+  html[data-motion='reduce'] .ui-menu[data-state='open'],
+  html[data-motion='reduce'] .ui-menu[data-state='open'][data-side] {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
+  html[data-motion='reduce'] .ui-menu[data-state='closed'] {
+    animation: m-fade-out var(--motion-micro) linear forwards;
+  }
+}

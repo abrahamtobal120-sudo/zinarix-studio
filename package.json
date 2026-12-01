@@ -1,7 +1,7 @@
 {
   "name": "zinarix-studio",
   "private": true,
-  "version": "0.6.6",
+  "version": "0.7.0",
   "description": "Zinarix Studio — IDE multi-IA (monorepo)",
   "license": "GPL-3.0-or-later",
   "type": "module",
@@ -36,6 +36,7 @@
     "e2e": "pnpm --filter @omni/desktop e2e",
     "account:dev": "node scripts/dev-account-server.mjs",
     "config:sign": "node scripts/sign-app-config.mjs",
+    "version:sync": "node scripts/sync-version.mjs",
     "omni": "node apps/cli/dist/index.js",
     "desktop": "pnpm --filter @omni/desktop build && pnpm --filter @omni/desktop start",
     "desktop:install": "pnpm --filter @omni/desktop build && node apps/desktop/scripts/install-local.mjs"

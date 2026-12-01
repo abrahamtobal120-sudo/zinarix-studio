@@ -52,7 +52,7 @@ export interface LspLanguage {
 
 export const LSP_LANGUAGES: LspLanguage[] = [
   {
-    // Godot 4's own server (Zinarix starts a headless editor for it; see main/godot.ts).
+    // Godot 4's own server (Zinarix starts a headless editor for it; see main/games/godot.ts).
     ids: ['gdscript'],
     label: 'GDScript',
     candidates: [

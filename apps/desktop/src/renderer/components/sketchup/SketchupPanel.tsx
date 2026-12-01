@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { Object3D } from 'three';
 import { openLink } from '../../links';
 import { api, openFile, toast, useStore } from '../../store';
 import { errText } from '../../errText';
+import { t } from '../../i18n';
+import { Button, IconButton, Input, PanelState, Spinner, Textarea } from '../../ui';
 import { askAgent } from '../Chat';
 import { Icon } from '../Icon';
 import { formatBytes } from '../FileViewers';
@@ -46,6 +48,7 @@ function useBlobUrl(bytes: Uint8Array | null | undefined, type = 'image/png'): s
 
 /** The preview picture SketchUp stores inside a .skp. */
 export function SkpThumb({ path, big = false }: { path: string; big?: boolean }) {
+  const name = path.split(/[\\/]/).pop() ?? path;
   const fsVersion = useStore((s) => s.fsVersion);
   const [info, setInfo] = useState<SkpInfoView | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -63,16 +66,27 @@ export function SkpThumb({ path, big = false }: { path: string; big?: boolean })
   const url = useBlobUrl(info?.thumbnail);
   return (
     <div className={`skp-thumb${big ? ' big' : ''}`} title={error ?? info?.label ?? path}>
-      {url ? <img src={url} alt="" /> : <Icon name="home" size={big ? 40 : 18} />}
+      {url ? (
+        <img src={url} alt={tsu('thumbAlt', { f: name })} />
+      ) : (
+        <Icon name="home" size={big ? 40 : 18} />
+      )}
     </div>
   );
 }
+
+const MESH_VIEWS = [
+  ['iso', 'viewIso'],
+  ['front', 'viewFront'],
+  ['top', 'viewTop'],
+] as const;
 
 /** Small 3D preview of a mesh SketchUp exported (.stl / .obj / .dae). */
 export function SkpMeshPreview({ path }: { path: string }) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<MeshViewer | null>(null);
   const [state, setState] = useState<{ loading: boolean; error?: string }>({ loading: true });
+  const [reload, setReload] = useState(0);
   const fsVersion = useStore((s) => s.fsVersion);
   useEffect(() => {
     if (!host.current) return;
@@ -116,25 +130,42 @@ export function SkpMeshPreview({ path }: { path: string }) {
     return () => {
       alive = false;
     };
-  }, [path, fsVersion]);
+  }, [path, fsVersion, reload]);
   return (
     <div className="skp-mesh">
       <div className="skp-mesh-view" ref={host} />
-      {state.loading && <div className="cad-overlay">{tsu('working')}</div>}
-      {state.error && <div className="cad-error">{tsu('loadFail', { err: state.error })}</div>}
-      <div className="skp-mesh-btns">
-        {(['iso', 'front', 'top'] as const).map((v) => (
-          <button key={v} className="btn ghost cad-small" onClick={() => viewer.current?.view(v)}>
-            {v}
-          </button>
+      {state.loading && (
+        <div className="cad-overlay" role="status">
+          <Spinner size="sm" /> {tsu('loadingMesh')}
+        </div>
+      )}
+      {state.error && (
+        <div className="cad-error" role="alert">
+          <span>{tsu('loadFail', { err: state.error })}</span>
+          <Button size="sm" className="cad-retry" onClick={() => setReload((n) => n + 1)}>
+            {t('panelRetry')}
+          </Button>
+        </div>
+      )}
+      <div className="skp-mesh-btns" role="group" aria-label={tsu('viewsLabel')}>
+        {MESH_VIEWS.map(([v, key]) => (
+          <Button key={v} variant="ghost" size="sm" onClick={() => viewer.current?.view(v)}>
+            {tsu(key)}
+          </Button>
         ))}
-        <button className="btn ghost cad-small" onClick={() => void openFile(path)} title={path}>
-          <Icon name="external" size={12} />
-        </button>
+        <IconButton
+          size="sm"
+          aria-label={tsu('openFile')}
+          hint={path}
+          icon={<Icon name="external" size={12} />}
+          onClick={() => void openFile(path)}
+        />
       </div>
     </div>
   );
 }
+
+const BOX_LABEL = { w: 'boxW', d: 'boxD', h: 'boxH' } as const;
 
 const safeName = (s: string) =>
   s
@@ -149,30 +180,46 @@ export function SketchupPanel() {
   const workspace = useStore((s) => s.workspace);
   const fsVersion = useStore((s) => s.fsVersion);
   const [st, setSt] = useState<SketchupStatusView | null>(null);
-  const [files, setFiles] = useState<{ skp: string[]; mesh: string[] }>({ skp: [], mesh: [] });
+  const [files, setFiles] = useState<{ skp: string[]; mesh: string[] } | null>(null);
+  const [filesError, setFilesError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [shot, setShot] = useState<Uint8Array | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [ask, setAsk] = useState('');
   const [box, setBox] = useState({ w: 1000, d: 1000, h: 1000 });
   const shotUrl = useBlobUrl(shot);
+  const askId = useId();
 
+  const [loadError, setLoadError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    setSt(
-      await api()
-        .sketchup.status()
-        .catch(() => null),
-    );
+    try {
+      setSt(await api().sketchup.status());
+      setLoadError(null);
+    } catch (e) {
+      // A failed probe is an error, not an endless "loading".
+      setSt(null);
+      setLoadError(errText(e));
+    }
   }, []);
+  // Only the newest listing counts: an older, slower one must not overwrite it.
+  const filesSeq = useRef(0);
   const loadFiles = useCallback(async () => {
+    const seq = ++filesSeq.current;
     if (!workspace) return setFiles({ skp: [], mesh: [] });
-    const all = await api()
-      .workspace.listFiles()
-      .catch(() => [] as string[]);
-    setFiles({
-      skp: all.filter((f) => /\.skp$/i.test(f)).slice(0, 200),
-      mesh: all.filter((f) => SKETCHUP_PREVIEWABLE.test(f)).slice(0, 100),
-    });
+    try {
+      const all = await api().workspace.listFiles();
+      if (seq !== filesSeq.current) return;
+      setFiles({
+        skp: all.filter((f) => /\.skp$/i.test(f)).slice(0, 200),
+        mesh: all.filter((f) => SKETCHUP_PREVIEWABLE.test(f)).slice(0, 100),
+      });
+      setFilesError(null);
+    } catch (e) {
+      if (seq !== filesSeq.current) return;
+      // A failed listing is an error, not "this folder has no .skp files".
+      setFiles(null);
+      setFilesError(errText(e));
+    }
   }, [workspace]);
 
   useEffect(() => {
@@ -216,11 +263,13 @@ export function SketchupPanel() {
   };
 
   const pick = async () => {
-    const r = await api()
-      .sketchup.pick()
-      .catch(() => null);
-    if (r) setSt(r);
-    else toast(tsu('notSketchup'));
+    try {
+      const r = await api().sketchup.pick();
+      if (r) setSt(r);
+      else toast(tsu('notSketchup'));
+    } catch (e) {
+      toast(errText(e));
+    }
   };
 
   const openIn = async (f: string) => {
@@ -269,18 +318,23 @@ export function SketchupPanel() {
       <div className="sidebar-title">
         <span className="panel-title">{tsu('title')}</span>
         <span className="sidebar-actions">
-          <button
-            title={tsu('recheck')}
+          <IconButton
             aria-label={tsu('recheck')}
+            icon={<Icon name="refresh" size={15} />}
             onClick={() => (void load(), void loadFiles())}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
+          />
         </span>
       </div>
       <div className="cad-panel-body">
-        {!st ? (
-          <p className="cad-hint">{tsu('loading')}</p>
+        {loadError !== null ? (
+          <PanelState
+            kind="error"
+            message={t('panelLoadFailed')}
+            detail={loadError}
+            onRetry={() => void load()}
+          />
+        ) : !st ? (
+          <PanelState kind="loading" label={tsu('loading')} />
         ) : (
           <section className="cad-card">
             <div className={`cad-engine ${st.active ? 'ok' : 'skp-missing'}`}>
@@ -329,37 +383,38 @@ export function SketchupPanel() {
             )}
             <div className="cad-row-btns">
               {!st.active && (
-                <button
-                  className="btn cad-small"
-                  onClick={() => openLink('https://www.sketchup.com/try-sketchup')}
-                >
+                <Button size="sm" onClick={() => openLink('https://www.sketchup.com/try-sketchup')}>
                   {tsu('download')}
-                </button>
+                </Button>
               )}
               {st.active && (!ext?.installed || ext.outdated) && (
-                <button className="btn cad-small" disabled={busy} onClick={() => void install()}>
+                <Button size="sm" disabled={busy} onClick={() => void install()}>
                   {ext?.installed ? tsu('update') : tsu('install')}
-                </button>
+                </Button>
               )}
               {st.active && !st.connected && (
-                <button
-                  className="btn ghost cad-small"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   disabled={busy}
                   onClick={() => void run(null, []).then(() => load())}
                 >
                   {tsu('launch')}
-                </button>
+                </Button>
               )}
-              <button className="btn ghost cad-small" onClick={() => void pick()}>
+              <Button variant="ghost" size="sm" onClick={() => void pick()}>
                 {tsu('pick')}
-              </button>
+              </Button>
             </div>
           </section>
         )}
 
         <section className="cad-card">
-          <h3 className="cad-h">{tsu('askTitle')}</h3>
-          <textarea
+          <h3 className="cad-h" id={askId}>
+            {tsu('askTitle')}
+          </h3>
+          <Textarea
+            aria-labelledby={askId}
             className="skp-ask"
             rows={3}
             value={ask}
@@ -370,9 +425,14 @@ export function SketchupPanel() {
             }}
           />
           <div className="cad-row-btns">
-            <button className="btn cad-small" disabled={!ask.trim()} onClick={sendAsk}>
-              <Icon name="message" size={13} /> {tsu('askSend')}
-            </button>
+            <Button
+              size="sm"
+              disabled={!ask.trim()}
+              start={<Icon name="message" size={13} />}
+              onClick={sendAsk}
+            >
+              {tsu('askSend')}
+            </Button>
           </div>
         </section>
 
@@ -383,11 +443,12 @@ export function SketchupPanel() {
             <div className="skp-box">
               <span>{tsu('boxSize')}</span>
               {(['w', 'd', 'h'] as const).map((k) => (
-                <input
+                <Input
                   key={k}
+                  className="skp-box-input"
                   type="number"
                   min={1}
-                  aria-label={k}
+                  aria-label={tsu(BOX_LABEL[k])}
                   value={box[k]}
                   onChange={(e) =>
                     setBox((b) => ({ ...b, [k]: Math.max(1, Number(e.target.value) || 1) }))
@@ -396,54 +457,83 @@ export function SketchupPanel() {
               ))}
             </div>
             <div className="cad-row-btns">
-              <button
-                className="btn ghost cad-small"
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={busy || !st.connected || !workspace}
+                start={<Icon name="cube" size={13} />}
                 onClick={() => void newBox()}
               >
-                <Icon name="cube" size={13} /> {tsu('newBox')}
-              </button>
-              <button
-                className="btn ghost cad-small"
+                {tsu('newBox')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={busy || !st.connected || !workspace}
                 onClick={() => void exportAs('stl')}
               >
                 {tsu('exportStl')}
-              </button>
-              <button
-                className="btn ghost cad-small"
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={busy || !st.connected || !workspace}
                 onClick={() => void exportAs('obj')}
               >
                 {tsu('exportObj')}
-              </button>
-              <button
-                className="btn ghost cad-small"
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={busy || !st.connected || !workspace}
                 onClick={() => void exportAs('dae')}
               >
                 {tsu('exportDae')}
-              </button>
-              <button
-                className="btn ghost cad-small"
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={busy || !st.connected}
+                start={<Icon name="image" size={13} />}
                 onClick={() => void run(null, [], { shot: true })}
               >
-                <Icon name="image" size={13} /> {tsu('screenshot')}
-              </button>
+                {tsu('screenshot')}
+              </Button>
             </div>
-            {busy && <p className="cad-hint">{tsu('working')}</p>}
+            {busy && (
+              <p className="cad-hint skp-busy" role="status">
+                <Spinner size="sm" /> {tsu('working')}
+              </p>
+            )}
             {shotUrl && <img className="skp-shot" src={shotUrl} alt={tsu('screenshot')} />}
           </section>
         )}
 
         {!workspace ? (
-          <section className="cad-card skp-empty">
-            <Icon name="files" size={22} />
-            <p className="cad-hint">{tsu('noFolder')}</p>
-            <button className="btn cad-small" onClick={() => void api().workspace.openDialog()}>
-              {tsu('openFolder')}
-            </button>
+          <section className="cad-card">
+            <PanelState
+              kind="empty"
+              icon={<Icon name="folder" size={22} />}
+              title={tsu('noFolder')}
+              action={
+                <Button size="sm" onClick={() => void api().workspace.openDialog()}>
+                  {tsu('openFolder')}
+                </Button>
+              }
+            />
+          </section>
+        ) : filesError !== null ? (
+          <section className="cad-card">
+            <PanelState
+              kind="error"
+              message={tsu('filesFail')}
+              detail={filesError}
+              onRetry={() => void loadFiles()}
+            />
+          </section>
+        ) : !files ? (
+          <section className="cad-card">
+            <PanelState kind="loading" rows={2} label={tsu('loadingFiles')} />
           </section>
         ) : (
           <>
@@ -453,45 +543,60 @@ export function SketchupPanel() {
                 <ul className="skp-files">
                   {files.skp.map((f) => (
                     <li key={f} className="skp-item">
-                      <button className="skp-item-main" title={f} onClick={() => void openFile(f)}>
+                      <Button
+                        variant="ghost"
+                        className="skp-item-main"
+                        title={f}
+                        onClick={() => void openFile(f)}
+                      >
                         <SkpThumb path={f} />
                         <span className="skp-name">{f}</span>
-                      </button>
+                      </Button>
                       {st?.active && (
-                        <button
-                          className="btn ghost cad-small"
-                          title={tsu('openIn')}
+                        <IconButton
+                          size="sm"
                           aria-label={tsu('openIn')}
+                          icon={<Icon name="external" size={12} />}
                           onClick={() => void openIn(f)}
-                        >
-                          <Icon name="external" size={12} />
-                        </button>
+                        />
                       )}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="cad-hint">{tsu('noModels')}</p>
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="home" size={22} />}
+                  title={tsu('noModels')}
+                  hint={tsu('noModelsHint')}
+                />
               )}
             </section>
             <section className="cad-card">
               <h3 className="cad-h">{tsu('exports')}</h3>
               {files.mesh.length ? (
-                <ul className="cad-files">
+                <ul className="skp-files">
                   {files.mesh.map((f) => (
                     <li key={f}>
-                      <button
-                        className={`cad-file${preview === f ? ' on' : ''}`}
+                      <Button
+                        variant="ghost"
+                        className="skp-file"
                         title={f}
+                        pressed={preview === f}
+                        start={<Icon name="cube" />}
                         onClick={() => setPreview(preview === f ? null : f)}
                       >
-                        <Icon name="cube" /> {f}
-                      </button>
+                        {f}
+                      </Button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="cad-hint">{tsu('noExports')}</p>
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="cube" size={22} />}
+                  title={tsu('noExports')}
+                />
               )}
               {preview && <SkpMeshPreview key={preview} path={preview} />}
             </section>
@@ -510,8 +615,11 @@ export function SkpView({ path }: { path: string }) {
   const [info, setInfo] = useState<SkpInfoView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [st, setSt] = useState<SketchupStatusView | null>(null);
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let alive = true;
+    setError(null);
+    setInfo(null);
     skpInfo(path, fsVersion).then(
       (i) => alive && setInfo(i),
       (e: unknown) => alive && setError(errText(e)),
@@ -523,7 +631,7 @@ export function SkpView({ path }: { path: string }) {
     return () => {
       alive = false;
     };
-  }, [path, fsVersion]);
+  }, [path, fsVersion, reload]);
   const url = useBlobUrl(info?.thumbnail);
   const fileYear = info?.label.match(/20\d\d/)?.[0];
   const name = path.split(/[\\/]/).pop() ?? path;
@@ -533,31 +641,37 @@ export function SkpView({ path }: { path: string }) {
         <strong className="cad-title">{name}</strong>
         <span className="cad-grow" />
         {st?.active && (
-          <button
-            className="btn cad-small"
+          <Button
+            size="sm"
+            start={<Icon name="external" size={13} />}
             onClick={() =>
               void api()
                 .sketchup.open(path)
                 .catch((e: unknown) => toast(errText(e)))
             }
           >
-            <Icon name="external" size={13} /> {tsu('openIn')}
-          </button>
+            {tsu('openIn')}
+          </Button>
         )}
-        <button
-          className="btn ghost cad-small"
+        <Button
+          variant="ghost"
+          size="sm"
+          start={<Icon name="message" size={13} />}
           onClick={() => askAgent(tsu('checkAiPrompt', { file: path }))}
         >
-          <Icon name="message" size={13} /> {tsu('checkAi')}
-        </button>
+          {tsu('checkAi')}
+        </Button>
       </div>
       <div className="skp-view-body">
         {error ? (
-          <div className="cad-error" role="alert">
-            {tsu('loadFail', { err: error })}
-          </div>
+          <PanelState
+            kind="error"
+            message={t('panelLoadFailed')}
+            detail={error}
+            onRetry={() => setReload((n) => n + 1)}
+          />
         ) : !info ? (
-          <p className="cad-hint">{tsu('loading')}</p>
+          <PanelState kind="loading" label={tsu('loading')} />
         ) : (
           <>
             {url ? (

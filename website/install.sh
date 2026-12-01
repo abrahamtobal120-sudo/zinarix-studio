@@ -169,7 +169,7 @@ asset_digest() {
 # half is below. Once it is set, the checksums are only trusted if the signature is valid
 # (fail-closed): a file swapped in the GitHub release cannot come with a matching signature.
 # Until the owner pastes the real key (docs/release-signing.md), signatures are not checked.
-MINISIGN_PUBKEY="REPLACE_WITH_MINISIGN_PUBLIC_KEY"
+MINISIGN_PUBKEY="RWRNlLpnAVFVPbwX+65Ai62xCzzfoF/TyFUp833rESez866U0cJLYSAf"
 signing_enabled() { case "$MINISIGN_PUBKEY" in RW*) return 0 ;; *) return 1 ;; esac; }
 
 hex() { od -An -v -tx1 | tr -d ' \n'; }

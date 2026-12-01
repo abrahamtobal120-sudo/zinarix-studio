@@ -9,7 +9,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     overflow: hidden;
     color: var(--fg);
   }
@@ -20,7 +20,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px;
+    padding: var(--space-2) var(--space-3);
     border-bottom: 1px solid var(--border);
   }
   .cr-head h2 {
@@ -28,64 +28,37 @@
     font-size: var(--text-md);
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     color: var(--fg-strong);
   }
   .cr-setup {
-    padding: 10px 14px;
+    padding: var(--space-2) var(--space-3);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
   }
   .cr-sources {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-  }
-  .cr-sources button {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--fg);
-    min-height: 26px;
-  }
-  .cr-sources button.on {
-    border-color: var(--accent);
-    background: var(--sel-soft);
-    color: var(--fg-strong);
+    align-self: flex-start;
   }
   .cr-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     font-size: var(--text-sm);
-  }
-  .cr-field select {
-    max-width: 100%;
   }
   .cr-row {
     flex-direction: row;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
+    gap: var(--space-3);
   }
   .cr-models {
     display: flex;
-    gap: 6px;
+    gap: var(--space-1-5);
     flex-wrap: wrap;
   }
-  .cr-models select {
+  .cr-models .ui-select {
     min-width: 200px;
-  }
-  .cr-check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
   }
   .cr-dim {
     color: var(--fg-dim);
@@ -96,8 +69,8 @@
     font-size: var(--text-sm);
     display: flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 14px;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-3);
   }
   .cr-field .cr-warn {
     padding: 0;
@@ -105,42 +78,19 @@
   .cr-actions {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 14px;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border-top: 1px solid var(--border);
   }
   .cr-progress {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     font-size: var(--text-sm);
   }
-  .cr-bar {
-    height: 4px;
-    border-radius: var(--radius-xs);
-    background: var(--bg-4);
-    overflow: hidden;
-  }
-  .cr-bar > div {
-    height: 100%;
-    background: var(--accent);
-    transition: width 0.2s ease;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .cr-bar > div {
-      transition: none;
-    }
-  }
   .cr-error {
-    margin: 0 14px 8px;
-    padding: 8px 10px;
-    border: 1px solid var(--danger);
-    border-radius: var(--radius-md);
-    color: var(--danger);
-    display: flex;
-    gap: 6px;
-    align-items: center;
+    margin: 0 var(--space-3) var(--space-2);
   }
   .cr-results {
     flex: 1;
@@ -152,76 +102,61 @@
   .cr-summary {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
-    padding: 8px 14px;
+    padding: var(--space-2) var(--space-3);
   }
-  .cr-chip {
-    font-size: var(--text-xs);
-    padding: 2px 8px;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--fg);
-    min-height: 24px;
+  /* The severity filter: the icon is in the color of its severity. */
+  .cr-chip.sev-critical > svg {
+    color: var(--sev-critical);
   }
-  .cr-chip.on {
-    border-color: var(--accent);
-    color: var(--fg-strong);
+  .cr-chip.sev-high > svg {
+    color: var(--sev-high);
+  }
+  .cr-chip.sev-medium > svg {
+    color: var(--sev-medium);
+  }
+  .cr-chip.sev-low > svg {
+    color: var(--sev-low);
   }
   .cr-list {
     list-style: none;
     margin: 0;
-    padding: 0 14px 8px;
+    padding: 0 var(--space-3) var(--space-2);
     overflow: auto;
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
   .cr-finding {
     border: 1px solid var(--border);
     border-left: 3px solid var(--fg-dim);
     border-radius: var(--radius-md);
-    padding: 8px 10px;
+    padding: var(--space-2);
     background: var(--bg);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
-  .cr-finding.sev-critical,
+  .cr-finding.sev-critical {
+    border-left-color: var(--sev-critical);
+  }
   .cr-finding.sev-high {
-    border-left-color: var(--danger);
+    border-left-color: var(--sev-high);
   }
   .cr-finding.sev-medium {
-    border-left-color: var(--warn);
+    border-left-color: var(--sev-medium);
   }
   .cr-finding.sev-low {
-    border-left-color: var(--accent);
+    border-left-color: var(--sev-low);
   }
   .cr-finding-head {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     flex-wrap: wrap;
-  }
-  .cr-sev {
-    font-size: var(--text-xs);
-    font-weight: 600;
-    padding: 0 6px;
-    border-radius: var(--radius-xs);
-    border: 1px solid currentColor;
-  }
-  .cr-sev.sev-critical,
-  .cr-sev.sev-high {
-    color: var(--danger);
-  }
-  .cr-sev.sev-medium {
-    color: var(--warn);
-  }
-  .cr-sev.sev-low {
-    color: var(--accent-text);
   }
   .cr-cat {
     font-size: var(--text-xs);
@@ -232,6 +167,7 @@
   }
   .cr-where {
     align-self: flex-start;
+    max-width: 100%;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
   }
@@ -245,11 +181,11 @@
   .cr-meta {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     font-size: var(--text-xs);
   }
   .cr-verdict {
-    padding: 0 6px;
+    padding: 0 var(--space-1-5);
     border-radius: var(--radius-xs);
     background: var(--bg-3);
   }
@@ -257,29 +193,25 @@
     color: var(--ok);
   }
   .cr-empty {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--ok);
-    padding: 16px 14px;
+    padding: var(--space-4) var(--space-3);
   }
   .cr-foot {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border-top: 1px solid var(--border);
   }
 
   /* Saved reviews, "not a problem" and the guidance line */
   .cr-history {
-    flex-direction: row;
-    align-items: center;
-    gap: 8px;
-    padding: 0 16px 8px;
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-2);
+    padding: 0 var(--space-4) var(--space-2);
     color: var(--fg-dim);
   }
-  .cr-history select {
+  .cr-history-field {
     flex: 1;
     min-width: 0;
   }
@@ -290,12 +222,12 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    margin-top: 8px;
-    padding-top: 8px;
+    gap: var(--space-1-5);
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
     border-top: 1px dashed var(--border);
   }
-  .cr-ignore input {
+  .cr-ignore .ui-input {
     flex: 1;
     min-width: 180px;
   }

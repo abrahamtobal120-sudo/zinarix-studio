@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { t } from '../i18n';
 import { setState, useStore } from '../store';
+import { Button, Input } from '../ui';
 import { askAgent } from './Chat';
 import { Icon, type IconName } from './Icon';
 import { ModalShell } from './ModalShell';
+import { ModalCloseButton } from '../ui/Modal';
 
 interface Check {
   id: string;
@@ -76,9 +78,7 @@ export function SecurityCenter() {
   };
   return (
     <ModalShell onClose={close} className="security" labelledBy="security-title">
-      <button className="modal-x" onClick={close} aria-label={t('close')} title={t('close')}>
-        <Icon name="close" size={16} />
-      </button>
+      <ModalCloseButton corner onClick={close} />
       <h2 id="security-title">
         <Icon name="shield" size={16} /> {t('securityTitle')}
       </h2>
@@ -97,12 +97,9 @@ export function SecurityCenter() {
               </div>
               <p>{c.desc}</p>
               {c.opensScanner ? (
-                <button
-                  className="primary"
-                  onClick={() => setState({ modal: { kind: 'scanner' } })}
-                >
+                <Button variant="primary" onClick={() => setState({ modal: { kind: 'scanner' } })}>
                   {t('securityRun')}
-                </button>
+                </Button>
               ) : c.input ? (
                 <form
                   className="sec-input"
@@ -111,21 +108,21 @@ export function SecurityCenter() {
                     if (v.trim()) run(c.input!.build(v.trim()));
                   }}
                 >
-                  <input
+                  <Input
                     value={v}
                     aria-label={`${c.title}: ${c.input.placeholder}`}
                     placeholder={c.input.placeholder}
                     spellCheck={false}
                     onChange={(e) => setValues({ ...values, [c.id]: e.target.value })}
                   />
-                  <button className="primary" disabled={!v.trim()}>
+                  <Button type="submit" variant="primary" disabled={!v.trim()}>
                     {t('securityRun')}
-                  </button>
+                  </Button>
                 </form>
               ) : (
-                <button className="primary" disabled={blocked} onClick={() => run(c.prompt)}>
+                <Button variant="primary" disabled={blocked} onClick={() => run(c.prompt)}>
                   {blocked ? t('securityNeedsFolder') : t('securityRun')}
-                </button>
+                </Button>
               )}
             </div>
           );

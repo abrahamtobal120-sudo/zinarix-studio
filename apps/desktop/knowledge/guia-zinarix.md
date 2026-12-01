@@ -70,6 +70,8 @@ Con el modo agente activo, el botón **Compu** (ícono de monitor, junto a "Razo
 - Para pararla: botón **Detener** de la barra, el atajo **Ctrl+Alt+Esc** (desde cualquier programa), el botón de parar del chat, o mover el mouse a la esquina de arriba a la izquierda de la pantalla.
 - La IA puede abrir programas por su nombre, páginas web y páginas de Configuración de Windows directamente, cambiar a una ventana abierta y ver de cerca una parte de la pantalla para leer texto pequeño. No abre programas ni scripts por su ruta.
 - Si la IA necesita tu permiso o te hace una pregunta, la ventana de Zinarix vuelve sola.
+- Con lector de pantalla (Narrador, NVDA): la barra no recibe el foco del teclado, a propósito, para no quitarle el teclado al programa que la IA está usando. En su lugar, Zinarix dice en voz alta cada paso, cuándo se pausa y cuándo espera tu respuesta. Para detenerla sin la barra usa **Ctrl+Alt+Esc**.
+- Cuando el agente pide permiso, Zinarix dice qué quiere hacer y su riesgo, sin mover el foco. **Alt+A** (dentro del chat) lleva el foco a lo que espera tu respuesta: Enter aprueba y Esc rechaza. El atajo se cambia en **Ajustes > Atajos**.
 - Se enciende por chat y se apaga al cerrar Zinarix. Necesita un modelo que vea imágenes.
 - Sin el botón, la IA también puede usar la compu, pero pide permiso para ver la pantalla y para controlarla.
 
@@ -110,6 +112,23 @@ Abre los ajustes con **Archivo > Ajustes…** (Ctrl+,) o el icono de engranaje a
 ## Agrandar o achicar todo
 
 **Ver > Agrandar todo** (Ctrl+=), **Ver > Achicar todo** (Ctrl+-) y **Ver > Tamaño real** (Ctrl+0). También en **Ajustes > Apariencia > Tamaño de la interfaz**.
+
+## Agrandar solo el texto
+
+**Ajustes > Accesibilidad > Tamaño del texto**: del 80 % al 200 %. Cambia el texto de toda la app, del editor y de la terminal, sin agrandar iconos ni márgenes. También en la Paleta de comandos (Ctrl+Shift+P): **Aumentar tamaño del texto** y **Reducir tamaño del texto** (de 10 en 10 %).
+
+## Accesibilidad
+
+**Archivo > Ajustes… > Accesibilidad** (o "Accesibilidad…" en la Paleta de comandos). Cada cambio se aplica al momento:
+
+- **Ver**: tamaño del texto, alto contraste (seguir al sistema, tema oscuro o claro de alto contraste), visión del color (protanopía, deuteranopía, tritanopía), anillo de foco grueso y objetivos grandes (botones de 32 px).
+- **Movimiento**: reducir animaciones (seguir al sistema, siempre o nunca).
+- **Teclado**: atajos de una sola tecla en los estudios (apágalos si usas dictado o lector de pantalla) y un enlace a los atajos.
+- **Lector de pantalla**: anuncios ninguno, breves o completos, con "Probar anuncio".
+- **Video**: subtítulos activados al exportar.
+- **Restablecer accesibilidad** vuelve todo a lo de fábrica (el tema no cambia).
+
+Teclas para moverse: **F6** / **Shift+F6** pasan a la zona siguiente o anterior; **Alt+↑** / **Alt+↓**, al mensaje anterior o siguiente del chat; **Alt+End** vuelve a la caja de mensaje; **Alt+A** va a la aprobación que espera el agente.
 
 ## Cambiar el idioma
 
@@ -179,6 +198,21 @@ El icono del escudo abre el **Centro de seguridad**: revisa tu proyecto (secreto
 
 **Archivo > Nueva ventana** (Ctrl+Shift+N): cada ventana tiene su carpeta, navegador, terminales y chats.
 
+## Ver la versión exacta (Acerca de)
+
+Para ver qué versión de Zinarix Studio tienes:
+
+1. Abre **Archivo > Ajustes…** (o Ctrl+,).
+2. En la lista de secciones de la izquierda, elige **Acerca de** (es la última).
+3. Arriba se ve la versión (por ejemplo "Versión 0.7.0"). Debajo está la tabla **Detalle de esta versión**: versión, canal, edición, commit, fecha de build, Electron, Chromium, Node, V8, sistema operativo y arquitectura.
+4. **Copiar detalle** copia todo para pegarlo al reportar un fallo. Ahí mismo está **Buscar actualizaciones**.
+
+## Modo desarrollador
+
+- **Encender**: en **Ajustes > Acerca de**, pulsa 7 veces seguidas el número de versión (con el ratón o con Enter). Desde el 4.º toque te dice cuántos faltan.
+- **Qué ofrece**: un panel (Ctrl+Alt+Shift+D, o "Abrir panel de desarrollador" en la Paleta) con estado de la app, registro, rendimiento, peticiones de IA, flags experimentales y herramientas (DevTools, simular errores, paquete de diagnóstico). Nunca muestra llaves ni contraseñas y no envía nada.
+- **Apagar**: el botón **Desactivar modo desarrollador** del panel.
+
 ## Plan, licencia y actualizaciones
 
 - **Ayuda > Plan y licencia…**: ver tu plan o activar Zinarix Pro.
@@ -198,4 +232,5 @@ Es el botón redondo de la esquina de abajo a la derecha. Responde preguntas sob
 - **"No hay modelo" o el chat no responde**: conecta una IA en **IA > Proveedores y llaves…** o abre Ollama/LM Studio, y elige un modelo con Ctrl+Alt+M.
 - **"Abre una carpeta"**: muchas funciones necesitan un proyecto abierto: **Archivo > Abrir carpeta…**.
 - **No encuentro una función**: presiona Ctrl+Shift+P y escribe su nombre.
-- **La letra es muy chica**: Ctrl+= agranda todo.
+- **La letra es muy chica**: Ctrl+= agranda todo, o **Ajustes > Accesibilidad > Tamaño del texto** agranda solo el texto.
+- **¿Qué versión tengo?**: **Ajustes > Acerca de**, con **Copiar detalle**.

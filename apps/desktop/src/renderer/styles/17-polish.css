@@ -38,77 +38,13 @@
 
   /* Status bar blends with the chrome instead of a bright colored strip. */
   .status-bar {
-    height: 24px;
+    height: calc(24px * var(--font-scale));
     font-size: var(--text-sm);
     border-top: 1px solid var(--border);
   }
   .status-item:hover {
     color: var(--fg-strong);
     background: var(--hover);
-  }
-
-  /* Notifications slide in at the top right, under the tabs and clear of the message box. */
-  .toast {
-    top: 46px;
-    bottom: auto;
-    left: auto;
-    right: 16px;
-    transform: none;
-    max-width: min(420px, 80vw);
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    border-left: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    padding: 10px 14px 10px 30px;
-    color: var(--fg-strong);
-    font-size: var(--text-base);
-  }
-  .toast::before {
-    content: '';
-    position: absolute;
-    left: 13px;
-    top: 50%;
-    width: 7px;
-    height: 7px;
-    margin-top: -3.5px;
-    border-radius: 50%;
-    background: var(--brand);
-  }
-  @keyframes toast-in {
-    from {
-      opacity: 0;
-      transform: translateY(-6px);
-    }
-  }
-
-  /* Message box: a single raised surface; toggles are quiet until switched on. */
-  .chat-input {
-    background: var(--bg-3);
-    border-color: var(--border);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--elevation-1);
-  }
-  .chat-input:focus-within {
-    border-color: color-mix(in srgb, var(--focus) 60%, var(--border));
-    box-shadow: none;
-  }
-  .chat-input-bar .pill {
-    border-color: transparent;
-    color: var(--fg-dim);
-    background: transparent;
-  }
-  .chat-input-bar .pill:hover {
-    color: var(--fg);
-    background: var(--hover);
-  }
-  .chat-input-bar .pill.on {
-    color: var(--fg-strong);
-    background: var(--bg-4);
-    border-color: transparent;
-  }
-  .turn-user {
-    background: var(--bg-3);
-    border-color: var(--border);
   }
 
   /* Primary buttons share the accent color. */
@@ -130,18 +66,10 @@
     border: 3px solid transparent;
     background-clip: padding-box;
   }
-  /* A bold line on its own reads as a small label: space above, close to its text below. */
-  .md p.md-label {
-    margin: 18px 0 4px;
-    color: var(--fg-strong);
-  }
-  .md > p.md-label:first-child {
-    margin-top: 0;
-  }
+
   .vc-filter {
-    font-size: var(--text-xs);
-    padding: 1px 4px;
-    margin-right: 8px;
+    width: auto;
+    margin-right: var(--space-2);
   }
   .vc-env-actions {
     padding: 0 10px 6px 12px;
@@ -201,37 +129,66 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    padding: 2px 10px 6px;
+    gap: var(--space-3);
+    padding: var(--space-0-5) var(--space-2) var(--space-1-5);
   }
-  .sb-pager button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
+  /* The tabs fill the panel; the selected tab's list scrolls inside it. */
   .sb-tabs {
-    flex-wrap: wrap;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .sb-tabs > .ui-tabs-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
   }
   .sb-subtabs {
-    margin: 2px 8px 0 28px;
+    display: flex;
     flex-wrap: wrap;
+    gap: var(--space-0-5);
+    margin: var(--space-0-5) var(--space-2) 0 calc(var(--space-6) + var(--space-1));
   }
-  .sb-subtabs button.sb-warn {
+  .sb-subtabs .sb-warn {
     color: var(--danger);
   }
-  .sb-sql-tools {
-    padding: 6px 8px 0;
+  .sb-act-err {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1-5);
+    margin: var(--space-1) var(--space-2);
+    color: var(--danger);
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
   }
-  .sb-sql-tools select {
+  .sb-secret-value,
+  .vc-secret-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1-5);
+  }
+  .sb-secret-value > .ui-input,
+  .vc-secret-row > .ui-input {
+    flex: 1;
+    min-width: 0;
+  }
+  .sb-act-err .icon {
+    flex: none;
+    margin-top: var(--space-0-5);
+  }
+  .sb-sql-tools {
+    padding: var(--space-1-5) var(--space-2) 0;
+  }
+  .sb-sql-tools .ui-select {
     flex: 1;
     min-width: 0;
     max-width: none;
   }
   .sb-grid-meta {
     display: flex;
-    gap: 10px;
+    gap: var(--space-2);
     align-items: center;
-  }
-  .sb-grid-meta .link {
-    font-size: var(--text-xs);
   }
 }

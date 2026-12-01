@@ -3,17 +3,27 @@ import type { DocSourceView, MemoryView } from '../../shared/api';
 import { confirmDialog } from '../confirm';
 import { t } from '../i18n';
 import { api, toast, useStore } from '../store';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
+import { Button, IconButton, Input, PanelState, Select } from '../ui';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Re-runs `load` now and whenever main says memories or docs changed. */
-function useKnowledge<T>(load: () => Promise<T>, initial: T): [T, () => void] {
+type Load = 'loading' | 'ok' | 'error';
+
+/**
+ * Re-runs `load` now and whenever main says memories or docs changed. Also says whether the first
+ * answer is still on its way or failed, so a failure never shows as an empty list.
+ */
+function useKnowledge<T>(load: () => Promise<T>, initial: T): [T, () => void, Load] {
   const [value, setValue] = useState<T>(initial);
+  const [state, setLoad] = useState<Load>('loading');
   const reload = () =>
     void load()
-      .then(setValue)
-      .catch(() => undefined);
+      .then((v) => {
+        setValue(v);
+        setLoad('ok');
+      })
+      .catch(() => setLoad((l) => (l === 'ok' ? l : 'error')));
   useEffect(() => {
     reload();
     return api().on((ev) => {
@@ -21,13 +31,34 @@ function useKnowledge<T>(load: () => Promise<T>, initial: T): [T, () => void] {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return [value, reload];
+  return [value, reload, state];
+}
+
+/** The skeleton, the error with "Retry" or the empty state of a knowledge list (else nothing). */
+function ListState({
+  load,
+  empty,
+  icon,
+  emptyText,
+  onRetry,
+}: {
+  load: Load;
+  empty: boolean;
+  icon: IconName;
+  emptyText: string;
+  onRetry: () => void;
+}) {
+  if (load === 'loading') return <PanelState kind="loading" rows={2} />;
+  if (load === 'error')
+    return <PanelState kind="error" message={t('knowledgeLoadError')} onRetry={onRetry} />;
+  if (!empty) return null;
+  return <PanelState kind="empty" icon={<Icon name={icon} size={20} />} title={emptyText} />;
 }
 
 /** Settings › Memories: what the AI keeps between conversations. */
 export function MemoriesSection() {
   const workspace = useStore((s) => s.workspace);
-  const [items, reload] = useKnowledge<MemoryView[]>(() => api().knowledge.memories(), []);
+  const [items, reload, load] = useKnowledge<MemoryView[]>(() => api().knowledge.memories(), []);
   const [text, setText] = useState('');
   const [scope, setScope] = useState<'global' | 'project'>('global');
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
@@ -91,7 +122,7 @@ export function MemoriesSection() {
       <h3>{t('setMemories')}</h3>
       <p className="dim small">{t('memHint')}</p>
       <div className="knowledge-add">
-        <input
+        <Input
           value={text}
           aria-label={t('memPlaceholder')}
           placeholder={t('memPlaceholder')}
@@ -101,26 +132,37 @@ export function MemoriesSection() {
             if (e.key === 'Enter') void add();
           }}
         />
-        <select
+        <Select
+          className="knowledge-scope"
           value={scope}
           aria-label={t('memScope')}
           onChange={(e) => setScope(e.target.value as 'global' | 'project')}
+          options={[
+            { value: 'global', label: t('memGlobal') },
+            { value: 'project', label: t('memProject'), disabled: !workspace },
+          ]}
+        />
+        <Button
+          variant="primary"
+          start={<Icon name="plus" size={13} />}
+          disabled={!text.trim()}
+          onClick={() => void add()}
         >
-          <option value="global">{t('memGlobal')}</option>
-          <option value="project" disabled={!workspace}>
-            {t('memProject')}
-          </option>
-        </select>
-        <button className="primary" disabled={!text.trim()} onClick={() => void add()}>
-          <Icon name="plus" size={13} /> {t('memAdd')}
-        </button>
+          {t('memAdd')}
+        </Button>
       </div>
-      {!items.length && <p className="dim small">{t('memEmpty')}</p>}
+      <ListState
+        load={load}
+        empty={!items.length}
+        icon="archive"
+        emptyText={t('memEmpty')}
+        onRetry={reload}
+      />
       <ul className="knowledge-list">
         {items.map((m) => (
           <li key={m.id}>
             {editing?.id === m.id ? (
-              <input
+              <Input
                 autoFocus
                 value={editing.text}
                 maxLength={600}
@@ -156,20 +198,18 @@ export function MemoriesSection() {
             <span className="knowledge-tag dim small">
               {m.scope === 'global' ? t('memGlobal') : projectName(m.project)}
             </span>
-            <button
-              title={t('memEdit')}
+            <IconButton
+              size="sm"
               aria-label={t('memEdit')}
+              icon={<Icon name="edit" size={13} />}
               onClick={() => setEditing({ id: m.id, text: m.text })}
-            >
-              <Icon name="edit" size={13} />
-            </button>
-            <button
-              title={t('memDelete')}
+            />
+            <IconButton
+              size="sm"
               aria-label={t('memDelete')}
+              icon={<Icon name="trash" size={13} />}
               onClick={() => void remove(m)}
-            >
-              <Icon name="trash" size={13} />
-            </button>
+            />
           </li>
         ))}
       </ul>
@@ -179,7 +219,7 @@ export function MemoriesSection() {
 
 /** Settings › Docs: external documentation indexed for the AI, and the embedding model. */
 export function DocsSection() {
-  const [docs, reload] = useKnowledge<DocSourceView[]>(() => api().knowledge.docs(), []);
+  const [docs, reload, load] = useKnowledge<DocSourceView[]>(() => api().knowledge.docs(), []);
   const [embed, reloadEmbed] = useKnowledge<string | null>(
     () => api().knowledge.embedModel(),
     null,
@@ -216,14 +256,14 @@ export function DocsSection() {
       <h3>{t('setDocs')}</h3>
       <p className="dim small">{t('docsHint')}</p>
       <div className="knowledge-add">
-        <input
-          style={{ maxWidth: 140 }}
+        <Input
+          className="knowledge-name"
           value={name}
           aria-label={t('docsName')}
           placeholder={t('docsName')}
           onChange={(e) => setName(e.target.value)}
         />
-        <input
+        <Input
           value={url}
           aria-label={t('docsUrl')}
           placeholder="https://…/docs/"
@@ -233,15 +273,22 @@ export function DocsSection() {
             if (e.key === 'Enter' && /^https?:\/\//.test(url.trim())) void add();
           }}
         />
-        <button
-          className="primary"
+        <Button
+          variant="primary"
+          start={<Icon name="books" size={13} />}
           disabled={!/^https?:\/\/\S+/.test(url.trim())}
           onClick={() => void add()}
         >
-          <Icon name="books" size={13} /> {t('docsAdd')}
-        </button>
+          {t('docsAdd')}
+        </Button>
       </div>
-      {!docs.length && <p className="dim small">{t('docsEmpty')}</p>}
+      <ListState
+        load={load}
+        empty={!docs.length}
+        icon="books"
+        emptyText={t('docsEmpty')}
+        onRetry={reload}
+      />
       <ul className="knowledge-list">
         {docs.map((d) => (
           <li key={d.id}>
@@ -255,9 +302,10 @@ export function DocsSection() {
                   ? t('docsError', { msg: d.error ?? '' })
                   : t('docsReady', { pages: d.pages, chunks: d.chunks })}
             </span>
-            <button
-              title={t('docsReindex')}
+            <IconButton
+              size="sm"
               aria-label={t('docsReindex')}
+              icon={<Icon name="refresh" size={13} />}
               disabled={d.status === 'indexing'}
               onClick={() =>
                 void api()
@@ -265,12 +313,11 @@ export function DocsSection() {
                   .then(reload)
                   .catch((e: unknown) => toast(errText(e)))
               }
-            >
-              <Icon name="refresh" size={13} />
-            </button>
-            <button
-              title={t('docsRemove')}
+            />
+            <IconButton
+              size="sm"
               aria-label={t('docsRemove')}
+              icon={<Icon name="trash" size={13} />}
               onClick={async () => {
                 if (
                   !(await confirmDialog(t('docsRemoveConfirm', { name: d.name }), { danger: true }))
@@ -283,9 +330,7 @@ export function DocsSection() {
                   toast(errText(e));
                 }
               }}
-            >
-              <Icon name="trash" size={13} />
-            </button>
+            />
           </li>
         ))}
       </ul>
@@ -293,7 +338,7 @@ export function DocsSection() {
       <h3>{t('setEmbed')}</h3>
       <p className="dim small">{t('embedHint')}</p>
       <div className="knowledge-add">
-        <input
+        <Input
           value={model ?? embed ?? ''}
           aria-label={t('setEmbed')}
           placeholder={t('embedPlaceholder')}
@@ -303,9 +348,9 @@ export function DocsSection() {
             if (e.key === 'Enter') void saveModel();
           }}
         />
-        <button disabled={model === null} onClick={() => void saveModel()}>
+        <Button disabled={model === null} onClick={() => void saveModel()}>
           {t('embedSave')}
-        </button>
+        </Button>
       </div>
       <p className="dim small">{embed ? `${t('embedModel')}: ${embed}` : t('embedNone')}</p>
     </>

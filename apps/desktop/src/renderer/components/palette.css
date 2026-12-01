@@ -2,45 +2,50 @@
   /* Fase 19: unified palette — the scope row under the list. */
   .palette .pick-list {
     min-height: 120px;
+    margin-top: var(--space-1);
+  }
+  /* Redesign F3.2.1: rows are ListRow rows (ui/list.css) kept as options of the combobox. */
+  .palette-row {
+    white-space: nowrap;
+  }
+  .palette-row mark {
+    background: none;
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .palette-page {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2) 0;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+  }
+  .palette-empty {
+    padding: var(--space-4) var(--space-2);
   }
   .palette-scopes {
     flex-wrap: wrap;
     gap: var(--space-1);
   }
   .palette-scope {
+    color: var(--fg-dim);
+    font-size: var(--text-xs);
+  }
+  .palette-scope[aria-pressed='true'] {
+    color: var(--fg-strong);
+  }
+  .palette-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-1) var(--space-0-5) 0;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+  }
+  .palette-keys > span {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
-    padding: var(--space-0-5) var(--space-2);
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--fg-dim);
-    font-size: var(--text-xs);
-    cursor: pointer;
-  }
-  .palette-scope:hover {
-    background: var(--hover);
-    color: var(--fg);
-  }
-  .palette-scope.on {
-    border-color: var(--border);
-    background: var(--sel-soft);
-    color: var(--fg-strong);
-  }
-  .palette-scope kbd {
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    min-width: 1.4em;
-    text-align: center;
-    padding: 0 var(--space-1);
-    border-radius: var(--radius-xs);
-    background: var(--bg-3);
-    color: var(--fg);
-  }
-  .palette .pick-item mark {
-    background: none;
-    color: var(--accent-text);
-    font-weight: 600;
   }
 }

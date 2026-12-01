@@ -1,34 +1,24 @@
 @layer features {
   /* "Automatizar": scheduled tasks, "Mis bots" and the website widget. */
 
+  /* Three tabs in a narrow sidebar: they wrap instead of being cut. The sliding line only moves
+     sideways, so each selected tab draws its own. */
   .auto-panel .auto-tabs {
-    display: flex;
-    gap: 2px;
-    padding: 0 8px 6px;
-    border-bottom: 1px solid var(--border);
+    padding-inline: var(--space-2);
   }
-  .auto-tab {
-    flex: 1;
-    background: none;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    color: var(--fg-dim);
-    padding: 6px 2px;
-    font-size: var(--text-sm);
-    cursor: pointer;
-    white-space: nowrap;
+  .auto-tabs .ui-tabs-list {
+    flex-wrap: wrap;
   }
-  .auto-tab:hover {
-    color: var(--fg);
+  .auto-tabs .ui-tabs-indicator {
+    display: none;
   }
-  .auto-tab.on {
-    color: var(--fg-strong);
+  .auto-tabs .ui-tab[data-active] {
     border-bottom-color: var(--accent);
   }
   .auto-body {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .auto-body p {
     margin: 0;
@@ -39,36 +29,24 @@
   }
   .auto-note {
     display: flex;
-    gap: 4px;
+    gap: var(--space-1);
     align-items: flex-start;
   }
   .auto-templates {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
   .auto-templates p {
     width: 100%;
   }
-  .auto-chip {
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--fg);
-    border-radius: var(--radius-sm);
-    padding: 4px 10px;
-    font-size: var(--text-sm);
-    cursor: pointer;
-  }
-  .auto-chip:hover {
-    border-color: var(--accent);
-  }
   .auto-card {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    padding: 8px 10px;
+    padding: var(--space-2) var(--space-2);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     background: var(--bg);
   }
   .auto-card.off {
@@ -77,12 +55,12 @@
   .auto-card-head {
     display: flex;
     align-items: flex-start;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .auto-card-text {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
     min-width: 0;
   }
   .auto-card-title {
@@ -97,49 +75,45 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 2px 8px;
+    gap: var(--space-0-5) var(--space-2);
   }
   .auto-form {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: var(--space-2);
   }
+  /* A group of controls under one name (when, folder, delivery, icon, docs). The controls are
+     ui/Field, ui/Checkbox and ui/Button; only the layout lives here. */
   .auto-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
     font-size: var(--text-sm);
   }
-  .auto-field > span:first-child {
+  .auto-label {
     color: var(--fg-strong);
     font-weight: 600;
   }
-  .auto-field input:not([type='checkbox']):not([type='radio']):not([type='color']),
-  .auto-field textarea,
-  .auto-field select,
-  .auto-body > select {
-    width: 100%;
-    background: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 6px 8px;
-    font: inherit;
-  }
-  .auto-field textarea {
-    resize: vertical;
-  }
   .auto-inline {
     display: flex;
-    align-items: center;
-    gap: 6px;
+    align-items: flex-end;
+    gap: var(--space-1-5);
     flex-wrap: wrap;
   }
-  .auto-inline input[type='number'] {
-    width: 80px !important;
+  /* A small field beside others: as wide as its control, not the whole row. The class sits on the
+     element itself, and the features layer comes after ui/'s, so it wins without raising the priority. */
+  .auto-inline-field {
+    flex: none;
   }
-  .auto-inline input[type='time'] {
-    width: auto !important;
+  .auto-num {
+    width: calc(80px * var(--font-scale));
+  }
+  .auto-time {
+    width: auto;
+  }
+  .auto-color {
+    width: var(--control-h);
+    padding: var(--space-0-5);
   }
   .auto-path {
     max-width: 140px;
@@ -147,40 +121,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .auto-radio {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    font-size: var(--text-sm);
-  }
-  .auto-radio input {
-    flex: none;
-    margin: 2px 0 0;
-  }
   .auto-days,
   .auto-icons {
     display: flex;
-    gap: 4px;
+    gap: var(--space-1);
     flex-wrap: wrap;
   }
   .auto-day,
   .auto-icon {
-    min-width: 28px;
-    height: 28px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--fg);
-    border-radius: var(--radius-md);
-    cursor: pointer;
+    min-width: var(--target-min);
+    justify-content: center;
   }
   .auto-icon {
     font-size: var(--text-lg);
-  }
-  .auto-day.on,
-  .auto-icon.on {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 20%, transparent);
-    color: var(--fg-strong);
   }
   .auto-section {
     display: flex;
@@ -189,16 +142,16 @@
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--fg-strong);
-    margin-top: 6px;
+    margin-top: var(--space-1-5);
   }
   .auto-runs {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
   .auto-run {
     border-left: 3px solid var(--border);
-    padding: 2px 0 2px 8px;
+    padding: var(--space-0-5) 0 var(--space-0-5) var(--space-2);
   }
   .auto-run-ok {
     border-left-color: var(--ok);
@@ -210,18 +163,22 @@
     border-left-color: var(--accent);
   }
   .auto-run-head {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
     width: 100%;
-    background: none;
-    border: 0;
-    padding: 0;
-    color: var(--fg);
-    cursor: pointer;
+    justify-content: flex-start;
+    gap: var(--space-1-5);
+    padding-inline: var(--space-1);
     text-align: left;
-    font: inherit;
-    font-size: var(--text-sm);
+  }
+  .auto-run-state {
+    display: inline-flex;
+    flex: none;
+    color: var(--fg-dim);
+  }
+  .auto-run-state-ok {
+    color: var(--ok);
+  }
+  .auto-run-state-failed {
+    color: var(--danger);
   }
   .auto-run-name {
     flex: 1;
@@ -239,8 +196,8 @@
   .auto-run-body {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    margin-top: 4px;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
   }
   .auto-run-text {
     white-space: pre-wrap;
@@ -250,26 +207,29 @@
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    padding: 6px 8px;
+    padding: var(--space-1-5) var(--space-2);
     user-select: text;
   }
   .auto-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
     color: var(--danger);
   }
   .auto-publish,
   .auto-snippet {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1-5);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    padding: 8px 10px;
+    padding: var(--space-2);
   }
   .auto-snippet code {
     display: block;
     font-size: var(--text-xs);
     background: var(--bg);
-    padding: 6px;
+    padding: var(--space-1-5);
     border-radius: var(--radius-xs);
     overflow-wrap: anywhere;
     user-select: all;
@@ -279,8 +239,8 @@
   .auto-notice {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px;
+    gap: var(--space-2);
+    padding: var(--space-3);
     border: 1px solid var(--border);
     border-left: 3px solid var(--accent);
     border-radius: var(--radius-md);

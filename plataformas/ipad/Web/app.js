@@ -85,6 +85,38 @@
     ],
     error: ['Error', 'Error'],
   };
+  // The same page runs in the iPad app and in the Android tablet app (plataformas/android-tablet,
+  // which sets window.zxDevice before this file): only the name of the device changes.
+  const DEVICE = window.zxDevice === 'android' ? 'android' : 'ipad';
+  if (DEVICE === 'android')
+    Object.assign(TEXTS, {
+      emptyText: [
+        'Esta tablet trabaja sola: no necesita tu computadora. Escribe abajo para empezar.',
+        'This tablet works on its own: it does not need your computer. Write below to start.',
+      ],
+      settingsHint: [
+        'Pega la llave de API de los proveedores que uses. Se guarda cifrada en esta tablet y solo se manda a ese proveedor.',
+        'Paste the API key of the providers you use. It is kept encrypted on this tablet and only sent to that provider.',
+      ],
+      settingsFoot: [
+        'Los chats y los archivos se quedan en esta tablet. Los archivos están en Android/data/com.zinarix.studio.tablet/files/Proyecto (se ven conectando la tablet a la compu por USB).',
+        'Chats and files stay on this tablet. The files are in Android/data/com.zinarix.studio.tablet/files/Proyecto (visible when the tablet is plugged into a computer by USB).',
+      ],
+    });
+  Object.assign(TEXTS, {
+    actChats: ['Chats', 'Chats'],
+    actFiles: ['Explorador', 'Explorer'],
+    actSettings: ['Modelos y llaves', 'Models and keys'],
+    actWindow: ['Nueva ventana', 'New window'],
+    actComputers: ['Mis computadoras', 'My computers'],
+    here:
+      DEVICE === 'android'
+        ? ['Zinarix en esta tablet', 'Zinarix on this tablet']
+        : ['Zinarix en este iPad', 'Zinarix on this iPad'],
+    agentOn: ['Agente encendido', 'Agent on'],
+    agentOff: ['Solo chat', 'Chat only'],
+    noFile: ['Sin archivo abierto', 'No file open'],
+  });
   const t = (k) => (TEXTS[k] ? TEXTS[k][EN ? 1 : 0] : k);
   const $ = (id) => document.getElementById(id);
   const el = (tag, cls, text) => {
@@ -604,10 +636,12 @@
 
   function systemPrompt() {
     let s =
-      "You are Zinarix AI, the assistant of Zinarix Studio, running on the user's iPad. Answer in the language the user writes in. Be concise and use Markdown.";
+      "You are Zinarix AI, the assistant of Zinarix Studio, running on the user's " +
+      (DEVICE === 'android' ? 'Android tablet' : 'iPad') +
+      '. Answer in the language the user writes in. Be concise and use Markdown.';
     if (chat.agent) {
       s +=
-        ' You can work on the project folder of this iPad with the tools: list, read, search, write, edit and delete files (paths are relative to the project root). There is no terminal on the iPad: you cannot run commands, install packages or run the code; say so when it matters. Read a file before editing it. The user approves every write.';
+        ' You can work on the project folder of this iPad with the tools: list, read, search, write, edit and delete files (paths are relative to the project root). There is no terminal on this device: you cannot run commands, install packages or run the code; say so when it matters. Read a file before editing it. The user approves every write.';
     }
     return s;
   }
@@ -1085,6 +1119,18 @@
     $('title').textContent = chat.title || t('untitled');
     $('modelBtn').textContent = modelLabel(chat.model || settings.model);
     $('agent').checked = !!chat.agent;
+    renderStatus();
+  }
+
+  /** The status bar of the desktop layout (wide screens), like the one on the computer. */
+  function renderStatus() {
+    if (!$('status') || !chat) return;
+    $('stDevice').textContent = t('here');
+    $('stModel').textContent = modelLabel(chat.model || settings.model);
+    $('stAgent').textContent = chat.agent ? t('agentOn') : t('agentOff');
+    $('stFile').textContent = openFile || t('noFile');
+    $('actChats').classList.toggle('on', !$('app').classList.contains('no-side'));
+    $('actFiles').classList.toggle('on', !$('files').hidden);
   }
 
   function renderComposer() {
@@ -1374,10 +1420,13 @@
     $('editorSave').textContent = t('save');
     $('editorDelete').textContent = t('delete');
     $('editor').hidden = false;
+    renderStatus();
   }
 
   function showFiles(on) {
     $('files').hidden = !on;
+    $('app').classList.toggle('no-files', !on);
+    renderStatus();
     if (on) {
       if (narrow()) setSide(false);
       refreshFiles();
@@ -1403,7 +1452,14 @@
   // ───────────────────────────── Layout and events ─────────────────────────────
 
   const narrow = () => window.innerWidth <= 760;
-  const setSide = (on) => $('app').classList.toggle('no-side', !on);
+  const setSide = (on) => {
+    $('app').classList.toggle('no-side', !on);
+    renderStatus();
+  };
+  // Wide screens (iPad landscape, big Android tablets): the layout of Zinarix on the computer,
+  // activity bar | chats | explorer and editor | chat, with a status bar.
+  const desk = () => window.innerWidth >= 1100;
+  const applyDesk = () => $('app').classList.toggle('desk', desk());
 
   function autoGrow() {
     const i = $('input');
@@ -1458,7 +1514,21 @@
     $('editorClose').onclick = () => {
       $('editor').hidden = true;
       openFile = null;
+      renderStatus();
     };
+    for (const id of ['actChats', 'actFiles', 'actSettings', 'actWindow', 'actComputers']) {
+      $(id).title = t(id);
+      $(id).setAttribute('aria-label', t(id));
+    }
+    $('actChats').onclick = () => setSide($('app').classList.contains('no-side'));
+    $('actFiles').onclick = () => showFiles($('files').hidden);
+    $('actSettings').onclick = openSettings;
+    $('actWindow').onclick = () => zx.ui('window');
+    $('actComputers').onclick = () => zx.ui('computers');
+    // In a plain browser (no app around the page) there are no windows nor computers.
+    $('actWindow').hidden = !native;
+    $('actComputers').hidden = !native;
+    $('agent').addEventListener('change', renderStatus);
     $('editorSave').onclick = async () => {
       if (!openFile) return;
       await zx.fs.write(openFile, $('editorText').value);
@@ -1492,8 +1562,17 @@
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fitViewport);
     // Split View / Stage Manager change the width: the side bar hides when it gets narrow.
     let wasNarrow = narrow();
+    let wasDesk = desk();
     window.addEventListener('resize', () => {
       fitViewport();
+      applyDesk();
+      if (desk() !== wasDesk) {
+        wasDesk = desk();
+        if (wasDesk) {
+          setSide(true);
+          showFiles(true);
+        }
+      }
       if (narrow() !== wasNarrow) {
         wasNarrow = narrow();
         setSide(!wasNarrow);
@@ -1512,7 +1591,10 @@
 
   async function start() {
     wire();
+    applyDesk();
     if (narrow()) setSide(false);
+    // Like on the computer: on a wide screen the explorer is open from the start.
+    showFiles(desk());
     try {
       const s = JSON.parse((await zx.store.get('settings')) || '{}');
       settings = { model: s.model || '', models: s.models || {}, customBase: s.customBase || '' };

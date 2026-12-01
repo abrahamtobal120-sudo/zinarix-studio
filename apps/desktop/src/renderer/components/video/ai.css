@@ -20,7 +20,7 @@
     user-select: none;
   }
   .vs-ai-words:focus-visible {
-    outline: 2px solid var(--ring);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: 1px;
   }
   .vs-ai-word {
@@ -38,6 +38,11 @@
     text-decoration: underline;
     text-decoration-color: var(--accent);
     text-underline-offset: 3px;
+  }
+  /* The word the keyboard is on, while the list has the focus. */
+  .vs-ai-words:focus-visible .vs-ai-word.active {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 1px;
   }
   .vs-ai-word.gone {
     color: var(--fg-dim);

@@ -73,7 +73,9 @@ describe('Watcher', () => {
     vi.setSystemTime(Date.now() + 4 * 60_000);
     await w.tick();
     expect(complete).toHaveBeenCalledTimes(2);
-  });
+    // Each tick starts 3 git processes (18 here): under a full parallel run on Windows that
+    // passed vitest's 5 s now and then; the watcher itself waits up to 30 s per git call.
+  }, 30_000);
 
   it('respects the daily limit and the off switch', async () => {
     const dir = tmp('zs-watch-');
@@ -93,5 +95,5 @@ describe('Watcher', () => {
     vi.setSystemTime(Date.now() + 10 * 60_000);
     await w.tick();
     expect(complete).toHaveBeenCalledTimes(1);
-  });
+  }, 30_000);
 });

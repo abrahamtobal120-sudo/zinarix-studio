@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Plain http is needed for the computer on the same Wi-Fi (http://192.168.x.x:47390).
-     The app only lets the WebView load the host of the saved link, and only accepts plain
-     http links to private addresses (Link.java). -->
+<!-- On the same Wi-Fi the computer speaks HTTPS with its own certificate, pinned by the
+     fingerprint of the pairing link (MainActivity.onReceivedSslError, Pin.java): no authority
+     of the phone (system or user) can stand in for it.
+     Plain http stays allowed only for the old mode the user can turn on in Zinarix ("allow the
+     browser on the local network without encryption"): the app only lets the WebView load the
+     host of the saved link, and only accepts plain http links to private addresses (Link.java). -->
 <network-security-config xmlns:tools="http://schemas.android.com/tools">
     <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
         <trust-anchors>

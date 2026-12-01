@@ -17,6 +17,9 @@ const es = {
   rampSelectAll: 'Seleccionar la rampa',
   rampApplied: 'Rampa aplicada: ahora dura {d}',
   rampCustomHint: 'Arrastra los puntos para dibujar tu curva (arriba = más rápido).',
+  rampKeys:
+    'Con el teclado: Tab llega a cada punto y las flechas cambian su velocidad (Mayús, el doble o la mitad).',
+  rampPoint: 'Velocidad al {p} % del clip',
   rampApplyCustom: 'Aplicar curva',
   rampNote:
     'Los clips que siguen en la pista se recorren. Se guarda como pasos cortos; el color, los efectos y el volumen que ya tenía el clip pasan a todos los pasos (para cambiarlos después, quita la rampa o selecciona un paso con Ctrl+clic).',
@@ -45,6 +48,8 @@ const es = {
   recWindows: 'Ventanas',
   recLoading: 'Buscando pantallas y ventanas…',
   recNoSources: 'No se encontró nada para grabar.',
+  recNoSourcesHint: 'Abre la ventana que quieres grabar y pulsa Actualizar.',
+  recLoadFailed: 'No se pudo ver qué pantallas y ventanas hay.',
   recRefresh: 'Actualizar',
   recAudio: 'Sonido',
   recSystem: 'Sonido de la PC',
@@ -117,6 +122,9 @@ const en: Record<Fase4Key, string> = {
   rampSelectAll: 'Select the ramp',
   rampApplied: 'Ramp applied: it now lasts {d}',
   rampCustomHint: 'Drag the points to draw your curve (up = faster).',
+  rampKeys:
+    'With the keyboard: Tab reaches each point and the arrows change its speed (Shift: double or half).',
+  rampPoint: 'Speed at {p} % of the clip',
   rampApplyCustom: 'Apply curve',
   rampNote:
     'Later clips on the track move. It is stored as short steps; the colour, effects and volume the clip had go to every step (to change them later, remove the ramp or pick one step with Ctrl+click).',
@@ -143,6 +151,8 @@ const en: Record<Fase4Key, string> = {
   recWindows: 'Windows',
   recLoading: 'Looking for screens and windows…',
   recNoSources: 'Nothing to record was found.',
+  recNoSourcesHint: 'Open the window you want to record and press Refresh.',
+  recLoadFailed: 'Could not see which screens and windows there are.',
   recRefresh: 'Refresh',
   recAudio: 'Sound',
   recSystem: 'Computer sound',

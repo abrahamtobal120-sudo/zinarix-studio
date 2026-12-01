@@ -13,7 +13,17 @@ import {
   riskyOpen,
   type ComputerRunHooks,
   type ComputerService,
-} from '../src/main/computerTools.js';
+} from '../src/main/computer/computerTools.js';
+import {
+  BAR_LABELS,
+  BAR_LOOKS,
+  barAppearance,
+  barHtml,
+  ComputerControlRun,
+  type BarLook,
+} from '../src/main/computer/computerMode.js';
+import { LOGO_SVG } from '../src/main/zinarixLogo.js';
+import { THEME_IDS } from '../src/shared/api.js';
 
 /** "Controlar la compu": the chat switch, with the real agent loop and a fake computer. */
 
@@ -231,5 +241,167 @@ describe('D4: consoles and outside text always ask', () => {
     expect(ext.warning).toMatch(/contenido externo/);
     expect(riskyOpen({ kind: 'app', name: 'Excel' })).toBeNull();
     expect(riskyOpen({ kind: 'app', name: 'pwsh' })).not.toBeNull();
+  });
+});
+
+describe('Controlar la compu: the bar wears the theme', () => {
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const ratio = (a: string, b: string) => {
+    const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+    return (x! + 0.05) / (y! + 0.05);
+  };
+
+  it('every color of barHtml comes from look', () => {
+    for (const id of THEME_IDS) {
+      const look: BarLook = BAR_LOOKS[id];
+      const html = barHtml(BAR_LABELS.es, look, false).replace(LOGO_SVG, '');
+      const allowed = new Set(Object.values(look).filter((v) => typeof v === 'string'));
+      const hexes = html.match(/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/gi) ?? [];
+      expect(hexes.length).toBeGreaterThan(0);
+      for (const h of hexes) expect(allowed, `${id}: ${h}`).toContain(h);
+      expect(html).not.toMatch(/\b(?:rgba?|hsla?|oklch)\(/);
+      if (look.hc) expect(html).not.toMatch(/box-shadow:inset/);
+    }
+  });
+
+  it('text and buttons reach 4.5:1 in the 10 themes', () => {
+    for (const id of THEME_IDS) {
+      const l = BAR_LOOKS[id];
+      for (const [fg, bg, what] of [
+        [l.fg, l.bg, 'text'],
+        [l.fgDim, l.bg, 'step'],
+        [l.warn, l.bg, 'paused title'],
+        [l.bg, l.danger, 'Stop'],
+        [l.accentFg, l.accent, 'Continue'],
+      ] as const)
+        expect(ratio(fg, bg), `${id} ${what}`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(l.border, l.bg), `${id} border`).toBeGreaterThanOrEqual(3);
+      expect(ratio(l.focus, l.bg), `${id} focus`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('takes the saved theme, high contrast from the system and reduced motion', () => {
+    const p = { followSystemContrast: true, reduceMotion: 'system' as const };
+    expect(barAppearance('light', p, false)).toEqual({
+      look: BAR_LOOKS.light,
+      reduceMotion: false,
+    });
+    expect(barAppearance('hc-dark', p, false).look).toBe(BAR_LOOKS['hc-dark']);
+    expect(barAppearance('github-light', p, true).look).toBe(BAR_LOOKS['hc-light']);
+    expect(barAppearance('nord', p, true).look).toBe(BAR_LOOKS['hc-dark']);
+    expect(barAppearance('nord', { ...p, followSystemContrast: false }, true).look).toBe(
+      BAR_LOOKS.nord,
+    );
+    expect(barAppearance(undefined, { ...p, reduceMotion: 'on' }, false)).toEqual({
+      look: BAR_LOOKS.dark,
+      reduceMotion: true,
+    });
+    expect(barHtml(BAR_LABELS.es, BAR_LOOKS.light, false)).toContain('--bg:#ffffff');
+    expect(barHtml(BAR_LABELS.es, BAR_LOOKS['hc-dark'], false)).toContain('--accent:#ffd400');
+  });
+
+  it('three named buttons with icons, a live step line and the stop shortcut', () => {
+    const html = barHtml(BAR_LABELS.en, BAR_LOOKS.dark, false);
+    expect(html).toContain('<html lang="en">');
+    expect(html).toMatch(/<span id="st" role="status" aria-live="polite">Starting…<\/span>/);
+    for (const id of ['pause', 'show', 'stop'])
+      expect(html).toMatch(new RegExp(`<button id="${id}"[^>]*><svg class="ic`));
+    expect(html).toMatch(/<button id="stop"[^>]*aria-keyshortcuts="Control\+Alt\+Escape"/);
+    expect(html).toContain('<kbd>Ctrl+Alt+Esc</kbd>');
+    expect(html).toMatch(/min-height:30px/);
+    // The beat of the dot stops with reduced motion (the app's switch and the system's).
+    expect(html).toMatch(/@media \(prefers-reduced-motion:reduce\)\{[^@]*\.dot\{animation:none\}/);
+    expect(html).toContain('html.rm .dot{animation:none}');
+    expect(barHtml(BAR_LABELS.es, BAR_LOOKS.dark, true)).toContain('<html lang="es" class="rm">');
+  });
+});
+
+describe('Controlar la compu: the bar moves (F5.3.5)', () => {
+  const html = barHtml(BAR_LABELS.es, BAR_LOOKS.dark, false);
+
+  it('enters sliding 8px down with a fade, leaves with a fade, cross-fades the step', () => {
+    expect(html).toContain('--dy:8px');
+    expect(html).toMatch(/\.bar\{[^}]*animation:enter 220ms var\(--ease-enter\) both\}/);
+    expect(html).toContain(
+      '@keyframes enter{from{opacity:0;transform:translateY(calc(-1 * var(--dy)))}}',
+    );
+    expect(html).toMatch(/\.leaving \.bar\{animation:leave 150ms var\(--ease-exit\) forwards\}/);
+    expect(html).toContain('@keyframes leave{to{opacity:0}}');
+    expect(html).toContain('.fresh{animation:fadein 140ms var(--ease-enter)}');
+    expect(html).toMatch(/\.old\{[^}]*animation:fadeout 140ms/);
+    // The old text that fades out is not read twice.
+    expect(html).toContain("old.setAttribute('aria-hidden','true')");
+    expect(html).toContain('window.zxLeave=');
+  });
+
+  it('acting, waiting and paused differ in shape, not only in color', () => {
+    // Acting: a round dot that beats.
+    expect(html).toMatch(/\.dot\{[^}]*border-radius:50%[^}]*animation:p 1\.4s/);
+    // Waiting for the user: a still, hollow ring.
+    expect(html).toMatch(
+      /\.waiting \.dot\{background:var\(--bg\);border:2px solid var\(--accent\)[^}]*animation:none\}/,
+    );
+    // Paused: two still bars.
+    expect(html).toMatch(
+      /\.paused \.dot\{[^}]*border-radius:1px[^}]*linear-gradient\(90deg,var\(--warn\) 0 35%,transparent 35% 65%,var\(--warn\) 65%\)[^}]*animation:none\}/,
+    );
+  });
+
+  it('a pause because the user took the mouse nudges Continue once', () => {
+    expect(html).toMatch(
+      /#pause\.nudge::after\{[^}]*animation:nudge 360ms var\(--ease-spring\) 2 both\}/,
+    );
+    expect(html).toContain("if(on&&takeover)replay(b,'nudge')");
+  });
+
+  it('with reduced motion only fades are left', () => {
+    expect(html).toContain('html.rm{--dy:0px;--hs:1}');
+    expect(html).toContain('@media (prefers-reduced-motion:reduce){:root{--dy:0px;--hs:1}');
+    // Every keyframe moves only opacity, or transform through --dy / --hs (0 and 1 when reduced).
+    for (const k of html.match(/@keyframes [a-z]+\{.*?\}\}/g) ?? []) {
+      const props = [...k.matchAll(/([a-z-]+):/g)].map((m) => m[1]);
+      expect(
+        props.every((p) => p === 'opacity' || p === 'transform'),
+        k,
+      ).toBe(true);
+      for (const t of k.match(/transform:[^;}]*/g) ?? [])
+        expect(t).toMatch(/var\(--(dy|hs)\)|scale\(1\)$/);
+    }
+  });
+
+  it('the bar learns when the AI waits for the user, until its next action', async () => {
+    const log: string[] = [];
+    const win = {
+      isDestroyed: () => false,
+      isMinimized: () => false,
+      minimize: () => undefined,
+      restore: () => undefined,
+      show: () => undefined,
+      focus: () => undefined,
+    };
+    const run = new ComputerControlRun(win, () => undefined, BAR_LABELS.es, {
+      makeBar: () => ({
+        status: () => undefined,
+        paused: () => undefined,
+        waiting: (on) => void log.push(`waiting ${on}`),
+        destroy: () => void log.push('destroyed'),
+      }),
+      registerStop: () => null,
+    });
+    await run.before(undefined, true);
+    run.needUser();
+    run.needUser();
+    expect(log).toEqual(['waiting true']);
+    await run.before(undefined, true);
+    expect(log).toEqual(['waiting true', 'waiting false']);
+    run.end();
+    expect(log.at(-1)).toBe('destroyed');
+    expect(BAR_LABELS.en.waiting).toMatch(/Waiting/);
   });
 });

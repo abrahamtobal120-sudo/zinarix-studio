@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { confirmDialog } from '../../confirm';
 import { api, toast } from '../../store';
+import { t as ti } from '../../i18n';
+import { Button, IconButton, Input, PanelState, Spinner } from '../../ui';
 import { Icon } from '../Icon';
 import {
   libName,
@@ -39,13 +41,18 @@ export function LibrariesBox({
   const [page, setPage] = useState(1);
   const [searching, setSearching] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  // A failed read is an error with "Retry" (it used to stay on "Loading…" forever).
+  const [libsError, setLibsError] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setLibs(
-      await api()
-        .pio.libraries(project.dir, env || null)
-        .catch(() => null),
-    );
+    try {
+      setLibs(await api().pio.libraries(project.dir, env || null));
+      setLibsError(null);
+    } catch (e) {
+      setLibs(null);
+      setLibsError(errText(e));
+    }
   }, [project.dir, env]);
   useEffect(() => {
     if (open) void load();
@@ -54,12 +61,16 @@ export function LibrariesBox({
   const search = async (p = 1) => {
     if (!query.trim()) return;
     setSearching(true);
+    setSearchError(null);
     try {
       const r = await api().pio.searchLibraries(query.trim(), p);
       setResults(r.libraries);
       setPages(r.pages);
       setPage(p);
     } catch (e) {
+      // Under the search box (old results would read as the answer), and as a toast.
+      setResults(null);
+      setSearchError(th('libSearchFail', { err: errText(e) }));
       toast(th('libSearchFail', { err: errText(e) }));
     } finally {
       setSearching(false);
@@ -97,22 +108,34 @@ export function LibrariesBox({
 
   return (
     <div className="hw-section hw-libs">
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         className="hw-subtitle hw-fold"
         aria-expanded={open}
+        start={<Icon name={open ? 'chevronDown' : 'chevron'} size={12} />}
         onClick={() => {
           setOpen(!open);
           localStorage.setItem('zs.hw.libsOpen', open ? '0' : '1');
         }}
       >
-        <Icon name={open ? 'chevronDown' : 'chevron'} size={12} />
         <Icon name="package" size={13} /> {th('libs')}
         {libs && <span className="hw-dim"> ({libs.deps.length})</span>}
-      </button>
+      </Button>
       {open && (
         <>
-          {!libs ? (
-            <div className="hw-dim">{th('loading')}</div>
+          {libsError !== null ? (
+            <PanelState
+              kind="error"
+              message={th('libsFail')}
+              detail={libsError}
+              onRetry={() => void load()}
+            />
+          ) : !libs ? (
+            <div className="hw-wait" role="status">
+              <Spinner size="sm" />
+              <span>{th('libsLoading')}</span>
+            </div>
           ) : !libs.deps.length ? (
             <div className="hw-hint">{th('libsNone')}</div>
           ) : (
@@ -134,15 +157,14 @@ export function LibrariesBox({
                           ? d.slice(d.indexOf('@') + 1).trim()
                           : ''}
                     </span>
-                    <button
-                      className="icon-btn"
-                      title={th('libRemove')}
+                    <IconButton
+                      size="sm"
                       aria-label={`${th('libRemove')} ${name}`}
+                      tooltip={th('libRemove')}
+                      icon={<Icon name="x" size={12} />}
                       disabled={!!busy}
                       onClick={() => void change(d, true)}
-                    >
-                      <Icon name="x" size={12} />
-                    </button>
+                    />
                   </li>
                 );
               })}
@@ -160,17 +182,37 @@ export function LibrariesBox({
               void search(1);
             }}
           >
-            <input
+            <Input
               value={query}
               placeholder={th('libSearchPh')}
               aria-label={th('libSearchPh')}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <button className="btn hw-small" type="submit" disabled={searching || !query.trim()}>
-              <Icon name="search" size={12} /> {th('libSearch')}
-            </button>
+            <Button
+              size="sm"
+              type="submit"
+              disabled={!query.trim()}
+              loading={searching}
+              start={<Icon name="search" size={12} />}
+            >
+              {th('libSearch')}
+            </Button>
           </form>
-          {searching && <div className="hw-dim">{th('libSearching')}</div>}
+          {searching && (
+            <div className="hw-wait" role="status">
+              <Spinner size="sm" />
+              <span>{th('libSearching')}</span>
+            </div>
+          )}
+          {searchError && !searching && (
+            <div className="hw-hint hw-bad" role="alert">
+              <Icon name="warning" size={12} />
+              <span>{searchError}</span>
+              <Button variant="ghost" size="sm" onClick={() => void search(page)}>
+                {ti('panelRetry')}
+              </Button>
+            </div>
+          )}
           {results && !searching && (
             <div className="hw-libresults" role="list">
               {!results.length && <div className="hw-dim">{th('libNoResults')}</div>}
@@ -190,13 +232,13 @@ export function LibrariesBox({
                       {installed ? (
                         <span className="hw-libok">{th('libHave')}</span>
                       ) : (
-                        <button
-                          className="btn hw-small"
+                        <Button
+                          size="sm"
                           disabled={!!busy}
                           onClick={() => void change(spec, false)}
                         >
                           {busy === spec ? th('libInstalling') : th('libInstall')}
-                        </button>
+                        </Button>
                       )}
                     </div>
                     {l.description && <div className="hw-libdesc">{l.description}</div>}
@@ -205,21 +247,21 @@ export function LibrariesBox({
               })}
               {pages > 1 && (
                 <div className="hw-row-btns">
-                  <button
-                    className="btn ghost hw-small"
+                  <IconButton
+                    size="sm"
+                    aria-label={th('libPrev')}
+                    icon="‹"
                     disabled={page <= 1}
                     onClick={() => void search(page - 1)}
-                  >
-                    ‹
-                  </button>
+                  />
                   <span className="hw-dim">{th('libPage', { page, pages })}</span>
-                  <button
-                    className="btn ghost hw-small"
+                  <IconButton
+                    size="sm"
+                    aria-label={th('libNext')}
+                    icon="›"
                     disabled={page >= pages}
                     onClick={() => void search(page + 1)}
-                  >
-                    ›
-                  </button>
+                  />
                 </div>
               )}
             </div>

@@ -227,6 +227,21 @@ const step = async (name, fn) => {
   await win.waitForTimeout(300);
 };
 await win.waitForSelector('.tree-row');
+// The first-run questionnaire (and the welcome guide) come over a fresh profile, sometimes late:
+// skip them whenever they show, as a person who already set the app up.
+const skipIntro = async () => {
+  for (const name of [/^(Saltar|Skip)$/, /^(Omitir|Saltar guía|Skip)$/])
+    await win
+      .locator('.onboarding')
+      .getByRole('button', { name })
+      .first()
+      .click({ timeout: 300 })
+      .catch(() => {});
+};
+await win.waitForTimeout(1500);
+await skipIntro();
+const skipper = setInterval(() => void skipIntro(), 1500);
+process.on('exit', () => clearInterval(skipper));
 await win.locator('.tree-row', { hasText: 'src' }).first().click();
 await win.locator('.tree-row', { hasText: 'server.js' }).first().click();
 await win.waitForTimeout(700);
@@ -240,7 +255,7 @@ await step('agent', async () => {
     await win.waitForSelector('.tool-card.approval', { timeout: 20000 });
     await win.waitForTimeout(600);
     if (i === 0) await shot('approval', 100);
-    await win.locator('.tool-actions button.primary').click();
+    await win.locator('.tool-actions .approval-approve').click();
   }
   await win.waitForSelector('text=las 3 pruebas pasan', { timeout: 20000 });
   await win.locator('.tree-row', { hasText: 'validate.js' }).first().click();
@@ -256,7 +271,7 @@ await step('usage', async () => {
   await win.waitForSelector('.usage-table', { timeout: 8000 });
   await shot('usage');
   await win
-    .locator('.modal-x')
+    .locator('[data-modal-close]')
     .first()
     .click()
     .catch(() => {});
@@ -288,7 +303,7 @@ for (const [name, id] of sidebars)
     await cmd(id);
     await shot(name, 1600);
     await win
-      .locator('.modal-x')
+      .locator('[data-modal-close]')
       .first()
       .click({ timeout: 800 })
       .catch(() => {});

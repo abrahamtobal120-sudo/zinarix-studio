@@ -34,13 +34,7 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--elevation-3);
-    animation: space-menu-in var(--duration-fast) var(--ease-enter);
-  }
-  @keyframes space-menu-in {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
+    animation: m-rise-in var(--motion-short) var(--ease-enter);
   }
   .space-opt {
     display: flex;
@@ -63,7 +57,6 @@
   .space-opt:hover,
   .space-opt:focus-visible {
     background: var(--hover);
-    outline: none;
   }
   .space-opt.on {
     color: var(--fg-strong);
@@ -89,23 +82,126 @@
     height: 100%;
   }
 
+  /* ---- Rediseño F3.1.2: what App.tsx used to set with style={{…}} ---- */
+  .sidebar.sidebar-max {
+    flex: 1;
+    border-right: none;
+  }
+  .center.center-off,
+  .chat-wrap.chat-off,
+  .panel-host.panel-host-off {
+    display: none;
+  }
+  .chat-wrap {
+    display: flex;
+  }
+  .panel-host {
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-host.panel-host-right {
+    flex-direction: row;
+  }
+  .panel-host.panel-host-right:not(.panel-host-max) {
+    flex-shrink: 0;
+  }
+  .panel-host.panel-host-max,
+  .panel-wrap.panel-wrap-max {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  /* ---- Rediseño F5.2.1: areas that open and close (data-state / data-anim from App.tsx) ----
+   * The size of the area changes at once; only its content moves, with transform and opacity. */
+  .sidebar {
+    --area-in: m-slide-in-left;
+  }
+  .panel-wrap {
+    --area-in: m-rise-in;
+  }
+  .center-right .panel-wrap,
+  .chat-wrap {
+    --area-in: m-slide-in-right;
+  }
+  :is(.sidebar, .panel-wrap, .chat-wrap)[data-anim='open'] > * {
+    animation: var(--area-in) var(--motion-medium) var(--ease-enter) both;
+  }
+  /* Another view in the side bar (explorer → Git): it fades in. */
+  :is(.sidebar, .panel-wrap, .chat-wrap)[data-anim='swap'] > * {
+    animation: m-fade-in var(--motion-short) var(--ease-standard) both;
+  }
+  /* Closing: the content fades out, then App.tsx takes the gap away. */
+  :is(.sidebar, .panel-wrap, .chat-wrap)[data-state='closed'] > * {
+    animation: m-fade-out var(--motion-short) var(--ease-exit) both;
+  }
+  /* With reduced motion the rule of styles/20-a11y.css makes these instant, and usePresence
+   * keeps a closing area for --motion-micro at most. */
+  /* Zen and maximizing (withViewTransition): the whole window cross-fades. */
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--motion-medium);
+    animation-timing-function: var(--ease-standard);
+  }
+  /* While a separator is dragged nothing eases: every move lands at once. */
+  body:is(.dragging, .dragging-y) .app * {
+    transition: none !important;
+  }
+
+  /* ---- Rediseño F3.1.1: skip links, shown only while focused ---- */
+  .skip-links {
+    position: fixed;
+    top: var(--safe-top, var(--titlebar-h));
+    left: var(--space-2);
+    z-index: var(--z-menu);
+    display: flex;
+    gap: var(--space-2);
+    pointer-events: none;
+    /* The Mica rule paints every direct child of .app; this strip must stay see-through. */
+    background: transparent;
+  }
+  .skip-link {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    box-shadow: var(--elevation-3);
+    font-size: var(--text-base);
+    text-decoration: none;
+    opacity: 0;
+    transform: translateY(-200%);
+  }
+  .skip-link:focus-visible,
+  .skip-link:focus {
+    pointer-events: auto;
+    opacity: 1;
+    transform: none;
+    outline: var(--focus-width, 2px) solid var(--focus);
+    outline-offset: 2px;
+  }
+
   /* ---- Density: compact rows for small screens ---- */
+  /* F6.3.4: the rows and controls are targets, so never under --target-min. */
+  :root[data-density='compact'] {
+    --control-h: max(var(--target-min), calc(24px * var(--font-scale)));
+    --row-h: max(var(--target-min), calc(22px * var(--font-scale)));
+  }
   :root[data-density='compact'] .activity {
     height: 32px;
   }
   :root[data-density='compact'] .tabs {
-    height: 30px;
+    height: calc(30px * var(--font-scale));
   }
   :root[data-density='compact'] .tree-row {
-    height: 22px;
+    height: max(var(--target-min), calc(22px * var(--font-scale)));
   }
   :root[data-density='compact'] .status-bar {
-    height: 22px;
+    height: calc(22px * var(--font-scale));
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .space-menu {
-      animation: none;
-    }
+  html[data-motion='reduce'] .space-menu {
+    animation: none;
   }
 }

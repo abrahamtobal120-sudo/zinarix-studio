@@ -148,7 +148,10 @@ const THIRD_PARTY_DIR = /(^|\/)(vendor|third[_-]party)\//;
  * Drops third-party code from a project scan: vendor/third_party folders and git submodules
  * (e.g. a Blender checkout). Its findings belong upstream and drown the project's own.
  */
-async function ownFiles(ws: Workspace, files: string[]): Promise<string[]> {
+async function ownFiles(
+  ws: Workspace,
+  files: string[],
+): Promise<{ own: string[]; skipped: number; skippedDirs: string[] }> {
   const r = await execFile(bin('git'), ['-C', ws.root, 'ls-files', '-s'], { timeout: 15_000 });
   const subs =
     r.code === 0
@@ -157,13 +160,21 @@ async function ownFiles(ws: Workspace, files: string[]): Promise<string[]> {
           .filter((l) => l.startsWith('160000 ') && l.includes('\t'))
           .map((l) => `${l.split('\t')[1]!.trim()}/`)
       : [];
-  return files.filter((f) => !THIRD_PARTY_DIR.test(f) && !subs.some((s) => f.startsWith(s)));
+  const own: string[] = [];
+  const dirs = new Set<string>();
+  for (const f of files) {
+    const sub = subs.find((s) => f.startsWith(s));
+    const m = THIRD_PARTY_DIR.exec(f);
+    if (!sub && !m) own.push(f);
+    else dirs.add(sub ?? f.slice(0, m!.index + m![0].length));
+  }
+  return { own, skipped: files.length - own.length, skippedDirs: [...dirs].sort() };
 }
 
 export async function scanProject(ws: Workspace, checks: string[]): Promise<SecReport> {
   const doSecrets = !checks.length || checks.includes('secrets');
   const doCode = !checks.length || checks.includes('code');
-  const files = await ownFiles(ws, await ws.listFiles(20_000));
+  const { own: files, skipped, skippedDirs } = await ownFiles(ws, await ws.listFiles(20_000));
   const findings: Finding[] = [];
   const notes: string[] = [];
   let scanned = 0;
@@ -217,6 +228,12 @@ export async function scanProject(ws: Workspace, checks: string[]): Promise<SecR
     }
   }
   notes.push(`Archivos revisados: ${scanned} (se respetan .gitignore y carpetas pesadas).`);
+  // Said in every report so two days compare fairly: fewer findings because vendor/ stopped
+  // being scanned is not a fix.
+  if (skipped)
+    notes.push(
+      `Código de terceros que no se revisa: ${skipped} archivos en ${skippedDirs.slice(0, 5).join(', ')}${skippedDirs.length > 5 ? '…' : ''}. Al comparar con un informe anterior, sus hallazgos no cuentan como arreglados.`,
+    );
   return { title: '== Auditoría de seguridad del proyecto ==', findings, notes };
 }
 
@@ -310,7 +327,7 @@ export const LOCKFILES =
   /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|requirements[^/]*\.txt|poetry\.lock|Cargo\.lock|go\.sum|composer\.lock|Gemfile\.lock)$/;
 
 export async function auditDependencies(ws: Workspace, signal: AbortSignal): Promise<SecReport> {
-  const files = (await ownFiles(ws, await ws.listFiles(20_000))).filter(
+  const files = (await ownFiles(ws, await ws.listFiles(20_000))).own.filter(
     (f) => LOCKFILES.test(f) && !f.includes('node_modules/'),
   );
   if (!files.length)

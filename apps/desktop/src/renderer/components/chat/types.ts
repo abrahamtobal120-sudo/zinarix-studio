@@ -34,11 +34,15 @@ export interface Turn {
   model?: string;
   meta?: string;
   error?: string;
+  /** Stopped by the user before it ended: a "Stopped" mark at its end instead of an error. */
+  stopped?: boolean;
   notices?: string[];
   reasoning?: string;
   context?: string[];
   /** Images sent with this message (data: URLs, shown as thumbnails). */
   images?: string[];
+  /** F6.4.4: the text alternative of each image ("name: description"), same order. */
+  imageAlts?: string[];
   /** Request of the exchange (question and answer share it): several can run at once. */
   rid?: string;
   /** Fase 3: answered in plan mode (it ends with a plan to approve), and the user's verdict. */
@@ -50,6 +54,8 @@ export interface Turn {
   summary?: boolean;
   /** Messages the summary replaces (those of earlier summaries included). */
   summaryOf?: number;
+  /** When it was written (ms), for its name in screen readers: "Tú, 14:32" (F6.2.2). */
+  at?: number;
 }
 
 /** What a message of the list can do; one stable object per chat (see `turnActions`). */
@@ -58,7 +64,6 @@ export interface TurnActions {
   regenerate: () => void;
   continueLast: () => void;
   agentOff: () => void;
-  copy: (turn: Turn) => void;
   quote: (turn: Turn) => void;
   handoff: (turn: Turn) => void;
   decide: (toolCallId: string, d: ToolDecision, rid?: string) => void;
@@ -80,3 +85,17 @@ export const stepsOf = (turn: Turn, names: ReadonlySet<string>) =>
   (turn.parts ?? []).filter(
     (p): p is ToolStep => p.kind === 'tool' && names.has(p.name) && p.status === 'ok',
   ).length;
+
+/**
+ * F6.4.4: text alternative of an attached image: its file name and, when the user wrote one,
+ * the description ("gato.png: un gato dormido en el sofá").
+ */
+export function imageAlt(name: string, desc?: string): string {
+  const d = desc?.replace(/\s+/g, ' ').trim();
+  return d ? `${name}: ${d}` : name;
+}
+
+/** The alt of image k of a message; never empty (an old message has no names saved). */
+export function turnImageAlt(turn: Pick<Turn, 'imageAlts'>, k: number): string {
+  return turn.imageAlts?.[k]?.trim() || t('chatImageAlt', { n: k + 1 });
+}

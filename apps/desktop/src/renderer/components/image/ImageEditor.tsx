@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useRovingGroup } from '../../a11y';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, PointerEvent as RPointerEvent } from 'react';
 import {
   FILTER_KEYS,
@@ -26,6 +27,16 @@ import { confirmDialog } from '../../confirm';
 import { api, openFile, toast } from '../../store';
 import { ti, type KeyImg } from './imageStrings';
 import { Icon } from '../Icon';
+import {
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  PanelState,
+  ProgressBar,
+  Select,
+} from '../../ui';
 import type { ImageRequest, ImageResponse } from './imageWorkerProtocol';
 import './image-editor.css';
 
@@ -155,8 +166,12 @@ export function ImageEditor({
   /** The original file was overwritten: the viewer reads it again. */
   onReplaced: () => void;
 }) {
+  const bgKeys = useRovingGroup('radio');
+  const backdropKeys = useRovingGroup('radio');
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by "Retry": the load effect runs again with a fresh worker.
+  const [attempt, setAttempt] = useState(0);
   const [hist, setHist] = useState<History>({ list: [{}], i: 0 });
   const [savedIndex, setSavedIndex] = useState(0);
   const [showOriginal, setShowOriginal] = useState(false);
@@ -246,7 +261,7 @@ export function ImageEditor({
       for (const p of pending.values()) p.fail(new Error('closed'));
       pending.clear();
     };
-  }, [url, call]);
+  }, [url, call, attempt]);
 
   // ------------------------------------------------------------ history
   const commit = useCallback(
@@ -660,7 +675,21 @@ export function ImageEditor({
   };
 
   // ------------------------------------------------------------ view
-  if (error) return <div className="notice-pane">{error}</div>;
+  const cropKeysId = useId();
+  if (error)
+    return (
+      <PanelState
+        kind="error"
+        message={error}
+        onRetry={() => {
+          setError(null);
+          setDims(null);
+          setDrawn(false);
+          setAttempt((n) => n + 1);
+        }}
+      />
+    );
+  if (!url) return <PanelState kind="empty" icon={<Icon name="image" />} title={ti('noImage')} />;
   const slider = (k: AdjustKey | FilterKey | 'straighten', disabled = !!cropDraft) => {
     const [min, max, step] = RANGES[k];
     const v = edit[k] ?? 0;
@@ -679,7 +708,7 @@ export function ImageEditor({
       >
         <span className="ie-slider-name">{ti(k as KeyImg)}</span>
         <span className={`ie-slider-val${v ? ' set' : ''}`}>{shownVal}</span>
-        <input
+        <Input
           type="range"
           min={min}
           max={max}
@@ -703,27 +732,33 @@ export function ImageEditor({
     <h4>
       {title}
       {sectionSet(keys) && !cropDraft && (
-        <button className="ie-mini" onClick={() => clearKeys(keys)}>
+        <Button size="sm" variant="ghost" className="ie-mini" onClick={() => clearKeys(keys)}>
           {ti('sectionReset')}
-        </button>
+        </Button>
       )}
     </h4>
   );
   const ready = !!dims;
 
   return (
-    <div className="image-editor" tabIndex={0} onKeyDown={onKey}>
+    <div
+      className="image-editor"
+      tabIndex={0}
+      onKeyDown={onKey}
+      aria-describedby={cropDraft ? cropKeysId : undefined}
+    >
       <div className="image-tools">
-        <button onClick={undo} disabled={hist.i === 0} title={ti('undo')}>
-          ↶
-        </button>
-        <button onClick={redo} disabled={hist.i >= hist.list.length - 1} title={ti('redo')}>
-          ↷
-        </button>
-        <button onClick={() => commit({})} disabled={isIdentity(edit)}>
+        <IconButton icon="↶" aria-label={ti('undo')} onClick={undo} disabled={hist.i === 0} />
+        <IconButton
+          icon="↷"
+          aria-label={ti('redo')}
+          onClick={redo}
+          disabled={hist.i >= hist.list.length - 1}
+        />
+        <Button onClick={() => commit({})} disabled={isIdentity(edit)}>
           {ti('reset')}
-        </button>
-        <button
+        </Button>
+        <Button
           title={ti('compare')}
           disabled={!ready || !!cropDraft}
           onPointerDown={() => setShowOriginal(true)}
@@ -731,23 +766,39 @@ export function ImageEditor({
           onPointerLeave={() => setShowOriginal(false)}
         >
           {ti('original')}
-        </button>
-        <button title={ti('autoHint')} disabled={!ready || !!cropDraft} onClick={() => void auto()}>
-          <Icon name="sparkle" size={14} /> {ti('auto')}
-        </button>
+        </Button>
+        <Button
+          title={ti('autoHint')}
+          disabled={!ready || !!cropDraft}
+          onClick={() => void auto()}
+          start={<Icon name="sparkle" size={14} />}
+        >
+          {ti('auto')}
+        </Button>
         <span className="viewer-dim">{ti('sizeNow', { w: outSize.w, h: outSize.h })}</span>
         <div className="spacer" />
         {busy && <span className="viewer-dim">{ti('saving')}</span>}
-        <button onClick={() => void close()}>{ti('close')}</button>
+        <Button onClick={() => void close()}>{ti('close')}</Button>
       </div>
+      <p id={cropKeysId} className="ui-sr-only">
+        {ti('cropKeys')}
+      </p>
       <div className="ie-body">
         <div className="ie-stage" ref={stageRef}>
-          {!ready && <span className="viewer-dim">{ti('loading')}</span>}
+          {!ready && <PanelState kind="loading" label={ti('loading')} className="ie-loading" />}
           <div
             className="ie-canvas-wrap"
             style={{ width: view.w, height: view.h, display: ready && drawn ? undefined : 'none' }}
           >
-            <canvas ref={canvasRef} style={{ width: view.w, height: view.h }} />
+            {/* F6.4.4: the picture is named by its file (and says when the original shows). */}
+            <canvas
+              ref={canvasRef}
+              style={{ width: view.w, height: view.h }}
+              role="img"
+              aria-label={ti(showOriginal ? 'canvasNameOriginal' : 'canvasName', {
+                name: path.split(/[\\/]/).pop() ?? path,
+              })}
+            />
             {cropDraft && !showOriginal && (
               <div
                 className="ie-crop-layer"
@@ -783,44 +834,49 @@ export function ImageEditor({
               className="ie-hist"
               width={256}
               height={70}
-              title={ti('histogram')}
+              role="img"
+              aria-label={ti('histogram')}
             />
           </section>
           <section>
             <h4>{ti('geometry')}</h4>
             <div className="ie-row">
-              <button
-                title={ti('rotateLeft')}
+              <IconButton
+                icon="⟲"
+                aria-label={ti('rotateLeft')}
+                size="sm"
+                variant="secondary"
                 disabled={!!cropDraft}
                 onClick={() => commit(rotateEdit(edit, W, H, -1))}
-              >
-                ⟲
-              </button>
-              <button
-                title={ti('rotateRight')}
+              />
+              <IconButton
+                icon="⟳"
+                aria-label={ti('rotateRight')}
+                size="sm"
+                variant="secondary"
                 disabled={!!cropDraft}
                 onClick={() => commit(rotateEdit(edit, W, H, 1))}
-              >
-                ⟳
-              </button>
-              <button
-                title={ti('flipH')}
+              />
+              <IconButton
+                icon="⇋"
+                aria-label={ti('flipH')}
+                size="sm"
+                variant="secondary"
                 disabled={!!cropDraft}
                 onClick={() => commit(flipEdit(edit, W, H, 'h'))}
-              >
-                ⇋
-              </button>
-              <button
-                title={ti('flipV')}
+              />
+              <IconButton
+                icon="⇵"
+                aria-label={ti('flipV')}
+                size="sm"
+                variant="secondary"
                 disabled={!!cropDraft}
                 onClick={() => commit(flipEdit(edit, W, H, 'v'))}
-              >
-                ⇵
-              </button>
+              />
               {!cropDraft && (
-                <button onClick={startCrop} disabled={!ready} title={ti('cropKey')}>
+                <Button size="sm" onClick={startCrop} disabled={!ready} title={ti('cropKey')}>
                   {ti('crop')}
-                </button>
+                </Button>
               )}
             </div>
             {slider('straighten', false)}
@@ -829,77 +885,83 @@ export function ImageEditor({
                 <p className="ie-hint">{ti('cropHint')}</p>
                 <div className="ie-row ie-wrap">
                   {ASPECTS.map((a) => (
-                    <button
+                    <Button
                       key={a.id}
-                      className={aspect === a.id ? 'on' : ''}
+                      size="sm"
+                      variant={aspect === a.id ? 'primary' : 'secondary'}
+                      pressed={aspect === a.id}
                       onClick={() => pickAspect(a.id)}
                     >
                       {a.ratio ? a.label : ti('free')}
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 <div className="ie-row">
-                  <button className="on" onClick={applyCrop}>
+                  <Button size="sm" variant="primary" onClick={applyCrop}>
                     {ti('cropApply')}
-                  </button>
-                  <button onClick={() => setCropDraft(null)}>{ti('cropCancel')}</button>
+                  </Button>
+                  <Button size="sm" onClick={() => setCropDraft(null)}>
+                    {ti('cropCancel')}
+                  </Button>
                 </div>
               </>
             )}
             {edit.crop && !cropDraft && (
               <div className="ie-row">
-                <button
+                <Button
+                  size="sm"
                   onClick={() => {
                     const { crop: _c, resize: _r, ...rest } = edit;
                     commit(rest);
                   }}
                 >
                   {ti('cropClear')}
-                </button>
+                </Button>
               </div>
             )}
           </section>
           <section>
             <h4>{ti('size')}</h4>
             <div className="ie-row">
-              <label className="ie-num">
-                {ti('width')}
-                <input
+              <Field label={ti('width')} className="ie-num">
+                <Input
                   type="number"
                   min={1}
                   max={MAX_SIDE}
                   value={sizeW}
                   onChange={(e) => typeW(e.target.value)}
                 />
-              </label>
-              <label className="ie-num">
-                {ti('height')}
-                <input
+              </Field>
+              <Field label={ti('height')} className="ie-num">
+                <Input
                   type="number"
                   min={1}
                   max={MAX_SIDE}
                   value={sizeH}
                   onChange={(e) => typeH(e.target.value)}
                 />
-              </label>
+              </Field>
             </div>
             <div className="ie-row">
-              <label className="ie-check">
-                <input type="checkbox" checked={lock} onChange={(e) => setLock(e.target.checked)} />
-                {ti('keepRatio')}
-              </label>
-              <button onClick={() => applySize()} disabled={!!cropDraft}>
+              <Checkbox
+                className="ie-check"
+                label={ti('keepRatio')}
+                checked={lock}
+                onChange={(e) => setLock(e.target.checked)}
+              />
+              <Button size="sm" onClick={() => applySize()} disabled={!!cropDraft}>
                 {ti('applySize')}
-              </button>
+              </Button>
             </div>
             <div className="ie-row ie-wrap">
               {[0.25, 0.5, 0.75].map((k) => (
-                <button key={k} disabled={!!cropDraft} onClick={() => applySize(k)}>
+                <Button size="sm" key={k} disabled={!!cropDraft} onClick={() => applySize(k)}>
                   {k * 100}%
-                </button>
+                </Button>
               ))}
               {edit.resize && (
-                <button
+                <Button
+                  size="sm"
                   disabled={!!cropDraft}
                   onClick={() => {
                     const { resize: _r, ...rest } = edit;
@@ -907,7 +969,7 @@ export function ImageEditor({
                   }}
                 >
                   {ti('sizeClear')}
-                </button>
+                </Button>
               )}
             </div>
           </section>
@@ -917,34 +979,42 @@ export function ImageEditor({
               <p className="ie-hint">{ti('bgUnavailable')}</p>
             ) : (
               <>
-                <div className="ie-row ie-wrap" role="radiogroup" aria-label={ti('bg')}>
+                <div className="ie-row ie-wrap" role="radiogroup" {...bgKeys} aria-label={ti('bg')}>
                   {(['fast', 'precise'] as const).map((m) => (
-                    <button
+                    <Button
                       key={m}
+                      size="sm"
                       role="radio"
                       aria-checked={bgModel === m}
-                      className={bgModel === m ? 'on' : ''}
+                      variant={bgModel === m ? 'primary' : 'secondary'}
                       title={ti(m === 'fast' ? 'bgFastHint' : 'bgPreciseHint')}
                       onClick={() => setBgModel(m)}
                     >
                       {ti(m === 'fast' ? 'bgFast' : 'bgPrecise')}
-                    </button>
+                    </Button>
                   ))}
                 </div>
                 {!modelReady(bgModel) && bgStatus && (
                   <div className="ie-row ie-wrap">
                     {dl ? (
                       <>
-                        <progress className="ie-progress" value={dl.got} max={dl.total} />
+                        <ProgressBar
+                          className="ie-progress"
+                          value={dl.total ? dl.got / dl.total : null}
+                          label={ti('bgDownloading', {
+                            pct: Math.floor((dl.got / dl.total) * 100),
+                          })}
+                        />
                         <span className="viewer-dim">
                           {ti('bgDownloading', { pct: Math.floor((dl.got / dl.total) * 100) })}
                         </span>
-                        <button onClick={() => void api().bg.cancelDownload(bgModel)}>
+                        <Button size="sm" onClick={() => void api().bg.cancelDownload(bgModel)}>
                           {ti('bgCancel')}
-                        </button>
+                        </Button>
                       </>
                     ) : (
-                      <button
+                      <Button
+                        size="sm"
                         onClick={() => {
                           setDl({ got: 0, total: BG_MODELS[bgModel].bytes });
                           void api().bg.download(bgModel);
@@ -954,36 +1024,41 @@ export function ImageEditor({
                           name: ti(bgModel === 'fast' ? 'bgFast' : 'bgPrecise').toLowerCase(),
                           mb: Math.max(1, Math.round(BG_MODELS[bgModel].bytes / 1e6)),
                         })}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 )}
                 <div className="ie-row ie-wrap">
                   {!edit.cutout ? (
-                    <button
-                      className="on"
+                    <Button
+                      size="sm"
+                      variant="primary"
                       title={ti('bgRemoveHint')}
-                      disabled={!ready || !!cropDraft || bgBusy || !modelReady(bgModel)}
+                      disabled={!ready || !!cropDraft || !modelReady(bgModel)}
+                      loading={bgBusy}
+                      start={<Icon name="scissors" size={14} />}
                       onClick={() => void removeBg()}
                     >
-                      {!bgBusy && <Icon name="scissors" size={14} />}{' '}
                       {bgBusy ? ti('bgWorking') : ti('bgRemove')}
-                    </button>
+                    </Button>
                   ) : (
                     <>
-                      <button
+                      <Button
+                        size="sm"
                         disabled={!!cropDraft}
                         onClick={() => commit({ ...withoutCutout(edit) })}
                       >
                         {ti('bgRestore')}
-                      </button>
+                      </Button>
                       {maskModel !== bgModel && (
-                        <button
-                          disabled={!ready || !!cropDraft || bgBusy || !modelReady(bgModel)}
+                        <Button
+                          size="sm"
+                          disabled={!ready || !!cropDraft || !modelReady(bgModel)}
+                          loading={bgBusy}
                           onClick={() => void removeBg()}
                         >
                           {bgBusy ? ti('bgWorking') : ti('bgRedo')}
-                        </button>
+                        </Button>
                       )}
                     </>
                   )}
@@ -992,6 +1067,7 @@ export function ImageEditor({
                   <div
                     className="ie-row ie-wrap ie-backdrops"
                     role="radiogroup"
+                    {...backdropKeys}
                     aria-label={ti('bgBehind')}
                   >
                     <span className="viewer-dim">{ti('bgBehind')}</span>
@@ -1000,20 +1076,20 @@ export function ImageEditor({
                       { c: '#ffffff', label: ti('bgWhite') },
                       { c: '#000000', label: ti('bgBlack') },
                     ].map((o) => (
-                      <button
+                      <IconButton
                         key={o.label}
+                        icon={null}
                         role="radio"
                         aria-checked={(edit.backdrop ?? null) === o.c}
                         className={`ie-swatch${(edit.backdrop ?? null) === o.c ? ' on' : ''}${o.c ? '' : ' clear'}`}
                         style={o.c ? { background: o.c } : undefined}
-                        title={o.label}
                         aria-label={o.label}
                         disabled={!!cropDraft}
                         onClick={() => setBackdrop(o.c)}
                       />
                     ))}
                     <label className="ie-swatch-pick" title={ti('bgColor')}>
-                      <input
+                      <Input
                         type="color"
                         aria-label={ti('bgColor')}
                         value={edit.backdrop ?? '#3b82f6'}
@@ -1031,13 +1107,14 @@ export function ImageEditor({
             <h4>{ti('presets')}</h4>
             <div className="ie-row ie-wrap">
               {IMAGE_PRESETS.map((p) => (
-                <button
+                <Button
                   key={p.id}
+                  size="sm"
                   disabled={!!cropDraft}
                   onClick={() => commit({ ...geometryOnly(edit), ...p.edit })}
                 >
                   {ti(`p_${p.id}` as KeyImg)}
-                </button>
+                </Button>
               ))}
             </div>
           </section>
@@ -1056,20 +1133,16 @@ export function ImageEditor({
           <section>
             <h4>{ti('save')}</h4>
             <div className="ie-row">
-              <label className="ie-num">
-                {ti('format')}
-                <select value={format} onChange={(e) => setFormat(e.target.value as ImageFormat)}>
-                  {IMAGE_FORMATS.map((f) => (
-                    <option key={f} value={f}>
-                      {f.toUpperCase()}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Field label={ti('format')} className="ie-num">
+                <Select
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value as ImageFormat)}
+                  options={IMAGE_FORMATS.map((f) => ({ value: f, label: f.toUpperCase() }))}
+                />
+              </Field>
               {format !== 'png' && (
-                <label className="ie-num">
-                  {ti('quality')}
-                  <input
+                <Field label={ti('quality')} className="ie-num">
+                  <Input
                     type="number"
                     min={1}
                     max={100}
@@ -1078,13 +1151,14 @@ export function ImageEditor({
                       setQuality(Math.max(1, Math.min(100, Number(e.target.value) || 92)))
                     }
                   />
-                </label>
+                </Field>
               )}
             </div>
             {format === 'jpg' && <p className="ie-hint">{ti('jpgNoAlpha')}</p>}
             <div className="ie-row ie-wrap">
-              <button
-                className="on"
+              <Button
+                size="sm"
+                variant="primary"
                 disabled={busy || !ready || !!cropDraft}
                 title={ti('saveCopyHint', {
                   name: editedName(path.split(/[\\/]/).pop() ?? path, format),
@@ -1092,13 +1166,14 @@ export function ImageEditor({
                 onClick={() => void save(false)}
               >
                 {ti('saveCopy')}
-              </button>
-              <button
+              </Button>
+              <Button
+                size="sm"
                 disabled={busy || !ready || !!cropDraft || !formatOf(path) || isIdentity(edit)}
                 onClick={() => void save(true)}
               >
                 {ti('replace')}
-              </button>
+              </Button>
             </div>
           </section>
         </aside>

@@ -17,6 +17,7 @@ import { join } from 'node:path';
 afterEach(() => clearRegisteredSecrets());
 
 describe('Secret', () => {
+  // zinarix-ignore: valor falso de la prueba
   const raw = 'sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXa9F2';
 
   it('never stringifies to the raw value', () => {
@@ -54,10 +55,12 @@ describe('redact patterns', () => {
     ['hf', 'hf' + '_abcdefghijklmnopqrstuvwxyzABCDEFGH'],
     [
       'jwt',
+      // zinarix-ignore: valor falso de la prueba
       'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U',
     ],
     ['bearer', 'Authorization: Bearer abcdefghijklmnop1234567890'],
     ['assignment', 'DB_PASSWORD="hunter2hunter2hunter2"'],
+    // zinarix-ignore: valor falso de la prueba
     ['url', 'postgres://admin:s3cr3tpass@db.internal:5432/app'],
     ['pem', '-----BEGIN RSA PRIVATE KEY-----\nMIIEow\n-----END RSA PRIVATE KEY-----'],
   ];
@@ -117,6 +120,23 @@ describe('logger', () => {
     expect(text).not.toContain('sk-ant-api03');
     expect(text).not.toContain('plain');
     expect(JSON.parse(text).data.apiKey).toBe(REDACTED);
+  });
+
+  it('hands onLine the very line the file got, and ignores a throwing onLine', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'omni-log-')), 'x.log');
+    const seen: string[] = [];
+    createLogger({ file, onLine: (l) => seen.push(l) }).warn(
+      'with ' + 'sk-ant' + '-api03-cccccccccccccccccccccccccc',
+    );
+    expect(seen).toHaveLength(1);
+    expect(readFileSync(file, 'utf8')).toBe(seen[0] + '\n');
+    expect(seen[0]).not.toContain('sk-ant-api03');
+    const broken = createLogger({
+      onLine: () => {
+        throw new Error('broken');
+      },
+    });
+    expect(() => broken.info('x')).not.toThrow();
   });
 });
 

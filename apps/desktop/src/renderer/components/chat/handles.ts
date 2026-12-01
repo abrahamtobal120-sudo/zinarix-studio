@@ -17,6 +17,8 @@ export interface ChatHandle {
   decide: (toolCallId: string, d: ToolDecision) => void;
   /** The last turns, for the phone remote. */
   view: () => PhoneSnapshot['turns'];
+  /** Every turn of the open conversation, read-only (the developer panel counts them, F7.4.2). */
+  turns?: () => readonly unknown[];
 }
 export const handles = new Map<string, ChatHandle>();
 
@@ -34,8 +36,10 @@ export async function closeChatFromTab(id: string): Promise<void> {
 /** Chat of the tab with the keyboard focus (null when the focus is elsewhere). */
 export function focusedChatTab(): string | null {
   const el = document.activeElement;
-  return el instanceof HTMLElement && el.matches('.chat-tabs [role="tab"]')
-    ? (el.dataset.chat ?? null)
+  return el instanceof HTMLElement &&
+    el.matches('.chat-tabs [role="tab"]') &&
+    el.id.startsWith('chat-tab-')
+    ? el.id.slice('chat-tab-'.length)
     : null;
 }
 

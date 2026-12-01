@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { TestItem, TestProject, TestResult, TestStatus } from '../../shared/testing';
-import { pressable } from '../a11y';
+import { pressable, useRovingGroup } from '../a11y';
 import { t } from '../i18n';
 import { api, openFile, useStore } from '../store';
 import {
@@ -19,6 +19,7 @@ import {
   variantsOf,
 } from '../testExplorer';
 import { filesUnder, testFileLabel, testFileTree, type TestFolder } from '../testTree';
+import { Button, Checkbox, IconButton, Input, PanelState, Spinner, Tooltip } from '../ui';
 import { folderIcon } from './icons';
 import { Icon } from './Icon';
 import './test-explorer.css';
@@ -46,24 +47,26 @@ function StatusMark({ st }: { st: Mark }) {
           : st === 'skipped'
             ? t('teSkipped')
             : '';
-  return (
+  if (st === 'running') return <Spinner size="sm" className="te-status" label={label} />;
+  // A mark of its own for each result, so the state never rests on the color alone.
+  const mark = (
     <span
       className={`te-status te-${st}`}
       role={label ? 'img' : undefined}
       aria-label={label || undefined}
-      title={label || undefined}
     >
-      {st === 'passed'
-        ? '✓'
-        : st === 'failed'
-          ? '✗'
-          : st === 'skipped'
-            ? '○'
-            : st === 'running'
-              ? ''
-              : '·'}
+      {st === 'passed' ? (
+        <Icon name="check" size={12} />
+      ) : st === 'failed' ? (
+        <Icon name="x" size={12} />
+      ) : st === 'skipped' ? (
+        '○'
+      ) : (
+        '·'
+      )}
     </span>
   );
+  return label ? <Tooltip content={label}>{mark}</Tooltip> : mark;
 }
 
 /** A test that takes this long gets its time shown in the list. */
@@ -113,6 +116,7 @@ export function TestExplorer() {
   const fsVersion = useStore((s) => s.fsVersion);
   const discovery = useTests((v) => v.discovery);
   const loading = useTests((v) => v.loading);
+  const failure = useTests((v) => v.error);
   const running = useTests((v) => v.running);
   const label = useTests((v) => v.label);
   const summary = useTests((v) => v.summary);
@@ -126,6 +130,13 @@ export function TestExplorer() {
   // Runners and folders whose open/closed state the user flipped from the default.
   const [flipped, setFlipped] = useState<Set<string>>(new Set());
   const [shown, setShown] = useState<string | null>(null);
+  // The runners, folders, files and tests are one tree: ↑/↓ walk it, → and ← open and close.
+  // A test row also opens its file when clicked, so the arrows only show or hide its variants.
+  const treeKeys = useRovingGroup('tree', (row, open) => {
+    const id = row.dataset.testId;
+    if (id) setShown(open ? id : null);
+    else row.click();
+  });
   const [showOutput, setShowOutput] = useState(false);
 
   useEffect(() => {
@@ -150,9 +161,9 @@ export function TestExplorer() {
     return (
       <div className="sidebar-empty">
         <p>{t('noFolder')}</p>
-        <button className="primary" onClick={() => void api().workspace.openDialog()}>
+        <Button variant="primary" onClick={() => void api().workspace.openDialog()}>
           {t('openFolder')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -218,28 +229,26 @@ export function TestExplorer() {
 
   const actions = (project: TestProject, target?: TestItem | string) => (
     <span className="te-actions">
-      <button
-        title={t('teRun')}
+      <IconButton
+        size="sm"
+        icon={<Icon name="play" size={13} />}
         aria-label={t('teRun')}
         disabled={running || Boolean(project.problem)}
         onClick={(e) => {
           e.stopPropagation();
           void runTests(requestFor(project, target));
         }}
-      >
-        <Icon name="play" size={13} />
-      </button>
-      <button
-        title={t('teDebug')}
+      />
+      <IconButton
+        size="sm"
+        icon={<Icon name="bug" size={13} />}
         aria-label={t('teDebug')}
         disabled={Boolean(project.problem)}
         onClick={(e) => {
           e.stopPropagation();
           void debugTest(project, target);
         }}
-      >
-        <Icon name="bug" size={13} />
-      </button>
+      />
     </span>
   );
 
@@ -253,12 +262,13 @@ export function TestExplorer() {
             {r.message ?? t('teFailed')}
           </pre>
           {r.failLine && (
-            <button
-              className="link small"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => void openFile(r.file, { line: r.failLine!, column: 1 })}
             >
               {t('teGoToFailure')} ({r.file.split('/').pop()}:{r.failLine})
-            </button>
+            </Button>
           )}
         </div>
       ))}
@@ -294,6 +304,10 @@ export function TestExplorer() {
             setShown(isOpen ? null : item.id);
             void openFile(item.file, { line: item.line, column: 1 });
           })}
+          role="treeitem"
+          aria-level={depth + 1}
+          aria-selected={isOpen}
+          data-test-id={variants.length ? item.id : undefined}
         >
           <StatusMark st={markOf(item)} />
           <span className={`te-name ${item.kind === 'suite' ? 'suite' : ''}`}>{item.name}</span>
@@ -334,6 +348,9 @@ export function TestExplorer() {
                     setShown(vOpen ? item.id : vid);
                     void openFile(item.file, { line: r.failLine ?? item.line, column: 1 });
                   })}
+                  role="treeitem"
+                  aria-level={depth + 2}
+                  aria-selected={vOpen}
                 >
                   <StatusMark st={pending ?? r.status} />
                   <span className="te-name">{label}</span>
@@ -366,8 +383,18 @@ export function TestExplorer() {
         .join(' · ')}
     >
       <span className="dim">{label ?? c.tests}</span>
-      {c.passed > 0 && <span className="te-n-pass">✓{c.passed}</span>}
-      {c.failed > 0 && <span className="te-n-fail">✗{c.failed}</span>}
+      {c.passed > 0 && (
+        <span className="te-n-pass">
+          <Icon name="check" size={11} />
+          {c.passed}
+        </span>
+      )}
+      {c.failed > 0 && (
+        <span className="te-n-fail">
+          <Icon name="x" size={11} />
+          {c.failed}
+        </span>
+      )}
     </span>
   );
 
@@ -384,6 +411,8 @@ export function TestExplorer() {
           title={file}
           aria-expanded={expanded}
           {...pressable(() => toggle(file))}
+          role="treeitem"
+          aria-level={depth + 1}
         >
           <Icon name="chevron" size={12} className={`te-chev ${expanded ? 'open' : ''}`} />
           <StatusMark st={fileMark(file, items)} />
@@ -422,6 +451,8 @@ export function TestExplorer() {
           title={folder.path}
           aria-expanded={expanded}
           {...pressable(() => flip(key))}
+          role="treeitem"
+          aria-level={depth + 1}
         >
           <Icon name="chevron" size={12} className={`te-chev ${expanded ? 'open' : ''}`} />
           <span className="te-ficon">{folderIcon(last, expanded)}</span>
@@ -430,17 +461,16 @@ export function TestExplorer() {
           </span>
           {counts(c, String(c.files))}
           <span className="te-actions">
-            <button
-              title={t('teRun')}
+            <IconButton
+              size="sm"
+              icon={<Icon name="play" size={13} />}
               aria-label={t('teRun')}
               disabled={running || Boolean(p.problem)}
               onClick={(e) => {
                 e.stopPropagation();
                 void runTests({ ...requestFor(p), files: all });
               }}
-            >
-              <Icon name="play" size={13} />
-            </button>
+            />
           </span>
         </div>
         {expanded && renderLevel(p, folder, depth + 1, byDefault)}
@@ -466,61 +496,62 @@ export function TestExplorer() {
         <span>{t('teTitle')}</span>
         <span className="sidebar-actions">
           {running ? (
-            <button title={t('teCancel')} aria-label={t('teCancel')} onClick={cancelTests}>
-              <Icon name="stop" size={14} />
-            </button>
+            <IconButton
+              icon={<Icon name="stop" size={14} />}
+              aria-label={t('teCancel')}
+              onClick={cancelTests}
+            />
           ) : (
             <>
-              <button
-                title={t('teRunAll')}
+              <IconButton
+                icon={<Icon name="play" size={14} />}
                 aria-label={t('teRunAll')}
                 disabled={!projects.length}
                 onClick={() => void runAll()}
-              >
-                <Icon name="play" size={14} />
-              </button>
+              />
               {(summary?.failed ?? 0) > 0 && (
-                <button
+                <IconButton
                   className="te-rerun"
-                  title={t('teRerunFailed')}
+                  icon={<Icon name="undo" size={14} />}
                   aria-label={t('teRerunFailed')}
                   onClick={() => void rerunFailed()}
-                >
-                  <Icon name="undo" size={14} />
-                </button>
+                />
               )}
             </>
           )}
-          <button title={t('refresh')} aria-label={t('refresh')} onClick={() => void discover()}>
-            <Icon name="refresh" size={14} />
-          </button>
+          <IconButton
+            icon={<Icon name="refresh" size={14} />}
+            aria-label={t('refresh')}
+            onClick={() => void discover()}
+          />
         </span>
       </div>
       <div className="te-body">
         <div className="te-tools">
-          <input
+          <Input
             className="te-filter"
+            type="search"
             placeholder={t('teFilter')}
             aria-label={t('teFilter')}
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
-          <label className="te-only">
-            <input
-              type="checkbox"
-              checked={onlyFailed}
-              onChange={(e) => setOnlyFailed(e.target.checked)}
-            />
-            {t('teOnlyFailed')}
-          </label>
-          <label className="te-only" title={t('teOnSaveHint')}>
-            <input
-              type="checkbox"
-              checked={onSave}
-              onChange={(e) => setRunOnSave(e.target.checked)}
-            />
-            {t('teOnSave')}
-          </label>
+          <Checkbox
+            className="te-only"
+            label={t('teOnlyFailed')}
+            checked={onlyFailed}
+            onChange={(e) => setOnlyFailed(e.target.checked)}
+          />
+          <Tooltip content={t('teOnSaveHint')}>
+            <span className="te-only-wrap">
+              <Checkbox
+                className="te-only"
+                label={t('teOnSave')}
+                checked={onSave}
+                onChange={(e) => setRunOnSave(e.target.checked)}
+              />
+            </span>
+          </Tooltip>
         </div>
         <div className="te-summary dim small" aria-live="polite">
           {running
@@ -531,52 +562,78 @@ export function TestExplorer() {
                 ? t('teNever')
                 : ''}
           {summary && !running && (
-            <button className="link te-clear" onClick={() => void clearResults()}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="te-clear"
+              onClick={() => void clearResults()}
+            >
               {t('teClear')}
-            </button>
+            </Button>
           )}
         </div>
-        {loading && !discovery && <p className="dim small">{t('teLoading')}</p>}
-        {discovery && !projects.length && <p className="dim small">{t('teNone')}</p>}
-        {discovery && projects.length > 0 && !anyVisible && (
-          <p className="dim small">{t('teNoMatch')}</p>
+        {loading && !discovery && <PanelState kind="loading" label={t('teLoading')} />}
+        {failure && !loading && (
+          <PanelState
+            kind="error"
+            message={t('teDiscoverFailed')}
+            detail={failure.replace(/^Error invoking remote method '[^']+': (?:\w*Error: )?/, '')}
+            onRetry={() => void discover()}
+          />
         )}
-        {projects.map((p) => {
-          const key = `${p.framework}:${p.cwd}`;
-          const big = p.files.length > BIG_GROUP;
-          const expanded = isOpen(key, !big);
-          const c = tally(p.files);
-          if (filtering && !c.files) return null;
-          return (
-            <div key={key} className="te-project">
-              <div
-                className="te-row te-project-head"
-                title={p.cwd || workspace.name}
-                aria-expanded={expanded}
-                {...pressable(() => flip(key))}
-              >
-                <Icon name="chevron" size={12} className={`te-chev ${expanded ? 'open' : ''}`} />
-                <span className="te-fw">{p.framework}</span>
-                <span className="te-path dim small">
-                  <bdi>{p.cwd || '.'}</bdi>
-                </span>
-                {counts(c, t('teCounts', { files: c.files, tests: c.tests }))}
-                {actions(p)}
-              </div>
-              {p.problem && <p className="te-problem small">{p.problem}</p>}
-              {expanded && renderLevel(p, testFileTree(p.files, p.cwd), 1, !big)}
-            </div>
-          );
-        })}
+        {discovery && !failure && !projects.length && (
+          <PanelState kind="empty" icon={<Icon name="beaker" size={20} />} title={t('teNone')} />
+        )}
+        {discovery && projects.length > 0 && !anyVisible && (
+          <PanelState kind="empty" icon={<Icon name="filter" size={20} />} title={t('teNoMatch')} />
+        )}
+        {projects.length > 0 && (
+          <div role="tree" aria-label={t('teTitle')} {...treeKeys}>
+            {projects.map((p) => {
+              const key = `${p.framework}:${p.cwd}`;
+              const big = p.files.length > BIG_GROUP;
+              const expanded = isOpen(key, !big);
+              const c = tally(p.files);
+              if (filtering && !c.files) return null;
+              return (
+                <div key={key} className="te-project">
+                  <div
+                    className="te-row te-project-head"
+                    title={p.cwd || workspace.name}
+                    aria-expanded={expanded}
+                    {...pressable(() => flip(key))}
+                    role="treeitem"
+                    aria-level={1}
+                  >
+                    <Icon
+                      name="chevron"
+                      size={12}
+                      className={`te-chev ${expanded ? 'open' : ''}`}
+                    />
+                    <span className="te-fw">{p.framework}</span>
+                    <span className="te-path dim small">
+                      <bdi>{p.cwd || '.'}</bdi>
+                    </span>
+                    {counts(c, t('teCounts', { files: c.files, tests: c.tests }))}
+                    {actions(p)}
+                  </div>
+                  {p.problem && <p className="te-problem small">{p.problem}</p>}
+                  {expanded && renderLevel(p, testFileTree(p.files, p.cwd), 1, !big)}
+                </div>
+              );
+            })}
+          </div>
+        )}
         {output && (
           <div className="te-output">
-            <button
-              className="link"
+            <Button
+              variant="ghost"
+              size="sm"
               aria-expanded={showOutput}
               onClick={() => setShowOutput((v) => !v)}
             >
               {t('teOutput')}
-            </button>
+            </Button>
             {showOutput && <pre>{output.slice(-30_000)}</pre>}
           </div>
         )}

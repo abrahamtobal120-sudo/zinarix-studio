@@ -1,6 +1,5 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { z } from 'zod';
-import { LICENSE_PUBLIC_KEY } from './license.js';
 import type { PlansConfig, RemoteNotice } from '../shared/plans.js';
 import { CONFIG_URL, DEFAULT_PLANS, DOWNLOAD_URL } from '../shared/plans.js';
 
@@ -87,10 +86,22 @@ async function getText(url: string): Promise<string> {
 const CONFIG_DOMAIN = 'zinarix-app-config:v1:';
 
 /**
- * app-config.json is signed with the seller's Ed25519 key (the same one licenses use, under
- * its own prefix) into app-config.json.sig: a copy or a proxy cannot switch charging off.
+ * D8 (Fase 3.4): the control file has a signing key of its own, apart from the license key
+ * (~/.omni-signing/config.key), so a leaked license key cannot forge it (nor the reverse).
+ * Its signature is app-config.json.cfgsig; app-config.json.sig keeps the license-key
+ * signature that apps up to 0.6.x still read.
  */
-export function verifyConfig(body: string, sigB64: string, publicKeyPem = LICENSE_PUBLIC_KEY) {
+export const CONFIG_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAV5NT33wTL1HUHKaoKaDzs+X4IzXVAyGSYZjmuMGWLUw=
+-----END PUBLIC KEY-----`;
+/** The file next to app-config.json with its config-key signature. */
+export const CONFIG_SIG_SUFFIX = '.cfgsig';
+
+/**
+ * app-config.json is signed (under its own prefix) with an Ed25519 key: a copy or a proxy
+ * cannot switch charging off. Checked with the config key unless another one is given.
+ */
+export function verifyConfig(body: string, sigB64: string, publicKeyPem = CONFIG_PUBLIC_KEY) {
   try {
     return verify(
       null,
@@ -126,7 +137,7 @@ export async function fetchRemote(opts: FetchRemoteOptions): Promise<RemoteConfi
   const url = (dev && process.env.ZINARIX_CONFIG_URL) || CONFIG_URL;
   try {
     const body = await getText(url);
-    const sig = await getText(`${url}.sig`).catch(() => null);
+    const sig = await getText(`${url}${CONFIG_SIG_SUFFIX}`).catch(() => null);
     const signed = sig !== null && verifyConfig(body, sig, opts.publicKeyPem);
     if (!signed && !dev) return null;
     const cfg = parseRemote(JSON.parse(body));

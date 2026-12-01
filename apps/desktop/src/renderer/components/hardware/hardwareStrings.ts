@@ -93,8 +93,15 @@ const es = {
   plotCsv: 'Guardar las muestras como CSV',
   plotSaved: 'Guardado en {path}',
   plotStats: 'mín {min} · máx {max} · promedio {avg} (clic: ocultar o mostrar)',
+  plotSeries: '{name}: mínimo {min}, máximo {max}, último {last}',
+  plotPausedNote: 'en pausa',
   libs: 'Librerías',
   libsNone: 'Este entorno no usa librerías (lib_deps). Busca una abajo.',
+  libsLoading: 'Leyendo las librerías del entorno…',
+  libsFail: 'No pude leer las librerías de este entorno.',
+  portsFail: 'No pude leer los puertos serie: {err}',
+  boardsFail: 'No pude buscar placas.',
+  createFail: 'No pude crear el proyecto: {err}',
   libsDeps: 'y {n} que esas necesitan',
   libSearchPh: 'Busca: DHT22, neopixel, servo, mqtt…',
   libSearch: 'Buscar',
@@ -109,6 +116,8 @@ const es = {
   libRemoveAsk: '¿Quitar {lib} de este entorno? Se borra de lib_deps en platformio.ini.',
   libRemoved: 'Quitada: {lib}',
   libPage: 'Página {page} de {pages}',
+  libPrev: 'Página anterior',
+  libNext: 'Página siguiente',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -204,8 +213,15 @@ const en: Record<keyof typeof es, string> = {
   plotCsv: 'Save the samples as CSV',
   plotSaved: 'Saved to {path}',
   plotStats: 'min {min} · max {max} · average {avg} (click: hide or show)',
+  plotSeries: '{name}: minimum {min}, maximum {max}, last {last}',
+  plotPausedNote: 'paused',
   libs: 'Libraries',
   libsNone: 'This environment uses no libraries (lib_deps). Search for one below.',
+  libsLoading: 'Reading the libraries of the environment…',
+  libsFail: 'Could not read the libraries of this environment.',
+  portsFail: 'Could not read the serial ports: {err}',
+  boardsFail: 'Could not search boards.',
+  createFail: 'Could not create the project: {err}',
   libsDeps: 'and {n} they need',
   libSearchPh: 'Search: DHT22, neopixel, servo, mqtt…',
   libSearch: 'Search',
@@ -221,6 +237,8 @@ const en: Record<keyof typeof es, string> = {
     'Remove {lib} from this environment? It is deleted from lib_deps in platformio.ini.',
   libRemoved: 'Removed: {lib}',
   libPage: 'Page {page} of {pages}',
+  libPrev: 'Previous page',
+  libNext: 'Next page',
 };
 
 export type KeyHw = keyof typeof es;

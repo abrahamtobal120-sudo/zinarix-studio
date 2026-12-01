@@ -9,8 +9,8 @@ import {
   runComputerTool,
   type ComputerService,
   type WindowInfo,
-} from '../src/main/computerTools.js';
-import { parseWinList } from '../src/main/computerDrivers.js';
+} from '../src/main/computer/computerTools.js';
+import { parseWinList } from '../src/main/computer/computerDrivers.js';
 import {
   aiName,
   BAR_LABELS,
@@ -18,7 +18,7 @@ import {
   ComputerControlRun,
   PAUSE_NOTE,
   type BarHandle,
-} from '../src/main/computerMode.js';
+} from '../src/main/computer/computerMode.js';
 
 /** Mejoras de "Controlar la compu": abrir, ventanas, ver de cerca y la pausa. */
 

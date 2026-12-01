@@ -1,0 +1,122 @@
+{
+  "task": "F5.5.2",
+  "date": "2026-12-01T02:29:19.587Z",
+  "commit": "5fb9845",
+  "reduceMotion": false,
+  "machine": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 265",
+    "cores": 20,
+    "platform": "win32"
+  },
+  "window": "1440×900",
+  "slowFrameMs": 20,
+  "maxSlowPct": 5,
+  "ok": true,
+  "scenarios": [
+    {
+      "id": "paneles",
+      "name": "Abrir y cerrar la barra lateral, el panel y el chat",
+      "frames": 305,
+      "seconds": 5.6,
+      "fps": 54.6,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19.1,
+      "longestMs": 19.5,
+      "longFrames": [],
+      "ok": true
+    },
+    {
+      "id": "ajustes",
+      "name": "Abrir y cerrar Ajustes",
+      "frames": 154,
+      "seconds": 2.8,
+      "fps": 54.5,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19,
+      "longestMs": 19.4,
+      "longFrames": [],
+      "ok": true
+    },
+    {
+      "id": "paleta",
+      "name": "Abrir la paleta de comandos",
+      "frames": 155,
+      "seconds": 2.9,
+      "fps": 54.3,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19,
+      "longestMs": 19.4,
+      "longFrames": [],
+      "ok": true
+    },
+    {
+      "id": "pestanas-editor",
+      "name": "Cambiar de pestaña de editor",
+      "frames": 167,
+      "seconds": 3.1,
+      "fps": 54.6,
+      "slowFrames": 1,
+      "slowPct": 0.6,
+      "p95Ms": 19,
+      "longestMs": 24.4,
+      "longFrames": [],
+      "ok": true
+    },
+    {
+      "id": "cambio-chat",
+      "name": "Cambiar de chat",
+      "frames": 165,
+      "seconds": 3,
+      "fps": 54.6,
+      "slowFrames": 1,
+      "slowPct": 0.6,
+      "p95Ms": 19,
+      "longestMs": 25.2,
+      "longFrames": [],
+      "ok": true
+    },
+    {
+      "id": "avisos",
+      "name": "Mostrar 3 avisos",
+      "frames": 92,
+      "seconds": 1.7,
+      "fps": 54.4,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19.3,
+      "longestMs": 19.4,
+      "longFrames": [],
+      "ok": true
+    },
+    {
+      "id": "menu-mas",
+      "name": "Abrir el menú \"+\"",
+      "frames": 160,
+      "seconds": 3,
+      "fps": 54.2,
+      "slowFrames": 0,
+      "slowPct": 0,
+      "p95Ms": 19.1,
+      "longestMs": 19.4,
+      "longFrames": [],
+      "ok": true
+    },
+    {
+      "id": "respuesta-3000",
+      "name": "Respuesta simulada de 3000 palabras",
+      "frames": 510,
+      "seconds": 9.3,
+      "fps": 55.1,
+      "slowFrames": 1,
+      "slowPct": 0.2,
+      "p95Ms": 18.9,
+      "longestMs": 29.2,
+      "longFrames": [],
+      "ok": true
+    }
+  ],
+  "pageErrors": []
+}

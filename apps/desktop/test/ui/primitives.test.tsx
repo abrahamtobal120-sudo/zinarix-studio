@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 // Phase 16C: keyboard and focus behavior of the primitives.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   Badge,
   Button,
+  Checkbox,
   Dialog,
   EmptyState,
   Field,
@@ -14,13 +17,19 @@ import {
   Kbd,
   MAX_TOASTS,
   Menu,
+  SegmentedControl,
+  Select,
   Skeleton,
+  Switch,
   Tabs,
+  Textarea,
   ToastViewport,
   Tooltip,
   clearToasts,
   pushToast,
 } from '../../src/renderer/ui';
+
+const UI_DIR = join(__dirname, '../../src/renderer/ui');
 
 beforeAll(() => {
   // jsdom lacks what Radix' positioning and pointer code call.
@@ -62,15 +71,83 @@ describe('Button and IconButton', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
-  it('IconButton takes its accessible name from label', () => {
-    render(<IconButton label="Cerrar" icon={<svg />} />);
-    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy();
+  it('loading keeps the button focusable (no disabled) and does not submit its form', () => {
+    const onSubmit = vi.fn((e: { preventDefault: () => void }) => e.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" loading>
+          Enviar
+        </Button>
+      </form>,
+    );
+    const b = screen.getByRole('button', { name: 'Enviar' }) as HTMLButtonElement;
+    expect(b.disabled).toBe(false);
+    b.focus();
+    expect(document.activeElement).toBe(b);
+    fireEvent.click(b);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('IconButton without label does not compile', () => {
-    // @ts-expect-error label is required
+  it('a plain click still reaches onClick, and disabled still blocks it', () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<Button onClick={onClick}>Ir</Button>);
+    fireEvent.click(screen.getByRole('button', { name: 'Ir' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    rerender(
+      <Button onClick={onClick} disabled>
+        Ir
+      </Button>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ir' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('variant danger and pressed reach the DOM', () => {
+    render(
+      <>
+        <Button variant="danger">Borrar</Button>
+        <Button pressed>Negrita</Button>
+        <Button pressed={false}>Cursiva</Button>
+        <Button>Normal</Button>
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Borrar' }).className).toContain('ui-btn-danger');
+    expect(screen.getByRole('button', { name: 'Negrita' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Cursiva' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    );
+    expect(screen.getByRole('button', { name: 'Normal' }).hasAttribute('aria-pressed')).toBe(false);
+  });
+
+  it('IconButton takes its accessible name from aria-label or from label', () => {
+    render(
+      <>
+        <IconButton aria-label="Cerrar" icon={<svg />} />
+        <IconButton label="Abrir" icon={<svg />} />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Cerrar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Abrir' })).toBeTruthy();
+  });
+
+  it('IconButton without aria-label does not compile', () => {
+    // @ts-expect-error an accessible name (aria-label or label) is required
     const el = <IconButton icon={<svg />} />;
     expect(el).toBeTruthy();
+  });
+
+  it('button heights come from the scaling tokens and never go under the minimum target', () => {
+    const css = readFileSync(join(UI_DIR, 'ui.css'), 'utf8');
+    const rule = (sel: string) =>
+      css.slice(css.indexOf(`${sel} {`), css.indexOf('}', css.indexOf(`${sel} {`)));
+    expect(rule('  .ui-btn-md')).toContain('height: var(--control-h);');
+    expect(rule('  .ui-btn-sm')).toContain('height: var(--control-h-sm);');
+    for (const sel of ['  .ui-btn-md', '  .ui-btn-sm'])
+      expect(rule(sel)).toContain('min-height: var(--target-min);');
+    for (const sel of ['  .ui-icon-btn.ui-btn-md', '  .ui-icon-btn.ui-btn-sm'])
+      expect(rule(sel)).toContain('min-width: var(--target-min);');
   });
 });
 
@@ -88,6 +165,140 @@ describe('Field and Input', () => {
       'Como aparece en el chat',
       'Falta el nombre',
     ]);
+  });
+});
+
+describe('Fields: Select, Checkbox, Switch and Field', () => {
+  it('every field inside Field is found by its label, and hint and error are wired', () => {
+    render(
+      <>
+        <Field label="Nombre" hint="Como aparece en el chat">
+          <Input />
+        </Field>
+        <Field label="Notas" error="Falta el texto">
+          <Textarea />
+        </Field>
+        <Field label="Tema">
+          <Select
+            defaultValue="dark"
+            options={[
+              { value: 'dark', label: 'Oscuro' },
+              { value: 'light', label: 'Claro' },
+            ]}
+          />
+        </Field>
+        <Field label="Acepto">
+          <Checkbox />
+        </Field>
+        <Field label="Sonidos" hint="Al terminar una tarea">
+          {(p) => <Switch {...p} />}
+        </Field>
+      </>,
+    );
+    const name = screen.getByLabelText('Nombre');
+    expect(name.tagName).toBe('INPUT');
+    expect(document.getElementById(name.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Como aparece en el chat',
+    );
+    expect(name.hasAttribute('aria-invalid')).toBe(false);
+
+    const notes = screen.getByLabelText('Notas');
+    expect(notes.tagName).toBe('TEXTAREA');
+    expect(notes.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(notes.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Falta el texto',
+    );
+
+    const theme = screen.getByLabelText('Tema') as HTMLSelectElement;
+    expect(theme.tagName).toBe('SELECT');
+    expect(theme.value).toBe('dark');
+    expect([...theme.options].map((o) => o.textContent)).toEqual(['Oscuro', 'Claro']);
+
+    expect((screen.getByLabelText('Acepto') as HTMLInputElement).type).toBe('checkbox');
+    const sw = screen.getByLabelText('Sonidos');
+    expect(sw.getAttribute('role')).toBe('switch');
+    expect(document.getElementById(sw.getAttribute('aria-describedby')!)!.textContent).toBe(
+      'Al terminar una tarea',
+    );
+  });
+
+  it('Select reports the chosen value', () => {
+    const onChange = vi.fn();
+    render(
+      <Select aria-label="Idioma" defaultValue="es" onChange={(e) => onChange(e.target.value)}>
+        <option value="es">Español</option>
+        <option value="en">English</option>
+      </Select>,
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Idioma' }), {
+      target: { value: 'en' },
+    });
+    expect(onChange).toHaveBeenCalledWith('en');
+  });
+
+  it('Checkbox with its own label toggles on click', () => {
+    const onCheckedChange = vi.fn();
+    render(<Checkbox label="Recordar" onCheckedChange={onCheckedChange} />);
+    const box = screen.getByLabelText('Recordar') as HTMLInputElement;
+    expect(screen.getByRole('checkbox', { name: 'Recordar' })).toBe(box);
+    fireEvent.click(box);
+    expect(box.checked).toBe(true);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('Switch answers to Space and exposes aria-checked', () => {
+    const onCheckedChange = vi.fn();
+    render(<Switch label="Modo compacto" onCheckedChange={onCheckedChange} />);
+    const sw = screen.getByRole('switch', { name: 'Modo compacto' }) as HTMLInputElement;
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    sw.focus();
+    fireEvent.keyDown(sw, { key: ' ' });
+    fireEvent.keyUp(sw, { key: ' ' });
+    expect(sw.checked).toBe(true);
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    expect(onCheckedChange).toHaveBeenCalledTimes(1);
+    expect(onCheckedChange).toHaveBeenLastCalledWith(true);
+    // A held key (auto-repeat) does not flip it back and forth.
+    fireEvent.keyDown(sw, { key: ' ', repeat: true });
+    expect(sw.checked).toBe(true);
+    fireEvent.keyDown(sw, { key: ' ' });
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+  });
+
+  it('a controlled Switch mirrors `checked` and a disabled one ignores the click', () => {
+    function Harness() {
+      const [on, setOn] = useState(true);
+      return (
+        <>
+          <Switch aria-label="Sonido" checked={on} onCheckedChange={setOn} />
+          <Switch aria-label="Bloqueado" disabled />
+        </>
+      );
+    }
+    render(<Harness />);
+    const sw = screen.getByRole('switch', { name: 'Sonido' });
+    expect(sw.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(sw);
+    expect(sw.getAttribute('aria-checked')).toBe('false');
+    const off = screen.getByRole('switch', { name: 'Bloqueado' }) as HTMLInputElement;
+    off.click();
+    expect(off.checked).toBe(false);
+  });
+
+  it('every field draws its focus ring with --focus-width', () => {
+    const css = readFileSync(join(UI_DIR, 'fields.css'), 'utf8');
+    for (const sel of [
+      '.ui-input[data-ui]:focus-visible',
+      '.ui-select-el:focus-visible',
+      '.ui-checkbox:focus-visible',
+      '.ui-switch:focus-visible',
+    ]) {
+      const at = css.indexOf(sel);
+      expect(at, sel).toBeGreaterThan(-1);
+      expect(css.slice(at, css.indexOf('}', at))).toContain(
+        'outline: var(--focus-width) solid var(--focus);',
+      );
+    }
   });
 });
 
@@ -237,6 +448,245 @@ describe('Tabs', () => {
   });
 });
 
+describe('Tabs: close, extras and overflow', () => {
+  function Closable({ onClose }: { onClose?: (value: string) => void }) {
+    const [open, setOpen] = useState(['a', 'b', 'c', 'd']);
+    return (
+      <Tabs
+        label="Archivos"
+        onClose={(v) => {
+          onClose?.(v);
+          setOpen((list) => list.filter((x) => x !== v));
+        }}
+        items={open.map((v) => ({
+          value: v,
+          label: `Archivo ${v}`,
+          content: `Contenido ${v}`,
+          closable: true,
+        }))}
+      />
+    );
+  }
+  const names = () => screen.getAllByRole('tab').map((t) => t.textContent);
+
+  it('Left, Right, Home and End move the focus', async () => {
+    render(<Closable />);
+    const tabs = screen.getAllByRole('tab');
+    tabs[0]!.focus();
+    fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
+    await tick();
+    expect(document.activeElement).toBe(tabs[1]);
+    fireEvent.keyDown(tabs[1]!, { key: 'End' });
+    await tick();
+    expect(document.activeElement).toBe(tabs[3]);
+    fireEvent.keyDown(tabs[3]!, { key: 'ArrowLeft' });
+    await tick();
+    expect(document.activeElement).toBe(tabs[2]);
+    fireEvent.keyDown(tabs[2]!, { key: 'Home' });
+    await tick();
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+
+  it('Delete closes the focused tab and the focus lands on its neighbor', () => {
+    const onClose = vi.fn();
+    render(<Closable onClose={onClose} />);
+    const second = screen.getAllByRole('tab')[1]!;
+    second.focus();
+    fireEvent.keyDown(second, { key: 'Delete' });
+    expect(onClose).toHaveBeenCalledWith('b');
+    expect(names()).toEqual(['Archivo a', 'Archivo c', 'Archivo d']);
+    const focused = document.activeElement as HTMLElement;
+    expect(focused.getAttribute('role')).toBe('tab');
+    expect(focused.textContent).toBe('Archivo c');
+    expect(focused.getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel').textContent).toBe('Contenido c');
+  });
+
+  it('Ctrl+W closes too; closing the last tab moves the focus to the one before', () => {
+    render(<Closable />);
+    const last = screen.getAllByRole('tab')[3]!;
+    last.focus();
+    fireEvent.keyDown(last, { key: 'w', ctrlKey: true });
+    expect(names()).toEqual(['Archivo a', 'Archivo b', 'Archivo c']);
+    expect((document.activeElement as HTMLElement).textContent).toBe('Archivo c');
+    // A plain "w" is not a shortcut.
+    fireEvent.keyDown(document.activeElement!, { key: 'w' });
+    expect(names()).toHaveLength(3);
+  });
+
+  it('the close button sits beside its tab, never inside it', () => {
+    const onClose = vi.fn();
+    render(<Closable onClose={onClose} />);
+    for (const tab of screen.getAllByRole('tab')) expect(tab.querySelector('button')).toBeNull();
+    const close = screen.getByLabelText('Cerrar Archivo b');
+    expect(close.closest('[role="tab"]')).toBeNull();
+    expect(close.parentElement).toBe(screen.getAllByRole('tab')[1]!.parentElement);
+    expect(close.getAttribute('tabindex')).toBe('-1');
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledWith('b');
+    expect(names()).toEqual(['Archivo a', 'Archivo c', 'Archivo d']);
+  });
+
+  it('a tab that is not closable ignores Delete', () => {
+    const onClose = vi.fn();
+    render(
+      <Tabs
+        label="Secciones"
+        onClose={onClose}
+        items={[
+          { value: 'a', label: 'General', content: 'x' },
+          { value: 'b', label: 'Avanzado', content: 'y' },
+        ]}
+      />,
+    );
+    fireEvent.keyDown(screen.getAllByRole('tab')[0]!, { key: 'Delete' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('draws icon, badge and the unsaved mark', () => {
+    const onItemClose = vi.fn();
+    render(
+      <Tabs
+        label="Archivos"
+        items={[
+          {
+            value: 'a',
+            label: 'main.ts',
+            content: 'x',
+            icon: <svg data-testid="ico" />,
+            badge: 3,
+            dirty: true,
+            closable: true,
+            onClose: onItemClose,
+          },
+          { value: 'b', label: 'README', content: 'y' },
+        ]}
+      />,
+    );
+    const tab = screen.getAllByRole('tab')[0]!;
+    expect(tab.querySelector('[data-testid="ico"]')).toBeTruthy();
+    expect(tab.querySelector('.ui-tab-badge')!.textContent).toBe('3');
+    expect(tab.querySelector('.ui-tab-dirty')!.getAttribute('aria-label')).toBe('Sin guardar');
+    expect(screen.getAllByRole('tab')[1]!.querySelector('.ui-tab-dirty')).toBeNull();
+    fireEvent.keyDown(tab, { key: 'Delete' });
+    expect(onItemClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('overflow="menu" moves the tabs that do not fit to the "more" list', async () => {
+    // jsdom has no layout: every tab is 100 wide, the bar 250 and the "more" button 30.
+    const width = vi
+      .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('ui-tab') ? 100 : 30;
+      });
+    const client = vi
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.classList.contains('ui-tabs-bar') ? 250 : 0;
+      });
+    try {
+      const onValueChange = vi.fn();
+      render(
+        <Tabs
+          label="Archivos"
+          overflow="menu"
+          onValueChange={onValueChange}
+          items={['a', 'b', 'c', 'd'].map((v) => ({
+            value: v,
+            label: `Archivo ${v}`,
+            content: `Contenido ${v}`,
+          }))}
+        />,
+      );
+      const overflowed = () =>
+        screen
+          .getAllByRole('tab', { hidden: true })
+          .filter((t) => t.parentElement!.hasAttribute('data-overflowed'))
+          .map((t) => t.textContent);
+      expect(overflowed()).toEqual(['Archivo c', 'Archivo d']);
+      const more = screen.getByRole('button', { name: 'Más pestañas' });
+      fireEvent.keyDown(more, { key: 'Enter' });
+      const entries = await screen.findAllByRole('menuitem');
+      expect(entries.map((e) => e.textContent)).toEqual(['Archivo c', 'Archivo d']);
+      fireEvent.keyDown(entries[1]!, { key: 'Enter' });
+      expect(onValueChange).toHaveBeenCalledWith('d');
+      // The chosen tab comes back to the bar; another one leaves to make room.
+      expect(overflowed()).toEqual(['Archivo b', 'Archivo c']);
+    } finally {
+      width.mockRestore();
+      client.mockRestore();
+    }
+  });
+});
+
+describe('SegmentedControl', () => {
+  function Harness({ onChange }: { onChange?: (v: string) => void }) {
+    const [view, setView] = useState('list');
+    return (
+      <SegmentedControl
+        label="Vista"
+        value={view}
+        onValueChange={(v) => {
+          onChange?.(v);
+          setView(v);
+        }}
+        options={[
+          { value: 'list', label: 'Lista' },
+          { value: 'tree', label: 'Árbol' },
+          { value: 'graph', label: 'Gráfico', disabled: true },
+          { value: 'grid', label: 'Cuadrícula' },
+        ]}
+      />
+    );
+  }
+
+  it('is a radio group with one stop in the Tab order', () => {
+    render(<Harness />);
+    expect(screen.getByRole('radiogroup', { name: 'Vista' })).toBeTruthy();
+    const radios = screen.getAllByRole('radio');
+    expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+    ]);
+    expect(radios.map((r) => r.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1']);
+  });
+
+  it('arrows, Home and End move and choose, skipping disabled options', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    const [list, tree, , grid] = screen.getAllByRole('radio');
+    list!.focus();
+    fireEvent.keyDown(list!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tree);
+    expect(tree!.getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(tree!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(grid);
+    expect(onChange).toHaveBeenLastCalledWith('grid');
+    fireEvent.keyDown(grid!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(list);
+    fireEvent.keyDown(list!, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(grid);
+    fireEvent.keyDown(grid!, { key: 'Home' });
+    expect(document.activeElement).toBe(list);
+    fireEvent.keyDown(list!, { key: 'End' });
+    expect(document.activeElement).toBe(grid);
+    expect(grid!.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('a click chooses, and a click on the chosen one reports nothing', () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Árbol' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith('tree');
+    fireEvent.click(screen.getByRole('radio', { name: 'Árbol' }));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Tooltip', () => {
   it('shows on keyboard focus', async () => {
     render(
@@ -280,7 +730,7 @@ describe('Toast', () => {
     for (const t of ['dos', 'tres', 'cuatro']) expect(screen.getByText(t)).toBeTruthy();
   });
 
-  it('errors are announced at once, the rest politely, and they leave on their own', () => {
+  it('errors are announced at once and stay; the rest politely, and they leave on their own', () => {
     vi.useFakeTimers();
     render(<ToastViewport />);
     act(() => {
@@ -292,8 +742,9 @@ describe('Toast', () => {
     act(() => vi.advanceTimersByTime(4100));
     expect(screen.queryByText('Listo')).toBeNull();
     expect(screen.getByText('Sin conexión')).toBeTruthy();
-    act(() => vi.advanceTimersByTime(2000));
-    expect(screen.queryByText('Sin conexión')).toBeNull();
+    // F5.2.4: an error does not close on its own.
+    act(() => vi.advanceTimersByTime(6000));
+    expect(screen.getByText('Sin conexión')).toBeTruthy();
   });
 });
 

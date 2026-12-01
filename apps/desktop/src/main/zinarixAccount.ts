@@ -10,7 +10,7 @@ import type {
   FeedMessage,
 } from '../shared/account.js';
 import { ACCOUNT_URL } from '../shared/account.js';
-import { LICENSE_PUBLIC_KEY, parseLicense } from './license.js';
+import { LICENSE_PUBLIC_KEY, parseLicense } from './license/license.js';
 
 /**
  * The app's side of the Zinarix account (website/api/account, /api/feed): sign-in, the keys

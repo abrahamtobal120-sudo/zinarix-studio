@@ -9,7 +9,7 @@
     background: var(--bg-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    box-shadow: var(--shadow);
+    box-shadow: var(--elevation-4);
     overflow: hidden;
   }
   .diff-review .spacer {
@@ -25,23 +25,21 @@
     flex: none;
     overflow: auto;
     border-right: 1px solid var(--border);
-    padding: 6px;
+    padding: var(--space-1-5);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
-  .diff-review-files button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  .diff-review-files .ui-btn {
+    justify-content: flex-start;
     text-align: left;
-    background: none;
-    border: none;
-    padding: 4px 6px;
-    border-radius: var(--radius-xs);
   }
-  .diff-review-files button:hover {
-    background: var(--bg-3);
+  .diff-review-files .ui-btn-label {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: var(--space-1-5);
   }
   .diff-review-name {
     flex: 1;
@@ -49,58 +47,67 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .diff-review-badge {
-    font-size: var(--text-xs);
-    padding: 0 6px;
-    border-radius: var(--radius-md);
-    background: var(--danger);
-    color: var(--bg);
-  }
   .diff-review-body {
     flex: 1;
     min-width: 0;
     overflow: auto;
-    padding: 10px 12px;
-  }
-  .diff-review-empty {
-    padding: 24px;
-    text-align: center;
-    color: var(--fg-dim);
+    padding: var(--space-2) var(--space-3);
   }
   .diff-review-file {
-    margin-bottom: 16px;
+    margin-bottom: var(--space-4);
   }
   .diff-review-file > header {
     position: sticky;
-    top: -10px;
+    top: calc(-1 * var(--space-2));
     z-index: 1;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 0;
+    gap: var(--space-2);
+    padding: var(--space-1-5) 0;
     background: var(--bg-2);
   }
   .diff-review-hunk {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    margin: 6px 0;
+    margin: var(--space-1-5) 0;
     overflow: hidden;
+    /* F5.3.4 — the blocks come in 20 ms apart; from the 10th on (--hunk-i stops at 9, set by
+       DiffReview.tsx) they come in together. `backwards` keeps a waiting block hidden. */
+    --motion-distance: 4px;
+    --hunk-step: 20ms;
+    animation: m-rise-in var(--motion-short) var(--ease-enter) backwards;
+    animation-delay: calc(var(--hunk-i, 0) * var(--hunk-step));
+    transition: border-color var(--motion-short) var(--ease-standard);
+  }
+  .diff-review-hunk pre {
+    transition: opacity var(--motion-short) var(--ease-standard);
+  }
+  /* "Undo": the block dims and is marked (border and the bar on its left, beside the pressed
+     button and the struck lines, so it is not colour alone). Nothing changes size. */
+  .diff-review-hunk.rejected {
+    border-color: var(--danger);
+  }
+  .diff-review-hunk.rejected .diff-review-hunk-head {
+    box-shadow: inset 3px 0 0 var(--danger);
+  }
+  .diff-review-hunk.rejected pre {
+    opacity: 0.7;
+  }
+  /* "Keep": its check pops (m-pop from ui/motion.css, a fade with reduced motion). */
+  .diff-keep-mark {
+    display: inline-flex;
   }
   .diff-review-hunk-head {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2);
     background: var(--bg-3);
     font-size: var(--text-sm);
   }
-  .diff-review-hunk-head button.on {
-    border-color: var(--focus);
-    color: var(--focus);
-  }
   .diff-review-hunk pre {
     margin: 0;
-    padding: 6px 0;
+    padding: var(--space-1-5) 0;
     overflow-x: auto;
     background: var(--code-bg);
     font:
@@ -111,21 +118,22 @@
     user-select: text;
   }
   .diff-review-hunk pre > div {
-    padding: 0 10px;
+    padding: 0 var(--space-2);
     white-space: pre;
   }
+  /* The + and − in the margin carry the state; the color only backs them up. */
   .diff-review-hunk .sign {
     display: inline-block;
     width: 1.5em;
-    opacity: 0.7;
+    font-weight: 700;
   }
   .diff-review-hunk .l-add {
     color: var(--ok);
-    background: color-mix(in srgb, var(--ok) 10%, transparent);
+    background: var(--diff-add);
   }
   .diff-review-hunk .l-del {
     color: var(--danger);
-    background: color-mix(in srgb, var(--danger) 10%, transparent);
+    background: var(--diff-del);
   }
   /* A rejected block: its additions go away, its old lines come back. */
   .diff-review-hunk.rejected .l-add {
@@ -138,8 +146,8 @@
   .diff-review-foot {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border-top: 1px solid var(--border);
   }
 
@@ -148,7 +156,7 @@
   }
   .rewind-warn {
     display: flex;
-    gap: 6px;
+    gap: var(--space-1-5);
     align-items: flex-start;
     color: var(--warn, var(--danger));
   }
@@ -156,7 +164,7 @@
     max-height: 180px;
     overflow: auto;
     margin: 0;
-    padding: 6px 8px;
+    padding: var(--space-1-5) var(--space-2);
     list-style: none;
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
@@ -165,9 +173,9 @@
   }
   .rewind-files li {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: baseline;
-    padding: 2px 0;
+    padding: var(--space-0-5) 0;
   }
   .rewind-files code {
     flex: 1;
@@ -183,14 +191,15 @@
   .rewind-options {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
-  .rewind-options button {
+  .rewind-options .ui-btn {
     justify-content: flex-start;
   }
-  @media (prefers-reduced-motion: reduce) {
-    .diff-review * {
-      scroll-behavior: auto !important;
-    }
+  html[data-motion='reduce'] .diff-review * {
+    scroll-behavior: auto !important;
+  }
+  html[data-motion='reduce'] .diff-review-hunk {
+    animation: none;
   }
 }

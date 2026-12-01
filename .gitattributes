@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.svg text eol=lf
+# Signed release files used as test fixtures: their bytes must never change (no CRLF).
+apps/desktop/test/fixtures/release-*/** -text

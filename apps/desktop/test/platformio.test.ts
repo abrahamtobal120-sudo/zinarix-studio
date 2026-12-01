@@ -17,8 +17,8 @@ import {
   validPort,
   validProjectDir,
 } from '../src/shared/platformio.js';
-import { PlatformioService } from '../src/main/platformio.js';
-import { describeResult, pioPreview, runPioTool } from '../src/main/platformioTools.js';
+import { PlatformioService } from '../src/main/hardware/platformio.js';
+import { describeResult, pioPreview, runPioTool } from '../src/main/hardware/platformioTools.js';
 
 /** Fase 5A (plan de funciones): Arduino / PlatformIO. */
 

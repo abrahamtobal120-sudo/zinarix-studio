@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRovingGroup } from '../../a11y';
+import { useState } from 'react';
 import type { VideoJobView } from '../../../shared/api';
 import type { ExportOptions } from '../../../shared/video';
 import {
@@ -11,14 +12,18 @@ import {
   projectDuration,
   sizeFor,
 } from '../../../shared/video';
-import { api, toast } from '../../store';
+import type { CaptionMode } from '../../../shared/videoCaptions';
+import { CAPTION_MODES, exportGaps, initialCaptionMode } from '../../../shared/videoCaptions';
+import { api, toast, useStore } from '../../store';
+import { Button, Checkbox, IconButton, Modal, ProgressBar, Spinner } from '../../ui';
 import { Icon } from '../Icon';
 import { type ProKey, tp } from './proStrings';
-import { fmtBytes, fmtDuration, tv } from './strings';
+import { type VideoKey, fmtBytes, fmtDuration, presetLabel, tv } from './strings';
 import { textPngs } from './textDraw';
-import { getV, holdEscape, setV, useV } from './videoStore';
+import { getV, setV, useV } from './videoStore';
 
 export function ExportDialog() {
+  const presetKeys = useRovingGroup('radio');
   const project = useV((s) => s.project);
   const total = projectDuration(project);
   const hasRange = project.inPoint != null || project.outPoint != null;
@@ -28,10 +33,18 @@ export function ExportDialog() {
   const [busy, setBusy] = useState(false);
   // Fase 12: kept across preset changes (a preset is about the picture).
   const [loudness, setLoudness] = useState<number | null>(null);
+  // F6.4.2: captions as picture, stream, files or nothing; descriptions next to the video.
+  const captionsDefault = useStore((s) => s.prefs.captionsDefault);
+  const [captions, setCaptions] = useState<CaptionMode>(() => initialCaptionMode(captionsDefault));
+  const [descriptions, setDescriptions] = useState(() =>
+    project.media.some((m) => !!m.description?.trim()),
+  );
 
   const final: ExportOptions = {
     ...opts,
     loudness,
+    captions,
+    descriptions,
     start: range === 'io' ? (project.inPoint ?? 0) : 0,
     end: range === 'io' ? (project.outPoint ?? total) : total,
   };
@@ -52,7 +65,8 @@ export function ExportDialog() {
       if (!out) return;
       const pr = getV().project;
       await api().video.export(pr, final, out, textPngs(pr.clips, final.width, final.height));
-      setV({ dialog: null });
+      // The user asked for it: the queue shows how it goes (an export of the AI does not open it).
+      setV({ dialog: 'queue' });
     } catch (e) {
       toast((e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''));
     } finally {
@@ -60,26 +74,34 @@ export function ExportDialog() {
     }
   };
 
+  const close = () => setV({ dialog: null });
   return (
-    <div className="vs-dialog-bg" onMouseDown={() => setV({ dialog: null })}>
-      <div
-        className="vs-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={tv('exportTitle')}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="vs-dialog-head">
-          <h2>{tv('exportTitle')}</h2>
-          <button
-            className="vs-icon-btn"
-            aria-label={tv('close')}
-            onClick={() => setV({ dialog: null })}
+    <Modal
+      layer="studio"
+      title={tv('exportTitle')}
+      onClose={close}
+      footer={
+        <>
+          <span className="vs-dim vs-export-estimate">
+            {tv('estimate', {
+              size: `~${fmtBytes(estimateSize(final))}`,
+              dur: fmtDuration(final.end - final.start),
+            })}
+          </span>
+          <Button onClick={close}>{tv('cancel')}</Button>
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!(final.end > final.start)}
+            onClick={() => void start()}
           >
-            <Icon name="x" size={16} />
-          </button>
-        </div>
-        <div className="vs-presets" role="radiogroup" aria-label={tv('preset')}>
+            {busy ? tv('preparing') : tv('startExport')}
+          </Button>
+        </>
+      }
+    >
+      <div className="vs-modal-body">
+        <div className="vs-presets" role="radiogroup" {...presetKeys} aria-label={tv('preset')}>
           {EXPORT_PRESETS.map((pr) => (
             <button
               key={pr.id}
@@ -88,7 +110,7 @@ export function ExportDialog() {
               className={presetId === pr.id ? 'on' : ''}
               onClick={() => pickPreset(pr.id)}
             >
-              {pr.label}
+              {presetLabel(pr)}
             </button>
           ))}
         </div>
@@ -207,25 +229,109 @@ export function ExportDialog() {
             </select>
           </label>
         </div>
-        <div className="vs-dialog-foot">
-          <span className="vs-dim">
-            {tv('estimate', {
-              size: `~${fmtBytes(estimateSize(final))}`,
-              dur: fmtDuration(final.end - final.start),
-            })}
-          </span>
-          <div className="spacer" />
-          <button onClick={() => setV({ dialog: null })}>{tv('cancel')}</button>
-          <button
-            className="primary"
-            disabled={busy || !(final.end > final.start)}
-            onClick={() => void start()}
-          >
-            {busy ? tv('preparing') : tv('startExport')}
-          </button>
-        </div>
+        <ExportA11y
+          start={final.start}
+          end={final.end}
+          captions={captions}
+          setCaptions={setCaptions}
+          descriptions={descriptions}
+          setDescriptions={setDescriptions}
+        />
       </div>
-    </div>
+    </Modal>
+  );
+}
+
+const MODE_KEY: Record<CaptionMode, VideoKey> = {
+  burn: 'capBurn',
+  track: 'capTrack',
+  file: 'capFile',
+  none: 'capNoneOpt',
+};
+
+/**
+ * F6.4.2: the "Accesibilidad" part of the Export dialog. The warnings never block the export;
+ * their buttons close the dialog and take the user to the fix (focus included).
+ */
+function ExportA11y(props: {
+  start: number;
+  end: number;
+  captions: CaptionMode;
+  setCaptions: (m: CaptionMode) => void;
+  descriptions: boolean;
+  setDescriptions: (on: boolean) => void;
+}) {
+  const project = useV((s) => s.project);
+  const gaps = exportGaps(project, props.start, props.end);
+  const focusLater = (sel: string) =>
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => document.querySelector<HTMLElement>(sel)?.focus()),
+    );
+  const fixVoice = () => {
+    const m = gaps.untranscribed[0]!;
+    const clip = [...getV().project.clips]
+      .sort((a, b) => a.start - b.start)
+      .find((c) => c.mediaId === m.id);
+    setV({ dialog: null, tab: 'ai', mediaSel: null, selection: clip ? [clip.id] : [] });
+    focusLater('#vs-tab-ai');
+  };
+  const fixAlt = () => {
+    setV({ dialog: null, tab: 'media', selection: [], mediaSel: gaps.noAlt[0]!.id });
+    focusLater('#vs-alt');
+  };
+  return (
+    <section className="vs-export-a11y" aria-labelledby="vs-export-a11y-h">
+      <h3 id="vs-export-a11y-h" className="vs-export-h">
+        {tv('expA11y')}
+      </h3>
+      <div className="vs-form">
+        <label>
+          <span>{tv('expCaptions')}</span>
+          <select
+            className="vs-select"
+            value={props.captions}
+            aria-describedby="vs-cap-mode-hint"
+            onChange={(e) => props.setCaptions(e.target.value as CaptionMode)}
+          >
+            {CAPTION_MODES.map((m) => (
+              <option key={m} value={m}>
+                {tv(MODE_KEY[m])}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <p id="vs-cap-mode-hint" className="vs-dim vs-note">
+        {tv('capModeHint')}
+      </p>
+      <Checkbox
+        label={tv('expDescriptions')}
+        checked={props.descriptions}
+        aria-describedby="vs-desc-exp-hint"
+        onCheckedChange={props.setDescriptions}
+      />
+      <p id="vs-desc-exp-hint" className="vs-dim vs-note">
+        {tv('expDescHint')}
+      </p>
+      {gaps.untranscribed.length > 0 && (
+        <div className="vs-export-gap">
+          <Icon name="warning" size={14} />
+          <span>{tv('gapVoice', { n: gaps.untranscribed.length })}</span>
+          <Button size="sm" onClick={fixVoice}>
+            {tv('gapFixVoice')}
+          </Button>
+        </div>
+      )}
+      {gaps.noAlt.length > 0 && (
+        <div className="vs-export-gap">
+          <Icon name="warning" size={14} />
+          <span>{tv('gapAlt', { n: gaps.noAlt.length })}</span>
+          <Button size="sm" onClick={fixAlt}>
+            {tv('gapFixAlt')}
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -238,75 +344,69 @@ const STATE_KEY = {
 } as const;
 
 /**
- * The jobs of this session: a button in the top bar with a drop-down list. It opens by itself when
- * an export starts, and can be hidden so it never sits on top of the editor for long.
+ * The jobs of this session: a button in the top bar (with the progress of the running one) that
+ * opens the queue. Starting an export from the Export dialog opens the queue by itself.
  */
 export function RenderQueue() {
   const jobs = useV((s) => s.jobs);
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
+  const open = useV((s) => s.dialog === 'queue');
   const active = jobs.filter((j) => j.state === 'running' || j.state === 'queued');
   const running = jobs.find((j) => j.state === 'running');
-  const count = jobs.length;
-  // A new export shows the list.
-  const seen = useRef(count);
-  useEffect(() => {
-    if (count > seen.current) setOpen(true);
-    seen.current = count;
-  }, [count]);
-  useEffect(() => {
-    if (!open) return;
-    const release = holdEscape(() => setOpen(false));
-    const away = (e: MouseEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener('mousedown', away);
-    return () => {
-      release();
-      window.removeEventListener('mousedown', away);
-    };
-  }, [open]);
-  if (!count) return null;
+  if (!jobs.length) return null;
   const pct = running ? Math.round(running.progress * 100) : null;
   return (
-    <div className="vs-queue-wrap" ref={box}>
-      <button
-        className={`vs-ghost vs-queue-btn ${open ? 'on' : ''}`}
-        title={tv('queue')}
-        aria-expanded={open}
+    <div className="vs-queue-wrap">
+      <Button
+        variant="ghost"
+        className={`vs-queue-btn ${open ? 'on' : ''}`}
+        aria-label={pct != null ? `${tv('queue')} · ${pct} %` : tv('queue')}
         aria-haspopup="dialog"
-        onClick={() => setOpen(!open)}
+        start={active.length ? <Spinner size="sm" /> : <Icon name="film" size={14} />}
+        onClick={() => setV({ dialog: 'queue' })}
       >
-        {active.length ? <span className="vs-spinner" /> : <Icon name="film" size={14} />}
-        <span className="vs-queue-label">{pct != null ? `${pct} %` : tv('showQueue')}</span>
-        {active.length > 0 && <span className="vs-count">{active.length}</span>}
-      </button>
-      {open && (
-        <div className="vs-queue" role="dialog" aria-label={tv('queue')} aria-live="polite">
-          <div className="vs-queue-head">
-            <Icon name="film" size={14} />
-            <span>{tv('queue')}</span>
-            <div className="spacer" />
-            <button
-              className="vs-icon-btn"
-              title={tv('hideQueue')}
-              aria-label={tv('hideQueue')}
-              onClick={() => setOpen(false)}
-            >
-              <Icon name="x" size={14} />
-            </button>
-          </div>
-          <div className="vs-queue-list">
-            {jobs
-              .slice(-6)
-              .reverse()
-              .map((j) => (
-                <JobRow key={j.id} job={j} />
-              ))}
-          </div>
-        </div>
-      )}
+        <span className="vs-queue-label" aria-hidden="true">
+          {pct != null ? `${pct} %` : tv('showQueue')}
+        </span>
+        {active.length > 0 && (
+          <span className="vs-count" aria-hidden="true">
+            {active.length}
+          </span>
+        )}
+      </Button>
     </div>
+  );
+}
+
+/**
+ * Opened by the Export dialog, the queue has no opener left to give the focus back to: it goes to
+ * the queue button of the top bar.
+ */
+function closeQueue(): void {
+  setV({ dialog: null });
+  requestAnimationFrame(() => {
+    const at = document.activeElement;
+    if (!at || at === document.body) document.querySelector<HTMLElement>('.vs-queue-btn')?.focus();
+  });
+}
+
+/** The render queue: the last six jobs, newest first, with cancel / open folder / remove. */
+export function RenderQueueDialog() {
+  const jobs = useV((s) => s.jobs);
+  return (
+    <Modal layer="studio" size="sm" title={tv('queue')} onClose={closeQueue}>
+      {jobs.length ? (
+        <div className="vs-queue-list" aria-live="polite">
+          {jobs
+            .slice(-6)
+            .reverse()
+            .map((j) => (
+              <JobRow key={j.id} job={j} />
+            ))}
+        </div>
+      ) : (
+        <p className="vs-dim">{tv('queueEmpty')}</p>
+      )}
+    </Modal>
   );
 }
 
@@ -326,36 +426,45 @@ function JobRow({ job }: { job: VideoJobView }) {
         </span>
       </div>
       {(job.state === 'running' || job.state === 'queued') && (
-        <div
-          className="vs-progress"
-          role="progressbar"
-          aria-valuenow={pct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div style={{ width: `${pct}%` }} />
+        <ProgressBar
+          size="sm"
+          value={job.state === 'running' ? job.progress : null}
+          label={name ?? job.out}
+        />
+      )}
+      {job.state === 'error' && (
+        <div className="vs-warn vs-job-err" role="alert">
+          {job.error}
         </div>
       )}
-      {job.state === 'error' && <div className="vs-warn vs-job-err">{job.error}</div>}
+      {job.state === 'done' && job.warning && (
+        <div className="vs-warn vs-job-err" role="status">
+          {job.warning}
+        </div>
+      )}
+      {job.state === 'done' && !!job.files?.length && (
+        <div className="vs-dim vs-job-files">
+          {tv('jobFiles', { names: job.files.map((f) => f.split(/[\\/]/).pop()).join(', ') })}
+        </div>
+      )}
       <div className="vs-job-actions">
         {(job.state === 'running' || job.state === 'queued') && (
-          <button className="vs-mini" onClick={() => void api().video.cancel(job.id)}>
+          <Button size="sm" onClick={() => void api().video.cancel(job.id)}>
             {tv('cancelJob')}
-          </button>
+          </Button>
         )}
         {job.state === 'done' && (
-          <button className="vs-mini" onClick={() => void api().video.reveal(job.out)}>
+          <Button size="sm" onClick={() => void api().video.reveal(job.out)}>
             {tv('openFolder')}
-          </button>
+          </Button>
         )}
         {job.state !== 'running' && job.state !== 'queued' && (
-          <button
-            className="vs-mini"
+          <IconButton
+            size="sm"
+            aria-label={tv('removeJob', { name: name ?? job.out })}
+            icon={<Icon name="x" size={11} />}
             onClick={() => setV((s) => ({ jobs: s.jobs.filter((x) => x.id !== job.id) }))}
-            aria-label={tv('close')}
-          >
-            <Icon name="x" size={11} />
-          </button>
+          />
         )}
       </div>
     </div>

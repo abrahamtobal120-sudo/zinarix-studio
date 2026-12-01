@@ -14,8 +14,8 @@
  *
  * No Electron, no I/O.
  */
-import type { Clip, Transcript, VideoProject } from './video.js';
-import { IDENTITY, MIN_CLIP, isText, speedOf } from './video.js';
+import type { Clip, MediaItem, Transcript, VideoProject } from './video.js';
+import { IDENTITY, MIN_CLIP, clipEnd, isText, mediaOf, speedOf, trackOf } from './video.js';
 import type { Cue, Range } from './videoAi.js';
 import {
   CAPTION_STYLES,
@@ -26,6 +26,7 @@ import {
   placeCaptions,
   projectCues,
   timelineWords,
+  toVtt,
 } from './videoAi.js';
 import type { TextSpec } from './videoFx.js';
 
@@ -490,4 +491,154 @@ export function scenesOver(
   const kept: number[] = [];
   for (const [t] of hits) if (kept.every((k) => Math.abs(k - t) >= gap)) kept.push(t);
   return kept.sort((a, b) => a - b);
+}
+
+// ---------------- F6.4.2: captions and descriptions at export ----------------
+
+/**
+ * What the export does with the captions: drawn into the picture (as before), a subtitle stream
+ * of the MP4 that players can turn off, .srt and .vtt files next to it, or nothing.
+ */
+export type CaptionMode = 'burn' | 'track' | 'file' | 'none';
+export const CAPTION_MODES: readonly CaptionMode[] = ['burn', 'track', 'file', 'none'];
+
+/** The choice the Export dialog starts with: `prefs.captionsDefault` asks for a stream. */
+export const initialCaptionMode = (captionsDefault: boolean): CaptionMode =>
+  captionsDefault ? 'track' : 'burn';
+
+/** The project without the caption track's titles (they go out as text, not as pictures). */
+export function withoutCaptions(p: VideoProject): VideoProject {
+  const t = captionTrack(p);
+  if (!t) return p;
+  return { ...p, clips: p.clips.filter((c) => c.trackId !== t.id) };
+}
+
+/**
+ * The cues of an export of [start, end): the caption track's (karaoke folded back), or, with no
+ * track, the ones the transcripts would give. Times start at 0 like the exported file.
+ */
+export function exportCaptionCues(p: VideoProject, start: number, end: number): Cue[] {
+  const cues = captionTrack(p) ? trackCues(p) : projectCues(p, CAPTION_STYLES[0]!.id);
+  return shiftCues(cues, start, end);
+}
+
+/** Cues cut to [start, end) and moved so `start` is 0; cues left with no time are dropped. */
+function shiftCues<T extends Cue>(cues: readonly T[], start: number, end: number): T[] {
+  const out: T[] = [];
+  for (const q of cues) {
+    const a = Math.max(q.start, start);
+    const b = Math.min(q.end, end);
+    if (b - a < 1e-3 || !q.text.trim()) continue;
+    out.push({ ...q, start: round(a - start), end: round(b - start) });
+  }
+  return out;
+}
+
+export interface DescriptionCue extends Cue {
+  mediaId: string;
+  /** The media's name (the .txt says whose description it is). */
+  name: string;
+}
+
+/**
+ * The description of each media at the time it is on screen (or heard) in [start, end):
+ * one cue per stretch, clips of one media back to back joined. Hidden tracks and titles are
+ * left out; media without a description too.
+ */
+export function descriptionCues(p: VideoProject, start: number, end: number): DescriptionCue[] {
+  const spans: DescriptionCue[] = [];
+  const clips = p.clips
+    .filter((c) => !isText(c) && !trackOf(p, c.trackId)?.hidden)
+    .sort((a, b) => a.start - b.start);
+  for (const c of clips) {
+    const m = mediaOf(p, c.mediaId);
+    const text = m?.description?.trim();
+    if (!m || !text) continue;
+    const s = round(c.start);
+    const e = round(clipEnd(c));
+    const same = spans.find((x) => x.mediaId === m.id && Math.abs(x.end - s) < 0.05);
+    if (same) same.end = Math.max(same.end, e);
+    else spans.push({ start: s, end: e, text, mediaId: m.id, name: m.name });
+  }
+  return shiftCues(spans, start, end).sort((a, b) => a.start - b.start);
+}
+
+/** WebVTT of the descriptions, for a `<track kind="descriptions">` (the NOTE says so). */
+export function toDescriptionVtt(cues: readonly Cue[]): string {
+  return toVtt(cues).replace(
+    /^WEBVTT\n\n/,
+    'WEBVTT - Descripciones\n\nNOTE kind=descriptions (audiodescripción)\n\n',
+  );
+}
+
+const clock = (t: number): string => {
+  const ms = Math.max(0, Math.round(t * 1000));
+  const pad = (n: number, w = 2) => String(n).padStart(w, '0');
+  return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(
+    Math.floor(ms / 1000) % 60,
+  )}.${pad(ms % 1000, 3)}`;
+};
+
+/** Plain text of the descriptions: one block per stretch with its times and the media's name. */
+export function toDescriptionTxt(cues: readonly DescriptionCue[], title: string): string {
+  const head = `${title}\n\n`;
+  return (
+    head +
+    cues.map((q) => `[${clock(q.start)} – ${clock(q.end)}] ${q.name}\n${q.text}\n`).join('\n')
+  );
+}
+
+/** What the Export dialog warns about (it never blocks the export). */
+export interface ExportGaps {
+  /** Media with sound on the timeline and no transcript (their speech has no captions). */
+  untranscribed: MediaItem[];
+  /** Pictures and videos on the timeline without alternative text. */
+  noAlt: MediaItem[];
+}
+
+export function exportGaps(p: VideoProject, start: number, end: number): ExportGaps {
+  const used = new Map<string, MediaItem>();
+  for (const c of p.clips) {
+    if (isText(c) || c.start >= end || clipEnd(c) <= start) continue;
+    const m = mediaOf(p, c.mediaId);
+    if (m && !m.missing) used.set(m.id, m);
+  }
+  const list = [...used.values()];
+  return {
+    untranscribed: list.filter(
+      (m) => m.kind !== 'image' && m.hasAudio && !p.transcripts?.[m.id]?.words.length,
+    ),
+    noAlt: list.filter((m) => m.kind !== 'audio' && !m.alt?.trim()),
+  };
+}
+
+/** Side files of an export: `video.mp4` → `video.srt`, `video.descripciones.vtt`… */
+export function sidePath(out: string, suffix: string): string {
+  const dot = out.lastIndexOf('.');
+  const slash = Math.max(out.lastIndexOf('/'), out.lastIndexOf('\\'));
+  return `${dot > slash ? out.slice(0, dot) : out}${suffix}`;
+}
+
+const LANG3: Record<string, string> = {
+  es: 'spa',
+  en: 'eng',
+  pt: 'por',
+  fr: 'fra',
+  de: 'deu',
+  it: 'ita',
+  ca: 'cat',
+  nl: 'nld',
+  ja: 'jpn',
+  zh: 'zho',
+  ko: 'kor',
+  ru: 'rus',
+};
+
+/** ISO 639-2 code of the transcripts' language for the MP4 stream ('und' when unknown). */
+export function captionLanguage(p: VideoProject): string {
+  for (const t of Object.values(p.transcripts ?? {})) {
+    const l = t.lang?.toLowerCase().slice(0, 2);
+    if (l && LANG3[l]) return LANG3[l]!;
+  }
+  return 'und';
 }

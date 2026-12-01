@@ -13,54 +13,42 @@
     font-size: var(--text-2xs);
     color: var(--fg-dim);
   }
+  /* Six views in a narrow sidebar: the tabs wrap onto a second line instead of hiding behind a
+     "more" menu. The sliding line only moves sideways, so each selected tab draws its own. */
   .dk-tabs {
-    display: flex;
+    padding-inline: var(--space-2);
+  }
+  .dk-tabs .ui-tabs-list {
     flex-wrap: wrap;
-    gap: 2px;
-    padding: 0 var(--space-2) var(--space-1);
-    border-bottom: 1px solid var(--border);
   }
-  .dk-tab {
-    border: none;
-    background: none;
-    color: var(--fg-dim);
-    font-size: var(--text-xs);
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
+  .dk-tabs .ui-tabs-indicator {
+    display: none;
   }
-  .dk-tab:hover {
-    background: var(--hover);
-    color: var(--fg);
-  }
-  .dk-tab.on {
-    color: var(--accent-text);
-    background: var(--sel-soft);
+  .dk-tabs .ui-tab[data-active] {
+    border-bottom-color: var(--accent);
   }
   .dk-count {
-    margin-left: var(--space-1);
     font-size: var(--text-2xs);
-    opacity: 0.8;
+    color: var(--fg-dim);
+    font-variant-numeric: tabular-nums;
   }
-  .dk-busy {
+  .dk-busy,
+  .dk-starting {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
     padding: var(--space-1) var(--space-3);
     font-size: var(--text-xs);
-    color: var(--warn);
+    color: var(--fg-dim);
+  }
+  .dk-starting {
+    padding-block: var(--space-4);
   }
   .dk-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     padding: var(--space-1) 0;
-  }
-  .dk-empty {
-    padding: var(--space-4) var(--space-3);
-    color: var(--fg-dim);
-    font-size: var(--text-sm);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    align-items: flex-start;
   }
   .dk-group-title {
     display: flex;
@@ -93,6 +81,15 @@
     align-items: center;
     gap: var(--space-1);
   }
+  .dk-name-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .dk-state {
+    flex: none;
+  }
   .dk-sub {
     font-size: var(--text-2xs);
     color: var(--fg-dim);
@@ -100,52 +97,40 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .dk-dot {
-    flex: 0 0 8px;
-    height: 8px;
-    margin-top: 6px;
-    border-radius: var(--radius-full);
-    background: var(--fg-dim);
-  }
-  .dk-dot.dk-running {
-    background: var(--ok);
-  }
-  .dk-dot.dk-paused,
-  .dk-dot.dk-restarting {
-    background: var(--warn);
-  }
-  .dk-dot.dk-dead {
-    background: var(--danger);
+  /* Drawn over the right end of the row on hover or focus, and hidden (but still in the Tab order)
+     otherwise: display: none took the buttons of image rows out of reach of the keyboard, and
+     always taking room would cut the name and the CPU line. */
+  .dk-row {
+    position: relative;
   }
   .dk-actions {
-    display: none;
-    gap: 1px;
+    position: absolute;
+    top: var(--space-0-5);
+    right: var(--space-2);
+    display: flex;
+    gap: var(--space-0-5);
+    padding: var(--space-0-5);
+    border-radius: var(--radius-xs);
+    background: var(--bg-2);
+    opacity: 0;
+    pointer-events: none;
   }
   .dk-row:hover .dk-actions,
   .dk-row:focus-within .dk-actions {
-    display: flex;
-  }
-  .dk-btn:disabled {
-    opacity: 0.35;
+    opacity: 1;
+    pointer-events: auto;
   }
   .dk-ports {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
-    margin-top: 2px;
+    margin-top: var(--space-0-5);
   }
   .dk-port {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: none;
+    padding-inline: var(--space-1);
     color: var(--accent-text);
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
-    padding: 0 var(--space-1);
-    cursor: pointer;
-  }
-  .dk-port:hover {
-    background: var(--sel-soft);
   }
   .dk-compose {
     padding: var(--space-2) var(--space-3);
@@ -183,43 +168,28 @@
     white-space: nowrap;
   }
   .dk-follow {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
     padding: 0 var(--space-3) var(--space-1);
     font-size: var(--text-xs);
-    color: var(--fg-dim);
   }
 
   /* ---- mejoras: search, stats, forms, details, disk, jobs ---- */
   .dk-search {
     display: flex;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-1-5);
     margin: var(--space-1) var(--space-2) 0;
-    padding: 0 var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
     color: var(--fg-dim);
-    background: var(--bg);
   }
-  .dk-search input {
+  .dk-search .ui-input {
     flex: 1;
     min-width: 0;
-    border: 0;
-    background: none;
-    outline: none;
-    padding: 3px 0;
-    color: var(--fg);
   }
   .dk-link {
-    border: 0;
-    background: none;
-    padding: 0;
-    color: var(--fg);
-    cursor: pointer;
+    min-width: 0;
     max-width: 100%;
-    text-align: left;
+    padding-inline: 0;
+    justify-content: flex-start;
+    color: var(--fg);
   }
   .dk-link:hover {
     color: var(--accent-text);
@@ -253,7 +223,7 @@
     gap: var(--space-1);
     padding: var(--space-1) var(--space-3);
   }
-  .dk-form-row input {
+  .dk-form-row .ui-input {
     flex: 1;
     min-width: 0;
   }
@@ -269,8 +239,12 @@
   .dk-build-body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    align-items: flex-start;
+    gap: var(--space-2);
     padding-bottom: var(--space-2);
+  }
+  .dk-build-body .ui-field {
+    align-self: stretch;
   }
   .dk-form {
     display: flex;
@@ -279,18 +253,7 @@
     padding: var(--space-2) var(--space-3);
     font-size: var(--text-xs);
   }
-  .dk-form label {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    color: var(--fg-dim);
-  }
-  .dk-form label.dk-inline {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .dk-form textarea {
+  .dk-mono {
     font-family: var(--font-mono);
     resize: vertical;
   }
@@ -299,6 +262,9 @@
     gap: var(--space-2);
   }
   .dk-warn {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: var(--space-1);
     color: var(--warn);
     font-size: var(--text-xs);
   }
@@ -317,7 +283,7 @@
   .dk-kv {
     display: flex;
     gap: var(--space-2);
-    padding: 2px 0;
+    padding: var(--space-0-5) 0;
     min-width: 0;
   }
   .dk-k {
@@ -343,30 +309,9 @@
   .dk-dim {
     color: var(--fg-dim);
   }
-  .dk-v .dk-dot {
-    display: inline-block;
-    width: 8px;
-    margin: 0 2px 0 0;
-    vertical-align: middle;
-  }
   .dk-mini-btn {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: none;
-    color: var(--accent-text);
     font-size: var(--text-2xs);
     text-transform: none;
-    padding: 0 var(--space-1);
-    cursor: pointer;
-  }
-  .dk-health.dk-h-healthy {
-    color: var(--ok);
-  }
-  .dk-health.dk-h-unhealthy {
-    color: var(--danger);
-  }
-  .dk-health.dk-h-starting {
-    color: var(--warn);
   }
   .dk-disk {
     padding: 0 var(--space-3) var(--space-3);
@@ -386,7 +331,7 @@
   .dk-table th,
   .dk-table td {
     text-align: left;
-    padding: 3px 4px;
+    padding: var(--space-0-5) var(--space-1);
     border-bottom: 1px solid var(--border);
     white-space: nowrap;
   }
@@ -408,16 +353,5 @@
   }
   .dk-job-state {
     padding: var(--space-1) var(--space-3);
-    font-size: var(--text-xs);
-    color: var(--warn);
-  }
-  .dk-job-state.ok {
-    color: var(--ok);
-  }
-  .dk-job-state.bad {
-    color: var(--danger);
-  }
-  .dk-stop {
-    padding: 1px var(--space-2);
   }
 }

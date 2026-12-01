@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { t } from '../i18n';
 import type { ReactNode } from 'react';
+import { Modal } from '../ui';
 
 export interface PickItem {
   id: string;
@@ -77,70 +78,78 @@ export function QuickPick({
   }, [index]);
 
   return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
-      <div className="quick-pick" onMouseDown={(e) => e.stopPropagation()}>
-        <input
-          autoFocus
-          role="combobox"
-          aria-expanded={true}
-          aria-autocomplete="list"
-          aria-controls={`${uid}-list`}
-          aria-activedescendant={filtered[index] ? optId(index) : undefined}
-          aria-label={placeholder}
-          value={query}
-          placeholder={placeholder}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onClose();
-            else if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              setIndex((i) => Math.min(i + 1, filtered.length - 1));
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              setIndex((i) => Math.max(i - 1, 0));
-            } else if (e.key === 'Enter' && filtered[index]) onPick(filtered[index]!);
-          }}
-        />
-        <div
-          className="pick-list"
-          ref={list}
-          id={`${uid}-list`}
-          role="listbox"
-          aria-label={placeholder}
-        >
-          {filtered.map((it, i) => (
-            <div key={it.id} role="presentation">
-              {it.group && (i === 0 || filtered[i - 1]!.group !== it.group) && !query && (
-                <div className="pick-group" role="presentation">
-                  {it.group}
-                </div>
-              )}
-              <div
-                id={optId(i)}
-                role="option"
-                aria-selected={i === index}
-                className={`pick-item ${i === index ? 'active' : ''}`}
-                onMouseEnter={() => setIndex(i)}
-                onClick={() => onPick(it)}
-              >
-                {renderItem?.(it, query) ?? it.render ?? (
-                  <>
-                    <span className="pick-label">{it.label}</span>
-                    {it.detail && <span className="pick-detail">{it.detail}</span>}
-                    {it.hint && <span className="pick-hint">{it.hint}</span>}
-                  </>
-                )}
+    <Modal
+      bare
+      portal={false}
+      size="md"
+      onClose={onClose}
+      className="quick-pick"
+      labelledBy={`${uid}-title`}
+    >
+      <h2 id={`${uid}-title`} className="ui-sr-only">
+        {placeholder}
+      </h2>
+      <input
+        autoFocus
+        role="combobox"
+        aria-expanded={true}
+        aria-autocomplete="list"
+        aria-controls={`${uid}-list`}
+        aria-activedescendant={filtered[index] ? optId(index) : undefined}
+        aria-label={placeholder}
+        value={query}
+        placeholder={placeholder}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          // Esc is the dialog's: it closes from anywhere inside it.
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setIndex((i) => Math.min(i + 1, filtered.length - 1));
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setIndex((i) => Math.max(i - 1, 0));
+          } else if (e.key === 'Enter' && filtered[index]) onPick(filtered[index]!);
+        }}
+      />
+      <div
+        className="pick-list"
+        ref={list}
+        id={`${uid}-list`}
+        role="listbox"
+        aria-label={placeholder}
+      >
+        {filtered.map((it, i) => (
+          <div key={it.id} role="presentation">
+            {it.group && (i === 0 || filtered[i - 1]!.group !== it.group) && !query && (
+              <div className="pick-group" role="presentation">
+                {it.group}
               </div>
+            )}
+            <div
+              id={optId(i)}
+              role="option"
+              aria-selected={i === index}
+              className={`pick-item ${i === index ? 'active' : ''}`}
+              onMouseEnter={() => setIndex(i)}
+              onClick={() => onPick(it)}
+            >
+              {renderItem?.(it, query) ?? it.render ?? (
+                <>
+                  <span className="pick-label">{it.label}</span>
+                  {it.detail && <span className="pick-detail">{it.detail}</span>}
+                  {it.hint && <span className="pick-hint">{it.hint}</span>}
+                </>
+              )}
             </div>
-          ))}
-          {filtered.length === 0 && (
-            <div className="pick-empty" role="status">
-              {t('noResults')}
-            </div>
-          )}
-        </div>
-        {footer && <div className="pick-footer">{footer}</div>}
+          </div>
+        ))}
+        {filtered.length === 0 && (
+          <div className="pick-empty" role="status">
+            {t('noResults')}
+          </div>
+        )}
       </div>
-    </div>
+      {footer && <div className="pick-footer">{footer}</div>}
+    </Modal>
   );
 }

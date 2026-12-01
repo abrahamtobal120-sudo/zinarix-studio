@@ -1,0 +1,355 @@
+/* Rules that lived in 19-whatsapp.css without being WhatsApp's (F4.12.5): the Watch panel,
+ * plain buttons, Settings → MCP, the Google Cloud panel and the offline games. Loaded right
+ * after 19-whatsapp.css, so their order in the cascade is the same as before. Layer
+ * `features`; the order of the layers is declared once, at the top of ui/tokens.css. */
+@layer features {
+  /* ---------- watcher panel ---------- */
+  .watch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 0;
+  }
+  .watch-row select {
+    max-width: 55%;
+  }
+  .watch-error {
+    color: var(--danger);
+    margin: 4px 0;
+  }
+  /* State card on top: a dot (green on, grey off, blinking while reviewing) and the button. */
+  .watch-status {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+  }
+  .watch-status .run-main {
+    margin: 4px 0 0;
+  }
+  .watch-status-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .watch-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--fg-dim);
+    flex-shrink: 0;
+  }
+  .watch-on .watch-dot {
+    background: var(--ok);
+  }
+  .watch-busy .watch-dot {
+    background: var(--warn);
+    animation: m-pulse calc(var(--motion-long) * 3) var(--ease-standard) infinite;
+  }
+  .watch-empty {
+    text-align: center;
+    padding: 16px 8px;
+    line-height: 1.5;
+  }
+  .watch-report {
+    padding: 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .watch-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .watch-head-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .watch-head-text strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .watch-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .watch-chip {
+    padding: 1px 8px;
+    border-radius: var(--radius-lg);
+    font-size: var(--text-xs);
+    background: var(--bg-3);
+  }
+  .watch-chip-fix {
+    color: var(--danger);
+  }
+  .watch-chip-improve {
+    color: var(--accent-text);
+  }
+  .watch-summary {
+    margin: 8px 0 4px;
+    line-height: 1.5;
+  }
+  .watch-ok {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ok);
+    margin: 6px 0;
+  }
+  .watch-item {
+    border-left: 3px solid var(--fg-dim);
+    padding: 6px 8px;
+    margin: 8px 0;
+    border-radius: var(--radius-xs);
+    background: var(--bg-2);
+  }
+  .watch-detail {
+    line-height: 1.5;
+  }
+  .watch-meta {
+    margin-top: 6px;
+    font-size: var(--text-xs);
+  }
+  .watch-actions button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Settings folded at the bottom: they are set once, the reviews are what you come for. */
+  .watch-settings {
+    margin-top: 6px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+  }
+  .watch-settings summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--fg-dim);
+    list-style: none;
+  }
+  .watch-settings summary::-webkit-details-marker {
+    display: none;
+  }
+  .watch-settings summary:hover {
+    color: var(--fg-strong);
+  }
+  .watch-settings > p {
+    margin: 8px 0;
+    line-height: 1.5;
+  }
+  .watch-row.watch-check {
+    justify-content: flex-start;
+  }
+  .watch-fix {
+    border-left-color: var(--danger);
+  }
+  .watch-improve {
+    border-left-color: var(--accent);
+  }
+  .watch-item-title {
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  .watch-item-title .run-badge {
+    margin: 0 6px 0 0;
+  }
+  .watch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  /* A <button> standing in for a clickable row or heading (keyboard-usable): it keeps the
+   look of the element it replaced, without the button chrome. */
+  button.plain-btn {
+    width: 100%;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    text-align: inherit;
+    transition: none;
+  }
+  /* Rows that act as buttons (role="button"): visible keyboard focus. */
+  [role='button']:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 1px;
+  }
+
+  /* Settings → MCP */
+  .mcp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .mcp-server {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+  }
+  .mcp-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .mcp-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .mcp-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--fg-dim);
+  }
+  .mcp-dot.connected {
+    background: var(--ok);
+  }
+  .mcp-dot.error {
+    background: var(--danger);
+  }
+  .mcp-dot.connecting {
+    background: var(--warn);
+  }
+  .mcp-target {
+    margin-top: 2px;
+    word-break: break-all;
+  }
+  .mcp-err {
+    color: var(--danger);
+    margin-top: 4px;
+    white-space: pre-wrap;
+  }
+  .mcp-tools {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    max-height: 220px;
+    overflow: auto;
+  }
+  .mcp-project {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 8px 10px;
+    margin: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .mcp-project.warn {
+    border-color: var(--warn);
+  }
+  .mcp-project button {
+    align-self: flex-start;
+  }
+  .mcp-editor textarea {
+    width: 100%;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    box-sizing: border-box;
+  }
+  .mcp-editor-bar {
+    display: flex;
+    gap: 6px;
+    margin: 6px 0;
+  }
+
+  /* Google Cloud panel */
+  .gc-check {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    white-space: nowrap;
+    font-size: var(--text-sm);
+  }
+  .gc-indent {
+    padding-left: calc(var(--space-4) + var(--space-1-5));
+  }
+  .gc-err-link {
+    padding: 0 var(--space-3) var(--space-2);
+  }
+  /* The tabs fill the panel; the selected service's list scrolls inside it. */
+  .gc-tabs {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .gc-tabs > .ui-tabs-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .gc-detail {
+    word-break: break-word;
+  }
+  .gc-log {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    max-height: 6em;
+    overflow: hidden;
+  }
+
+  /* Little games offered when there is no AI provider or no internet. */
+  .offline-games {
+    margin: 18px auto 0;
+    max-width: 620px;
+  }
+  .offline-games-note {
+    color: var(--warn);
+  }
+  .offline-games-pick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+  }
+  .offline-game {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg-2);
+    overflow: hidden;
+  }
+  .offline-game-canvas {
+    display: block;
+    width: 100%;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .offline-game-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--border);
+    font-size: var(--text-xs);
+  }
+}

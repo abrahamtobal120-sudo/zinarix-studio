@@ -1,0 +1,211 @@
+/* Tabs with close, badge and overflow, and SegmentedControl (redesign F1.4.3). Only tokens.
+ * The base look of .ui-tabs-list and .ui-tabs-trigger lives in ui.css; the rules here are more
+ * specific (.ui-tabs-bar >, .ui-tab >), so they win whatever the order the two files load in. */
+@layer components {
+  /* ---- Tabs ---- */
+  .ui-tabs-bar {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .ui-tabs-bar > .ui-tabs-list {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    border-bottom: 0;
+    /* The line under the selected tab sits on top of the line of the bar. */
+    margin-bottom: -1px;
+  }
+  .ui-tabs-bar[data-overflow='menu'] > .ui-tabs-list {
+    gap: 0;
+    overflow: hidden;
+  }
+  /* F6.3.2: a bar with no "more" menu scrolls sideways when its tabs no longer fit (large text,
+     narrow panel). The focus ring is drawn inside the tab, so the scroll box does not cut it. */
+  .ui-tabs-bar:not([data-overflow='menu']) > .ui-tabs-list {
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+  }
+  /* The tab and its close button share this box; the selection line runs under both. */
+  .ui-tab {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    border-bottom: 2px solid transparent;
+  }
+  /* Until the sliding indicator has a box to follow (or with no layout at all), the selected
+   * tab draws its own line. */
+  .ui-tabs-list:not([data-indicator]) > .ui-tab[data-active] {
+    border-bottom-color: var(--accent);
+  }
+  /* F5.2.2: one line under the selected tab. It is 1px wide and scaled to the tab, so moving
+   * it animates only `transform` (never left or width). */
+  .ui-tabs-indicator {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: left;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .ui-tabs-list[data-indicator] > .ui-tabs-indicator {
+    opacity: 1;
+    transition: transform var(--motion-short) var(--ease-standard);
+  }
+  /* Dragging: the dragged tab follows the pointer at once, the others step aside. */
+  .ui-tabs-list[data-dragging] > .ui-tab:not([data-dragged]) {
+    transition: transform var(--motion-short) var(--ease-standard);
+  }
+  .ui-tab[data-dragged] {
+    position: relative;
+    z-index: 1;
+    cursor: grabbing;
+  }
+  /* The panel changes with a short fade, no travel. */
+  .ui-tabs-content[data-state='active'] {
+    animation: m-fade-in var(--motion-micro) var(--ease-standard);
+  }
+  html[data-motion='reduce'] .ui-tabs-indicator,
+  html[data-motion='reduce'] .ui-tabs-list[data-dragging] > .ui-tab {
+    transition: none;
+  }
+  /* A tab that does not fit stays measurable but leaves the bar, the pointer and the keyboard. */
+  .ui-tab[data-overflowed] {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .ui-tab > .ui-tabs-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    min-height: var(--row-h);
+    margin-bottom: 0;
+    border-bottom: 0;
+    white-space: nowrap;
+  }
+  .ui-tab > .ui-tabs-trigger:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(var(--focus-width) * -1);
+    animation: ui-focus-fade var(--motion-micro) var(--ease-enter);
+  }
+  .ui-tab > .ui-tabs-trigger:has(+ .ui-tab-close) {
+    padding-right: var(--space-1);
+  }
+  .ui-tab-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+  .ui-tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: calc(16px * var(--font-scale));
+    padding: 0 var(--space-1);
+    font-size: var(--text-2xs);
+    font-weight: 600;
+    line-height: var(--leading-tight);
+    color: var(--fg);
+    background: var(--bg-4);
+    border-radius: var(--radius-full);
+  }
+  .ui-tab-dirty {
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    background: currentColor;
+    border-radius: var(--radius-full);
+  }
+  .ui-tab-close {
+    flex-shrink: 0;
+    margin-right: var(--space-1);
+    color: var(--fg-dim);
+    font-size: var(--text-md);
+    line-height: 1;
+  }
+  .ui-tab-close:hover:not(:disabled) {
+    color: var(--fg-strong);
+  }
+  .ui-tabs-more {
+    flex-shrink: 0;
+    margin: 0 var(--space-1);
+    font-size: var(--text-md);
+    line-height: 1;
+  }
+
+  /* ---- SegmentedControl ---- */
+  .ui-segmented {
+    display: inline-flex;
+    /* F6.3.2: the options wrap to a second row before they run out of a narrow panel. */
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: var(--space-0-5);
+    padding: var(--space-0-5);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .ui-segment {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1-5);
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+    padding: 0 var(--space-2);
+    font: inherit;
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
+    color: var(--fg-dim);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-xs);
+    white-space: nowrap;
+    cursor: pointer;
+    /* F5.4.1: hover in --motion-micro; a press scales like a button. */
+    transition:
+      background var(--motion-micro) var(--ease-standard),
+      color var(--motion-micro) var(--ease-standard),
+      transform var(--motion-micro) var(--ease-standard);
+  }
+  .ui-segment:active:not(:disabled) {
+    transform: scale(var(--press-scale));
+  }
+  html[data-motion='reduce'] .ui-segment:active:not(:disabled) {
+    transform: none;
+  }
+  .ui-segmented-md > .ui-segment {
+    height: var(--control-h-sm);
+  }
+  .ui-segmented-sm > .ui-segment {
+    font-size: var(--text-xs);
+  }
+  .ui-segment:hover:not(:disabled) {
+    color: var(--fg);
+    background: var(--hover);
+  }
+  /* The chosen one: filled, outlined and bold, so it does not depend on color alone. */
+  .ui-segment[aria-checked='true'] {
+    color: var(--fg-strong);
+    font-weight: 600;
+    background: var(--bg-4);
+    border-color: var(--border);
+  }
+  .ui-segment:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+    animation: ui-focus-ring var(--motion-micro) var(--ease-enter);
+  }
+  .ui-segment:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .ui-segment-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+}

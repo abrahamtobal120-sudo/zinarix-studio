@@ -12,15 +12,15 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ desktopCapturer: { getSources: async () => [] } }));
 
-import { VideoService, findFfmpeg } from '../src/main/video.js';
+import { VideoService, findFfmpeg } from '../src/main/video/video.js';
 import {
   ProxyMaker,
   parseProgress,
   proxyArgs,
   proxyFile,
   proxyScale,
-} from '../src/main/videoProxy.js';
-import { Recorder, freeName, recordingName, remux } from '../src/main/recorder.js';
+} from '../src/main/video/videoProxy.js';
+import { Recorder, freeName, recordingName, remux } from '../src/main/video/recorder.js';
 import type { MediaItem, VideoProject } from '../src/shared/video.js';
 import {
   clipDur,
@@ -44,7 +44,7 @@ import {
 import { speedRamp } from '../src/shared/videoAgent.js';
 import { buildRender } from '../src/shared/videoRender.js';
 import { defaultExport } from '../src/shared/video.js';
-import { VIDEO_TOOLS } from '../src/main/videoTools.js';
+import { VIDEO_TOOLS } from '../src/main/video/videoTools.js';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const tools = findFfmpeg(appRoot);
@@ -357,8 +357,9 @@ describe.skipIf(!tools.ffmpeg || !tools.ffprobe)('Fase 4 with FFmpeg', () => {
     expect(maker.existing(src)).toBeNull();
   }, 120_000);
 
-  // GitHub's hosted Windows runner never finishes this export (FFmpeg hangs there; on a real
-  // Windows PC it takes about 3 s, and macOS and Linux runners pass it): skipped only there.
+  // GitHub's hosted Windows runner never finishes this export (on a real Windows PC it takes
+  // about 3 s; macOS and Linux runners pass it). Starting FFmpeg without stdin (Fase 3.5) did
+  // not change it on 2026-11-30, so it stays skipped only there.
   const hostedWindows = process.platform === 'win32' && !!process.env.GITHUB_ACTIONS;
   it.skipIf(hostedWindows)(
     'exports a clip with a speed ramp (every step, with sound) to the planned length',

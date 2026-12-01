@@ -10,7 +10,7 @@ OpenSCAD is distributed under the GNU General Public License, version 2 or later
 - The npm package itself, with the compiled files:
   https://www.npmjs.com/package/openscad-wasm-prebuilt/v/1.2.0
 - Zinarix's launcher (cadWorker.mjs is built from it with esbuild):
-  src/main/cadWorker.ts in the Zinarix Studio source code.
+  src/main/cad/cadWorker.ts in the Zinarix Studio source code.
 
 Written offer
 -------------

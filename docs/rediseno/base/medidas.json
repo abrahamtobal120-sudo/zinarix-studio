@@ -1,0 +1,1205 @@
+{
+  "commit": "55137b8",
+  "date": "2026-11-25",
+  "startup": {
+    "runs": 5,
+    "windowMsMedian": 325,
+    "readyMsMedian": 677
+  },
+  "counts": {
+    "looseButtonsOutsideUi": 1349,
+    "filesImportingUi": 1
+  },
+  "auditTotals": {
+    "clip": 0,
+    "txt": 2,
+    "unnamed": 0,
+    "title": 0,
+    "img": 0,
+    "out": 0,
+    "contrast": 41,
+    "small": 224
+  },
+  "screens": {
+    "dark-start": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-explorer": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-file-ts": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-file-md": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-search": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-git": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-run": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 3
+    },
+    "dark-debug": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-problems": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-terminal": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-chat": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-chat-list": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-palette": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 6
+    },
+    "dark-quickopen": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 6
+    },
+    "dark-settings": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-shortcuts": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-licenses": {
+      "clip": 0,
+      "txt": 1,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-usage": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-providers": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 12
+    },
+    "dark-tests": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-tasks": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-vercel": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-supabase": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-gcloud": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-mail": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-watch": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-design": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-playground": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-compare": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-build": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-browser": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-panel-graphics": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-panel-docker": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-panel-hardware": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-panel-mobile": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-panel-games": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 4
+    },
+    "dark-panel-cad": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-file-main-tscn": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-file-main-gd": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-file-caja-scad": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-file-pieza-stl": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-file-pieza-gcode": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-file-foto-png": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "dark-security": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-scanner": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-whatsnew": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "dark-review": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab0": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab1": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab2": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab3": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab4": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab5": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab6": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab7": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab8": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-video-tab9": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "dark-studio3d": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 2
+    },
+    "light-start": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-explorer": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-file-ts": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-file-md": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-search": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-git": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 2,
+      "small": 1
+    },
+    "light-run": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 3
+    },
+    "light-debug": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-problems": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-terminal": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-chat": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-chat-list": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-palette": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 6
+    },
+    "light-quickopen": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 6
+    },
+    "light-settings": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-shortcuts": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-licenses": {
+      "clip": 0,
+      "txt": 1,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-usage": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-providers": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 12
+    },
+    "light-tests": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 1
+    },
+    "light-tasks": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 1,
+      "small": 1
+    },
+    "light-vercel": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-supabase": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-gcloud": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-mail": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-watch": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-design": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-playground": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-compare": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-build": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-browser": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-panel-graphics": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-panel-docker": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-panel-hardware": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-panel-mobile": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-panel-games": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 4
+    },
+    "light-panel-cad": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-file-main-tscn": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-file-main-gd": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-file-caja-scad": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-file-pieza-stl": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-file-pieza-gcode": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-file-foto-png": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 1
+    },
+    "light-security": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-scanner": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-whatsnew": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-review": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab0": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab1": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab2": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab3": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab4": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 24,
+      "small": 2
+    },
+    "light-video-tab5": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab6": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab7": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab8": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-video-tab9": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    },
+    "light-studio3d": {
+      "clip": 0,
+      "txt": 0,
+      "unnamed": 0,
+      "title": 0,
+      "img": 0,
+      "out": 0,
+      "contrast": 0,
+      "small": 2
+    }
+  }
+}

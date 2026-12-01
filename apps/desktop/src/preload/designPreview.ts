@@ -280,6 +280,7 @@ import type {
       rect: { x: r.x, y: r.y, width: r.width, height: r.height },
       parents,
       image: el instanceof HTMLImageElement ? (el.getAttribute('src') ?? '') : undefined,
+      alt: el instanceof HTMLImageElement ? el.getAttribute('alt') : undefined,
       outer: clone.outerHTML.slice(0, 3000),
     };
   };
@@ -518,6 +519,13 @@ import type {
         for (const [k, v] of entries) if (v === null || v === '') el.style.removeProperty(k);
         for (const [k, v] of entries) if (v !== null && v !== '') el.style.setProperty(k, v);
         redraw();
+        if (el === selected) post({ type: 'select', selection: describe(el) });
+        break;
+      }
+      case 'alt': {
+        const el = find(cmd.src);
+        if (!(el instanceof HTMLImageElement)) break;
+        el.setAttribute('alt', cmd.alt);
         if (el === selected) post({ type: 'select', selection: describe(el) });
         break;
       }

@@ -198,7 +198,7 @@ for (let i = 0; i < 2; i++) {
   await win.waitForSelector('.tool-card.approval', { timeout: 20000 });
   await win.waitForTimeout(600);
   if (i === 0) await win.screenshot({ path: join(out, `${prefix}approval.png`) });
-  await win.locator('.tool-actions button.primary').click();
+  await win.locator('.tool-actions .approval-approve').click();
 }
 await win.waitForSelector('text=las 3 pruebas pasan', { timeout: 20000 });
 await win.locator('.tree-row', { hasText: 'validate.js' }).first().click();
@@ -221,7 +221,7 @@ await win.waitForTimeout(600);
 await win.screenshot({ path: join(out, `${prefix}usage.png`) });
 if (theme || plan) {
   const closeModal = async () => {
-    await win.locator('.modal-x').first().click();
+    await win.locator('[data-modal-close]').first().click();
     await win.waitForTimeout(300);
   };
   await closeModal();

@@ -3,6 +3,8 @@ import {
   FALLBACK_VIEWPORT,
   TURN_PAGE,
   hiddenTurns,
+  mountedRows,
+  offsetRange,
   rowRange,
   scrollToRow,
   showEarlier,
@@ -80,5 +82,49 @@ describe('hiddenTurns (chat)', () => {
   it('brings one page back per step and stops at the start', () => {
     expect(showEarlier(100)).toBe(100 - TURN_PAGE);
     expect(showEarlier(10)).toBe(0);
+  });
+});
+
+describe('offsetRange (search results: rows of two heights)', () => {
+  // A file row of 24 px followed by 9 matches of 22 px, 200 times: 2000 rows.
+  const tops = [0];
+  for (let i = 0; i < 2000; i++) tops.push(tops[i]! + (i % 10 === 0 ? 24 : 22));
+
+  it('agrees with rowRange when every row has the same height', () => {
+    const even = Array.from({ length: 10_001 }, (_, i) => i * 24);
+    for (const top of [0, 13, 24_000, 239_000, 500_000])
+      expect(offsetRange(even, top, 480, 5)).toEqual(rowRange(top, 480, 24, 10_000, 5));
+  });
+
+  it('mounts fewer than 100 rows of a 2000-row result list', () => {
+    for (const top of [0, 777, 20_000, tops[2000]!]) {
+      const r = offsetRange(tops, top, 900);
+      expect(r.end - r.start).toBeLessThan(100);
+    }
+  });
+
+  it('covers the whole viewport, wherever it is', () => {
+    for (let top = 0; top < tops[2000]! - 600; top += 137) {
+      const r = offsetRange(tops, top, 600, 0);
+      expect(tops[r.start]!).toBeLessThanOrEqual(top);
+      expect(tops[r.end]!).toBeGreaterThanOrEqual(top + 600);
+    }
+  });
+
+  it('copes with an empty list, a hidden one and a stale scrollTop', () => {
+    expect(offsetRange([0], 0, 480)).toEqual({ start: 0, end: 0 });
+    expect(offsetRange([], 0, 480)).toEqual({ start: 0, end: 0 });
+    expect(offsetRange(tops, 0, 0, 0).end).toBeGreaterThan(20);
+    expect(offsetRange(tops, 9_999_999, 480, 2).end).toBe(2000);
+  });
+});
+
+describe('mountedRows (the active row is always drawn)', () => {
+  it('is the range when nothing is pinned outside it', () => {
+    expect(mountedRows({ start: 3, end: 6 }, 100, [4, -1, 100, 2.5])).toEqual([3, 4, 5]);
+  });
+
+  it('adds the pinned rows in order, once each', () => {
+    expect(mountedRows({ start: 3, end: 6 }, 100, [90, 0, 90])).toEqual([0, 3, 4, 5, 90]);
   });
 });

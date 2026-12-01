@@ -32,7 +32,7 @@ import {
   exportSize,
   graphicsPreview,
   runGraphicsTool,
-} from '../src/main/graphicsTools.js';
+} from '../src/main/media/graphicsTools.js';
 import { TOOLS } from '../src/main/agent.js';
 import { sanitizeSvg, setTextLines } from '../src/renderer/components/vector/vectorSession.js';
 

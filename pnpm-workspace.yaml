@@ -24,5 +24,9 @@ overrides:
   'undici@>=7 <7.30.2': ^7.30.2
   'undici@>=4 <6.29.1': ^6.29.1
   'zod@>=4 <4.6.6': ^4.6.6
+  # Fase 3.2: ReDoS in minimatch 7–11.0.0 (electron-builder, typescript-eslint; same named API).
+  'minimatch@>=7 <11.0.1': ^11.0.1
+  # Fase 3.2: XSS bypasses in sanitize-html < 2.18 (Jupyter widgets' rendermime).
+  'sanitize-html@<2.18.0': ^2.18.0
 minimumReleaseAgeExclude:
   - electron@44.11.3

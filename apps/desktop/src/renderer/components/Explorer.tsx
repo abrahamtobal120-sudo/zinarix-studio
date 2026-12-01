@@ -1,5 +1,13 @@
 import { diskPath } from '../diskPath';
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { DirEntry } from '../../shared/api';
 import { t } from '../i18n';
 import { confirmDialog } from '../confirm';
@@ -18,22 +26,47 @@ import { errText } from '../errText';
 import { fileIcon, folderIcon } from './icons';
 import { Icon } from './Icon';
 import { Outline } from './Outline';
+import { Button, ContextMenu, IconButton, Panel, PanelState, Skeleton } from '../ui';
+import type { MenuItem } from '../ui';
 import { SearchView } from './Search';
 import { isStudioFile } from './video/videoCommands';
 import { openStudio } from './video/videoStore';
 import { rowRange, scrollToRow } from '../virtualList';
+import { targetRowHeight } from '../a11yPrefs';
 
-/** Height of a .tree-row (03-layout.css): the tree only mounts the rows on screen. */
-const ROW = 24;
+/** Height of a .tree-row at 100 % text (03-layout.css): the tree only mounts the rows on screen.
+ * F6.3.2: both grow with the Accessibility text size, so a row always fits its text. */
+const ROW_BASE = 24;
+/** Skeleton rows drawn while a folder is read for the first time (the root gets more). */
+const SKELETON_ROOT = 6;
+const SKELETON_DIR = 3;
+/** Opens a video, audio or .zvproj of the project in Video Studio. */
+const openInStudio = (path: string) =>
+  void api()
+    .video.workspacePath(path)
+    .then((abs) => (abs ? openStudio(abs) : undefined));
 
-interface Menu {
-  x: number;
-  y: number;
-  entry: DirEntry | null;
-}
+/** Letters typed within this time form one search ("re" finds "readme.md"). */
+const TYPEAHEAD_MS = 700;
+
+type FileRow = { e: DirEntry; depth: number; parent: string };
+type Row =
+  | FileRow
+  /** A folder that could not be read. */
+  | { err: string; depth: number; dir: string }
+  /** Placeholder row of a folder that is being read for the first time. */
+  | { skel: number; depth: number; dir: string }
+  /** The last create, rename or delete that failed, shown next to its row. */
+  | { op: string; depth: number };
+
+/** A failed operation: under the row `after` (a path), or at the top of the tree when null. */
+type OpError = { after: string | null; depth: number; msg: string };
+
+const depthOfChildren = (dir: string) => (dir ? dir.split('/').length : 0);
 
 export function Explorer() {
   const workspace = useStore((s) => s.workspace);
+  const ROW = useStore((s) => targetRowHeight(ROW_BASE, s.prefs));
   const fsVersion = useStore((s) => s.fsVersion);
   const active = useStore((s) => s.active);
   // Search lives in the Explorer: sidebar 'search' is the Explorer with its search box open.
@@ -45,15 +78,15 @@ export function Explorer() {
   }, []);
   const [children, setChildren] = useState<Record<string, DirEntry[]>>({});
   const [open, setOpen] = useState<Set<string>>(new Set(['']));
-  const [menu, setMenu] = useState<Menu | null>(null);
+  // The entry the context menu is about (null: the empty room of the explorer).
+  const [menuEntry, setMenuEntry] = useState<DirEntry | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   // Folders that could not be read (permissions, gone...): shown as an error, not as empty.
   const [loadErr, setLoadErr] = useState<Record<string, string>>({});
+  const [opErr, setOpErr] = useState<OpError | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
   const treeRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuReturn = useRef<HTMLElement | null>(null);
-  const [menuPos, setMenuPos] = useState<{ x: number; y: number } | null>(null);
+  const typed = useRef({ text: '', at: 0 });
   // What the tree shows: first row on screen and the height of the viewport.
   const [view, setView] = useState({ row: 0, height: 0 });
   // Row to focus once it is in the DOM (keyboard moves may land on a row that was not mounted).
@@ -96,6 +129,7 @@ export function Explorer() {
   useEffect(() => {
     setChildren({});
     setLoadErr({});
+    setOpErr(null);
     setOpen(new Set(['']));
     if (workspace) void load('');
   }, [workspace, load]);
@@ -109,36 +143,49 @@ export function Explorer() {
     reloadOpen();
   }, [fsVersion]);
 
-  useEffect(() => {
-    const close = () => setMenu(null);
-    window.addEventListener('click', close);
-    return () => window.removeEventListener('click', close);
-  }, []);
-
-  // The menu is kept inside the window and takes the focus (first item) when it opens.
-  useLayoutEffect(() => {
-    const el = menuRef.current;
-    if (!menu || !el) {
-      setMenuPos(null);
-      return;
-    }
-    const r = el.getBoundingClientRect();
-    setMenuPos({
-      x: Math.max(4, Math.min(menu.x, window.innerWidth - r.width - 4)),
-      y: Math.max(4, Math.min(menu.y, window.innerHeight - r.height - 4)),
-    });
-    el.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-  }, [menu]);
+  // Rows in screen order (the tree is flat in the DOM; nesting is told with aria-level). Only
+  // a change in the folders' content or in which are open walks the tree again: scrolling just
+  // moves the visible range.
+  const { rows, items, itemIndex } = useMemo(() => {
+    const rows: Row[] = [];
+    const walk = (dir: string, depth: number) => {
+      const err = loadErr[dir];
+      if (err !== undefined) {
+        rows.push({ err, depth, dir });
+        return;
+      }
+      const list = children[dir];
+      // First read of this folder: placeholder rows instead of a gap.
+      if (!list) {
+        const n = dir ? SKELETON_DIR : SKELETON_ROOT;
+        for (let skel = 0; skel < n; skel++) rows.push({ skel, depth, dir });
+        return;
+      }
+      for (const e of list) {
+        rows.push({ e, depth, parent: dir });
+        if (opErr?.after === e.path) rows.push({ op: opErr.msg, depth: opErr.depth });
+        if (e.dir && open.has(e.path)) walk(e.path, depth + 1);
+      }
+    };
+    if (opErr && opErr.after === null) rows.push({ op: opErr.msg, depth: 0 });
+    walk('', 0);
+    const items = rows.filter((r): r is FileRow => 'e' in r);
+    return { rows, items, itemIndex: new Map(items.map((r, i) => [r.e.path, i])) };
+  }, [children, open, loadErr, opErr]);
 
   if (!workspace) {
     return (
-      <div className="sidebar-empty">
-        <p>{t('noFolder')}</p>
-        <p className="dim small">{t('dropHint')}</p>
-        <button className="primary" onClick={() => void api().workspace.openDialog()}>
-          {t('openFolder')}
-        </button>
-      </div>
+      <PanelState
+        kind="empty"
+        icon={<Icon name="folder" size={20} />}
+        title={t('noFolder')}
+        hint={t('dropHint')}
+        action={
+          <Button variant="primary" onClick={() => void api().workspace.openDialog()}>
+            {t('openFolder')}
+          </Button>
+        }
+      />
     );
   }
 
@@ -166,6 +213,7 @@ export function Explorer() {
     if (!name) return;
     const dir = parentOf(target);
     const path = join(dir, name);
+    setOpErr(null);
     try {
       if (kind === 'file') {
         await api().workspace.createFile(path);
@@ -174,7 +222,14 @@ export function Explorer() {
       setOpen((o) => new Set(o).add(dir));
       refreshDir(dir);
     } catch (e) {
-      toast(errText(e));
+      const err = errText(e);
+      toast(err);
+      // Under the folder it was meant for (the top of the tree for the project root).
+      setOpErr({
+        after: dir || null,
+        depth: depthOfChildren(dir),
+        msg: t('explorerCreateError', { name, err }),
+      });
     }
   };
 
@@ -183,12 +238,19 @@ export function Explorer() {
     if (!name || name === entry.name) return;
     const dir = entry.path.split('/').slice(0, -1).join('/');
     const to = join(dir, name);
+    setOpErr(null);
     try {
       await api().workspace.rename(entry.path, to);
       void renamePath(entry.path, to);
       refreshDir(dir);
     } catch (e) {
-      toast(errText(e));
+      const err = errText(e);
+      toast(err);
+      setOpErr({
+        after: entry.path,
+        depth: depthOfChildren(dir),
+        msg: t('explorerRenameError', { name: entry.name, err }),
+      });
     }
   };
 
@@ -204,39 +266,48 @@ export function Explorer() {
 
   const remove = async (entry: DirEntry) => {
     if (!(await confirmDialog(t('confirmDelete', { name: entry.name }), { danger: true }))) return;
+    const dir = entry.path.split('/').slice(0, -1).join('/');
+    setOpErr(null);
     try {
       await api().workspace.trash(entry.path);
       for (const tab of getState().tabs)
         if (tab.path === entry.path || tab.path.startsWith(`${entry.path}/`))
           await closeTab(tab.path);
-      refreshDir(entry.path.split('/').slice(0, -1).join('/'));
+      refreshDir(dir);
     } catch (e) {
-      toast(errText(e));
+      const err = errText(e);
+      toast(err);
+      setOpErr({
+        after: entry.path,
+        depth: depthOfChildren(dir),
+        msg: t('explorerDeleteError', { name: entry.name, err }),
+      });
     }
   };
 
-  // Rows in screen order (the tree is flat in the DOM; nesting is told with aria-level).
-  type FileRow = { e: DirEntry; depth: number; parent: string };
-  type Row = FileRow | { err: string; depth: number; dir: string };
-  const rows: Row[] = [];
-  const walk = (dir: string, depth: number) => {
-    const err = loadErr[dir];
-    if (err !== undefined) {
-      rows.push({ err, depth, dir });
-      return;
-    }
-    for (const e of children[dir] ?? []) {
-      rows.push({ e, depth, parent: dir });
-      if (e.dir && open.has(e.path)) walk(e.path, depth + 1);
-    }
-  };
-  walk('', 0);
-  const items = rows.filter((r): r is FileRow => 'e' in r);
+  const menuItems = (entry: DirEntry | null): MenuItem[] => [
+    { label: t('newFile'), onSelect: () => void create('file', entry) },
+    { label: t('newFolder'), onSelect: () => void create('dir', entry) },
+    ...(entry
+      ? ([
+          { separator: true },
+          { label: t('rename'), shortcut: 'F2', onSelect: () => void rename(entry) },
+          { label: t('delete'), danger: true, onSelect: () => void remove(entry) },
+          { separator: true },
+          { label: t('copyPath'), onSelect: () => copyPath(entry, false) },
+          { label: t('copyRelPath'), onSelect: () => copyPath(entry, true) },
+          {
+            label: t('revealInFolder'),
+            onSelect: () => void api().workspace.reveal(entry.path),
+          },
+        ] satisfies MenuItem[])
+      : []),
+  ];
+
   // Roving tabindex: only one row is in the Tab order.
   const current =
     items.find((r) => r.e.path === focused) ?? items.find((r) => r.e.path === selected) ?? items[0];
 
-  const itemIndex = new Map(items.map((r, i) => [r.e.path, i]));
   const range = rowRange(view.row * ROW, view.height, ROW, rows.length);
 
   const focusRow = (path: string) => {
@@ -257,15 +328,28 @@ export function Explorer() {
     if (e.dir) toggle(e.path);
     else void openFile(e.path);
   };
-  const openMenuAt = (el: HTMLElement, entry: DirEntry | null) => {
-    const r = el.getBoundingClientRect();
-    menuReturn.current = el;
-    setMenu({ x: r.left + 16, y: r.bottom, entry });
+
+  /**
+   * Type-ahead: letters move the focus to the next row whose name starts with them. Typing the
+   * same letter again goes on to the next row with that letter.
+   */
+  const typeAhead = (key: string, i: number) => {
+    const now = Date.now();
+    const text = (now - typed.current.at < TYPEAHEAD_MS ? typed.current.text : '') + key;
+    typed.current = { text, at: now };
+    const same = [...text].every((c) => c === text[0]);
+    const query = same ? text[0]! : text;
+    // A new search starts after the current row; a longer one may stay on it.
+    const start = same ? i + 1 : i;
+    for (let n = 0; n < items.length; n++) {
+      const r = items[(start + n) % items.length]!;
+      if (r.e.name.toLowerCase().startsWith(query)) {
+        focusRow(r.e.path);
+        return;
+      }
+    }
   };
-  const closeMenu = () => {
-    setMenu(null);
-    menuReturn.current?.focus();
-  };
+
   const onRowKey = (k: React.KeyboardEvent<HTMLElement>, e: DirEntry, i: number) => {
     const go = (j: number) => {
       const r = items[Math.max(0, Math.min(items.length - 1, j))];
@@ -296,7 +380,9 @@ export function Explorer() {
         break;
       }
       case 'Enter':
-        activate(e);
+        // F6.5.2: like the double-click, a video, audio or .zvproj opens in Video Studio.
+        if (!e.dir && isStudioFile(e.path)) openInStudio(e.path);
+        else activate(e);
         break;
       case 'F2':
         void rename(e);
@@ -304,44 +390,87 @@ export function Explorer() {
       case 'Delete':
         void remove(e);
         break;
-      case 'F10':
-        if (!k.shiftKey) return;
-        setSelected(e.path);
-        openMenuAt(k.currentTarget, e);
-        break;
-      case 'ContextMenu':
-        setSelected(e.path);
-        openMenuAt(k.currentTarget, e);
-        break;
-      default:
-        return;
+      default: {
+        // Shift+F10 and the menu key go on to the ContextMenu around the explorer.
+        if (k.key.length !== 1 || k.ctrlKey || k.altKey || k.metaKey) return;
+        // Space only counts inside a search that already started ("mi archivo").
+        if (k.key === ' ' && !(Date.now() - typed.current.at < TYPEAHEAD_MS)) return;
+        typeAhead(k.key.toLowerCase(), i);
+      }
     }
     k.preventDefault();
     k.stopPropagation();
   };
 
+  const indent = (depth: number) => ({ paddingLeft: 8 + depth * 12 });
+
   const renderRows = () =>
     rows.map((r, at) => {
       // Off screen rows are not mounted, except the one in the Tab order (it keeps the focus).
       if ((at < range.start || at >= range.end) && r !== current) return null;
-      if (!('e' in r))
+      if ('skel' in r)
+        return (
+          <div
+            key={`skel:${r.dir}:${r.skel}`}
+            role="treeitem"
+            aria-level={r.depth + 1}
+            aria-disabled="true"
+            aria-selected={false}
+            aria-busy="true"
+            // Only the first one is read ("Loading…"); the rest are drawing.
+            aria-hidden={r.skel > 0 || undefined}
+            className="tree-row tree-skeleton"
+            style={{ top: at * ROW, ...indent(r.depth) }}
+          >
+            <span className="twisty" />
+            <Skeleton
+              className="tree-skeleton-bar"
+              width={`${45 + ((r.skel * 23) % 40)}%`}
+              radius="var(--radius-xs)"
+            />
+            {r.skel === 0 && <span className="ui-sr-only">{t('explorerLoading')}</span>}
+          </div>
+        );
+      if ('op' in r)
+        return (
+          <div
+            key="op-error"
+            role="treeitem"
+            aria-level={r.depth + 1}
+            // Not aria-disabled: that would disable its button too.
+            aria-selected={false}
+            className="tree-row tree-error"
+            style={{ top: at * ROW, ...indent(r.depth) }}
+            title={r.op}
+          >
+            <span className="twisty" />
+            <Icon name="warning" size={13} />
+            <span className="tree-label">{r.op}</span>
+            <IconButton
+              size="sm"
+              aria-label={t('explorerDismissError')}
+              icon={<Icon name="x" size={12} />}
+              onClick={() => setOpErr(null)}
+            />
+          </div>
+        );
+      if ('err' in r)
         return (
           <div
             key={`err:${r.dir}`}
             role="treeitem"
             aria-level={r.depth + 1}
-            aria-disabled="true"
             aria-selected={false}
             className="tree-row tree-error"
-            style={{ top: at * ROW, paddingLeft: 8 + r.depth * 12 }}
+            style={{ top: at * ROW, ...indent(r.depth) }}
             title={r.err}
           >
             <span className="twisty" />
             <Icon name="warning" size={13} />
             <span className="tree-label">{t('explorerReadError', { err: r.err })}</span>
-            <button className="link" onClick={() => void load(r.dir)}>
+            <Button size="sm" variant="ghost" onClick={() => void load(r.dir)}>
               {t('uxRetry')}
-            </button>
+            </Button>
           </div>
         );
       const { e, depth } = r;
@@ -355,26 +484,16 @@ export function Explorer() {
           aria-expanded={e.dir ? open.has(e.path) : undefined}
           aria-selected={e.path === selected}
           className={`tree-row ${e.path === active ? 'active' : ''} ${e.path === selected ? 'selected' : ''}`}
-          style={{ top: at * ROW, paddingLeft: 8 + depth * 12 }}
+          style={{ top: at * ROW, ...indent(depth) }}
           title={e.path}
           tabIndex={r === current ? 0 : -1}
           onFocus={() => setFocused(e.path)}
           onClick={() => activate(e)}
           onDoubleClick={() => {
             // Video, audio and .zvproj files open in Video Studio.
-            if (e.dir || !isStudioFile(e.path)) return;
-            void api()
-              .video.workspacePath(e.path)
-              .then((abs) => (abs ? openStudio(abs) : undefined));
+            if (!e.dir && isStudioFile(e.path)) openInStudio(e.path);
           }}
           onKeyDown={(k) => onRowKey(k, e, i)}
-          onContextMenu={(ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            setSelected(e.path);
-            menuReturn.current = ev.currentTarget;
-            setMenu({ x: ev.clientX, y: ev.clientY, entry: e });
-          }}
         >
           <span className={`twisty ${open.has(e.path) ? 'open' : ''}`}>
             {e.dir && <Icon name="chevron" size={12} />}
@@ -387,126 +506,73 @@ export function Explorer() {
       );
     });
 
-  const menuKey = (k: React.KeyboardEvent<HTMLDivElement>) => {
-    const btns = [...k.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]')];
-    const at = btns.indexOf(document.activeElement as HTMLElement);
-    if (k.key === 'Escape' || k.key === 'Tab') closeMenu();
-    else if (k.key === 'ArrowDown') btns[(at + 1) % btns.length]?.focus();
-    else if (k.key === 'ArrowUp') btns[(at - 1 + btns.length) % btns.length]?.focus();
-    else if (k.key === 'Home') btns[0]?.focus();
-    else if (k.key === 'End') btns[btns.length - 1]?.focus();
-    else return;
-    k.preventDefault();
-    k.stopPropagation();
+  // Which entry the menu is about: the row under the pointer (or the focused one, for Shift+F10
+  // and the menu key, which ContextMenu turns into a contextmenu event on it).
+  const pickMenuEntry = (ev: React.MouseEvent<HTMLElement>) => {
+    const path = (ev.target as HTMLElement).closest<HTMLElement>('[data-path]')?.dataset.path;
+    const at = path === undefined ? undefined : itemIndex.get(path);
+    const entry = at === undefined ? null : (items[at]?.e ?? null);
+    setMenuEntry(entry);
+    if (entry) setSelected(entry.path);
   };
 
   return (
-    <div
-      className="explorer"
-      onContextMenu={(ev) => {
-        ev.preventDefault();
-        menuReturn.current = null;
-        setMenu({ x: ev.clientX, y: ev.clientY, entry: null });
-      }}
-    >
-      <div className="sidebar-title">
-        <span>{workspace.name}</span>
-        <span className="sidebar-actions">
-          <button
-            className={searching ? 'on' : ''}
-            title={`${t('searchFiles')} (Ctrl+Shift+F)`}
-            aria-label={t('searchFiles')}
-            aria-pressed={searching}
-            onClick={() => (searching ? closeSearch() : setState({ sidebar: 'search' }))}
-          >
-            <Icon name="search" size={15} />
-          </button>
-          <button
-            title={t('newFile')}
-            aria-label={t('newFile')}
-            onClick={() => void create('file', null)}
-          >
-            <Icon name="filePlus" size={15} />
-          </button>
-          <button
-            title={t('newFolder')}
-            aria-label={t('newFolder')}
-            onClick={() => void create('dir', null)}
-          >
-            <Icon name="folderPlus" size={15} />
-          </button>
-          <button
-            title={t('refresh')}
-            aria-label={t('refresh')}
-            onClick={() => open.forEach((d) => void load(d))}
-          >
-            <Icon name="refresh" size={15} />
-          </button>
-        </span>
-      </div>
-      {searching && <SearchView embedded onActive={setSearchActive} onClose={closeSearch} />}
-      <div
-        className="tree"
-        role="tree"
-        aria-label={workspace.name}
-        ref={treeRef}
-        hidden={searching && searchActive}
-        onScroll={(ev) => {
-          const row = Math.floor(ev.currentTarget.scrollTop / ROW);
-          setView((v) => (v.row === row ? v : { ...v, row }));
-        }}
-      >
-        <div className="tree-rows" role="none" style={{ height: rows.length * ROW }}>
-          {renderRows()}
-        </div>
-      </div>
-      <Outline />
-      {menu && (
-        <div
-          ref={menuRef}
-          className="context-menu"
-          role="menu"
-          aria-label={menu.entry?.name ?? workspace.name}
-          style={{
-            left: menuPos?.x ?? menu.x,
-            top: menuPos?.y ?? menu.y,
-            visibility: menuPos ? undefined : 'hidden',
-          }}
-          onKeyDown={menuKey}
-        >
-          <button role="menuitem" tabIndex={-1} onClick={() => void create('file', menu.entry)}>
-            {t('newFile')}
-          </button>
-          <button role="menuitem" tabIndex={-1} onClick={() => void create('dir', menu.entry)}>
-            {t('newFolder')}
-          </button>
-          {menu.entry && (
+    <ContextMenu items={menuItems(menuEntry)} label={menuEntry?.name ?? workspace.name}>
+      <div className="explorer" onContextMenuCapture={pickMenuEntry}>
+        <Panel
+          className="explorer-panel"
+          title={workspace.name}
+          actions={
             <>
-              <hr role="separator" />
-              <button role="menuitem" tabIndex={-1} onClick={() => void rename(menu.entry!)}>
-                {t('rename')} (F2)
-              </button>
-              <button role="menuitem" tabIndex={-1} onClick={() => void remove(menu.entry!)}>
-                {t('delete')}
-              </button>
-              <hr role="separator" />
-              <button role="menuitem" tabIndex={-1} onClick={() => copyPath(menu.entry!, false)}>
-                {t('copyPath')}
-              </button>
-              <button role="menuitem" tabIndex={-1} onClick={() => copyPath(menu.entry!, true)}>
-                {t('copyRelPath')}
-              </button>
-              <button
-                role="menuitem"
-                tabIndex={-1}
-                onClick={() => void api().workspace.reveal(menu.entry!.path)}
-              >
-                {t('revealInFolder')}
-              </button>
+              <IconButton
+                size="sm"
+                aria-label={t('searchFiles')}
+                shortcut="Ctrl+Shift+F"
+                icon={<Icon name="search" size={15} />}
+                pressed={searching}
+                onClick={() => (searching ? closeSearch() : setState({ sidebar: 'search' }))}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('newFile')}
+                icon={<Icon name="filePlus" size={15} />}
+                onClick={() => void create('file', null)}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('newFolder')}
+                icon={<Icon name="folderPlus" size={15} />}
+                onClick={() => void create('dir', null)}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('refresh')}
+                icon={<Icon name="refresh" size={15} />}
+                onClick={() => open.forEach((d) => void load(d))}
+              />
             </>
-          )}
-        </div>
-      )}
-    </div>
+          }
+        >
+          {searching && <SearchView embedded onActive={setSearchActive} onClose={closeSearch} />}
+          <div
+            className="tree"
+            role="tree"
+            aria-label={workspace.name}
+            aria-busy={!children[''] || undefined}
+            ref={treeRef}
+            hidden={searching && searchActive}
+            onScroll={(ev) => {
+              const row = Math.floor(ev.currentTarget.scrollTop / ROW);
+              setView((v) => (v.row === row ? v : { ...v, row }));
+            }}
+          >
+            <div className="tree-rows" role="none" style={{ height: rows.length * ROW }}>
+              {renderRows()}
+            </div>
+          </div>
+          <Outline />
+        </Panel>
+      </div>
+    </ContextMenu>
   );
 }

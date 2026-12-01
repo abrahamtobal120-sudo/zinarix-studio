@@ -24,20 +24,28 @@
     font-size: var(--text-sm);
     line-height: var(--leading-tight);
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     cursor: pointer;
     white-space: nowrap;
+    /* F5.4.1: hover changes the fill in --motion-micro; a press scales (transform only). */
     transition:
-      background var(--duration-fast) var(--ease-standard),
-      border-color var(--duration-fast) var(--ease-standard),
-      color var(--duration-fast) var(--ease-standard);
+      background var(--motion-micro) var(--ease-standard),
+      border-color var(--motion-micro) var(--ease-standard),
+      color var(--motion-micro) var(--ease-standard),
+      transform var(--motion-micro) var(--ease-standard);
   }
+  .ui-btn:active:not(:disabled) {
+    transform: scale(var(--press-scale));
+  }
+  /* No button is shorter than the minimum target, whatever the text scale (M-19). */
   .ui-btn-md {
-    height: 28px;
+    height: var(--control-h);
+    min-height: var(--target-min);
     padding: 0 var(--space-3);
   }
   .ui-btn-sm {
-    height: 22px;
+    height: var(--control-h-sm);
+    min-height: var(--target-min);
     padding: 0 var(--space-2);
     font-size: var(--text-xs);
   }
@@ -64,15 +72,21 @@
     background: var(--hover);
   }
   .ui-btn-danger {
-    background: var(--danger);
+    background: var(--danger-solid);
     color: var(--on-color);
   }
   .ui-btn-danger:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--danger) 85%, var(--black) 15%);
+    background: color-mix(in srgb, var(--danger-solid) 85%, var(--black) 15%);
+  }
+  .ui-btn-secondary[aria-pressed='true'],
+  .ui-btn-ghost[aria-pressed='true'] {
+    background: var(--sel);
+    color: var(--fg-strong);
   }
   .ui-btn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+    animation: ui-focus-ring var(--motion-micro) var(--ease-enter);
   }
   .ui-btn:disabled {
     opacity: 0.55;
@@ -82,26 +96,16 @@
     cursor: progress;
   }
   .ui-icon-btn.ui-btn-md {
-    width: 28px;
+    width: var(--control-h);
+    min-width: var(--target-min);
     padding: 0;
   }
   .ui-icon-btn.ui-btn-sm {
-    width: 22px;
+    width: var(--control-h-sm);
+    min-width: var(--target-min);
     padding: 0;
   }
-  .ui-spinner {
-    width: 12px;
-    height: 12px;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: var(--radius-full);
-    animation: ui-spin 0.7s linear infinite;
-  }
-  @keyframes ui-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
+  /* The ring of a loading button is .ui-spinner, in feedback.css (F1.4.9). */
 
   /* ---- Input / Textarea / Field ---- */
   .ui-input {
@@ -111,9 +115,9 @@
     color: var(--fg);
     background: var(--bg-2);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1-5) var(--space-2);
-    outline: none;
+    transition: border-color var(--motion-micro) var(--ease-standard);
   }
   .ui-input::placeholder {
     color: var(--fg-dim);
@@ -122,8 +126,10 @@
     border-color: var(--focus);
     box-shadow: 0 0 0 1px var(--focus);
   }
+  /* F5.4.1: a field that turns invalid shakes once. */
   .ui-input[aria-invalid='true'] {
     border-color: var(--danger);
+    animation: m-shake var(--motion-short) var(--ease-enter);
   }
   .ui-input:disabled {
     opacity: 0.55;
@@ -168,6 +174,7 @@
     padding: var(--space-1-5) var(--space-3);
     margin-bottom: -1px;
     cursor: pointer;
+    transition: color var(--motion-micro) var(--ease-standard);
   }
   .ui-tabs-trigger:hover {
     color: var(--fg);
@@ -177,7 +184,7 @@
     border-bottom-color: var(--accent);
   }
   .ui-tabs-trigger:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: -2px;
   }
   .ui-tabs-trigger:disabled {
@@ -188,7 +195,7 @@
     padding-top: var(--space-3);
   }
   .ui-tabs-content:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
   }
 
   /* ---- Tooltip ---- */
@@ -201,7 +208,7 @@
     color: var(--fg-strong);
     background: var(--bg-3);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     box-shadow: var(--elevation-2);
     animation: ui-fade-in var(--duration-fast) var(--ease-enter);
   }
@@ -226,7 +233,6 @@
     border-radius: var(--radius-xs);
     color: var(--fg);
     cursor: default;
-    outline: none;
     user-select: none;
   }
   .ui-menu-item[data-highlighted],
@@ -277,12 +283,21 @@
   .ui-toasts {
     position: fixed;
     right: var(--space-4);
+    /* Above the status bar, and never tall enough to reach the title bar (--safe-top). */
     bottom: var(--space-8);
+    max-height: calc(100vh - var(--safe-top) - var(--space-8) - var(--space-2));
+    /* clip, not hidden: the shadows of the notices may spill over the edge. */
+    overflow: clip;
+    overflow-clip-margin: var(--space-4);
     z-index: var(--z-toast);
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    justify-content: flex-end;
     pointer-events: none;
+  }
+  /* The two live regions stay in the tree even when empty, so a new notice is announced. */
+  .ui-toasts-polite:not(:empty) + .ui-toasts-assertive:not(:empty) {
+    margin-top: var(--space-2);
   }
   .ui-toasts-polite,
   .ui-toasts-assertive {
@@ -305,7 +320,40 @@
     border-radius: var(--radius-md);
     box-shadow: var(--elevation-3);
     pointer-events: auto;
-    animation: ui-fade-in var(--duration-normal) var(--ease-enter);
+    /* F5.2.4: it comes in from the right. The exit and the swipe are run from Toast.tsx. */
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+    animation: m-slide-in-right var(--motion-short) var(--ease-enter);
+  }
+  html[data-motion='reduce'] .ui-toast {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
+  /* Time left, as a line along the bottom that shrinks with scaleX. It stops while the notice
+   * is hovered or focused (the countdown in Toast.tsx stops too). A progress bar: it keeps
+   * running with reduced motion. */
+  .ui-toast-timer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: currentColor;
+    opacity: 0.35;
+    transform-origin: left;
+    animation: ui-toast-time var(--ui-toast-ms) linear forwards;
+    pointer-events: none;
+  }
+  .ui-toast[data-paused] > .ui-toast-timer {
+    animation-play-state: paused;
+  }
+  @keyframes ui-toast-time {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
   }
   .ui-toast-ok {
     border-left-color: var(--ok);
@@ -324,12 +372,15 @@
     border-radius: var(--radius-xs);
     padding: var(--space-0-5) var(--space-1-5);
     cursor: pointer;
+    /* F6.3.4: 24 px targets. */
+    min-height: var(--target-min);
   }
   .ui-toast-action {
     color: var(--accent-11);
     font-weight: 600;
   }
   .ui-toast-close {
+    min-width: var(--target-min);
     color: var(--fg-dim);
     font-size: var(--text-md);
     line-height: 1;
@@ -340,111 +391,35 @@
   }
   .ui-toast-action:focus-visible,
   .ui-toast-close:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
   }
 
-  /* ---- Badge ---- */
-  .ui-badge {
-    display: inline-flex;
-    align-items: center;
-    height: 18px;
-    padding: 0 var(--space-1-5);
-    font-size: var(--text-2xs);
-    font-weight: 600;
-    line-height: 1;
-    border-radius: var(--radius-sm);
-    white-space: nowrap;
-  }
-  .ui-badge-neutral {
-    background: var(--gray-4);
-    color: var(--fg);
-  }
-  .ui-badge-accent {
-    background: var(--accent-4);
-    color: var(--accent-12);
-  }
-  .ui-badge-ok {
-    background: color-mix(in oklch, var(--ok) 20%, var(--bg));
-    color: var(--fg-strong);
-  }
-  .ui-badge-warn {
-    background: color-mix(in oklch, var(--warn) 22%, var(--bg));
-    color: var(--fg-strong);
-  }
-  .ui-badge-danger {
-    background: color-mix(in oklch, var(--danger) 20%, var(--bg));
-    color: var(--fg-strong);
-  }
+  /* Badge, Kbd, Spinner and ProgressBar live in feedback.css (F1.4.9); Skeleton and EmptyState
+   * in panel.css (F1.4.8). */
 
-  /* ---- Kbd ---- */
-  .ui-kbd {
-    display: inline-flex;
-    gap: var(--space-0-5);
-    font-family: inherit;
-  }
-  .ui-kbd-key {
-    min-width: 18px;
-    padding: 0 var(--space-1);
-    font-size: var(--text-2xs);
-    line-height: 16px;
-    text-align: center;
-    color: var(--fg-dim);
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: var(--radius-xs);
-  }
-
-  /* ---- Skeleton ---- */
-  .ui-skeleton-group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1-5);
-  }
-  .ui-skeleton {
-    display: block;
-    width: 100%;
-    border-radius: var(--radius-xs);
-    background: linear-gradient(90deg, var(--gray-3), var(--gray-5), var(--gray-3));
-    background-size: 200% 100%;
-    animation: ui-shimmer 1.4s ease-in-out infinite;
-  }
-  @keyframes ui-shimmer {
+  /* ---- Focus (F5.4.1): the ring fades in and closes from 4px to its place. `outline-offset`
+   * moves nothing in the layout. Inset rings (offset below 0) only fade, with ui-focus-fade. ---- */
+  @keyframes ui-focus-ring {
     from {
-      background-position: 100% 0;
-    }
-    to {
-      background-position: -100% 0;
+      outline-color: transparent;
+      outline-offset: 4px;
     }
   }
-
-  /* ---- EmptyState ---- */
-  .ui-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-2);
-    padding: var(--space-8) var(--space-4);
-    text-align: center;
-    color: var(--fg-dim);
+  @keyframes ui-focus-fade {
+    from {
+      outline-color: transparent;
+    }
   }
-  .ui-empty-icon {
-    color: var(--fg-dim);
-    opacity: 0.8;
+  /* Reduced motion: no scale and no travel of the ring; an invalid field does not shake (its
+   * red border stays). */
+  html[data-motion='reduce'] .ui-btn:active:not(:disabled) {
+    transform: none;
   }
-  .ui-empty-title {
-    font-size: var(--text-md);
-    font-weight: 600;
-    color: var(--fg-strong);
+  html[data-motion='reduce'] :is(.ui-btn, .ui-checkbox, .ui-switch, .ui-segment):focus-visible {
+    animation-name: ui-focus-fade;
   }
-  .ui-empty-text {
-    max-width: 360px;
-    font-size: var(--text-sm);
-    line-height: var(--leading-normal);
-  }
-  .ui-empty-action {
-    margin-top: var(--space-2);
+  html[data-motion='reduce'] .ui-input[aria-invalid='true'] {
+    animation: none;
   }
 
   @keyframes ui-fade-in {

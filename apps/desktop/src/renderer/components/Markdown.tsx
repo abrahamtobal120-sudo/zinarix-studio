@@ -1,4 +1,4 @@
-import { Fragment, memo, useState } from 'react';
+import { Fragment, memo, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { confirmDialog } from '../confirm';
 import { useCodeTokens } from '../highlight';
@@ -8,11 +8,20 @@ import { getEditor, setState, toast } from '../store';
 import { fileIcon } from './icons';
 import { Icon } from './Icon';
 import { runInTerminal } from './Terminal';
+import { CopyButton } from '../ui/Feedback';
+import { flagOn } from '../flagSource';
+import { tcap } from '../tableStrings';
 
 /**
  * Minimal, injection-safe Markdown: builds React elements (no innerHTML), so model output
  * can never execute script in the renderer. Supports fences, headings, lists, quotes, tables,
  * inline code, bold, italics and links (http(s), opened in the built-in browser).
+ *
+ * Streaming (Redesign F5.3.3): every top-level block is its own memoized `Block`, keyed by its
+ * place and compared by its source text, so while an answer streams only the block being
+ * written renders again; the blocks above keep their DOM untouched. A block that appears while
+ * streaming fades in once (`md-in`), and a thin caret follows the end of the last block until
+ * the answer ends, when it fades out.
  */
 export const Markdown = memo(function Markdown({
   text,
@@ -25,55 +34,58 @@ export const Markdown = memo(function Markdown({
   const lines = text.split('\n');
   let i = 0;
   let key = 0;
+  /** `kind` + `src` say what the block draws: same place, same pair → same output. */
+  const push = (kind: string, src: string, render: () => ReactNode): void => {
+    blocks.push(<Block key={key++} kind={kind} src={src} streaming={streaming} render={render} />);
+  };
   while (i < lines.length) {
     const line = lines[i]!;
     const fence = FENCE.exec(line);
     if (fence) {
+      const start = i;
       const code = readFence(lines, i);
       i = code.next;
-      blocks.push(
-        <CodeBlock
-          key={key++}
-          lang={code.lang}
-          code={code.text}
-          done={code.closed || !streaming}
-        />,
-      );
+      push('code', lines.slice(start, i).join('\n'), () => (
+        <CodeBlock lang={code.lang} code={code.text} done={code.closed || !streaming} />
+      ));
       continue;
     }
     if (HR.test(line)) {
-      blocks.push(<hr key={key++} className="md-hr" />);
+      push('hr', line, () => <hr className="md-hr" />);
       i++;
       continue;
     }
     const h = /^(#{1,6})\s+(.*)$/.exec(line);
     if (h) {
-      blocks.push(
-        <div key={key++} className={`md-h md-h${h[1]!.length}`}>
-          {inline(h[2]!)}
-        </div>,
-      );
+      push('h', line, () => <div className={`md-h md-h${h[1]!.length}`}>{inline(h[2]!)}</div>);
       i++;
       continue;
     }
     if (LIST_ITEM.test(line)) {
+      const start = i;
       const list = readList(lines, i, indentOf(line));
       i = list.next;
-      blocks.push(<List key={key++} list={list} streaming={streaming} />);
+      push('list', lines.slice(start, i).join('\n'), () => (
+        <List list={list} streaming={streaming} />
+      ));
       continue;
     }
     if (TABLE_ROW.test(line) && TABLE_SEP.test(lines[i + 1] ?? '')) {
+      const start = i;
       const head = cells(line);
       const rows: string[][] = [];
       i += 2;
       while (i < lines.length && TABLE_ROW.test(lines[i]!)) rows.push(cells(lines[i++]!));
-      blocks.push(
-        <div key={key++} className="md-table">
+      push('table', lines.slice(start, i).join('\n'), () => (
+        <div className="md-table">
           <table>
+            <caption className="ui-sr-only">
+              {tcap('markdown', { cols: head.map((c) => c.replace(/[*_`~]/g, '')).join(', ') })}
+            </caption>
             <thead>
               <tr>
                 {head.map((c, j) => (
-                  <th key={j}>
+                  <th key={j} scope="col">
                     <div className="md-cell">{inline(c)}</div>
                   </th>
                 ))}
@@ -91,14 +103,15 @@ export const Markdown = memo(function Markdown({
               ))}
             </tbody>
           </table>
-        </div>,
-      );
+        </div>
+      ));
       continue;
     }
     if (/^>\s?/.test(line)) {
       const q: string[] = [];
       while (i < lines.length && /^>\s?/.test(lines[i]!)) q.push(lines[i++]!.replace(/^>\s?/, ''));
-      blocks.push(<blockquote key={key++}>{inline(q.join(' '))}</blockquote>);
+      const quote = q.join(' ');
+      push('quote', quote, () => <blockquote>{inline(quote)}</blockquote>);
       continue;
     }
     if (!line.trim()) {
@@ -118,16 +131,79 @@ export const Markdown = memo(function Markdown({
     )
       para.push(lines[i++]!);
     // A bold line on its own ("**1. Step**") is a small label, set apart from the text under it.
-    if (para.length > 1 && /^\*\*[^*]+\*\*:?$/.test(para[0]!.trim()))
-      blocks.push(
-        <p key={key++} className="md-label">
-          {inline(para.shift()!.trim())}
-        </p>,
-      );
-    blocks.push(<p key={key++}>{inline(para.join('\n'))}</p>);
+    if (para.length > 1 && /^\*\*[^*]+\*\*:?$/.test(para[0]!.trim())) {
+      const label = para.shift()!.trim();
+      push('label', label, () => <p className="md-label">{inline(label)}</p>);
+    }
+    const body = para.join('\n');
+    push('p', body, () => <p>{inline(body)}</p>);
   }
-  return <div className="md">{blocks}</div>;
+  const root = useRef<HTMLDivElement>(null);
+  useBlockEntrance(root, streaming);
+  const caretOut = useCaretOut(streaming);
+  return (
+    <div
+      ref={root}
+      className={`md${streaming ? ' md-streaming' : ''}${caretOut.on ? ' md-caret-out' : ''}`}
+      onAnimationEnd={caretOut.ended}
+    >
+      {blocks}
+    </div>
+  );
 });
+
+/**
+ * One top-level block of an answer. Rendered again only when its kind, its source or the
+ * streaming state changes (`render` is a new closure every time and is left out of the comparison).
+ */
+const Block = memo(
+  function Block({
+    render,
+  }: {
+    kind: string;
+    src: string;
+    streaming?: boolean;
+    render: () => ReactNode;
+  }) {
+    return <>{render()}</>;
+  },
+  (a, b) => a.kind === b.kind && a.src === b.src && a.streaming === b.streaming,
+);
+
+/**
+ * Marks the blocks that appear while streaming with `md-in` (a fade of --motion-short). Each
+ * element is looked at once: blocks already there when the message mounts, or that were there
+ * before, are never marked again, so the text already written does not blink.
+ */
+function useBlockEntrance(root: { current: HTMLDivElement | null }, streaming?: boolean): void {
+  const seen = useRef<WeakSet<Element> | null>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const set = (seen.current ??= new WeakSet());
+    for (const child of el.children) {
+      if (set.has(child)) continue;
+      set.add(child);
+      // F7.4.6: the developer panel can turn the fade off (flag chatBlockFade).
+      if (streaming && flagOn('chatBlockFade')) child.classList.add('md-in');
+    }
+  });
+}
+
+/** After streaming the caret stays for one fade-out (`md-caret-out`) and then goes. */
+function useCaretOut(streaming?: boolean): {
+  on: boolean;
+  ended: (e: { animationName: string }) => void;
+} {
+  const [on, setOn] = useState(false);
+  const was = useRef(Boolean(streaming));
+  useLayoutEffect(() => {
+    if (streaming) setOn(false);
+    else if (was.current) setOn(true);
+    was.current = Boolean(streaming);
+  }, [streaming]);
+  return { on, ended: (e) => e.animationName === 'm-fade-out' && setOn(false) };
+}
 
 const FENCE = /^(\s*)```\s*([\w+#.-]*)\s*$/;
 const HR = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
@@ -316,7 +392,6 @@ const LANG_EXT: Record<string, string> = {
 const SHELL = /^(bash|sh|shell|zsh|console|terminal|powershell|ps1|cmd)$/i;
 
 function CodeBlock({ lang, code, done }: { lang: string; code: string; done: boolean }) {
-  const [copied, setCopied] = useState(false);
   const tokens = useCodeTokens(lang, code, !done);
   const insert = (replaceSelection: boolean) => {
     const ed = getEditor();
@@ -345,16 +420,7 @@ function CodeBlock({ lang, code, done }: { lang: string; code: string; done: boo
         </span>
         {done && (
           <span className="code-actions">
-            <button
-              onClick={() => {
-                void navigator.clipboard.writeText(code);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 1200);
-              }}
-            >
-              <Icon name={copied ? 'check' : 'copy'} size={12} />
-              {copied ? t('copied') : t('copy')}
-            </button>
+            <CopyButton text={code} showLabel iconSize={12} />
             <button onClick={() => insert(false)}>
               <Icon name="insert" size={12} />
               {t('insert')}

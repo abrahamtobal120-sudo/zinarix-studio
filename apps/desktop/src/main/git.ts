@@ -13,7 +13,7 @@ import type {
 } from '../shared/api.js';
 import type { Workspace } from './workspace.js';
 import { bin } from './bin.js';
-import { childEnv } from './env.js';
+import { childEnv } from './terminal/env.js';
 
 const MAX_BUFFER = 64 * 1024 * 1024;
 

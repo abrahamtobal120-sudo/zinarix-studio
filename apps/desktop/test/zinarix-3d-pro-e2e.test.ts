@@ -13,8 +13,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BlenderBridge, type BridgeChatRequest } from '../src/main/blenderBridge.js';
-import { Scene3DService } from '../src/main/scene3d.js';
+import { BlenderBridge, type BridgeChatRequest } from '../src/main/studio3d/blenderBridge.js';
+import { Scene3DService } from '../src/main/studio3d/scene3d.js';
 import { taskEnv } from '../src/shared/sandbox.js';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));

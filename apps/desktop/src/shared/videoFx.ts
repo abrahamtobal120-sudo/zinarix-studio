@@ -14,6 +14,7 @@ import {
   type TransitionDef,
 } from './videoTransitions.js';
 import { PACK, PACK_KINDS, type PackKind } from './videoAnimPack.js';
+import { contrast, parseHex } from './extContrib.js';
 
 // ---------------- effects ----------------
 
@@ -740,6 +741,19 @@ export const STICKER_GROUPS: { id: StickerGroup; items: string[] }[] = [
   { id: 'arrows', items: ['→', '←', '↑', '↓', '↗', '↘', '↙', '↖', '➜', '⇨', '↻', '⤴'] },
 ];
 export const STICKER_COLORS = ['#ffffff', '#ffd400', '#ff3b30', '#34c759', '#0a84ff', '#000000'];
+
+const BLACK = { r: 0, g: 0, b: 0, a: 1 };
+const WHITE = { r: 255, g: 255, b: 255, a: 1 };
+
+/**
+ * The plate behind a coloured sticker in the panel: black or white, whichever the colour reads on
+ * better, so a white sticker does not vanish on a light theme (F6.3.5).
+ */
+export function stickerPlate(color: string): string {
+  const c = parseHex(color);
+  if (!c) return 'transparent';
+  return contrast(c, BLACK) >= contrast(c, WHITE) ? 'var(--black)' : 'var(--white)';
+}
 
 /** Text spec of a sticker. Emojis keep their own colours; shapes and arrows use `color`. */
 export function stickerSpec(item: string, group: StickerGroup, color = '#ffffff'): TextSpec {

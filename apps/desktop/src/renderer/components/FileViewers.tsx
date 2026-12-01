@@ -2,13 +2,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement, WheelEvent } from 'react';
 import { t } from '../i18n';
 import { languageFor, monaco } from '../monaco';
-import { MAX_EDITABLE, api, openLargeInEditor, type Tab } from '../store';
+import { MAX_EDITABLE, api, openLargeInEditor, useStore, type Tab } from '../store';
+import { scaledFontSize } from '../a11yPrefs';
 import { EDITABLE_EXT } from '../../shared/imageEdit';
 import { ImageEditor } from './image/ImageEditor';
 import { ti } from './image/imageStrings';
 import { PaintView } from './paint/PaintView';
 import { tg } from './graphics/graphicsStrings';
 import { Icon } from './Icon';
+import {
+  Button,
+  IconButton,
+  Input,
+  PanelState,
+  ProgressBar,
+  SegmentedControl,
+  Tooltip,
+} from '../ui';
+
+/** What failed, the error itself and, when it makes sense, how to try again. */
+type ViewerError = { message: string; detail?: string; retry?: () => void };
+const errDetail = (e: unknown): string => String((e as Error).message ?? e);
 
 /** Human size: 1.2 MB, 340 KB… */
 export function formatBytes(n: number): string {
@@ -59,14 +73,19 @@ export function FileViewerPane({ tab }: { tab: Tab }) {
         <span className="viewer-dim">{formatBytes(size)}</span>
         <div className="spacer" />
         {tab.viewer !== 'hex' && (
-          <div className="viewer-seg">
-            <button className={!showHex ? 'on' : ''} onClick={() => setMode('main')}>
-              {tab.viewer === 'image' ? t('viewerImage') : t('viewerText')}
-            </button>
-            <button className={showHex ? 'on' : ''} onClick={() => setMode('hex')}>
-              Hex
-            </button>
-          </div>
+          <SegmentedControl
+            size="sm"
+            label={t('viewerModeLabel')}
+            value={showHex ? 'hex' : 'main'}
+            onValueChange={setMode}
+            options={[
+              {
+                value: 'main',
+                label: tab.viewer === 'image' ? t('viewerImage') : t('viewerText'),
+              },
+              { value: 'hex', label: t('viewerHex') },
+            ]}
+          />
         )}
       </div>
       {showHex ? (
@@ -84,7 +103,7 @@ export function FileViewerPane({ tab }: { tab: Tab }) {
 
 function ImageViewer({ path, size }: { path: string; size: number }) {
   const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewerError | null>(null);
   const [progress, setProgress] = useState(0);
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
@@ -103,7 +122,7 @@ function ImageViewer({ path, size }: { path: string; size: number }) {
     setNatural(null);
     setZoom('fit');
     if (size > MAX_IMAGE) {
-      setError(t('imageTooLarge'));
+      setError({ message: t('imageTooLarge') });
       return;
     }
     void (async () => {
@@ -125,7 +144,7 @@ function ImageViewer({ path, size }: { path: string; size: number }) {
         made = URL.createObjectURL(new Blob(parts, { type: MIME[ext] ?? 'image/*' }));
         if (alive) setUrl(made);
       } catch (e) {
-        if (alive) setError(String((e as Error).message ?? e));
+        if (alive) setError({ message: t('imageReadError'), detail: errDetail(e) });
       }
     })();
     return () => {
@@ -141,7 +160,18 @@ function ImageViewer({ path, size }: { path: string; size: number }) {
     setZoom(Math.min(32, Math.max(0.05, cur * (e.deltaY < 0 ? 1.15 : 1 / 1.15))));
   };
 
-  if (error) return <div className="notice-pane">{error}</div>;
+  if (error)
+    return (
+      <div className="notice-pane">
+        <PanelState
+          kind="error"
+          message={error.message}
+          detail={error.detail}
+          // A picture over the size limit stays too big: nothing to retry.
+          onRetry={size > MAX_IMAGE ? undefined : () => setRev((r) => r + 1)}
+        />
+      </div>
+    );
   if (painting && url)
     return <PaintView path={path} source={{ url }} onClose={() => setPainting(false)} />;
   if (editing && url)
@@ -160,30 +190,48 @@ function ImageViewer({ path, size }: { path: string; size: number }) {
     <div className="image-viewer">
       <div className="image-tools">
         {editable && (
-          <button
-            className="on"
-            disabled={!url}
-            title={ti('editHint')}
-            onClick={() => setEditing(true)}
-          >
-            ✎ {ti('edit')}
-          </button>
+          <Tooltip content={ti('editHint')}>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={!url}
+              start={<Icon name="edit" size={14} />}
+              onClick={() => setEditing(true)}
+            >
+              {ti('edit')}
+            </Button>
+          </Tooltip>
         )}
-        <button disabled={!url} title={tg('paintFromHint')} onClick={() => setPainting(true)}>
-          <Icon name="brush" size={14} /> {tg('paintFrom')}
-        </button>
-        <button className={zoom === 'fit' ? 'on' : ''} onClick={() => setZoom('fit')}>
+        <Tooltip content={tg('paintFromHint')}>
+          <Button
+            size="sm"
+            disabled={!url}
+            start={<Icon name="brush" size={14} />}
+            onClick={() => setPainting(true)}
+          >
+            {tg('paintFrom')}
+          </Button>
+        </Tooltip>
+        <Button size="sm" pressed={zoom === 'fit'} onClick={() => setZoom('fit')}>
           {t('zoomFit')}
-        </button>
-        <button className={zoom === 1 ? 'on' : ''} onClick={() => setZoom(1)}>
+        </Button>
+        <Button size="sm" pressed={zoom === 1} onClick={() => setZoom(1)}>
           100%
-        </button>
-        <button onClick={() => setZoom((z) => Math.max(0.05, (z === 'fit' ? 1 : z) / 1.25))}>
-          −
-        </button>
-        <button onClick={() => setZoom((z) => Math.min(32, (z === 'fit' ? 1 : z) * 1.25))}>
-          +
-        </button>
+        </Button>
+        <IconButton
+          size="sm"
+          variant="secondary"
+          aria-label={t('zoomOut')}
+          icon={<span aria-hidden="true">−</span>}
+          onClick={() => setZoom((z) => Math.max(0.05, (z === 'fit' ? 1 : z) / 1.25))}
+        />
+        <IconButton
+          size="sm"
+          variant="secondary"
+          aria-label={t('zoomIn')}
+          icon={<span aria-hidden="true">+</span>}
+          onClick={() => setZoom((z) => Math.min(32, (z === 'fit' ? 1 : z) * 1.25))}
+        />
         {zoom !== 'fit' && <span className="viewer-dim">{Math.round(zoom * 100)}%</span>}
         {natural && (
           <span className="viewer-dim">
@@ -200,7 +248,7 @@ function ImageViewer({ path, size }: { path: string; size: number }) {
             onLoad={(e) =>
               setNatural({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })
             }
-            onError={() => setError(t('imageBroken'))}
+            onError={() => setError({ message: t('imageBroken') })}
             style={
               zoom === 'fit' || !natural
                 ? undefined
@@ -208,9 +256,12 @@ function ImageViewer({ path, size }: { path: string; size: number }) {
             }
           />
         ) : (
-          <span className="viewer-dim">
-            {t('loading')} {Math.round(progress * 100)}%
-          </span>
+          <div className="image-loading">
+            <ProgressBar value={progress} label={t('loading')} />
+            <span className="viewer-dim">
+              {t('loading')} {Math.round(progress * 100)}%
+            </span>
+          </div>
         )}
       </div>
     </div>
@@ -220,7 +271,8 @@ function ImageViewer({ path, size }: { path: string; size: number }) {
 // ---------------------------------------------------------------- hex
 
 const ROW = 16;
-const ROW_H = 20;
+/** Height of a .hex-row at 100 % text (04-editor.css); both grow with the text size (F6.3.2). */
+const ROW_H_BASE = 20;
 const PAGE = 64 * 1024;
 const MAX_PAGES = 64;
 /** Browsers cap element height (~33M px), so huge files scroll on a scaled track. */
@@ -228,12 +280,15 @@ const MAX_TRACK = 8_000_000;
 
 function HexViewer({ path, size }: { path: string; size: number }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const ROW_H = useStore((s) => scaledFontSize(ROW_H_BASE, s.prefs));
   const pages = useRef(new Map<number, Uint8Array>());
   const loading = useRef(new Set<number>());
   const [, bump] = useState(0);
   const [firstRow, setFirstRow] = useState(0);
   const [viewRows, setViewRows] = useState(30);
   const [goto, setGoto] = useState('');
+  /** A page that could not be read: shown instead of being swallowed (F4.3.1). */
+  const [readError, setReadError] = useState<string | null>(null);
 
   const totalRows = Math.max(1, Math.ceil(size / ROW));
   const trackH = Math.min(totalRows * ROW_H, MAX_TRACK);
@@ -242,6 +297,7 @@ function HexViewer({ path, size }: { path: string; size: number }) {
   useEffect(() => {
     pages.current.clear();
     loading.current.clear();
+    setReadError(null);
     setFirstRow(0);
     if (scroller.current) scroller.current.scrollTop = 0;
   }, [path]);
@@ -252,7 +308,7 @@ function HexViewer({ path, size }: { path: string; size: number }) {
     const ro = new ResizeObserver(() => setViewRows(Math.ceil(el.clientHeight / ROW_H) + 1));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [ROW_H]);
 
   const onScroll = () => {
     const el = scroller.current;
@@ -273,6 +329,8 @@ function HexViewer({ path, size }: { path: string; size: number }) {
 
   // Load the 64 KB pages the visible rows need; drop old ones past MAX_PAGES.
   useEffect(() => {
+    // After a failed read, wait for Retry instead of asking again on every scroll.
+    if (readError !== null) return;
     const from = Math.floor((firstRow * ROW) / PAGE);
     const to = Math.floor(Math.min(size - 1, (firstRow + viewRows) * ROW) / PAGE);
     for (let p = from; p <= to; p++) {
@@ -288,10 +346,11 @@ function HexViewer({ path, size }: { path: string; size: number }) {
           }
           bump((n) => n + 1);
         })
-        .catch(() => undefined)
+        .catch((e: unknown) => setReadError(errDetail(e)))
         .finally(() => loading.current.delete(p));
     }
-  }, [firstRow, viewRows, path, size]);
+    // `readError` too: clearing it (Retry) asks again for the pages on screen.
+  }, [firstRow, viewRows, path, size, readError]);
 
   const byteAt = (i: number): number | undefined => {
     const page = pages.current.get(Math.floor(i / PAGE));
@@ -338,18 +397,30 @@ function HexViewer({ path, size }: { path: string; size: number }) {
   return (
     <div className="hex-viewer">
       <div className="image-tools">
-        <input
+        <Input
           className="viewer-input"
+          aria-label={t('gotoOffset')}
           placeholder={t('gotoOffset')}
           value={goto}
           onChange={(e) => setGoto(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && doGoto()}
         />
-        <button onClick={doGoto}>{t('go')}</button>
+        <Button size="sm" onClick={doGoto}>
+          {t('go')}
+        </Button>
         <span className="viewer-dim">
           0x{(firstRow * ROW).toString(16)} / 0x{size.toString(16)}
         </span>
       </div>
+      {readError !== null && (
+        <PanelState
+          kind="error"
+          className="viewer-error"
+          message={t('hexReadError')}
+          detail={readError}
+          onRetry={() => setReadError(null)}
+        />
+      )}
       <div className="hex-scroller" ref={scroller} onScroll={onScroll}>
         <div style={{ height: trackH, position: 'relative' }}>
           <div className="hex-rows">{rows}</div>
@@ -374,7 +445,7 @@ function LargeTextViewer({ path, size }: { path: string; size: number }) {
   const [offset, setOffset] = useState(0);
   const [end, setEnd] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ViewerError | null>(null);
   const [pct, setPct] = useState('');
   const language = useMemo(() => languageFor(path), [path]);
 
@@ -432,7 +503,11 @@ function LargeTextViewer({ path, size }: { path: string; size: number }) {
         setOffset(start);
         setEnd(stop);
       } catch (e) {
-        setError(String((e as Error).message ?? e));
+        setError({
+          message: t('largeReadError'),
+          detail: errDetail(e),
+          retry: () => void load(from, align),
+        });
       } finally {
         setBusy(false);
       }
@@ -466,7 +541,11 @@ function LargeTextViewer({ path, size }: { path: string; size: number }) {
     try {
       await openLargeInEditor(path);
     } catch (e) {
-      setError(String((e as Error).message ?? e));
+      setError({
+        message: t('largeOpenError'),
+        detail: errDetail(e),
+        retry: () => void openFull(),
+      });
     } finally {
       setOpening(false);
     }
@@ -475,30 +554,36 @@ function LargeTextViewer({ path, size }: { path: string; size: number }) {
   return (
     <div className="large-viewer">
       <div className="image-tools">
-        <button
+        <IconButton
+          size="sm"
+          variant="secondary"
+          aria-label={t('firstPage')}
+          icon={<Icon name="skipBack" size={14} />}
           onClick={() => jump(0)}
           disabled={busy || offset === 0}
-          title={t('firstPage')}
-          aria-label={t('firstPage')}
+        />
+        <Button
+          size="sm"
+          start={<span aria-hidden="true">◀</span>}
+          onClick={prev}
+          disabled={busy || offset === 0}
         >
-          <Icon name="skipBack" size={14} />
-        </button>
-        <button onClick={prev} disabled={busy || offset === 0}>
-          ◀ {t('prevPage')}
-        </button>
-        <button onClick={next} disabled={busy || end >= size}>
-          {t('nextPage')} ▶
-        </button>
-        <button
+          {t('prevPage')}
+        </Button>
+        <Button size="sm" onClick={next} disabled={busy || end >= size}>
+          {t('nextPage')} <span aria-hidden="true">▶</span>
+        </Button>
+        <IconButton
+          size="sm"
+          variant="secondary"
+          aria-label={t('lastPage')}
+          icon={<Icon name="skipForward" size={14} />}
           onClick={() => jump(1 - TEXT_PAGE / Math.max(size, 1))}
           disabled={busy || end >= size}
-          title={t('lastPage')}
-          aria-label={t('lastPage')}
-        >
-          <Icon name="skipForward" size={14} />
-        </button>
-        <input
+        />
+        <Input
           className="viewer-input small"
+          aria-label={t('pagePercent')}
           placeholder="%"
           value={pct}
           onChange={(e) => setPct(e.target.value)}
@@ -512,12 +597,20 @@ function LargeTextViewer({ path, size }: { path: string; size: number }) {
         </span>
         <div className="spacer" />
         {size <= MAX_EDITABLE && (
-          <button onClick={() => void openFull()} disabled={opening}>
+          <Button size="sm" onClick={() => void openFull()} disabled={opening}>
             {opening ? t('loading') : t('openFullEditor')}
-          </button>
+          </Button>
         )}
       </div>
-      {error && <div className="viewer-error">{error}</div>}
+      {error && (
+        <PanelState
+          kind="error"
+          className="viewer-error"
+          message={error.message}
+          detail={error.detail}
+          onRetry={error.retry}
+        />
+      )}
       <div className="large-host" ref={host} />
     </div>
   );

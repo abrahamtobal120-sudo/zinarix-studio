@@ -3,6 +3,19 @@ import { confirmDialog } from '../../confirm';
 import { openLink } from '../../links';
 import { api, openFile, toast, useStore } from '../../store';
 import { askAgent } from '../Chat';
+import { t as ti } from '../../i18n';
+import {
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  PanelState,
+  SegmentedControl,
+  Select,
+  Spinner,
+  Tooltip,
+} from '../../ui';
 import { Icon } from '../Icon';
 import { runInTerminal } from '../Terminal';
 import { AnsiText } from '../notebook/Ansi';
@@ -56,25 +69,45 @@ export function HardwarePanel() {
   const [dir, setDir] = useState<string>('');
   const [env, setEnv] = useState<string>('');
   const [devices, setDevices] = useState<PioDevice[]>([]);
+  // A failed port listing is an error with "Retry", not "no serial ports".
+  const [devError, setDevError] = useState<string | null>(null);
   const [port, setPort] = useState<string>(() => pref('port', ''));
   const [creating, setCreating] = useState(false);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const load = useCallback(async (force = false) => {
-    const st = await api()
-      .pio.status(force)
-      .catch((): PioStatus => ({ state: 'missing' }));
+    let st: PioStatus;
+    try {
+      st = await api().pio.status(force);
+    } catch (e) {
+      // A failed probe is an error, not "PlatformIO is not installed".
+      setStatus(null);
+      setLoadError(errText(e));
+      return;
+    }
     setStatus(st);
-    if (st.state !== 'ready') return;
-    const [ps, ds] = await Promise.all([
-      api()
-        .pio.projects()
-        .catch(() => [] as PioProject[]),
-      api()
-        .pio.devices()
-        .catch(() => [] as PioDevice[]),
-    ]);
-    setProjects(ps);
-    setDevices(ds);
+    if (st.state !== 'ready') return setLoadError(null);
+    try {
+      const [ps, ds] = await Promise.all([
+        api().pio.projects(),
+        api()
+          .pio.devices()
+          .then((d) => {
+            setDevError(null);
+            return d;
+          })
+          .catch((e) => {
+            setDevError(errText(e));
+            return [] as PioDevice[];
+          }),
+      ]);
+      setProjects(ps);
+      setDevices(ds);
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(errText(e));
+    }
   }, []);
   useEffect(() => {
     void load();
@@ -92,8 +125,11 @@ export function HardwarePanel() {
   const refreshPorts = () =>
     void api()
       .pio.devices()
-      .then(setDevices)
-      .catch((e) => toast(th('error', { err: errText(e) })));
+      .then((d) => {
+        setDevices(d);
+        setDevError(null);
+      })
+      .catch((e) => setDevError(errText(e)));
 
   const choosePort = (p: string) => {
     setPort(p);
@@ -104,7 +140,7 @@ export function HardwarePanel() {
     <div className="explorer hw-panel">
       <div className="sidebar-title">
         <span className="panel-title">
-          HARDWARE
+          {th('title')}
           {status?.state === 'ready' && (
             <span className="hw-version">
               {th('version', { v: status.version.replace(/\.post\d+$/, '') })}
@@ -113,44 +149,51 @@ export function HardwarePanel() {
         </span>
         <span className="sidebar-actions">
           {status?.state === 'ready' && root && (
-            <button
-              title={th('newProject')}
+            <IconButton
               aria-label={th('newProject')}
+              icon={<Icon name="plus" size={15} />}
               onClick={() => setCreating(true)}
-            >
-              <Icon name="plus" size={15} />
-            </button>
+            />
           )}
-          <button title={th('refresh')} aria-label={th('refresh')} onClick={() => void load(true)}>
-            <Icon name="refresh" size={15} />
-          </button>
+          <IconButton
+            aria-label={th('refresh')}
+            icon={<Icon name="refresh" size={15} />}
+            onClick={() => void load(true)}
+          />
         </span>
       </div>
-      {!status ? (
-        <div className="hw-empty">{th('loading')}</div>
+      {loadError !== null ? (
+        <PanelState
+          kind="error"
+          message={ti('panelLoadFailed')}
+          detail={loadError}
+          onRetry={() => void load(true)}
+        />
+      ) : !status ? (
+        <PanelState kind="loading" label={th('loading')} />
       ) : status.state === 'missing' ? (
         <div className="hw-empty">
           <p>{th('missing')}</p>
           <code className="hw-cmd">{th('installCmd')}</code>
           <div className="hw-row-btns">
-            <button className="btn" onClick={() => void runInTerminal(th('installCmd'))}>
+            <Button variant="primary" onClick={() => void runInTerminal(th('installCmd'))}>
               {th('install')}
-            </button>
-            <button
-              className="btn ghost"
+            </Button>
+            <Button
+              variant="ghost"
               onClick={() =>
                 openLink('https://docs.platformio.org/en/latest/core/installation/index.html')
               }
             >
               {th('docs')}
-            </button>
-            <button className="btn ghost" onClick={() => void load(true)}>
+            </Button>
+            <Button variant="ghost" onClick={() => void load(true)}>
               {th('recheck')}
-            </button>
+            </Button>
           </div>
         </div>
       ) : !root ? (
-        <div className="hw-empty">{th('noFolder')}</div>
+        <PanelState kind="empty" icon={<Icon name="folder" size={20} />} title={th('noFolder')} />
       ) : creating ? (
         <NewProject
           onCancel={() => setCreating(false)}
@@ -161,66 +204,75 @@ export function HardwarePanel() {
           }}
         />
       ) : !project ? (
-        <div className="hw-empty">
-          <p>{th('noProjects')}</p>
-          <button className="btn" onClick={() => setCreating(true)}>
-            {th('newProject')}
-          </button>
-        </div>
+        <PanelState
+          kind="empty"
+          icon={<Icon name="plug" size={20} />}
+          title={th('noProjects')}
+          action={
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              {th('newProject')}
+            </Button>
+          }
+        />
       ) : (
         <div className="hw-body">
           <div className="hw-fields">
             {projects.length > 1 && (
-              <label className="hw-field">
-                <span>{th('project')}</span>
-                <select value={project.dir} onChange={(e) => setDir(e.target.value)}>
-                  {projects.map((p) => (
-                    <option key={p.dir} value={p.dir}>
-                      {p.dir || '.'}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Field className="hw-field" label={th('project')}>
+                <Select
+                  value={project.dir}
+                  onChange={(e) => setDir(e.target.value)}
+                  options={projects.map((p) => ({ value: p.dir, label: p.dir || '.' }))}
+                />
+              </Field>
             )}
-            <label className="hw-field">
-              <span>{th('env')}</span>
-              <select value={env} onChange={(e) => setEnv(e.target.value)}>
-                {project.envs.map((e) => (
-                  <option key={e.name} value={e.name}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Field className="hw-field" label={th('env')}>
+              <Select
+                value={env}
+                onChange={(e) => setEnv(e.target.value)}
+                options={project.envs.map((e) => ({ value: e.name, label: e.name }))}
+              />
+            </Field>
             {envInfo && (
               <div className="hw-envinfo" title={envInfo.framework}>
                 {th('envInfo', { board: envInfo.board || '?', platform: envInfo.platform || '?' })}
               </div>
             )}
-            <label className="hw-field">
-              <span>{th('port')}</span>
-              <select value={port} onChange={(e) => choosePort(e.target.value)}>
-                <option value="">{th('autoPort')}</option>
-                {devices.map((d) => (
-                  <option key={d.port} value={d.port}>
-                    {d.port} — {d.description}
-                    {d.board ? '' : ` (${th('notBoard')})`}
-                  </option>
-                ))}
-                {port && !devices.some((d) => d.port === port) && (
-                  <option value={port}>{port}</option>
-                )}
-              </select>
-              <button
-                className="icon-btn"
-                title={th('refreshPorts')}
-                aria-label={th('refreshPorts')}
-                onClick={refreshPorts}
-              >
-                <Icon name="refresh" size={13} />
-              </button>
-            </label>
-            {!devices.length && <div className="hw-hint">{th('noPorts')}</div>}
+            <Field className="hw-field" label={th('port')}>
+              {(fp) => (
+                <div className="hw-portrow">
+                  <Select {...fp} value={port} onChange={(e) => choosePort(e.target.value)}>
+                    <option value="">{th('autoPort')}</option>
+                    {devices.map((d) => (
+                      <option key={d.port} value={d.port}>
+                        {d.port} — {d.description}
+                        {d.board ? '' : ` (${th('notBoard')})`}
+                      </option>
+                    ))}
+                    {port && !devices.some((d) => d.port === port) && (
+                      <option value={port}>{port}</option>
+                    )}
+                  </Select>
+                  <IconButton
+                    size="sm"
+                    aria-label={th('refreshPorts')}
+                    icon={<Icon name="refresh" size={13} />}
+                    onClick={refreshPorts}
+                  />
+                </div>
+              )}
+            </Field>
+            {devError !== null ? (
+              <div className="hw-hint hw-bad" role="alert">
+                <Icon name="warning" size={12} />
+                <span>{th('portsFail', { err: devError })}</span>
+                <Button variant="ghost" size="sm" onClick={refreshPorts}>
+                  {ti('panelRetry')}
+                </Button>
+              </div>
+            ) : (
+              !devices.length && <div className="hw-hint">{th('noPorts')}</div>
+            )}
           </div>
           <BuildBox project={project} env={env} port={port} onDone={() => void load()} />
           <LibrariesBox project={project} env={env} onChanged={() => void load()} />
@@ -273,6 +325,11 @@ function BuildBox({
             .then((r) => {
               setResult(r);
               if (r?.ok && lastTarget.current === 'compiledb') toast(th('compileDbOn'));
+            })
+            .catch((err) => {
+              // Without the result the job cannot be called a success.
+              setOut((t) => `${t}\n${errText(err)}\n`);
+              setResult({ ok: false, problems: [], memory: null, seconds: null });
             });
           onDone();
         }
@@ -331,51 +388,64 @@ function BuildBox({
   return (
     <div className="hw-section">
       <div className="hw-actions">
-        <button
-          className="btn"
-          disabled={!!running}
-          onClick={() => void start('build')}
-          title="pio run"
-        >
-          <Icon name="check" size={13} /> {th('build')}
-        </button>
-        <button
-          className="btn"
-          disabled={!!running}
-          onClick={() => void start('upload')}
-          title="pio run -t upload"
-        >
-          <Icon name="bolt" size={13} /> {th('upload')}
-        </button>
-        <button
-          className="btn ghost"
-          disabled={!!running}
-          onClick={() => void start('clean')}
-          title="pio run -t clean"
-        >
-          <Icon name="trash" size={13} /> {th('clean')}
-        </button>
+        <Tooltip content="pio run">
+          <Button
+            variant="secondary"
+            disabled={!!running}
+            start={<Icon name="check" size={13} />}
+            onClick={() => void start('build')}
+          >
+            {th('build')}
+          </Button>
+        </Tooltip>
+        <Tooltip content="pio run -t upload">
+          <Button
+            variant="secondary"
+            disabled={!!running}
+            start={<Icon name="bolt" size={13} />}
+            onClick={() => void start('upload')}
+          >
+            {th('upload')}
+          </Button>
+        </Tooltip>
+        <Tooltip content="pio run -t clean">
+          <Button
+            variant="ghost"
+            disabled={!!running}
+            start={<Icon name="trash" size={13} />}
+            onClick={() => void start('clean')}
+          >
+            {th('clean')}
+          </Button>
+        </Tooltip>
         {running && (
-          <button
-            className="btn ghost"
+          <Button
+            variant="ghost"
+            start={<Icon name="stop" size={13} />}
             onClick={() => {
               setStopped(true);
-              void api().pio.stopJob(JOB);
+              void api()
+                .pio.stopJob(JOB)
+                .catch((e) => toast(th('error', { err: errText(e) })));
             }}
           >
-            <Icon name="stop" size={13} /> {th('stop')}
-          </button>
+            {th('stop')}
+          </Button>
         )}
         <div className="spacer" />
-        <button
-          className={`btn ghost hw-small ${project.compileDb ? 'on' : ''}`}
-          disabled={!!running}
-          title={th('compileDbTip')}
-          onClick={() => void start('compiledb')}
-        >
-          <Icon name="code" size={12} /> {th('compileDb')}
-          {project.compileDb ? ' ✓' : ''}
-        </button>
+        <Tooltip content={th('compileDbTip')}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className={project.compileDb ? 'hw-on' : undefined}
+            disabled={!!running}
+            start={<Icon name="code" size={12} />}
+            onClick={() => void start('compiledb')}
+          >
+            {th('compileDb')}
+            {project.compileDb ? ' ✓' : ''}
+          </Button>
+        </Tooltip>
       </div>
       {(running || result) && (
         <div className={`hw-status ${running ? 'busy' : result?.ok ? 'ok' : 'bad'}`} role="status">
@@ -406,27 +476,31 @@ function BuildBox({
             {th('problems')} ({result.problems.length})
             <div className="spacer" />
             {errors.length > 0 && (
-              <button className="btn hw-small" title={th('fixAiTip')} onClick={fix}>
-                <Icon name="message" size={13} /> {th('fixAi')}
-              </button>
+              <Tooltip content={th('fixAiTip')}>
+                <Button size="sm" start={<Icon name="message" size={13} />} onClick={fix}>
+                  {th('fixAi')}
+                </Button>
+              </Tooltip>
             )}
           </div>
           {result.problems.slice(0, 200).map((p, i) => {
             const rel = problemPath(project.dir, p.file);
             return (
-              <button
-                key={i}
-                className={`hw-problem ${p.severity}`}
-                disabled={!rel}
-                title={rel ?? `${p.file} ${th('outside')}`}
-                onClick={() => rel && void openFile(rel, { line: p.line, column: p.column })}
-              >
-                <Icon name={p.severity === 'error' ? 'warning' : 'info'} size={12} />
-                <span className="hw-pmsg">{p.message}</span>
-                <span className="hw-ploc">
-                  {(rel ?? p.file).split('/').pop()}:{p.line}
-                </span>
-              </button>
+              <Tooltip key={i} content={rel ?? `${p.file} ${th('outside')}`}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={`hw-problem ${p.severity}`}
+                  disabled={!rel}
+                  start={<Icon name={p.severity === 'error' ? 'warning' : 'info'} size={12} />}
+                  onClick={() => rel && void openFile(rel, { line: p.line, column: p.column })}
+                >
+                  <span className="hw-pmsg">{p.message}</span>
+                  <span className="hw-ploc">
+                    {(rel ?? p.file).split('/').pop()}:{p.line}
+                  </span>
+                </Button>
+              </Tooltip>
             );
           })}
         </div>
@@ -434,25 +508,26 @@ function BuildBox({
       {(out || running) && (
         <div className="hw-out">
           <div className="hw-subtitle">
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               className="hw-toggle"
               aria-expanded={showOut}
+              start={<Icon name={showOut ? 'chevronDown' : 'chevron'} size={12} />}
               onClick={() => {
                 setShowOut(!showOut);
                 setPref('showOut', showOut ? '0' : '1');
               }}
             >
-              <Icon name={showOut ? 'chevronDown' : 'chevron'} size={12} /> {th('output')}
-            </button>
+              {th('output')}
+            </Button>
             <div className="spacer" />
-            <button
-              className="icon-btn"
-              title={th('clearOut')}
+            <IconButton
+              size="sm"
               aria-label={th('clearOut')}
+              icon={<Icon name="trash" size={12} />}
               onClick={() => setOut('')}
-            >
-              <Icon name="trash" size={12} />
-            </button>
+            />
           </div>
           {showOut && (
             <pre className="hw-log" ref={pre}>
@@ -469,7 +544,16 @@ function MemBar({ label, used, total }: { label: string; used: number; total: nu
   if (!total) return null;
   const pct = Math.min(100, (used / total) * 100);
   return (
-    <div className="hw-membar" title={`${used.toLocaleString()} / ${total.toLocaleString()} bytes`}>
+    <div
+      className="hw-membar"
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={Math.min(used, total)}
+      aria-valuetext={`${pct.toFixed(1)}% (${used.toLocaleString()} / ${total.toLocaleString()} bytes)`}
+      title={`${used.toLocaleString()} / ${total.toLocaleString()} bytes`}
+    >
       <span className="hw-memlabel">{label}</span>
       <span className="hw-memtrack">
         <span
@@ -627,10 +711,9 @@ function SerialMonitor({
         <Icon name="plug" size={13} /> {th('monitor')}
         {openPort && <span className="hw-live">● {openPort}</span>}
         <div className="spacer" />
-        <select
+        <Select
           className="hw-baud"
           aria-label={th('baud')}
-          title={th('baud')}
           value={baud}
           disabled={!!openPort}
           onChange={(e) => {
@@ -645,81 +728,66 @@ function SerialMonitor({
                 {b}
               </option>
             ))}
-        </select>
+        </Select>
         {openPort ? (
-          <button className="btn hw-small" onClick={close}>
+          <Button size="sm" onClick={close}>
             {th('close')}
-          </button>
+          </Button>
         ) : (
-          <button
-            className="btn hw-small"
-            disabled={busy}
-            title={th('openTip')}
-            onClick={() => void open()}
-          >
-            {th('open')}
-          </button>
+          <Tooltip content={th('openTip')}>
+            <Button size="sm" loading={busy} onClick={() => void open()}>
+              {th('open')}
+            </Button>
+          </Tooltip>
         )}
       </div>
       <div className="hw-montools">
-        <div className="hw-seg" role="group" aria-label={th('monitorView')}>
-          {(['text', 'plot'] as const).map((v) => (
-            <button
-              key={v}
-              className={view === v ? 'on' : ''}
-              aria-pressed={view === v}
-              onClick={() => {
-                setView(v);
-                setPref('view', v);
-              }}
-            >
-              <Icon name={v === 'text' ? 'terminal' : 'chart'} size={11} />{' '}
-              {th(v === 'text' ? 'viewText' : 'viewPlot')}
-            </button>
-          ))}
-        </div>
-        <label>
-          <input
-            type="checkbox"
-            checked={stamps}
-            onChange={(e) => {
-              setStamps(e.target.checked);
-              setPref('stamps', e.target.checked ? '1' : '0');
-            }}
-          />{' '}
-          {th('timestamps')}
-        </label>
-        <label>
-          <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />{' '}
-          {th('autoscroll')}
-        </label>
+        <SegmentedControl
+          size="sm"
+          label={th('monitorView')}
+          value={view}
+          onValueChange={(v) => {
+            setView(v);
+            setPref('view', v);
+          }}
+          options={(['text', 'plot'] as const).map((v) => ({
+            value: v,
+            icon: <Icon name={v === 'text' ? 'terminal' : 'chart'} size={11} />,
+            label: th(v === 'text' ? 'viewText' : 'viewPlot'),
+          }))}
+        />
+        <Checkbox
+          label={th('timestamps')}
+          checked={stamps}
+          onCheckedChange={(on) => {
+            setStamps(on);
+            setPref('stamps', on ? '1' : '0');
+          }}
+        />
+        <Checkbox label={th('autoscroll')} checked={follow} onCheckedChange={setFollow} />
         <div className="spacer" />
-        <button
-          className="icon-btn"
-          title={th('clear')}
+        <IconButton
+          size="sm"
           aria-label={th('clear')}
+          icon={<Icon name="trash" size={12} />}
           onClick={() => {
             setLines([]);
             plot.current.clear();
             replot();
             if (openPort) void api().pio.serialClear(openPort);
           }}
-        >
-          <Icon name="trash" size={12} />
-        </button>
-        <button
-          className="icon-btn"
-          title={th('inTerminal')}
+        />
+        <IconButton
+          size="sm"
           aria-label={th('inTerminal')}
+          icon={<Icon name="terminal" size={12} />}
           disabled={!target}
           onClick={() => {
             if (openPort) close();
             const bin = /\s/.test(pioBin) ? `& "${pioBin}"` : pioBin;
             void runInTerminal(`${bin} device monitor -p ${target} -b ${baud}`);
           }}
-        >
-          <Icon name="terminal" size={12} />
-        </button>
+        />
       </div>
       {view === 'plot' ? (
         <SerialPlot data={plot.current} tick={ptick} />
@@ -740,7 +808,8 @@ function SerialMonitor({
         </pre>
       )}
       <div className="hw-send">
-        <input
+        <Input
+          className="hw-sendinput"
           value={input}
           placeholder={th('sendPh')}
           aria-label={th('sendPh')}
@@ -759,9 +828,9 @@ function SerialMonitor({
             }
           }}
         />
-        <select
+        <Select
+          className="hw-ending"
           aria-label={th('ending')}
-          title={th('ending')}
           value={ending}
           onChange={(e) => {
             setEnding(e.target.value as Ending);
@@ -772,10 +841,10 @@ function SerialMonitor({
           <option value="cr">{th('endCr')}</option>
           <option value="crlf">{th('endCrlf')}</option>
           <option value="none">{th('endNone')}</option>
-        </select>
-        <button className="btn hw-small" disabled={!openPort || !input} onClick={() => void send()}>
+        </Select>
+        <Button size="sm" disabled={!openPort || !input} onClick={() => void send()}>
           {th('send')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -801,13 +870,18 @@ function NewProject({
   const [name, setName] = useState('mi-proyecto');
   const [query, setQuery] = useState('');
   const [boards, setBoards] = useState<PioBoard[] | null>(null);
+  // A failed search is an error with "Retry", not "no boards found".
+  const [boardsError, setBoardsError] = useState<string | null>(null);
+  const [boardsTry, setBoardsTry] = useState(0);
   const [board, setBoard] = useState<PioBoard | null>(null);
   const [framework, setFramework] = useState('arduino');
   const [busy, setBusy] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
     setBoards(null);
+    setBoardsError(null);
     const t = setTimeout(() => {
       void api()
         .pio.boards(query.trim())
@@ -823,23 +897,59 @@ function NewProject({
                 ),
           );
         })
-        .catch(() => alive && setBoards([]));
+        .catch((e) => alive && setBoardsError(errText(e)));
     }, 300);
     return () => {
       alive = false;
       clearTimeout(t);
     };
-  }, [query]);
+  }, [query, boardsTry]);
+
+  const pickBoard = (b: PioBoard) => {
+    setBoard(b);
+    if (!b.frameworks.includes(framework)) setFramework(b.frameworks[0] ?? 'arduino');
+  };
+  const shown = boards?.slice(0, 80) ?? [];
+  const focusAt = Math.max(
+    0,
+    shown.findIndex((b) => b.id === board?.id),
+  );
+  // The boards are a listbox: the arrows (and Home / End) move the choice, like a native list.
+  const onBoardKey = (e: React.KeyboardEvent<HTMLButtonElement>, at: number) => {
+    const next =
+      e.key === 'ArrowDown'
+        ? at + 1
+        : e.key === 'ArrowUp'
+          ? at - 1
+          : e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? shown.length - 1
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(shown.length - 1, next));
+    const b = shown[i];
+    if (!b) return;
+    pickBoard(b);
+    const list = e.currentTarget.parentElement;
+    requestAnimationFrame(() =>
+      list?.querySelectorAll<HTMLButtonElement>('[role="option"]')[i]?.focus(),
+    );
+  };
 
   const create = async () => {
     if (!board) return;
     setBusy(true);
+    setCreateError(null);
     try {
       const dir = await api().pio.createProject(name.trim(), board.id, framework);
       toast(th('created', { dir }));
       onCreated(dir);
       void openFile(`${dir}/src/main.cpp`);
     } catch (e) {
+      // Next to the button that failed, and as a toast.
+      setCreateError(th('createFail', { err: errText(e) }));
       toast(th('error', { err: errText(e) }));
     } finally {
       setBusy(false);
@@ -849,68 +959,80 @@ function NewProject({
   return (
     <div className="hw-body hw-new">
       <div className="hw-subtitle">{th('newTitle')}</div>
-      <label className="hw-field col">
-        <span>{th('name')}</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={64} />
-      </label>
-      <label className="hw-field col">
-        <span>{th('board')}</span>
-        <input
+      <Field className="hw-field col" label={th('name')}>
+        <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={64} />
+      </Field>
+      <Field className="hw-field col" label={th('board')}>
+        <Input
           value={query}
           placeholder={th('boardSearch')}
           onChange={(e) => setQuery(e.target.value)}
         />
-      </label>
+      </Field>
       <div className="hw-boards" role="listbox" aria-label={th('board')}>
-        {boards === null ? (
-          <div className="hw-dim">{th('searching')}</div>
+        {boardsError !== null ? (
+          <PanelState
+            kind="error"
+            message={th('boardsFail')}
+            detail={boardsError}
+            onRetry={() => setBoardsTry((n) => n + 1)}
+          />
+        ) : boards === null ? (
+          <div className="hw-boards-wait" role="status">
+            <Spinner size="sm" />
+            <span>{th('searching')}</span>
+          </div>
         ) : !boards.length ? (
-          <div className="hw-dim">{th('noBoards')}</div>
+          <div className="hw-dim hw-boards-none">{th('noBoards')}</div>
         ) : (
-          boards.slice(0, 80).map((b) => (
-            <button
+          shown.map((b, i) => (
+            <Button
               key={b.id}
+              variant="ghost"
               role="option"
               aria-selected={board?.id === b.id}
+              tabIndex={i === focusAt ? 0 : -1}
               className={`hw-board ${board?.id === b.id ? 'on' : ''}`}
-              onClick={() => {
-                setBoard(b);
-                if (!b.frameworks.includes(framework)) setFramework(b.frameworks[0] ?? 'arduino');
-              }}
+              onClick={() => pickBoard(b)}
+              onKeyDown={(e) => onBoardKey(e, i)}
             >
               <span className="hw-bname">{b.name}</span>
               <span className="hw-bmeta">
                 {b.id} · {b.mcu}
               </span>
-            </button>
+            </Button>
           ))
         )}
       </div>
       {board && (
-        <label className="hw-field">
-          <span>{th('framework')}</span>
-          <select value={framework} onChange={(e) => setFramework(e.target.value)}>
-            {board.frameworks.map((f) => (
-              <option key={f} value={f}>
-                {f}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Field className="hw-field" label={th('framework')}>
+          <Select
+            value={framework}
+            onChange={(e) => setFramework(e.target.value)}
+            options={board.frameworks.map((f) => ({ value: f, label: f }))}
+          />
+        </Field>
       )}
       {busy && <div className="hw-hint">{th('creating')}</div>}
       <div className="hw-row-btns">
-        <button
-          className="btn"
-          disabled={!board || !name.trim() || busy}
+        <Button
+          variant="primary"
+          disabled={!board || !name.trim()}
+          loading={busy}
           onClick={() => void create()}
         >
           {th('create')}
-        </button>
-        <button className="btn ghost" disabled={busy} onClick={onCancel}>
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={onCancel}>
           {th('cancel')}
-        </button>
+        </Button>
       </div>
+      {createError && (
+        <div className="hw-hint hw-bad" role="alert">
+          <Icon name="warning" size={12} />
+          <span>{createError}</span>
+        </div>
+      )}
     </div>
   );
 }

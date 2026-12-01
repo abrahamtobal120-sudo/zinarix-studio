@@ -4,6 +4,7 @@ import { t } from '../i18n';
 import { confirmDialog } from '../confirm';
 import { api, toast } from '../store';
 import { Icon } from './Icon';
+import { Button, Field, Input, PanelState, Select } from '../ui';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -19,16 +20,27 @@ export function CloudSection() {
   const [pass, setPass] = useState('');
   const [pass2, setPass2] = useState('');
   const [busy, setBusy] = useState(false);
+  /** The first status or the Supabase list could not be read: shown with "Retry". */
+  const [failed, setFailed] = useState<'status' | 'supabase' | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setFailed(null);
+    setAttempt((n) => n + 1);
+  };
 
   useEffect(() => {
     void api()
       .cloud.status()
       .then(setStatus)
-      .catch(() => undefined);
-    return api().on((ev) => {
-      if (ev.type === 'cloud:status') setStatus(ev.status);
-    });
-  }, []);
+      .catch(() => setFailed('status'));
+  }, [attempt]);
+  useEffect(
+    () =>
+      api().on((ev) => {
+        if (ev.type === 'cloud:status') setStatus(ev.status);
+      }),
+    [],
+  );
 
   // null while the status loads; the Supabase list is only needed when the cloud is not connected.
   const connected = status ? status.connected : null;
@@ -43,8 +55,11 @@ export function CloudSection() {
         setProjects(list);
         setRef((r) => r || list[0]?.ref || '');
       })
-      .catch((e) => toast(errText(e)));
-  }, [connected]);
+      .catch((e) => {
+        toast(errText(e));
+        setFailed('supabase');
+      });
+  }, [connected, attempt]);
 
   const run = async (fn: () => Promise<CloudSyncStatus>) => {
     setBusy(true);
@@ -78,14 +93,20 @@ export function CloudSection() {
     void run(() => api().cloud.disconnect());
   };
 
-  if (!status) return null;
-
   return (
     <>
       <h3>{t('cloudTitle')}</h3>
       <p className="dim small">{t('cloudHint')}</p>
 
-      {status.connected ? (
+      {failed ? (
+        <PanelState
+          kind="error"
+          message={failed === 'status' ? t('cloudLoadError') : t('cloudSupabaseError')}
+          onRetry={retry}
+        />
+      ) : !status ? (
+        <PanelState kind="loading" rows={2} />
+      ) : status.connected ? (
         <div className="phone-card">
           <p>
             <Icon name="cloud" size={14} />{' '}
@@ -104,66 +125,71 @@ export function CloudSection() {
           </p>
           {status.lastError && <p className="small error-text">{status.lastError}</p>}
           <div className="knowledge-add">
-            <button
-              className="primary"
+            <Button
+              variant="primary"
+              start={<Icon name="sync" size={13} />}
               disabled={busy || status.syncing}
               onClick={() => void run(() => api().cloud.syncNow())}
             >
-              <Icon name="sync" size={13} /> {t('cloudSyncNow')}
-            </button>
-            <button disabled={busy} onClick={() => void disconnect()}>
+              {t('cloudSyncNow')}
+            </Button>
+            <Button disabled={busy} onClick={() => void disconnect()}>
               {t('cloudDisconnect')}
-            </button>
+            </Button>
           </div>
           <p className="settings-hint">{t('cloudWhat')}</p>
         </div>
-      ) : !sb ? null : !sb.connected ? (
+      ) : !sb ? (
+        <PanelState kind="loading" rows={2} />
+      ) : !sb.connected ? (
         <p className="dim small">{t('cloudNeedSupabase')}</p>
       ) : (
         <div className="phone-card">
-          <label className="settings-label" htmlFor="cloud-project">
-            {t('cloudProject')}
-          </label>
-          <select
-            id="cloud-project"
-            value={ref}
-            disabled={busy}
-            onChange={(e) => setRef(e.target.value)}
+          <Field label={t('cloudProject')}>
+            <Select
+              value={ref}
+              disabled={busy}
+              onChange={(e) => setRef(e.target.value)}
+              options={projects.map((p) => ({ value: p.ref, label: `${p.name} (${p.region})` }))}
+            />
+          </Field>
+          {!projects.length && (
+            <PanelState
+              kind="empty"
+              icon={<Icon name="cloud" size={20} />}
+              title={t('cloudNoProjects')}
+            />
+          )}
+          <Field label={t('cloudPass')}>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={pass}
+              disabled={busy}
+              onChange={(e) => setPass(e.target.value)}
+            />
+          </Field>
+          <Field label={t('cloudPassAgain')} hint={t('cloudPassHint')}>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={pass2}
+              disabled={busy}
+              onChange={(e) => setPass2(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') connect();
+              }}
+            />
+          </Field>
+          <Button
+            variant="primary"
+            start={<Icon name="cloud" size={13} />}
+            loading={busy}
+            disabled={!ref || !pass}
+            onClick={connect}
           >
-            {projects.map((p) => (
-              <option key={p.ref} value={p.ref}>
-                {p.name} ({p.region})
-              </option>
-            ))}
-          </select>
-          {!projects.length && <p className="dim small">{t('cloudNoProjects')}</p>}
-          <label className="settings-label" htmlFor="cloud-pass">
-            {t('cloudPass')}
-          </label>
-          <input
-            id="cloud-pass"
-            type="password"
-            autoComplete="new-password"
-            value={pass}
-            disabled={busy}
-            onChange={(e) => setPass(e.target.value)}
-          />
-          <input
-            type="password"
-            aria-label={t('cloudPassAgain')}
-            placeholder={t('cloudPassAgain')}
-            autoComplete="new-password"
-            value={pass2}
-            disabled={busy}
-            onChange={(e) => setPass2(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') connect();
-            }}
-          />
-          <p className="settings-hint">{t('cloudPassHint')}</p>
-          <button className="primary" disabled={busy || !ref || !pass} onClick={connect}>
-            <Icon name="cloud" size={13} /> {busy ? t('cloudConnecting') : t('cloudConnect')}
-          </button>
+            {busy ? t('cloudConnecting') : t('cloudConnect')}
+          </Button>
         </div>
       )}
     </>

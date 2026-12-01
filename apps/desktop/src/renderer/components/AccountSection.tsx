@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { AccountStatus } from '../../shared/account';
 import { lang } from '../i18n';
 import { api, refreshLicense, toast } from '../store';
+import { Button, Field, Input, PanelState, Tabs } from '../ui';
 import { Icon } from './Icon';
 import './account.css';
 
@@ -45,6 +46,8 @@ const es = {
   noMessages: 'No hay mensajes.',
   more: 'Ver más',
   loading: 'Cargando…',
+  loadFailed: 'No se pudo leer tu cuenta.',
+  formTabs: 'Entrar o crear cuenta',
 };
 const en: typeof es = {
   title: 'Zinarix account',
@@ -81,6 +84,8 @@ const en: typeof es = {
   noMessages: 'No messages.',
   more: 'Learn more',
   loading: 'Loading…',
+  loadFailed: 'Your account could not be read.',
+  formTabs: 'Sign in or create an account',
 };
 export function ta(key: keyof typeof es, vars: Record<string, string | number> = {}): string {
   return (lang === 'en' ? en : es)[key].replace(/\{(\w+)\}/g, (m, k: string) =>
@@ -107,13 +112,17 @@ export function AccountSection() {
   const [next, setNext] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // Reading the local account state failed: an error with "Retry", never an endless "Loading…".
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setLoadError('');
     void api()
       .account.status()
       .then((s) => alive && setStatus(s))
-      .catch(() => undefined);
+      .catch((e: unknown) => alive && setLoadError(errText(e)));
     // The server may have news (a key assigned, a message) since the last hourly check.
     void api()
       .account.sync()
@@ -122,7 +131,7 @@ export function AccountSection() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   /** Runs a server call, shows its error under the form and refreshes the plan. */
   const run = async (work: () => Promise<AccountStatus>, done?: string) => {
@@ -169,7 +178,16 @@ export function AccountSection() {
     }
   };
 
-  if (!status) return <p className="dim small">{ta('loading')}</p>;
+  if (!status && loadError)
+    return (
+      <PanelState
+        kind="error"
+        message={ta('loadFailed')}
+        detail={loadError}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
+  if (!status) return <PanelState kind="loading" rows={3} label={ta('loading')} />;
 
   return (
     <div className="account">
@@ -185,10 +203,16 @@ export function AccountSection() {
               <span className="dim small">{ta('since', { date: day(status.user.createdAt) })}</span>
             </div>
             <div className="account-actions">
-              <button disabled={busy} onClick={() => void run(() => api().account.sync())}>
-                <Icon name="sync" size={13} /> {ta('refresh')}
-              </button>
-              <button
+              <Button
+                size="sm"
+                disabled={busy}
+                start={<Icon name="sync" size={13} />}
+                onClick={() => void run(() => api().account.sync())}
+              >
+                {ta('refresh')}
+              </Button>
+              <Button
+                size="sm"
                 disabled={busy}
                 onClick={() => {
                   // Whoever signs out here already has an account: offer sign-in, not sign-up.
@@ -197,7 +221,7 @@ export function AccountSection() {
                 }}
               >
                 {ta('logout')}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -221,19 +245,17 @@ export function AccountSection() {
           <details className="account-pass">
             <summary>{ta('changePass')}</summary>
             <form onSubmit={(e) => void changePassword(e)}>
-              <label>
-                {ta('current')}
-                <input
+              <Field label={ta('current')}>
+                <Input
                   type="password"
                   autoComplete="current-password"
                   value={current}
                   onChange={(e) => setCurrent(e.target.value)}
                   required
                 />
-              </label>
-              <label>
-                {ta('newPass')}
-                <input
+              </Field>
+              <Field label={ta('newPass')}>
+                <Input
                   type="password"
                   autoComplete="new-password"
                   minLength={8}
@@ -241,36 +263,38 @@ export function AccountSection() {
                   onChange={(e) => setNext(e.target.value)}
                   required
                 />
-              </label>
-              <button className="primary" disabled={busy}>
+              </Field>
+              <Button type="submit" variant="primary" loading={busy} disabled={busy}>
                 {ta('save')}
-              </button>
+              </Button>
             </form>
           </details>
         </>
       ) : (
         <div className="account-card account-form">
-          <div className="account-tabs" role="tablist">
-            {(['login', 'register'] as const).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={mode === m}
-                className={mode === m ? 'on' : ''}
-                onClick={() => {
-                  setMode(m);
-                  setError('');
-                }}
-              >
-                {m === 'login' ? ta('tabLogin') : ta('tabRegister')}
-              </button>
-            ))}
-          </div>
-          <form onSubmit={(e) => void submit(e)}>
-            <label>
-              {ta('email')}
-              <input
+          <Tabs
+            className="account-tabs"
+            label={ta('formTabs')}
+            value={mode}
+            onValueChange={(v) => {
+              setMode(v as typeof mode);
+              setError('');
+            }}
+            panelId="account-form-body"
+            items={(['login', 'register'] as const).map((m) => ({
+              value: m,
+              id: `account-tab-${m}`,
+              label: m === 'login' ? ta('tabLogin') : ta('tabRegister'),
+            }))}
+          />
+          <form
+            id="account-form-body"
+            role="tabpanel"
+            aria-labelledby={`account-tab-${mode}`}
+            onSubmit={(e) => void submit(e)}
+          >
+            <Field label={ta('email')}>
+              <Input
                 type="email"
                 name="email"
                 autoComplete="email"
@@ -278,22 +302,23 @@ export function AccountSection() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
-            </label>
+            </Field>
             {mode === 'register' && (
-              <label>
-                {ta('name')}
-                <input
+              <Field label={ta('name')}>
+                <Input
                   name="name"
                   autoComplete="name"
                   maxLength={80}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                 />
-              </label>
+              </Field>
             )}
-            <label>
-              {ta('password')}
-              <input
+            <Field
+              label={ta('password')}
+              hint={mode === 'register' ? ta('passwordHint') : undefined}
+            >
+              <Input
                 type="password"
                 name="password"
                 autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
@@ -302,12 +327,10 @@ export function AccountSection() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-              {mode === 'register' && <span className="dim small">{ta('passwordHint')}</span>}
-            </label>
+            </Field>
             {mode === 'register' && (
-              <label>
-                {ta('password2')}
-                <input
+              <Field label={ta('password2')}>
+                <Input
                   type="password"
                   name="password2"
                   autoComplete="new-password"
@@ -315,11 +338,11 @@ export function AccountSection() {
                   onChange={(e) => setPassword2(e.target.value)}
                   required
                 />
-              </label>
+              </Field>
             )}
-            <button className="primary" disabled={busy}>
+            <Button type="submit" variant="primary" loading={busy} disabled={busy}>
               {mode === 'register' ? ta('register') : ta('login')}
-            </button>
+            </Button>
             {mode === 'login' && <p className="dim small">{ta('forgot')}</p>}
           </form>
         </div>
@@ -340,9 +363,13 @@ export function AccountSection() {
               <span className="account-msg-text">{m.text}</span>
               <span className="dim small">{day(m.at)}</span>
               {m.url && (
-                <button className="link" onClick={() => void api().app.openExternal(m.url!)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void api().app.openExternal(m.url!)}
+                >
                   {ta('more')}
-                </button>
+                </Button>
               )}
             </li>
           ))}

@@ -18,14 +18,13 @@
       display: none;
     }
   }
-  .btn.cad-show {
+  /* ui/Button "show the 3D view" over the editor (it has no .btn class any more). */
+  .cad-show {
     position: absolute;
     top: var(--space-1);
     right: var(--space-4);
     /* Above Monaco's minimap and scrollbars, like the debug toolbar. */
     z-index: var(--z-dropdown);
-    font-size: var(--text-xs);
-    padding: 2px var(--space-2);
   }
   .cad-pane {
     position: relative;
@@ -39,17 +38,14 @@
     container-type: inline-size;
     min-height: 0;
   }
-  .cad-split {
+  /* layout/Sash on the left edge of the pane (focusable, arrows resize it). */
+  .cad-pane > .cad-split.sash {
     position: absolute;
-    left: -3px;
+    left: -2px;
     top: 0;
     bottom: 0;
-    width: 6px;
-    cursor: col-resize;
+    margin: 0;
     z-index: 1;
-  }
-  .cad-split:hover {
-    background: var(--sel-soft);
   }
   .cad-toolbar {
     display: flex;
@@ -76,17 +72,10 @@
   .cad-grow {
     flex: 1;
   }
-  .btn.cad-small {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    font-size: var(--text-xs);
-    padding: 2px var(--space-2);
-  }
   .cad-check {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: var(--space-1);
     font-size: var(--text-xs);
     color: var(--fg-dim);
     white-space: nowrap;
@@ -105,7 +94,11 @@
     display: block;
     width: 100%;
     height: 100%;
-    outline: none;
+  }
+  /* The 3D views keep a visible focus ring (F4.13.6). */
+  .cad-canvas:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
   }
   .cad-view-btns {
     position: absolute;
@@ -117,15 +110,17 @@
     align-items: center;
     background: var(--bg-3);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 2px var(--space-1);
+    border-radius: var(--radius-xs);
+    padding: var(--space-0-5) var(--space-1);
     opacity: 0.92;
   }
   .cad-overlay {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
     color: var(--fg-dim);
     font-size: var(--text-xs);
   }
@@ -136,10 +131,10 @@
     top: var(--space-2);
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
     padding: var(--space-2);
     border: 1px solid var(--danger);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg-3);
     color: var(--fg);
     font-size: var(--text-xs);
@@ -149,6 +144,9 @@
   }
   .cad-error strong {
     color: var(--danger);
+  }
+  .cad-error .cad-retry {
+    align-self: flex-start;
   }
   .cad-side {
     flex: 0 1 45%;
@@ -164,16 +162,15 @@
   .cad-sec-head {
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: var(--space-1);
     width: 100%;
     padding: var(--space-1) var(--space-2);
-    background: none;
-    border: 0;
+    border-radius: 0;
     color: var(--fg-strong);
     font-size: var(--text-xs);
     font-weight: 600;
     text-align: left;
-    cursor: pointer;
   }
   .cad-sec-head.static {
     cursor: default;
@@ -192,7 +189,7 @@
   }
   .cad-group {
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
     margin: 0;
     display: flex;
@@ -216,21 +213,25 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .cad-param input:not([type='checkbox']),
-  .cad-param select,
-  .cad-field input,
-  .cad-field select {
+  :is(.cad-param, .cad-field) :is(.ui-input, .ui-select) {
     min-width: 0;
     width: 100%;
-    background: var(--bg-2);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 2px var(--space-1);
+  }
+  :is(.cad-param, .cad-field) :is(.ui-input, .ui-select-el) {
     font-size: var(--text-xs);
   }
-  .cad-param input[type='checkbox'] {
+  .cad-param .ui-checkbox {
     justify-self: start;
+  }
+  /* A range is drawn by the browser: no field box around it. */
+  :is(.cad-num, .cad-range, .cad-layers, .cad-tools) .ui-input[type='range'] {
+    height: auto;
+    /* F6.3.4: a 24 px target; the browser centres the track in it. */
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    accent-color: var(--accent);
   }
   .cad-num {
     display: flex;
@@ -241,9 +242,6 @@
   .cad-num input[type='range'] {
     flex: 1;
     min-width: 40px;
-    padding: 0;
-    border: 0;
-    background: none;
   }
   .cad-num input[type='number'] {
     flex: 0 0 64px;
@@ -266,22 +264,25 @@
   }
   .cad-msg {
     display: flex;
-    gap: var(--space-2);
+    justify-content: flex-start;
     width: 100%;
-    padding: 2px var(--space-2);
-    background: none;
-    border: 0;
-    color: var(--fg);
+    height: auto;
+    padding: var(--space-0-5) var(--space-2);
+    border-radius: 0;
     font-size: var(--text-xs);
     font-family: var(--font-mono);
     text-align: left;
-    cursor: pointer;
+    white-space: normal;
   }
-  .cad-msg:hover:not(:disabled) {
-    background: var(--hover);
+  .cad-msg > .ui-btn-label {
+    display: flex;
+    gap: var(--space-2);
+    flex: 1;
+    min-width: 0;
   }
+  /* A message without a line is not a link, but it stays readable (no dimming). */
   .cad-msg:disabled {
-    cursor: default;
+    opacity: 1;
   }
   .cad-msg.error .cad-msg-kind {
     color: var(--danger);
@@ -301,7 +302,7 @@
     color: var(--fg-dim);
     white-space: nowrap;
   }
-  .cad-sec > .btn {
+  .cad-sec > .ui-btn:not(.cad-sec-head) {
     margin: 0 var(--space-2) var(--space-1);
   }
   .cad-print {
@@ -323,7 +324,7 @@
   .cad-facts {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 2px var(--space-2);
+    gap: var(--space-0-5) var(--space-2);
     margin: 0 0 var(--space-1);
   }
   .cad-facts dt {
@@ -333,7 +334,7 @@
     margin: 0;
   }
   .cad-print-line {
-    margin: 0 0 2px;
+    margin: 0 0 var(--space-0-5);
     font-size: var(--text-xs);
   }
   .cad-print-line.bad {
@@ -350,10 +351,11 @@
     grid-template-columns: minmax(70px, 36%) 1fr;
     align-items: center;
     gap: var(--space-2);
-    padding: 2px var(--space-2);
+    padding: var(--space-0-5) var(--space-2);
   }
-  .cad-field > span {
+  .cad-field > .ui-field-label {
     color: var(--fg-dim);
+    font-size: var(--text-xs);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -373,7 +375,7 @@
   @container (max-width: 340px) {
     .cad-param {
       grid-template-columns: 1fr;
-      gap: 2px;
+      gap: var(--space-0-5);
     }
     .cad-title {
       display: none;
@@ -480,7 +482,7 @@
     gap: var(--space-1);
   }
   /* In the side panel the buttons stretch so wrapped rows line up. */
-  .cad-card .cad-row-btns .btn {
+  .cad-card .cad-row-btns .ui-btn {
     flex: 1 1 auto;
   }
   .cad-files {
@@ -493,7 +495,7 @@
     align-items: center;
     gap: var(--space-1);
     width: 100%;
-    padding: 2px var(--space-1);
+    padding: var(--space-0-5) var(--space-1);
     background: none;
     border: 0;
     color: var(--fg);
@@ -503,28 +505,36 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .cad-file:hover {
     background: var(--hover);
+  }
+  .cad-file.ui-btn {
+    justify-content: flex-start;
+  }
+  .cad-file > .ui-btn-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   /* Fase 7 (mejora): slicing, the G-code viewer, printers, measure and section */
   .cad-slice,
   .cad-send {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .cad-slice > .cad-row-btns,
   .cad-slice > .cad-print-line,
   .cad-slice-done,
   .cad-send > .cad-row-btns,
-  .cad-send > .btn,
+  .cad-send > .ui-btn,
   .cad-send > .cad-printer-state {
     margin-left: var(--space-2);
     margin-right: var(--space-2);
   }
-  .cad-send > .btn {
+  .cad-send > .ui-btn {
     align-self: flex-start;
   }
   .cad-sec > .cad-facts,
@@ -551,14 +561,14 @@
     gap: var(--space-1);
     padding: var(--space-1);
     border: 1px solid var(--ok);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .cad-slice-warn {
     flex-basis: 100%;
     color: var(--warn);
   }
   .cad-slice-warn ul {
-    margin: 2px 0 0;
+    margin: var(--space-0-5) 0 0;
     padding-left: var(--space-4);
     color: var(--fg);
   }
@@ -573,10 +583,10 @@
   .cad-printer {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
     padding: var(--space-1);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .cad-printer .cad-hint {
     padding: 0;
@@ -604,7 +614,7 @@
     flex: none;
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
     background: var(--fg-dim);
   }
   .cad-dot.ok {
@@ -619,21 +629,10 @@
   .cad-dot.bad {
     background: var(--danger);
   }
-  .cad-bar {
-    height: 4px;
-    border-radius: var(--radius-xs);
-    background: var(--bg-3);
-    overflow: hidden;
-  }
-  .cad-bar span {
-    display: block;
-    height: 100%;
-    background: var(--accent);
-  }
   .cad-printer-form {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
     margin-bottom: var(--space-1);
   }
   .cad-printer-form .cad-field,
@@ -650,10 +649,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-2);
-    padding: 2px var(--space-2);
+    padding: var(--space-0-5) var(--space-2);
     background: var(--bg-3);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     font-size: var(--text-xs);
     opacity: 0.95;
   }
@@ -675,9 +674,5 @@
   }
   .cad-cut {
     width: 110px;
-  }
-  .btn.cad-small.on {
-    border-color: var(--accent);
-    color: var(--accent);
   }
 }

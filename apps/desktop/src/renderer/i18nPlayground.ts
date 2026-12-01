@@ -139,6 +139,14 @@ const es = {
   bdOpen: 'Abrir',
   bdNotBuild:
     'La carpeta abierta no se creó con Build. Crea una app nueva arriba o abre una de las recientes.',
+  bdInfoFail: 'No se pudo leer la app de la carpeta abierta.',
+  bdLoading: 'Leyendo la app abierta…',
+  pgNoModelsTitle: 'No hay modelos conectados',
+  pgOpenProviders: 'Abrir Proveedores',
+  pgTemplatesFail: 'No se pudieron leer las plantillas.',
+  pgRetry: 'Reintentar',
+  pgCodeLang: 'Lenguaje del código',
+  pgCodeFail: 'No se pudo generar el código.',
 };
 
 export type PgKey = keyof typeof es;
@@ -279,6 +287,14 @@ const en: Record<PgKey, string> = {
   bdOpen: 'Open',
   bdNotBuild:
     'The open folder was not made with Build. Create a new app above or open a recent one.',
+  bdInfoFail: 'Could not read the app of the open folder.',
+  bdLoading: 'Reading the open app…',
+  pgNoModelsTitle: 'No models connected',
+  pgOpenProviders: 'Open Providers',
+  pgTemplatesFail: 'Could not read the templates.',
+  pgRetry: 'Retry',
+  pgCodeLang: 'Code language',
+  pgCodeFail: 'Could not make the code.',
 };
 
 export function tp(key: PgKey, vars: Record<string, string | number> = {}): string {

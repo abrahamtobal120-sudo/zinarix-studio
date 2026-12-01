@@ -25,7 +25,7 @@ import {
   type TestProject,
 } from '../shared/testing.js';
 import { findPython, which } from './debug/backend.js';
-import { childEnv } from './env.js';
+import { childEnv } from './terminal/env.js';
 
 export type { TestDiscovery, TestEvent, TestProject, TestRunRequest } from '../shared/testing.js';
 

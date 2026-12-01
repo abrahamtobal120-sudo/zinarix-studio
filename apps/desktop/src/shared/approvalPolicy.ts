@@ -14,6 +14,7 @@
 import type { ChatMode } from './agentModes.js';
 import { planAllows } from './agentModes.js';
 import { sandboxComplete, type SandboxCaps } from './sandbox.js';
+import { optionalToolWrites } from './integrations.js';
 
 export type Decision = 'auto' | 'ask' | 'deny';
 
@@ -84,6 +85,9 @@ export function alwaysAsks(
   ctx: PolicyContext = {},
 ): boolean {
   if (tool === 'mail_send') return true;
+  // Optional integrations (AWS, Neon, Slack, Bambu…): anything that writes, publishes,
+  // deploys, sends, pays or moves a machine asks every time, even with full access.
+  if (optionalToolWrites(tool)) return true;
   // Fase 14: Python inside Blender runs outside any sandbox, even with full access.
   if (tool === 'blender_script') return true;
   // Sends the user's description / picture to Replicate and bills an unknown amount.
@@ -92,6 +96,20 @@ export function alwaysAsks(
   if (tool.startsWith('vercel_')) return !VERCEL_READS.has(tool);
   if (tool === 'supabase_query') return (ctx.isWriteSql ?? (() => true))(str(args.sql));
   return false;
+}
+
+/**
+ * Full access: every action runs on its own (files, protected files too, commands, the
+ * browser, system tools, Docker, MCP, subagents…). Only what always asks (alwaysAsks) and
+ * running as administrator (the OS asks for the password anyway) still go to the card.
+ */
+export function fullAccessAuto(
+  mode: ChatMode | undefined,
+  tool: string,
+  args: Record<string, unknown>,
+  ctx: PolicyContext = {},
+): boolean {
+  return mode === 'full' && args.admin !== true && !alwaysAsks(tool, args, ctx);
 }
 
 /** The decision for one tool call in a mode. */
@@ -108,9 +126,10 @@ export function decide(
   if (mode === 'plan' && !planAllows(tool, readOnly, ctx.mcpReadOnly)) return 'deny';
   if (alwaysAsks(tool, args, ctx)) return 'ask';
   if (FREE.has(tool) || (readOnly.has(tool) && !tool.startsWith('mcp__'))) return 'auto';
-  // Files that make other programs run code, hold secrets or rules ask even with full
-  // access: a prompt injection could plant a hook or a script that runs later.
-  if ((mode === 'auto' || mode === 'full') && FILE_EDITS.has(tool)) {
+  if (fullAccessAuto(mode, tool, args, ctx)) return 'auto';
+  // Auto-approve: files that make other programs run code, hold secrets or rules still ask
+  // (a prompt injection could plant a hook or a script that runs later).
+  if (mode === 'auto' && FILE_EDITS.has(tool)) {
     const isProtected = ctx.isProtected ?? (() => true);
     return isProtected(str(args.path)) ? 'ask' : 'auto';
   }
@@ -118,8 +137,6 @@ export function decide(
   if (mode === 'auto' && tool === 'run_command' && sandboxComplete(ctx.sandbox)) {
     return args.admin === true ? 'deny' : 'auto';
   }
-  // Full access: commands run on their own (blocked commands are still refused by the
-  // agent); running as administrator still asks, since the OS dialog asks anyway.
-  if (mode === 'full' && tool === 'run_command') return args.admin === true ? 'ask' : 'auto';
+  // Full access as administrator still asks (blocked commands are refused by the agent).
   return 'ask';
 }

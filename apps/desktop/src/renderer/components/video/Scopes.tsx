@@ -1,8 +1,9 @@
 // Fase 12C: waveform, RGB parade, vectorscope and histogram of the preview frame.
 // Pixels are grabbed from the viewer canvas and crunched in scopes.worker.ts; this file only draws.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useThrottled } from '../../a11y';
 import { COLOR_BAR_TARGETS, SKIN_TONE_ANGLE, legalRange } from '../../../shared/videoScopes';
-import { Badge } from '../../ui';
+import { Badge, Tabs } from '../../ui';
 import type { ScopeKind, ScopeRequest, ScopeResponse, ScopeResult } from './scopesProtocol';
 import { type ScopesKey, tsc } from './scopesStrings';
 import './scopes.css';
@@ -30,6 +31,10 @@ export function Scopes({
   playing: boolean;
 }) {
   const [kind, setKind] = useState<ScopeKind>('waveform');
+  // One stage for every kind: the tabs point at it (the canvas keeps its worker and its size).
+  const ids = useId();
+  const stageId = `${ids}-stage`;
+  const tabId = (k: string) => `${ids}-${k}`;
   const [result, setResult] = useState<ScopeResult | null>(null);
   const [exact, setExact] = useState(false);
   const [error, setError] = useState('');
@@ -160,23 +165,27 @@ export function Scopes({
   const stats = result?.stats;
   const pct = (n: number) => n.toFixed(n < 10 ? 1 : 0);
   const shown = result && result.kind === kind ? result : null;
+  // What a screen reader hears for the picture: the scope and its luma numbers, refreshed at
+  // most once a second (results land ~8 times a second while playing).
+  const label = useThrottled(
+    stats && shown
+      ? tsc('summary', { kind: tsc(kind), min: stats.min, max: stats.max, pct: pct(stats.outPct) })
+      : noSource
+        ? `${tsc(kind)}. ${tsc('noSource')}`
+        : tsc(kind),
+  );
 
   return (
     <div className="vs-scopes" aria-label={tsc('title')}>
       <div className="vs-scopes-head">
-        <div className="vs-seg vs-scopes-kinds" role="tablist" aria-label={tsc('title')}>
-          {KINDS.map((k) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={kind === k}
-              className={kind === k ? 'on' : ''}
-              onClick={() => setKind(k)}
-            >
-              {tsc(k as ScopesKey)}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          className="vs-scopes-kinds"
+          label={tsc('title')}
+          value={kind}
+          onValueChange={(v) => setKind(v as ScopeKind)}
+          panelId={stageId}
+          items={KINDS.map((k) => ({ value: k, id: tabId(k), label: tsc(k as ScopesKey) }))}
+        />
         {shown && (
           <span title={tsc(exact ? 'exactHint' : 'liveHint')}>
             <Badge tone={exact ? 'ok' : 'neutral'} className="vs-scopes-badge">
@@ -185,8 +194,13 @@ export function Scopes({
           </span>
         )}
       </div>
-      <div className={`vs-scopes-stage${kind === 'vector' ? ' vs-scopes-square' : ''}`}>
-        <canvas ref={view} className="vs-scopes-canvas" aria-label={tsc(kind as ScopesKey)} />
+      <div
+        id={stageId}
+        role="tabpanel"
+        aria-labelledby={tabId(kind)}
+        className={`vs-scopes-stage${kind === 'vector' ? ' vs-scopes-square' : ''}`}
+      >
+        <canvas ref={view} className="vs-scopes-canvas" role="img" aria-label={label} />
         {!shown && noSource && <p className="vs-scopes-empty">{tsc('noSource')}</p>}
       </div>
       {error && <p className="vs-scopes-err">{tsc('error', { e: error })}</p>}
@@ -264,7 +278,8 @@ function theme(cv: HTMLCanvasElement): Theme {
     label: rgba(fg, 0.65),
     target: rgba(fg, 0.8),
     skin: v('--warn') || 'rgba(224, 179, 65, 0.9)',
-    font: `10px ${cs.fontFamily || 'sans-serif'}`,
+    // The labels follow the text size of Accessibility (--font-scale is a plain factor).
+    font: `${Math.round(10 * (parseFloat(v('--font-scale')) || 1))}px ${cs.fontFamily || 'sans-serif'}`,
   };
 }
 

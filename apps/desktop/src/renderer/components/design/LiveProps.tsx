@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DesignSelection, DesignSrc } from '../../../shared/design';
 import { t } from '../../i18n';
+import { Button, Textarea } from '../../ui';
 import { Icon } from '../Icon';
 import { tagName } from './names';
 
@@ -33,21 +34,23 @@ export function LiveProps(props: {
             .slice(0, 4)
             .reverse()
             .map((p) => (
-              <button
+              <Button
                 key={p.src}
-                className="link"
+                variant="ghost"
+                size="sm"
                 onClick={() => props.onParent(p.src)}
                 title={p.text}
               >
                 {tagName(p.tag)}
-              </button>
+              </Button>
             ))}
         </div>
       )}
       <p className="dz-muted">{t('dzLiveSelHint')}</p>
-      <textarea
+      <Textarea
         value={text}
         rows={4}
+        aria-label={t('dzLiveAskLabel')}
         placeholder={t('dzLiveAskPh')}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -57,18 +60,23 @@ export function LiveProps(props: {
           }
         }}
       />
-      <div className="dz-live-chips">
+      <div className="dz-live-chips" role="group" aria-label={t('dzLiveSuggestLabel')}>
         {t('dzLiveSuggest')
           .split(',')
           .map((s) => (
-            <button key={s} onClick={() => setText(s)}>
+            <Button key={s} size="sm" onClick={() => setText(s)}>
               {s.replace(/:\s*$/, '')}
-            </button>
+            </Button>
           ))}
       </div>
-      <button className="primary" disabled={!text.trim()} onClick={ask}>
-        <Icon name="message" size={14} /> {t('dzAskAiDo')}
-      </button>
+      <Button
+        variant="primary"
+        disabled={!text.trim()}
+        start={<Icon name="message" size={14} />}
+        onClick={ask}
+      >
+        {t('dzAskAiDo')}
+      </Button>
     </div>
   );
 }

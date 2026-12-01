@@ -1,14 +1,21 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { ToolDecision } from '../../../shared/api';
-import { t } from '../../i18n';
+import { t, type Key } from '../../i18n';
 import { languageFor, monaco } from '../../monaco';
 import { monacoTheme } from '../../themes';
 import { useStore } from '../../store';
+import { Badge, Button, Kbd } from '../../ui';
+import type { BadgeTone } from '../../ui';
 import { Icon, type IconName } from '../Icon';
 import { ProviderLogo } from '../ProviderLogo';
 import { Markdown } from '../Markdown';
 import { QuestionCard } from '../AgentPlan';
 import type { ToolStep } from './types';
+import { ApprovalRow } from './ApprovalRow';
+import { GeneratedImages } from './GeneratedImages';
+import { announceApproval, announceQuestion, announceToolEnd, approvalText } from './agentA11y';
+import { nameDiffSides } from '../../readerTexts';
 
 export const TOOL_ICON: Record<string, IconName> = {
   list_dir: 'folder',
@@ -72,6 +79,14 @@ export const STATUS_ICON: Record<ToolStep['status'], IconName> = {
   approval: 'pause',
   ok: 'check',
   error: 'x',
+};
+
+/** Tone and text of each state: the icon and the word tell them apart without colour. */
+const STATUS_BADGE: Record<ToolStep['status'], { tone: BadgeTone; key: Key }> = {
+  running: { tone: 'info', key: 'toolStateRunning' },
+  approval: { tone: 'warn', key: 'toolStateApproval' },
+  ok: { tone: 'ok', key: 'toolStateOk' },
+  error: { tone: 'danger', key: 'toolStateError' },
 };
 
 /** Account a mail / Supabase / Vercel tool works on, when the AI picked one ("" for the one open in the panel). */
@@ -180,6 +195,7 @@ export function DiffView({ before, after, path }: { before: string; after: strin
       fontSize: 12,
     });
     diff.setModel({ original: a, modified: b });
+    nameDiffSides(diff, path);
     return () => {
       diff.dispose();
       a.dispose();
@@ -189,33 +205,135 @@ export function DiffView({ before, after, path }: { before: string; after: strin
   return <div className="tool-diff" ref={host} />;
 }
 
+type ToolStatus = ToolStep['status'];
+
+/**
+ * The state the card shows and, for one cross-fade, the one it just left. `moved` turns on at
+ * the first change: a card drawn from the history (already done) shows its state still.
+ */
+export function useStatusChange(status: ToolStatus): {
+  from: ToolStatus | null;
+  moved: boolean;
+  settled: () => void;
+} {
+  const [shown, setShown] = useState(status);
+  const [from, setFrom] = useState<ToolStatus | null>(null);
+  const [moved, setMoved] = useState(false);
+  if (shown !== status) {
+    // Adjusting state while rendering (React's "previous props" pattern): no extra frame.
+    setFrom(shown);
+    setShown(status);
+    setMoved(true);
+  }
+  return { from, moved, settled: useCallback(() => setFrom(null), []) };
+}
+
+/** The state icon: the old one fades out under the new one, which fades in (pops on success). */
+function StatusIcon({ status }: { status: ToolStatus }) {
+  const { from, moved, settled } = useStatusChange(status);
+  const icon = (s: ToolStatus) => (
+    <Icon name={STATUS_ICON[s]} size={12} className={s === 'running' ? 'spin-slow' : undefined} />
+  );
+  return (
+    <span className="tool-status-ico">
+      {from && from !== status && (
+        <span key={`out-${from}`} className="tool-status-out" onAnimationEnd={settled}>
+          {icon(from)}
+        </span>
+      )}
+      <span key={status} className={moved ? `tool-status-in ${status}` : undefined}>
+        {icon(status)}
+      </span>
+    </span>
+  );
+}
+
 export const ToolCard = memo(function ToolCard({
   step,
   rid,
   onDecide: decideFor,
   onAnswer,
+  live = false,
 }: {
   step: ToolStep;
   rid?: string;
+  /**
+   * F6.2.3: the answer is being written now. A quick tool may first be drawn already done;
+   * in a live answer its end is still said (once). From the history it is not.
+   */
+  live?: boolean;
   onDecide: (toolCallId: string, d: ToolDecision, rid?: string) => void;
   onAnswer: (toolCallId: string, answer: string[] | null, rid?: string) => void;
 }) {
   const onDecide = (d: ToolDecision) => decideFor(step.id, d, rid);
+  // Stable while the step is the same: the question card does not get a new function per token.
+  const answerQuestion = useCallback(
+    (a: string[] | null) => onAnswer(step.id, a, rid),
+    [onAnswer, step.id, rid],
+  );
   const [open, setOpen] = useState(step.status === 'approval');
   useEffect(() => {
     if (step.status === 'approval') setOpen(true);
   }, [step.status]);
   const icon = TOOL_ICON[step.name] ?? 'wrench';
+  const asking = step.status === 'approval' && step.name !== 'ask_user';
+  // Enter only on the card itself (a focused button keeps its own Enter); Esc anywhere in it but
+  // a text field. Both stop here so the chat does not also act on them.
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const el = e.target as HTMLElement;
+    if (e.key === 'Enter' && el === e.currentTarget) {
+      e.preventDefault();
+      e.stopPropagation();
+      onDecide('approve');
+    } else if (e.key === 'Escape' && !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) {
+      e.preventDefault();
+      e.stopPropagation();
+      onDecide('deny');
+    }
+  };
   const p = step.preview;
+  // Only a card that appears while the agent works rises in; one from the history is just there.
+  const fresh = useRef(step.status === 'running' || step.status === 'approval').current;
+  // It shakes once when it fails in front of the user, not when it was drawn already failed.
+  const failed = useStatusChange(step.status).moved && step.status === 'error';
+  // F6.2.3: an approval or a question is said once, when it appears (the focus does not move;
+  // Alt+A goes to it); the end of a tool, as detail. A card from the history says nothing.
+  const asked = step.status === 'approval' && step.name === 'ask_user' ? p?.question?.question : '';
+  useEffect(() => {
+    if (asking) announceApproval(step);
+    else if (asked) announceQuestion(asked);
+    // Only when the card starts to wait: `step` changes with every token of other tools.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asking, asked]);
+  const was = useRef(step.status);
+  useEffect(() => {
+    const before = was.current;
+    was.current = step.status;
+    const changed = before !== step.status && (before === 'running' || before === 'approval');
+    // First drawn already done (`before` is its own state) inside an answer being written.
+    if (changed || (live && before === step.status)) announceToolEnd(step);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step.status]);
+  const warningId = useId();
+  const warned = Boolean(open && p?.warning && step.status === 'approval');
   return (
-    <div className={`tool-card ${step.status} ${p?.risk ? `risk-${p.risk}` : ''}`}>
-      <button
-        type="button"
-        className="tool-head plain-btn"
+    <div
+      className={`tool-card ${step.status} ${p?.risk ? `risk-${p.risk}` : ''}${fresh ? ' tool-card-in' : ''}${failed ? ' tool-card-failed' : ''}`}
+      // While it waits, the card itself takes the focus: Enter approves, Esc denies.
+      tabIndex={asking ? 0 : undefined}
+      role={asking ? 'group' : undefined}
+      // F6.2.3 (A-06): named by what is asked and its risk, not by a fixed text.
+      aria-label={asking ? approvalText(step) : undefined}
+      aria-describedby={asking && warned ? warningId : undefined}
+      onKeyDown={asking ? onKey : undefined}
+    >
+      <Button
+        variant="ghost"
+        className="tool-head"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <span className="tool-icon">
+        <span className="tool-icon" aria-hidden="true">
           <Icon name={icon} size={14} />
         </span>
         {step.agent && (
@@ -228,25 +346,23 @@ export const ToolCard = memo(function ToolCard({
         <span className="tool-arg" title={toolTitle(step)}>
           {toolTitle(step)}
         </span>
-        <span className="tool-status">
-          {step.summary ? `${step.summary} ` : ''}
-          <Icon
-            name={STATUS_ICON[step.status]}
-            size={13}
-            className={step.status === 'running' ? 'spin-slow' : undefined}
-          />
-        </span>
-        <span className={`tool-chevron ${open ? 'open' : ''}`}>
+        {step.summary && <span className="tool-summary">{step.summary}</span>}
+        <Badge
+          tone={STATUS_BADGE[step.status].tone}
+          className="tool-status"
+          icon={<StatusIcon status={step.status} />}
+        >
+          {t(STATUS_BADGE[step.status].key)}
+        </Badge>
+        <span className={`tool-chevron ${open ? 'open' : ''}`} aria-hidden="true">
           <Icon name="chevron" size={12} />
         </span>
-      </button>
+      </Button>
       {open && (
         <div className="tool-body">
           {p?.warning && step.status === 'approval' && (
-            <div className={`tool-warning ${p.risk ?? 'medium'}`}>
-              <span className="tool-risk">
-                {p.risk === 'high' ? t('riskHigh') : t('riskMedium')}
-              </span>
+            <div id={warningId} className={`tool-warning ${p.risk ?? 'medium'}`}>
+              <Icon name={p.risk === 'high' ? 'shield' : 'warning'} size={14} />
               <span>{p.warning}</span>
             </div>
           )}
@@ -294,33 +410,36 @@ export const ToolCard = memo(function ToolCard({
             ))}
         </div>
       )}
+      {/* F6.4.4: the pictures generate_image made, named by what was asked for. */}
+      <GeneratedImages step={step} />
       {step.status === 'approval' && step.name === 'ask_user' && p?.question && (
-        <QuestionCard q={p.question} onAnswer={(a) => onAnswer(step.id, a, rid)} />
+        <QuestionCard q={p.question} onAnswer={answerQuestion} />
       )}
-      {step.status === 'approval' && step.name !== 'ask_user' && (
-        <div className="tool-actions" role="alert" aria-label={t('approve')}>
-          <button className="primary" onClick={() => onDecide('approve')}>
-            <Icon name="check" size={14} /> {t('approve')}
-          </button>
-          {!p?.noAlways && (
-            // "Always" for run_command only covers this exact command (approvalKey in main/agent.ts).
-            <button
-              title={
-                step.name === 'run_command'
-                  ? t('approveAlwaysCmdTitle')
-                  : step.name === 'delegate_to_ai'
-                    ? t('approveAlwaysDelegateTitle')
-                    : t('approveAlwaysTitle')
-              }
-              onClick={() => onDecide('always')}
-            >
-              {step.name === 'run_command' ? t('approveAlwaysCmd') : t('approveAlways')}
-            </button>
-          )}
-          <button className="danger" onClick={() => onDecide('deny')}>
-            <Icon name="x" size={14} /> {t('reject')}
-          </button>
-        </div>
+      {asking && (
+        <ApprovalRow
+          label={t('approvalCardLabel', { name: step.name })}
+          onDecide={onDecide}
+          risk={p?.risk}
+          always={
+            p?.noAlways
+              ? undefined
+              : // "Always" for run_command only covers this exact command (approvalKey in main/agent.ts).
+                {
+                  label: step.name === 'run_command' ? t('approveAlwaysCmd') : t('approveAlways'),
+                  tooltip:
+                    step.name === 'run_command'
+                      ? t('approveAlwaysCmdTitle')
+                      : step.name === 'delegate_to_ai'
+                        ? t('approveAlwaysDelegateTitle')
+                        : t('approveAlwaysTitle'),
+                }
+          }
+          hint={
+            <>
+              <Kbd keys="Enter" /> {t('approvalEnter')} · <Kbd keys="Esc" /> {t('approvalEsc')}
+            </>
+          }
+        />
       )}
     </div>
   );

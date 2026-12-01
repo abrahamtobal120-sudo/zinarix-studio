@@ -7,13 +7,15 @@ import {
   type OutlineRow,
 } from '../../shared/outline';
 import { t } from '../i18n';
+import { Button, IconButton, Input, PanelState } from '../ui';
 import { getMainEditor, useStore } from '../store';
 import { rowRange, scrollToRow } from '../virtualList';
+import { targetRowHeight } from '../a11yPrefs';
 import { Icon } from './Icon';
-import { useDocumentSymbols } from './SymbolCrumbs';
+import { useDocumentSymbolsState } from './SymbolCrumbs';
 
-/** Height of a .tree-row (03-layout.css). */
-const ROW = 24;
+/** Height of a .tree-row at 100 % text (03-layout.css); both grow with the text size (F6.3.2). */
+const ROW_BASE = 24;
 const OPEN_KEY = 'zinarix.outline.open';
 
 function savedOpen(): boolean {
@@ -38,6 +40,7 @@ function goTo(row: OutlineRow): void {
  * It follows the cursor, a click goes to the symbol, and it stays closed until asked for.
  */
 export function Outline() {
+  const ROW = useStore((s) => targetRowHeight(ROW_BASE, s.prefs));
   const active = useStore((s) => s.active);
   // The cursor in the store follows the focused group; the outline describes the main one.
   const cursor = useStore((s) => (s.editorFocus === 1 && s.split ? null : s.cursor));
@@ -46,7 +49,7 @@ export function Outline() {
   const [filter, setFilter] = useState('');
   const [view, setView] = useState({ top: 0, height: 0 });
   const listRef = useRef<HTMLDivElement>(null);
-  const symbols = useDocumentSymbols(active, open);
+  const { symbols, loading } = useDocumentSymbolsState(active, open);
 
   const toggle = (next: boolean) => {
     setOpen(next);
@@ -89,7 +92,7 @@ export function Outline() {
     if (!el || current < 0 || el.matches(':hover') || el.contains(document.activeElement)) return;
     const top = scrollToRow(current, el.scrollTop, el.clientHeight, ROW);
     if (top !== null) el.scrollTop = top;
-  }, [current]);
+  }, [current, ROW]);
 
   const flip = (row: OutlineRow) =>
     setCollapsed((c) => {
@@ -130,32 +133,35 @@ export function Outline() {
   return (
     <section className={`outline${open ? ' open' : ''}`} aria-label={t('outline')}>
       <div className="outline-head">
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           className="outline-toggle"
           aria-expanded={open}
           aria-controls="outline-list"
           onClick={() => toggle(!open)}
+          start={
+            <span className={`twisty${open ? ' open' : ''}`} aria-hidden="true">
+              <Icon name="chevron" size={12} />
+            </span>
+          }
         >
-          <span className={`twisty${open ? ' open' : ''}`}>
-            <Icon name="chevron" size={12} />
-          </span>
           {t('outline')}
-        </button>
+        </Button>
         {open && parents.length > 0 && !filter && (
-          <button
+          <IconButton
+            size="sm"
             className="outline-action"
-            title={allClosed ? t('outlineExpandAll') : t('outlineCollapseAll')}
             aria-label={allClosed ? t('outlineExpandAll') : t('outlineCollapseAll')}
+            icon={<Icon name={allClosed ? 'chevronDown' : 'chevron'} size={14} />}
             onClick={() => setCollapsed(allClosed ? new Set() : new Set(parents))}
-          >
-            <Icon name={allClosed ? 'chevronDown' : 'chevron'} size={14} />
-          </button>
+          />
         )}
       </div>
       {open && (
         <>
           {symbols.length > 0 && (
-            <input
+            <Input
               className="outline-filter"
               type="search"
               value={filter}
@@ -180,8 +186,9 @@ export function Outline() {
           <div
             id="outline-list"
             className="outline-list"
-            role="tree"
-            aria-label={t('outline')}
+            // A tree holds only tree items: the loading and empty states go in a plain box.
+            role={rows.length ? 'tree' : undefined}
+            aria-label={rows.length ? t('outline') : undefined}
             ref={listRef}
             onScroll={(ev) => {
               const top = ev.currentTarget.scrollTop;
@@ -189,13 +196,26 @@ export function Outline() {
             }}
           >
             {rows.length === 0 ? (
-              <p className="outline-empty">
-                {symbols.length
-                  ? t('outlineNoMatch')
-                  : active
-                    ? t('outlineEmpty')
-                    : t('outlineNoFile')}
-              </p>
+              symbols.length === 0 && loading ? (
+                <PanelState
+                  kind="loading"
+                  rows={3}
+                  label={t('outlineLoading')}
+                  className="outline-state"
+                />
+              ) : (
+                <PanelState
+                  kind="empty"
+                  className="outline-state"
+                  title={
+                    symbols.length
+                      ? t('outlineNoMatch')
+                      : active
+                        ? t('outlineEmpty')
+                        : t('outlineNoFile')
+                  }
+                />
+              )
             ) : (
               <div className="tree-rows" role="none" style={{ height: rows.length * ROW }}>
                 {rows.slice(range.start, range.end).map((row, i) => {
@@ -216,6 +236,7 @@ export function Outline() {
                       onClick={() => goTo(row)}
                       onKeyDown={(k) => onKey(k, row, index)}
                     >
+                      {/* eslint-disable-next-line no-restricted-syntax -- the arrow is a mouse shortcut for Right/Left on the tree row */}
                       <span
                         className={`twisty${row.open ? ' open' : ''}`}
                         onClick={(ev) => {

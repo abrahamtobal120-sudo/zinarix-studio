@@ -3,6 +3,7 @@ import type { DesignApp, DesignSessionView } from '../../../shared/design';
 import { t } from '../../i18n';
 import { api, setState } from '../../store';
 import { askInChat } from '../Chat';
+import { Button, Input, Select, Spinner, Tooltip } from '../../ui';
 import { Icon } from '../Icon';
 import { detectRunTasks, runTask, type RunTask } from '../RunPanel';
 
@@ -145,71 +146,77 @@ export function LiveSetup(props: {
         <p>{t('dzLiveText')}</p>
 
         {view.apps.length > 1 && (
-          <label className="dz-live-row">
-            <span>{t('dzLiveApp')}</span>
-            <select
+          <div className="dz-live-row">
+            <span id="dz-live-app">{t('dzLiveApp')}</span>
+            <Select
+              aria-labelledby="dz-live-app"
               value={app.dir}
               onChange={(e) => setDir(e.target.value)}
               disabled={busy || waited !== null}
-            >
-              {view.apps.map((a) => (
-                <option key={a.dir} value={a.dir}>
-                  {(a.dir || '.') + ' — ' + a.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={view.apps.map((a) => ({
+                value: a.dir,
+                label: (a.dir || '.') + ' — ' + a.label,
+              }))}
+            />
+          </div>
         )}
 
         {found && waited === null && (
           <div className="dz-live-found">
             <Icon name="check" size={14} /> {t('dzLiveFound', { url: found })}
-            <button className="primary" disabled={busy} onClick={() => void connect(found)}>
+            <Button variant="primary" disabled={busy} onClick={() => void connect(found)}>
               {t('dzLiveShowFound')}
-            </button>
+            </Button>
           </div>
         )}
 
         <div className="dz-empty-actions">
           {waited === null ? (
-            <button
-              className={found ? '' : 'primary'}
+            <Button
+              variant={found ? 'secondary' : 'primary'}
               disabled={!task || busy}
+              start={<Icon name="play" size={14} />}
               onClick={() => void start()}
             >
-              <Icon name="play" size={14} /> {t('dzLiveStart')}
-            </button>
+              {t('dzLiveStart')}
+            </Button>
           ) : (
-            <button
+            <Button
               onClick={() => {
                 cancel.current = true;
                 setWaited(null);
               }}
             >
               {t('dzLiveCancel')}
-            </button>
+            </Button>
           )}
           {app.built && (
-            <button
-              disabled={busy || waited !== null}
-              onClick={() => void built()}
-              title={t('dzLiveBuiltTitle')}
-            >
-              {t('dzLiveBuilt', { dir: app.built })}
-            </button>
+            <Tooltip content={t('dzLiveBuiltTitle')}>
+              <Button disabled={busy || waited !== null} onClick={() => void built()}>
+                {t('dzLiveBuilt', { dir: app.built })}
+              </Button>
+            </Tooltip>
           )}
-          <button onClick={() => askInChat(t('dzAiNotYet', { kind: app.label }))}>
-            <Icon name="message" size={14} /> {t('dzAskAi')}
-          </button>
-          <button onClick={props.onExit}>{t('dzExit')}</button>
+          <Button
+            start={<Icon name="message" size={14} />}
+            onClick={() => askInChat(t('dzAiNotYet', { kind: app.label }))}
+          >
+            {t('dzAskAi')}
+          </Button>
+          <Button onClick={props.onExit}>{t('dzExit')}</Button>
         </div>
+        {task === undefined && waited === null && (
+          <p className="dz-live-note">
+            <Spinner size="sm" label={t('dzLiveLooking')} />
+          </p>
+        )}
         {task && waited === null && (
           <p className="dz-live-note">{t('dzLiveStartCmd', { cmd: task.command })}</p>
         )}
         {task === null && <p className="dz-live-note">{t('dzLiveNoTask')}</p>}
         {waited !== null && (
           <p className="dz-live-note" role="status">
-            {t('dzLiveWaiting', { s: waited })}
+            <Spinner size="sm" /> {t('dzLiveWaiting', { s: waited })}
           </p>
         )}
 
@@ -220,30 +227,31 @@ export function LiveSetup(props: {
             void connect(url);
           }}
         >
-          <span>{t('dzLiveManual')}</span>
-          <input
+          <span id="dz-live-manual">{t('dzLiveManual')}</span>
+          <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             spellCheck={false}
-            aria-label={t('dzLiveManual')}
+            aria-labelledby="dz-live-manual"
           />
-          <button type="submit" disabled={busy}>
+          <Button type="submit" loading={busy}>
             {t('dzLiveConnect')}
-          </button>
+          </Button>
         </form>
 
         {problem && (
           <div className="dz-live-problem" role="alert">
             <Icon name="warning" size={14} /> <span>{problem}</span>
-            <button
-              className="link"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => {
                 setState({ panelOpen: true });
                 askInChat(t('dzLiveFixAi', { kind: app.label, problem }));
               }}
             >
               {t('dzAskAiDo')}
-            </button>
+            </Button>
           </div>
         )}
       </div>

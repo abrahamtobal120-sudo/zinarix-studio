@@ -1,5 +1,6 @@
 import type { InstalledExtension } from '../shared/devtools';
 import { extThemeId, langConfig, snippetItems, themeToApp } from '../shared/extContrib';
+import { errText } from './errText';
 import { addLanguageFiles, monaco } from './monaco';
 import { api, applyTheme, getState } from './store';
 import {
@@ -33,6 +34,17 @@ function notify(): void {
 
 export function installedExtensions(): InstalledExtension[] {
   return installed;
+}
+
+/** False until the first read of the installed list has answered. */
+let loaded = false;
+/** Why the last read of the installed list failed, or null when it worked. */
+let listError: string | null = null;
+export function extensionsLoaded(): boolean {
+  return loaded;
+}
+export function extensionsListError(): string | null {
+  return listError;
 }
 
 export function onExtensions(fn: () => void): () => void {
@@ -182,9 +194,12 @@ function registerSnippets(list: InstalledExtension[]): void {
 export async function loadExtensions(): Promise<InstalledExtension[]> {
   try {
     installed = await api().extensions.list();
-  } catch {
+    listError = null;
+  } catch (e) {
     installed = [];
+    listError = errText(e);
   }
+  loaded = true;
   const enabled = installed.filter((e) => e.enabled);
   for (const ext of enabled) registerLanguages(ext);
   registerSnippets(enabled);

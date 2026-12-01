@@ -22,6 +22,7 @@ describe('secret scanning', () => {
       `const password = "${fake('hunter2', 'hunter2')}";`,
       `const password = process.env.PASSWORD;`,
       fake('-----BEGIN ', 'OPENSSH PRIVATE KEY-----'),
+      'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW',
     ].join('\n');
     const f = scanSecretsInText('src/config.ts', text);
     expect(f.map((x) => x.title)).toEqual([
@@ -147,5 +148,55 @@ describe('port scan limits', () => {
     ]);
     expect(parsePorts('22,80-82')).toEqual([22, 80, 81, 82]);
     expect(parsePorts('1-65535')).toHaveLength(2048);
+  });
+});
+
+describe('examples are not secrets', () => {
+  it('skips placeholders in hints, docs and UI texts, and keeps real-looking values', () => {
+    const text = [
+      `throw new Error('URL de Redis no válida (redis://[usuario:contraseña@]host:puerto/db).');`,
+      `description: 'mongodb://[user:password@]host:port/db',`,
+      `placeholder: '${fake('-----BEGIN ', 'PRIVATE KEY-----')}…',`,
+      `placeholder: '{"type":"service_account",…}',`,
+      `password: 'Contraseña',`,
+      `password: 'Password',`,
+      `autoComplete: mode ? 'new-password' : 'current-password',`,
+      fake('-----BEGIN ', 'RSA PRIVATE KEY-----'),
+    ].join('\n');
+    expect(scanSecretsInText('src/hints.ts', text)).toEqual([]);
+    const real = [
+      `DATABASE_URL=${fake('postgres://app:', 'S3cr3tPass', '@db.example.com/app')}`,
+      `const password = "${fake('supersecret', 'value')}";`,
+    ].join('\n');
+    expect(scanSecretsInText('src/real.ts', real).map((f) => f.title)).toEqual([
+      'Contraseña en una URL de conexión',
+      'Contraseña o secreto escrito en el código',
+    ]);
+  });
+});
+
+describe('project scan scope', () => {
+  it('says how much third-party code it left out, so two reports compare fairly', async () => {
+    const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { scanProject } = await import('../src/main/security.js');
+    const root = mkdtempSync(join(tmpdir(), 'zs-sec-scope-'));
+    const files = ['src/a.ts', 'vendor/lib/x.js', 'vendor/lib/y.js', 'third_party/z.c'];
+    for (const f of files) {
+      mkdirSync(join(root, f, '..'), { recursive: true });
+      writeFileSync(join(root, f), 'export const a = 1;\n');
+    }
+    const ws = {
+      root,
+      listFiles: async () => files,
+      resolve: (p: string) => join(root, p),
+    } as unknown as Parameters<typeof scanProject>[0];
+    const r = await scanProject(ws, ['secrets']);
+    expect(r.notes).toContain('Archivos revisados: 1 (se respetan .gitignore y carpetas pesadas).');
+    const note = r.notes.find((n) => n.startsWith('Código de terceros'));
+    expect(note).toContain('3 archivos');
+    expect(note).toContain('vendor/');
+    expect(note).toContain('third_party/');
   });
 });

@@ -81,6 +81,7 @@ afterEach(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+// zinarix-ignore: valor falso de la prueba
 const ana = { email: 'ana@example.com', password: 'secreto-123', name: 'Ana' };
 
 describe('the Zinarix account in the app', () => {

@@ -1,6 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import type { DesignSelection, DesignSrc } from '../../../shared/design';
 import { t } from '../../i18n';
+import {
+  Button,
+  Field,
+  IconButton,
+  Input,
+  SegmentedControl,
+  Select,
+  Textarea,
+  Tooltip,
+} from '../../ui';
 import { Icon } from '../Icon';
 import { tagName } from './names';
 
@@ -21,7 +31,7 @@ const px = (v: string | undefined) => {
 
 const FONTS: [string, string][] = [
   ['', 'dzFontPage'],
-  ['system-ui, sans-serif', 'Sistema'],
+  ['system-ui, sans-serif', 'dzFontSystem'],
   ['Arial, Helvetica, sans-serif', 'Arial'],
   ['Verdana, sans-serif', 'Verdana'],
   ["'Trebuchet MS', sans-serif", 'Trebuchet'],
@@ -92,13 +102,15 @@ function NumberField(props: {
   };
   return (
     <span className="dz-num">
-      <button
+      <IconButton
+        size="sm"
+        label={t('dzLess', { what: props.label })}
+        tooltip={false}
+        icon="−"
         onClick={() => props.onChange(Math.max(props.min ?? -9999, props.value - 1))}
-        aria-label={`${props.label} −`}
-      >
-        −
-      </button>
-      <input
+      />
+      <Input
+        className="dz-num-input"
         type="number"
         value={text}
         min={props.min}
@@ -108,12 +120,13 @@ function NumberField(props: {
         onBlur={(e) => commit(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && commit((e.target as HTMLInputElement).value)}
       />
-      <button
+      <IconButton
+        size="sm"
+        label={t('dzMore', { what: props.label })}
+        tooltip={false}
+        icon="+"
         onClick={() => props.onChange(Math.min(props.max ?? 9999, props.value + 1))}
-        aria-label={`${props.label} +`}
-      >
-        +
-      </button>
+      />
       {props.unit && <span className="dz-unit">{props.unit}</span>}
     </span>
   );
@@ -129,21 +142,31 @@ function Section(props: {
   return (
     <section className="dz-sec">
       <header>
-        <button className="dz-sec-toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-          <span className={`dz-twisty ${open ? 'open' : ''}`}>
-            <Icon name="chevron" size={11} />
-          </span>
+        <Button
+          variant="ghost"
+          className="dz-sec-toggle"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          start={
+            <span className={`dz-twisty ${open ? 'open' : ''}`} aria-hidden>
+              <Icon name="chevron" size={11} />
+            </span>
+          }
+        >
           {props.title}
-        </button>
+        </Button>
         {props.onReset && (
-          <button
-            className="link dz-reset"
-            onClick={props.onReset}
-            disabled={!props.canReset}
-            title={t('dzResetTitle')}
-          >
-            {t('dzReset')}
-          </button>
+          <Tooltip content={t('dzResetTitle')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="dz-reset"
+              onClick={props.onReset}
+              disabled={!props.canReset}
+            >
+              {t('dzReset')}
+            </Button>
+          </Tooltip>
         )}
       </header>
       {open && <div className="dz-sec-body">{props.children}</div>}
@@ -151,12 +174,65 @@ function Section(props: {
   );
 }
 
+/**
+ * One property: its name and its controls. Not a <label> around them: a click on the name
+ * would press the first control inside (the "−" of a number, say).
+ */
 function Row({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId();
   return (
-    <label className="dz-row">
-      <span className="dz-row-label">{label}</span>
-      <span className="dz-row-ctl">{children}</span>
-    </label>
+    <div className="dz-row">
+      <span className="dz-row-label" id={id}>
+        {label}
+      </span>
+      <div className="dz-row-ctl" role="group" aria-labelledby={id}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * F6.4.4: the text alternative of an image. Written to the file when the field is left or
+ * on Enter (one Undo step per change, not per key), with a warning while it is empty.
+ */
+function AltField({ alt, onAlt }: { alt: string | null; onAlt: (alt: string) => void }) {
+  const [text, setText] = useState(alt ?? '');
+  useEffect(() => setText(alt ?? ''), [alt]);
+  const warnId = useId();
+  const commit = (raw: string) => {
+    const next = raw.replace(/\s+/g, ' ').trim();
+    // Leaving the field unchanged writes nothing (so no empty step in the Undo list).
+    if (next !== (alt ?? '').trim()) onAlt(next);
+  };
+  const empty = !(alt ?? '').trim();
+  return (
+    <div className="dz-alt">
+      <Field label={t('dzAlt')} help={t('dzAltHelp')}>
+        <Textarea
+          className="dz-alt-input"
+          rows={3}
+          maxLength={1000}
+          value={text}
+          aria-describedby={empty ? warnId : undefined}
+          onChange={(e) => setText(e.target.value)}
+          onBlur={(e) => commit(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter saves (a text alternative is one line); Shift+Enter is not needed.
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commit((e.target as HTMLTextAreaElement).value);
+            }
+          }}
+        />
+      </Field>
+      {empty && (
+        <div className="dz-alt-warn" id={warnId}>
+          <Icon name="warning" size={13} />
+          <span>{alt === null ? t('dzAltMissing') : t('dzAltDecorative')}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -166,6 +242,8 @@ export function Properties(props: {
   setStyle: SetStyle;
   onEditText: () => void;
   onParent: (src: DesignSrc) => void;
+  /** F6.4.4: writes the alt attribute of the selected image. */
+  onAlt: (alt: string) => void;
 }) {
   const { sel, setStyle } = props;
   const st = sel.style;
@@ -194,23 +272,28 @@ export function Properties(props: {
               .slice(0, 4)
               .reverse()
               .map((p) => (
-                <button
+                <Button
                   key={p.src}
-                  className="link"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => props.onParent(p.src)}
                   title={p.text}
                 >
                   {tagName(p.tag)}
-                </button>
+                </Button>
               ))}
-            <span>›</span>
+            <span aria-hidden>›</span>
             <span>{tagName(sel.tag)}</span>
           </div>
         )}
         {sel.editable && (
-          <button className="dz-wide" onClick={props.onEditText}>
-            <Icon name="edit" size={13} /> {t('dzEditTextTitle')}
-          </button>
+          <Button
+            className="dz-wide"
+            start={<Icon name="edit" size={13} />}
+            onClick={props.onEditText}
+          >
+            {t('dzEditTextTitle')}
+          </Button>
         )}
         {isImage && (
           <div className="dz-note">
@@ -221,6 +304,12 @@ export function Properties(props: {
         )}
       </div>
 
+      {isImage && (
+        <Section title={t('dzSecAlt')}>
+          <AltField alt={sel.alt ?? null} onAlt={props.onAlt} />
+        </Section>
+      )}
+
       {hasText && !isImage && (
         <Section
           title={t('dzSecText')}
@@ -228,16 +317,17 @@ export function Properties(props: {
           canReset={has(TEXT_KEYS)}
         >
           <Row label={t('dzFont')}>
-            <select
+            <Select
+              aria-label={t('dzFont')}
               value={FONTS.some(([v]) => v === family) ? family : ''}
               onChange={(e) => setStyle({ 'font-family': e.target.value || null })}
             >
               {FONTS.map(([v, l]) => (
                 <option key={v} value={v} style={v ? { fontFamily: v } : undefined}>
-                  {l.startsWith('dz') ? t(l as 'dzFontPage') : l}
+                  {l.startsWith('dz') ? t(l as 'dzFontPage' | 'dzFontSystem') : l}
                 </option>
               ))}
-            </select>
+            </Select>
           </Row>
           <Row label={t('dzSize')}>
             <NumberField
@@ -250,7 +340,8 @@ export function Properties(props: {
             />
           </Row>
           <Row label={t('dzColor')}>
-            <input
+            <Input
+              className="dz-color"
               type="color"
               value={color.hex}
               onChange={(e) => setStyle({ color: e.target.value })}
@@ -259,56 +350,48 @@ export function Properties(props: {
           </Row>
           <Row label={t('dzStyle')}>
             <span className="dz-seg">
-              <button
-                className={bold ? 'on' : ''}
-                aria-pressed={bold}
+              <IconButton
+                size="sm"
+                label={t('dzBold')}
+                icon={<b>B</b>}
+                pressed={bold}
                 onClick={() => setStyle({ 'font-weight': bold ? '400' : '700' })}
-                title={t('dzBold')}
-              >
-                <b>B</b>
-              </button>
-              <button
-                className={italic ? 'on' : ''}
-                aria-pressed={italic}
+              />
+              <IconButton
+                size="sm"
+                label={t('dzItalic')}
+                icon={<i>I</i>}
+                pressed={italic}
                 onClick={() => setStyle({ 'font-style': italic ? 'normal' : 'italic' })}
-                title={t('dzItalic')}
-              >
-                <i>I</i>
-              </button>
-              <button
-                className={underline ? 'on' : ''}
-                aria-pressed={underline}
+              />
+              <IconButton
+                size="sm"
+                label={t('dzUnderline')}
+                icon={<u>U</u>}
+                pressed={underline}
                 onClick={() => setStyle({ 'text-decoration': underline ? 'none' : 'underline' })}
-                title={t('dzUnderline')}
-              >
-                <u>U</u>
-              </button>
+              />
             </span>
           </Row>
           <Row label={t('dzAlign')}>
-            <span className="dz-seg">
-              {(
+            <SegmentedControl
+              size="sm"
+              label={t('dzAlign')}
+              value={align === 'start' ? 'left' : align}
+              onValueChange={(v) => setStyle({ 'text-align': v })}
+              options={(
                 [
                   ['left', 'dzAlignLeft', '⯇'],
                   ['center', 'dzAlignCenter', '≡'],
                   ['right', 'dzAlignRight', '⯈'],
                   ['justify', 'dzAlignJustify', '☰'],
                 ] as const
-              ).map(([v, l, g]) => (
-                <button
-                  key={v}
-                  className={align === v || (v === 'left' && align === 'start') ? 'on' : ''}
-                  onClick={() => setStyle({ 'text-align': v })}
-                  title={t(l)}
-                  aria-label={t(l)}
-                >
-                  {g}
-                </button>
-              ))}
-            </span>
+              ).map(([v, l, g]) => ({ value: v, label: g, 'aria-label': t(l) }))}
+            />
           </Row>
           <Row label={t('dzLineHeight')}>
-            <select
+            <Select
+              aria-label={t('dzLineHeight')}
               value={lh}
               onChange={(e) => setStyle({ 'line-height': e.target.value || null })}
             >
@@ -317,7 +400,7 @@ export function Properties(props: {
               <option value="1.15">1.15</option>
               <option value="1.5">1.5</option>
               <option value="2">2</option>
-            </select>
+            </Select>
           </Row>
         </Section>
       )}
@@ -328,22 +411,25 @@ export function Properties(props: {
         canReset={has(BOX_KEYS)}
       >
         <Row label={t('dzBackground')}>
-          <input
+          <Input
+            className="dz-color"
             type="color"
             value={bg.clear ? '#ffffff' : bg.hex}
             onChange={(e) => setStyle({ 'background-color': e.target.value })}
             aria-label={t('dzBackground')}
           />
-          <button
-            className="link"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setStyle({ 'background-color': 'transparent', background: null })}
             disabled={bg.clear}
           >
             {t('dzNoColor')}
-          </button>
+          </Button>
         </Row>
         <Row label={t('dzRadius')}>
-          <input
+          <Input
+            className="dz-range"
             type="range"
             min={0}
             max={60}
@@ -354,7 +440,8 @@ export function Properties(props: {
           <span className="dz-unit">{px(st['border-top-left-radius'])} px</span>
         </Row>
         <Row label={t('dzBorder')}>
-          <select
+          <Select
+            aria-label={t('dzBorder')}
             value={
               sel.inline['border-top-width']
                 ? sel.inline['border-top-width']
@@ -377,10 +464,11 @@ export function Properties(props: {
             <option value="none">{t('dzBorderNone')}</option>
             <option value="1px">{t('dzBorderThin')}</option>
             <option value="3px">{t('dzBorderThick')}</option>
-          </select>
+          </Select>
         </Row>
         <Row label={t('dzShadow')}>
-          <select
+          <Select
+            aria-label={t('dzShadow')}
             value={SHADOWS.some(([v]) => v === shadow) ? shadow : ''}
             onChange={(e) => setStyle({ 'box-shadow': e.target.value || null })}
           >
@@ -390,10 +478,11 @@ export function Properties(props: {
                 {t(l as 'dzShadowNone')}
               </option>
             ))}
-          </select>
+          </Select>
         </Row>
         <Row label={t('dzOpacity')}>
-          <input
+          <Input
+            className="dz-range"
             type="range"
             min={10}
             max={100}
@@ -447,7 +536,8 @@ export function Properties(props: {
           />
         </Row>
         <Row label={t('dzWidth')}>
-          <select
+          <Select
+            aria-label={t('dzWidth')}
             value={sel.inline['width'] ?? ''}
             onChange={(e) => setStyle({ width: e.target.value || null })}
           >
@@ -460,7 +550,7 @@ export function Properties(props: {
               !['100%', '75%', '50%', '25%'].includes(sel.inline['width']) && (
                 <option value={sel.inline['width']}>{sel.inline['width']}</option>
               )}
-          </select>
+          </Select>
         </Row>
         <div className="dz-note">
           {t('dzSpaceNote', { w: Math.round(sel.rect.width), h: Math.round(sel.rect.height) })}

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { RewindFileView, TurnDiffFileView } from '../../shared/api';
 import { hunks, type Hunk } from '../../shared/checkpoints';
 import { errText } from '../errText';
 import { t } from '../i18n';
 import { api, openFile, reloadFromDisk, toast } from '../store';
+import { Badge, Button, IconButton, PanelState } from '../ui';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
 import './diff-review.css';
@@ -33,14 +34,26 @@ export function DiffReview({
   /** path → rejected block numbers. */
   const [rejected, setRejected] = useState<Record<string, number[]>>({});
   const [saving, setSaving] = useState(false);
+  /** Bumped by "Retry" to load the diff again. */
+  const [attempt, setAttempt] = useState(0);
   const body = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let live = true;
     api()
       .ai.turnDiff(conversationId, turn, folder)
-      .then(setFiles)
-      .catch((e) => setError(errText(e)));
-  }, [conversationId, turn, folder]);
+      .then((f) => live && setFiles(f))
+      .catch((e) => live && setError(errText(e)));
+    return () => {
+      live = false;
+    };
+  }, [conversationId, turn, folder, attempt]);
+
+  const retry = () => {
+    setError(null);
+    setFiles(null);
+    setAttempt((n) => n + 1);
+  };
 
   const blocks = useMemo(
     () =>
@@ -48,6 +61,16 @@ export function DiffReview({
     [files],
   );
   const total = [...blocks.values()].reduce((n, h) => n + h.length, 0);
+  /** Place of each file's first block among all of them: the blocks come in one after the other. */
+  const firstOrder = useMemo(() => {
+    let n = 0;
+    return new Map(
+      (files ?? []).map((f) => [
+        f.path,
+        (n += blocks.get(f.path)!.length) - blocks.get(f.path)!.length,
+      ]),
+    );
+  }, [files, blocks]);
   const nRejected = Object.values(rejected).reduce((n, r) => n + r.length, 0);
 
   const toggle = (path: string, index: number, reject: boolean) =>
@@ -97,9 +120,11 @@ export function DiffReview({
           </span>
         )}
         <span className="spacer" />
-        <button onClick={onClose} aria-label={t('close')} title={t('close')}>
-          <Icon name="close" size={14} />
-        </button>
+        <IconButton
+          icon={<Icon name="close" size={14} />}
+          aria-label={t('close')}
+          onClick={onClose}
+        />
       </div>
       {commands > 0 && (
         <p className="rewind-warn" role="note">
@@ -110,19 +135,34 @@ export function DiffReview({
         {files && files.length > 1 && (
           <nav className="diff-review-files" aria-label={t('reviewFiles')}>
             {files.map((f, i) => (
-              <button key={f.path} onClick={() => jump(i)} title={f.path}>
+              <Button key={f.path} variant="ghost" size="sm" onClick={() => jump(i)} title={f.path}>
                 <span className="diff-review-name">{f.path.split(/[\\/]/).pop()}</span>
                 {(rejected[f.path]?.length ?? 0) > 0 && (
-                  <span className="diff-review-badge">{rejected[f.path]!.length}</span>
+                  <Badge tone="danger" icon={<Icon name="undo" size={10} />}>
+                    {rejected[f.path]!.length}
+                  </Badge>
                 )}
-              </button>
+              </Button>
             ))}
           </nav>
         )}
         <div className="diff-review-body" ref={body} aria-busy={files === null && !error}>
-          {error && <div className="diff-review-empty">{error}</div>}
-          {!error && files === null && <div className="diff-review-empty">{t('loading')}</div>}
-          {files?.length === 0 && <div className="diff-review-empty">{t('reviewNothing')}</div>}
+          {error && (
+            <PanelState
+              kind="error"
+              message={t('reviewLoadError')}
+              detail={error}
+              onRetry={retry}
+            />
+          )}
+          {!error && files === null && <PanelState kind="loading" rows={6} />}
+          {!error && files?.length === 0 && (
+            <PanelState
+              kind="empty"
+              icon={<Icon name="check" size={20} />}
+              title={t('reviewNothing')}
+            />
+          )}
           {files?.map((f, i) => (
             <section key={f.path} className="diff-review-file" data-file={i}>
               <header>
@@ -140,16 +180,26 @@ export function DiffReview({
                       : ''}
                 </span>
                 <span className="spacer" />
-                <button onClick={() => void openFile(f.path)}>
-                  <Icon name="file" size={12} /> {t('gitOpenFile')}
-                </button>
-                <button onClick={() => setFile(f.path, false)}>{t('reviewKeepAll')}</button>
-                <button onClick={() => setFile(f.path, true)}>{t('reviewUndoAll')}</button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  start={<Icon name="file" size={12} />}
+                  onClick={() => void openFile(f.path)}
+                >
+                  {t('gitOpenFile')}
+                </Button>
+                <Button size="sm" onClick={() => setFile(f.path, false)}>
+                  {t('reviewKeepAll')}
+                </Button>
+                <Button size="sm" onClick={() => setFile(f.path, true)}>
+                  {t('reviewUndoAll')}
+                </Button>
               </header>
-              {blocks.get(f.path)!.map((h) => (
+              {blocks.get(f.path)!.map((h, k) => (
                 <HunkView
                   key={h.index}
                   hunk={h}
+                  order={firstOrder.get(f.path)! + k}
                   rejected={rejected[f.path]?.includes(h.index) ?? false}
                   onToggle={(r) => toggle(f.path, h.index, r)}
                 />
@@ -161,10 +211,16 @@ export function DiffReview({
       <div className="diff-review-foot">
         <span className="dim">{t('reviewHint')}</span>
         <span className="spacer" />
-        <button onClick={onClose}>{t('cancel')}</button>
-        <button className="primary" disabled={!nRejected || saving} onClick={() => void apply()}>
-          <Icon name="check" size={13} /> {t('reviewApply', { n: nRejected })}
-        </button>
+        <Button onClick={onClose}>{t('cancel')}</Button>
+        <Button
+          variant="primary"
+          disabled={!nRejected}
+          loading={saving}
+          start={<Icon name="check" size={13} />}
+          onClick={() => void apply()}
+        >
+          {t('reviewApply', { n: nRejected })}
+        </Button>
       </div>
     </ModalShell>
   );
@@ -172,40 +228,61 @@ export function DiffReview({
 
 const strip = (s: string) => s.replace(/\r?\n$/, '');
 
+/** Blocks that come in one after the other; from this one on they come in together. */
+const STAGGERED = 10;
+
 function HunkView({
   hunk,
+  order,
   rejected,
   onToggle,
 }: {
   hunk: Hunk;
+  /** Place among every block of the review (for the staggered entrance). */
+  order: number;
   rejected: boolean;
   onToggle: (rejected: boolean) => void;
 }) {
+  /** Times "Keep" was pressed: each one pops its check again. */
+  const [kept, setKept] = useState(0);
   return (
-    <div className={`diff-review-hunk${rejected ? ' rejected' : ''}`}>
+    <div
+      className={`diff-review-hunk${rejected ? ' rejected' : ''}`}
+      style={{ '--hunk-i': Math.min(order, STAGGERED - 1) } as CSSProperties}
+    >
       <div className="diff-review-hunk-head">
         <code>
           @@ −{hunk.oldStart} +{hunk.newStart} @@ · +{hunk.added} −{hunk.removed}
         </code>
         <span className="spacer" />
-        <button
-          aria-pressed={!rejected}
-          className={rejected ? '' : 'on'}
-          onClick={() => onToggle(false)}
+        <Button
+          size="sm"
+          pressed={!rejected}
+          start={
+            <span key={kept} className={kept ? 'diff-keep-mark m-pop' : 'diff-keep-mark'}>
+              <Icon name="check" size={12} />
+            </span>
+          }
+          onClick={() => {
+            setKept((n) => n + 1);
+            onToggle(false);
+          }}
         >
-          <Icon name="check" size={12} /> {t('reviewKeep')}
-        </button>
-        <button
-          aria-pressed={rejected}
-          className={rejected ? 'on' : ''}
+          {t('reviewKeep')}
+        </Button>
+        <Button
+          size="sm"
+          pressed={rejected}
+          start={<Icon name="undo" size={12} />}
           onClick={() => onToggle(true)}
         >
-          <Icon name="undo" size={12} /> {t('reviewUndo')}
-        </button>
+          {t('reviewUndo')}
+        </Button>
       </div>
       <pre>
         {hunk.lines.map((l, k) => (
           <div key={k} className={`l-${l.kind}`}>
+            {/* The sign carries the state, so the diff also reads in grayscale. */}
             <span className="sign">{l.kind === 'add' ? '+' : l.kind === 'del' ? '−' : ' '}</span>
             {strip(l.text) || ' '}
           </div>
@@ -259,6 +336,9 @@ export function RewindDialog({
     >
       <b id="rewind-title">{t('rewindTitle')}</b>
       <p className="dim">{t('rewindIntro', { n: edits })}</p>
+      {preview && !files && !error && (
+        <PanelState kind="loading" rows={3} label={t('rewindLoading')} />
+      )}
       {files && files.length > 0 && (
         <ul className="rewind-files" aria-label={t('rewindFilesTitle')}>
           {files.map((f) => (
@@ -271,11 +351,7 @@ export function RewindDialog({
         </ul>
       )}
       {files?.length === 0 && edits > 0 && <p className="dim">{t('rewindNoFiles')}</p>}
-      {error && (
-        <p className="rewind-warn" role="alert">
-          <Icon name="warning" size={13} /> {error}
-        </p>
-      )}
+      {error && <PanelState kind="error" message={t('rewindPreviewError')} detail={error} />}
       {edited > 0 && (
         <p className="rewind-warn" role="note">
           <Icon name="warning" size={13} /> {t('rewindEditedWarn', { n: edited })}
@@ -287,12 +363,19 @@ export function RewindDialog({
         </p>
       )}
       <div className="rewind-options">
-        <button className="primary" onClick={() => pick('both')} autoFocus>
-          <Icon name="undo" size={13} /> {t('rewindBoth')}
-        </button>
-        <button onClick={() => pick('code')}>{t('rewindCode')}</button>
-        <button onClick={() => pick('chat')}>{t('rewindChat')}</button>
-        <button onClick={onClose}>{t('cancel')}</button>
+        <Button
+          variant="primary"
+          start={<Icon name="undo" size={13} />}
+          onClick={() => pick('both')}
+          autoFocus
+        >
+          {t('rewindBoth')}
+        </Button>
+        <Button onClick={() => pick('code')}>{t('rewindCode')}</Button>
+        <Button onClick={() => pick('chat')}>{t('rewindChat')}</Button>
+        <Button variant="ghost" onClick={onClose}>
+          {t('cancel')}
+        </Button>
       </div>
     </ModalShell>
   );

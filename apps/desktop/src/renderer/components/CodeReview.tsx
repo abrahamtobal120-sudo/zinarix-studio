@@ -14,7 +14,21 @@ import { errText } from '../errText';
 import { t, type Key } from '../i18n';
 import { openLink } from '../links';
 import { api, attachToChat, newRequestId, openFile, toast, useStore } from '../store';
-import { Icon } from './Icon';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  PanelState,
+  ProgressBar,
+  SegmentedControl,
+  Select,
+  Spinner,
+  type BadgeTone,
+} from '../ui';
+import { Icon, type IconName } from './Icon';
 import { ModalShell } from './ModalShell';
 import './code-review.css';
 
@@ -25,6 +39,24 @@ const SEV_KEY = {
   medium: 'crSevMedium',
   low: 'crSevLow',
 } as const satisfies Record<ReviewSeverityView, Key>;
+/** Each severity has an icon besides its color, so it reads without color too. */
+const SEV_ICON: Record<ReviewSeverityView, IconName> = {
+  critical: 'x',
+  high: 'warning',
+  medium: 'flag',
+  low: 'info',
+};
+const SEV_TONE: Record<ReviewSeverityView, BadgeTone> = {
+  critical: 'danger',
+  high: 'danger',
+  medium: 'warn',
+  low: 'info',
+};
+const SOURCES = [
+  { value: 'local', icon: 'edit', label: 'crSrcLocal' },
+  { value: 'branch', icon: 'branch', label: 'crSrcBranch' },
+  { value: 'pr', icon: 'github', label: 'crSrcPr' },
+] as const satisfies readonly { value: ReviewSourceView['kind']; icon: IconName; label: Key }[];
 const CAT_KEY = {
   bug: 'crCatBug',
   security: 'crCatSecurity',
@@ -279,10 +311,9 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
       return n.filter((x, k) => x || k === 0).slice(0, 3);
     });
 
-  const pct =
-    progress && progress.phase !== 'done' && progress.total
-      ? Math.round((progress.done / progress.total) * 100)
-      : 0;
+  /** Share of the work done, or null while it cannot be known yet (the bar then just moves). */
+  const ratio =
+    progress && progress.phase !== 'done' && progress.total ? progress.done / progress.total : null;
 
   return (
     <ModalShell onClose={onClose} className="code-review" labelledBy="code-review-title">
@@ -290,57 +321,49 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
         <h2 id="code-review-title">
           <Icon name="shield" size={16} /> {t('crTitle')}
         </h2>
-        <button
-          className="icon-btn"
-          title={t('crClose')}
+        <IconButton
+          icon={<Icon name="close" size={16} />}
           aria-label={t('crClose')}
           onClick={onClose}
-        >
-          <Icon name="close" size={16} />
-        </button>
+        />
       </header>
 
       {history.length > 0 && (
-        <label className="cr-field cr-history" inert={running ? true : undefined}>
-          <Icon name="clock" size={14} /> {t('crHistory')}
-          <select
-            value={result && history.some((h) => h.id === result.id) ? result.id : ''}
-            onChange={(e) => void openSaved(e.target.value)}
-          >
-            <option value="">{t('crNewReview')}</option>
-            {history.map((h) => (
-              <option key={h.id} value={h.id}>
-                {new Date(h.at).toLocaleString()} —{' '}
-                {t('crHistoryItem', { title: h.title, n: h.findings })}
-                {h.published ? ` (${t('crHistoryPublished')})` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="cr-history" inert={running ? true : undefined}>
+          <Icon name="clock" size={14} />
+          <Field label={t('crHistory')} className="cr-history-field">
+            <Select
+              value={result && history.some((h) => h.id === result.id) ? result.id : ''}
+              onChange={(e) => void openSaved(e.target.value)}
+            >
+              <option value="">{t('crNewReview')}</option>
+              {history.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {new Date(h.at).toLocaleString()} —{' '}
+                  {t('crHistoryItem', { title: h.title, n: h.findings })}
+                  {h.published ? ` (${t('crHistoryPublished')})` : ''}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
       )}
 
       <div className="cr-setup" inert={running ? true : undefined}>
-        <div className="cr-sources" role="radiogroup" aria-label={t('crSource')}>
-          {(['local', 'branch', 'pr'] as const).map((k) => (
-            <button
-              key={k}
-              role="radio"
-              aria-checked={kind === k}
-              className={kind === k ? 'on' : ''}
-              onClick={() => setKind(k)}
-            >
-              <Icon
-                name={k === 'local' ? 'edit' : k === 'branch' ? 'branch' : 'github'}
-                size={14}
-              />{' '}
-              {t(k === 'local' ? 'crSrcLocal' : k === 'branch' ? 'crSrcBranch' : 'crSrcPr')}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          className="cr-sources"
+          label={t('crSource')}
+          value={kind}
+          onValueChange={setKind}
+          options={SOURCES.map((s) => ({
+            value: s.value,
+            icon: <Icon name={s.icon} size={14} />,
+            label: t(s.label),
+          }))}
+        />
         {kind === 'branch' && (
-          <label className="cr-field">
-            {t('crBase')}
-            <select value={base} onChange={(e) => setBase(e.target.value)}>
+          <Field label={t('crBase')} className="cr-field">
+            <Select value={base} onChange={(e) => setBase(e.target.value)}>
               {branches
                 .filter((b) => !b.current)
                 .map((b) => (
@@ -348,22 +371,26 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                     {b.name}
                   </option>
                 ))}
-            </select>
-          </label>
+            </Select>
+          </Field>
         )}
-        {kind === 'pr' && (
-          <label className="cr-field">
-            {t('crPr')}
-            {prErr ? (
-              <span className="cr-warn">
-                <Icon name="warning" size={13} /> {t('crPrError', { err: prErr })}
-              </span>
-            ) : !prs ? (
-              <span className="cr-dim">…</span>
-            ) : !prs.length ? (
-              <span className="cr-dim">{t('crNoPrs')}</span>
-            ) : (
-              <select value={prNo ?? ''} onChange={(e) => setPrNo(Number(e.target.value))}>
+        {kind === 'pr' &&
+          (prErr || !prs || !prs.length ? (
+            <div className="cr-field">
+              <span>{t('crPr')}</span>
+              {prErr ? (
+                <span className="cr-warn" role="alert">
+                  <Icon name="warning" size={13} /> {t('crPrError', { err: prErr })}
+                </span>
+              ) : !prs ? (
+                <Spinner size="sm" label={t('loading')} />
+              ) : (
+                <span className="cr-dim">{t('crNoPrs')}</span>
+              )}
+            </div>
+          ) : (
+            <Field label={t('crPr')} className="cr-field">
+              <Select value={prNo ?? ''} onChange={(e) => setPrNo(Number(e.target.value))}>
                 {prs.map((p) => (
                   <option key={p.number} value={p.number}>
                     #{p.number} {p.title}
@@ -371,15 +398,14 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                     {p.draft ? ` (${t('crDraft')})` : ''}
                   </option>
                 ))}
-              </select>
-            )}
-          </label>
-        )}
-        <div className="cr-field">
-          <span>{t('crModels')}</span>
+              </Select>
+            </Field>
+          ))}
+        <div className="cr-field" role="group" aria-labelledby="cr-models-label">
+          <span id="cr-models-label">{t('crModels')}</span>
           <div className="cr-models">
             {[...reviewers, ...(reviewers.length < 3 ? [''] : [])].map((m, i) => (
-              <select
+              <Select
                 key={i}
                 aria-label={t('crReviewerN', { n: i + 1 })}
                 value={m}
@@ -391,18 +417,19 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                     {id}
                   </option>
                 ))}
-              </select>
+              </Select>
             ))}
           </div>
           <span className="cr-dim">{t('crModelsHint')}</span>
         </div>
         <div className="cr-field cr-row">
-          <label className="cr-check">
-            <input type="checkbox" checked={verify} onChange={(e) => setVerify(e.target.checked)} />
-            {t('crVerify')}
-          </label>
+          <Checkbox
+            label={t('crVerify')}
+            checked={verify}
+            onChange={(e) => setVerify(e.target.checked)}
+          />
           {verify && (
-            <select
+            <Select
               aria-label={t('crVerifier')}
               value={verifier}
               onChange={(e) => setVerifier(e.target.value)}
@@ -413,47 +440,51 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                   {id}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
-          <label className="cr-check">
-            <input
-              type="checkbox"
-              checked={security}
-              onChange={(e) => setSecurity(e.target.checked)}
-            />
-            {t('crSecurity')}
-          </label>
+          <Checkbox
+            label={t('crSecurity')}
+            checked={security}
+            onChange={(e) => setSecurity(e.target.checked)}
+          />
         </div>
       </div>
 
       <div className="cr-actions">
         {running ? (
           <>
-            <div className="cr-progress" role="status">
-              <span>
+            <div className="cr-progress">
+              <span role="status">
                 {progress?.phase === 'verify'
                   ? t('crVerifying', { done: progress.done, total: progress.total })
                   : progress?.phase === 'review'
                     ? t('crReviewing', { done: progress.done, total: progress.total })
                     : t('crPreparing')}
               </span>
-              <div className="cr-bar">
-                <div style={{ width: `${pct}%` }} />
-              </div>
+              <ProgressBar value={ratio} label={t('crTitle')} size="sm" />
             </div>
-            <button onClick={cancel}>{t('crCancel')}</button>
+            <Button onClick={cancel}>{t('crCancel')}</Button>
           </>
         ) : (
-          <button className="primary" disabled={!source} onClick={() => void start()}>
-            <Icon name="play" size={14} /> {result ? t('crRunAgain') : t('crRun')}
-          </button>
+          <Button
+            variant="primary"
+            disabled={!source}
+            start={<Icon name="play" size={14} />}
+            onClick={() => void start()}
+          >
+            {result ? t('crRunAgain') : t('crRun')}
+          </Button>
         )}
       </div>
 
       {error && (
-        <div className="cr-error" role="alert">
-          <Icon name="warning" size={14} /> {error}
-        </div>
+        <PanelState
+          kind="error"
+          className="cr-error"
+          message={t('crRunFailed')}
+          detail={error}
+          onRetry={source ? () => void start() : undefined}
+        />
       )}
 
       {result && (
@@ -472,14 +503,17 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
             </span>
             <span className="spacer" />
             {SEVERITIES.map((s) => (
-              <button
+              <Button
                 key={s}
-                className={`cr-chip sev-${s} ${minSev === s ? 'on' : ''}`}
+                size="sm"
+                className={`cr-chip sev-${s}`}
+                pressed={minSev === s}
+                start={<Icon name={SEV_ICON[s]} size={12} />}
                 title={t('crFilterFrom', { sev: t(SEV_KEY[s]) })}
                 onClick={() => setMinSev(s)}
               >
                 {t(SEV_KEY[s])} {counts[s]}
-              </button>
+              </Button>
             ))}
           </div>
           {!!result.guidance?.length && (
@@ -498,33 +532,42 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
             </div>
           ))}
           {!shown.length && (
-            <div className="cr-empty">
-              <Icon name="check" size={16} /> {t('crNone')}
-            </div>
+            <PanelState
+              kind="empty"
+              className="cr-empty"
+              icon={<Icon name="check" size={20} />}
+              title={t('crNone')}
+            />
           )}
           <ul className="cr-list">
             {shown.map((f) => (
               <li key={f.id} className={`cr-finding sev-${f.severity}`}>
                 <div className="cr-finding-head">
                   {result.canPublish && (
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       aria-label={t('crPick')}
                       checked={picked.has(f.id)}
                       onChange={() => toggle(f.id)}
                     />
                   )}
-                  <span className={`cr-sev sev-${f.severity}`}>{t(SEV_KEY[f.severity])}</span>
+                  <Badge
+                    tone={SEV_TONE[f.severity]}
+                    icon={<Icon name={SEV_ICON[f.severity]} size={11} />}
+                  >
+                    {t(SEV_KEY[f.severity])}
+                  </Badge>
                   <span className="cr-cat">{t(CAT_KEY[f.category])}</span>
                   <strong className="cr-ftitle">{f.title}</strong>
                 </div>
-                <button
-                  className="link cr-where"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="cr-where"
                   title={t('crOpenAt')}
                   onClick={() => void openFile(f.file, { line: f.line, column: 1 })}
                 >
                   {f.file}:{f.line}
-                </button>
+                </Button>
                 {f.detail && <p className="cr-detail">{f.detail}</p>}
                 {f.fix && (
                   <p className="cr-fix">
@@ -541,8 +584,10 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                   </span>
                   {f.source === 'ai' && <span className="cr-dim">{f.models.join(' · ')}</span>}
                   <span className="spacer" />
-                  <button
-                    className="link"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    start={<Icon name="agent" size={13} />}
                     onClick={() => {
                       attachToChat({
                         source: `review:${f.file}:${f.line}`,
@@ -551,12 +596,17 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                       toast(t('crAttached'));
                     }}
                   >
-                    <Icon name="agent" size={13} /> {t('crFixWithAgent')}
-                  </button>
+                    {t('crFixWithAgent')}
+                  </Button>
                   {f.fingerprint && ignoring?.id !== f.id && (
-                    <button className="link" onClick={() => setIgnoring({ id: f.id, reason: '' })}>
-                      <Icon name="close" size={13} /> {t('crIgnore')}
-                    </button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      start={<Icon name="close" size={13} />}
+                      onClick={() => setIgnoring({ id: f.id, reason: '' })}
+                    >
+                      {t('crIgnore')}
+                    </Button>
                   )}
                 </div>
                 {ignoring?.id === f.id && (
@@ -567,7 +617,7 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                       void ignore(f, ignoring.reason);
                     }}
                   >
-                    <input
+                    <Input
                       autoFocus
                       maxLength={500}
                       placeholder={t('crIgnoreReason')}
@@ -581,12 +631,12 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                         }
                       }}
                     />
-                    <button type="submit" className="primary">
+                    <Button type="submit" variant="primary" size="sm">
                       {t('crIgnoreOk')}
-                    </button>
-                    <button type="button" onClick={() => setIgnoring(null)}>
+                    </Button>
+                    <Button size="sm" onClick={() => setIgnoring(null)}>
                       {t('crCancel')}
-                    </button>
+                    </Button>
                     <span className="cr-dim">{t('crIgnoreHint', { file: IGNORE_FILE })}</span>
                   </form>
                 )}
@@ -594,16 +644,18 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
             ))}
           </ul>
           <div className="cr-foot">
-            <button
+            <Button
+              start={<Icon name="copy" size={14} />}
               onClick={() => {
                 void navigator.clipboard.writeText(markdown(result));
                 toast(t('crCopied'));
               }}
             >
-              <Icon name="copy" size={14} /> {t('crCopyMd')}
-            </button>
+              {t('crCopyMd')}
+            </Button>
             {shown.length > 1 && (
-              <button
+              <Button
+                start={<Icon name="agent" size={14} />}
                 onClick={() => {
                   attachToChat({
                     source: `review:${result.id}`,
@@ -612,32 +664,34 @@ export function CodeReview({ onClose, branch }: { onClose: () => void; branch?: 
                   toast(t('crAttached'));
                 }}
               >
-                <Icon name="agent" size={14} /> {t('crFixAll', { n: shown.length })}
-              </button>
+                {t('crFixAll', { n: shown.length })}
+              </Button>
             )}
-            <button
-              className="icon-btn"
-              title={t('crDeleteReview')}
+            <IconButton
+              icon={<Icon name="trash" size={14} />}
               aria-label={t('crDeleteReview')}
               onClick={() => void deleteSaved()}
-            >
-              <Icon name="trash" size={14} />
-            </button>
+            />
             <span className="spacer" />
             {result.published ? (
-              <button className="link" onClick={() => openLink(result.published!)}>
-                <Icon name="external" size={14} /> {t('crSeePublished')}
-              </button>
+              <Button
+                variant="ghost"
+                start={<Icon name="external" size={14} />}
+                onClick={() => openLink(result.published!)}
+              >
+                {t('crSeePublished')}
+              </Button>
             ) : (
               result.canPublish && (
-                <button
-                  className="primary"
-                  disabled={!picked.size || publishing}
+                <Button
+                  variant="primary"
+                  disabled={!picked.size}
+                  loading={publishing}
+                  start={<Icon name="github" size={14} />}
                   onClick={() => void publish()}
                 >
-                  <Icon name="github" size={14} />{' '}
-                  {publishing ? '…' : t('crPublishN', { n: picked.size })}
-                </button>
+                  {t('crPublishN', { n: picked.size })}
+                </Button>
               )
             )}
           </div>

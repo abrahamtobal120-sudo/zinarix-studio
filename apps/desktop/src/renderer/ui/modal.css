@@ -1,0 +1,145 @@
+/* Modal (redesign F1.4.4). Only tokens. The backdrop keeps the old `.modal-backdrop` class, so the
+ * look of the veil still comes from styles/07-modals.css. */
+
+/* This rule corrects `.modal-backdrop`, which lives in the `features` layer: a rule in
+ * `components` could never win over it. The doubled class makes it win whatever the load order.
+ * (The veil starting under the title bar is done in styles/07-modals.css.) */
+@layer features {
+  .modal-backdrop.ui-modal-backdrop-full {
+    align-items: stretch;
+    padding: var(--space-4);
+  }
+  /* layer="studio": above Video Studio (--z-studio), under its confirmations and toasts. */
+  .modal-backdrop.ui-modal-backdrop-studio {
+    z-index: var(--z-vs-dialog);
+  }
+  /* F5.2.3: the veil fades in; the box comes in on its own (below). Two classes so it wins over
+   * the old animation of `.modal-backdrop` (07-modals.css) whatever the load order. */
+  .ui-modal-backdrop.modal-backdrop {
+    animation: m-fade-in var(--motion-short) var(--ease-enter);
+  }
+  /* The command palette drops in from above. */
+  .quick-pick.palette {
+    animation: m-drop-in var(--motion-short) var(--ease-enter);
+  }
+  html[data-motion='reduce'] .ui-modal-backdrop.modal-backdrop,
+  html[data-motion='reduce'] .quick-pick.palette {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
+
+  /* In-app confirmation (confirmDialog): above any other modal. Two classes, so it wins
+   * over `.modal-backdrop` (07-modals.css) whatever the load order. (Moved here from
+   * styles/19-whatsapp.css in F4.12.5.) */
+  .modal-backdrop.confirm-backdrop {
+    z-index: var(--z-confirm);
+    align-items: center;
+    padding-top: 0;
+  }
+  .ui-modal.confirm-dialog {
+    width: min(440px, 90vw);
+  }
+  /* The rewind dialog of DiffReview still draws its own box with this class. */
+  .confirm-dialog:where(:not(.ui-modal)) {
+    width: min(440px, 90vw);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    box-shadow: var(--elevation-4);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--space-3) + var(--space-0-5));
+  }
+  .confirm-message {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+    max-height: 50vh;
+    overflow-y: auto;
+  }
+}
+
+@layer components {
+  .ui-modal {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-width: 94vw;
+    max-height: calc(100vh - 16vh);
+    background: var(--bg-2);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-4);
+    /* F5.2.3: it grows from 0.96 while it rises --motion-distance, with a fade. */
+    animation: ui-modal-in var(--motion-medium) var(--ease-enter);
+  }
+  .ui-modal-sm {
+    width: 400px;
+  }
+  .ui-modal-md {
+    width: 560px;
+  }
+  .ui-modal-lg {
+    width: 820px;
+  }
+  .ui-modal-full {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+  }
+
+  .ui-modal-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+  }
+  .ui-modal-heading {
+    flex: 1;
+    min-width: 0;
+  }
+  .ui-modal-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .ui-modal-desc {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .ui-modal-close {
+    flex: none;
+  }
+  .ui-modal-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+  }
+  .ui-modal-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--border);
+  }
+
+  /* m-scale-in and m-rise-in at once: two animations on `transform` would not add up. */
+  @keyframes ui-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--motion-distance)) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* Reduced motion: a short fade instead of the slide and the growth. */
+  html[data-motion='reduce'] .ui-modal {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
+}

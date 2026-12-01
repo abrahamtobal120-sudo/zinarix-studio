@@ -4,6 +4,7 @@ import { confirmDialog } from '../confirm';
 import { t } from '../i18n';
 import { api, toast } from '../store';
 import { Icon } from './Icon';
+import { Button, IconButton, PanelState, Switch, Textarea } from '../ui';
 
 /** "name: command args" / "name: url" lines of the servers an MCP file would start. */
 async function projectServers(file: string): Promise<string[] | null> {
@@ -47,14 +48,18 @@ export function McpSection() {
   const [text, setText] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
+  /** The first answer decides between the skeleton, the list and the error (never an empty list). */
+  const [load, setLoad] = useState<'loading' | 'ok' | 'error'>('loading');
 
   const refresh = async () => {
     try {
       const r = await api().mcp.status();
       setServers(r.servers);
       setProject(r.project);
+      setLoad('ok');
     } catch {
-      // window closing
+      // Window closing, or the first status failed: a later poll that works shows the list.
+      setLoad((l) => (l === 'ok' ? l : 'error'));
     }
   };
 
@@ -136,13 +141,26 @@ export function McpSection() {
               ))}
             </div>
           )}
-          <button onClick={() => void toggleTrust(project)}>
+          <Button onClick={() => void toggleTrust(project)}>
             {project.trusted ? t('mcpUntrust') : t('mcpTrust')}
-          </button>
+          </Button>
         </div>
       )}
       <div className="mcp-list">
-        {servers.length === 0 && <p className="dim small">{t('mcpNone')}</p>}
+        {load === 'loading' && <PanelState kind="loading" />}
+        {load === 'error' && (
+          <PanelState
+            kind="error"
+            message={t('mcpLoadError')}
+            onRetry={() => {
+              setLoad('loading');
+              void refresh();
+            }}
+          />
+        )}
+        {load === 'ok' && servers.length === 0 && (
+          <PanelState kind="empty" icon={<Icon name="plug" size={20} />} title={t('mcpNone')} />
+        )}
         {servers.map((s) => (
           <div key={s.id} className="mcp-server">
             <div className="mcp-row">
@@ -154,31 +172,27 @@ export function McpSection() {
               <span className="mcp-state small">{state(s)}</span>
               <span className="mcp-actions">
                 {s.tools.length > 0 && (
-                  <button
+                  <Button
+                    size="sm"
                     aria-expanded={open === s.id}
                     onClick={() => setOpen(open === s.id ? null : s.id)}
                   >
                     {t('mcpTools')}
-                  </button>
+                  </Button>
                 )}
-                <button
-                  title={t('mcpRestart')}
+                <IconButton
+                  size="sm"
                   aria-label={`${t('mcpRestart')}: ${s.name}`}
+                  tooltip={t('mcpRestart')}
+                  icon={<Icon name="undo" size={13} />}
                   onClick={() => void api().mcp.restart(s.id).then(refresh)}
-                >
-                  <Icon name="undo" size={13} />
-                </button>
+                />
                 {s.scope === 'global' && (
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={!s.disabled}
-                      onChange={(e) =>
-                        void api().mcp.setEnabled(s.name, e.target.checked).then(refresh)
-                      }
-                    />
-                    {t('mcpEnabled')}
-                  </label>
+                  <Switch
+                    label={t('mcpEnabled')}
+                    checked={!s.disabled}
+                    onCheckedChange={(on) => void api().mcp.setEnabled(s.name, on).then(refresh)}
+                  />
                 )}
               </span>
             </div>
@@ -199,13 +213,13 @@ export function McpSection() {
       </div>
       {text === null ? (
         <div className="settings-sub">
-          <button onClick={() => void edit()}>
-            <Icon name="edit" size={13} /> {t('mcpEdit')}
-          </button>
+          <Button start={<Icon name="edit" size={13} />} onClick={() => void edit()}>
+            {t('mcpEdit')}
+          </Button>
         </div>
       ) : (
         <div className="mcp-editor">
-          <textarea
+          <Textarea
             spellCheck={false}
             aria-label={t('mcpEdit')}
             value={text}
@@ -222,11 +236,11 @@ export function McpSection() {
             </div>
           )}
           <div className="mcp-editor-bar">
-            <button className="primary" onClick={() => void save()}>
+            <Button variant="primary" onClick={() => void save()}>
               {t('cmdSave')}
-            </button>
-            <button onClick={() => setText(null)}>{t('cancel')}</button>
-            <button onClick={() => setText(EXAMPLE)}>{t('mcpExample')}</button>
+            </Button>
+            <Button onClick={() => setText(null)}>{t('cancel')}</Button>
+            <Button onClick={() => setText(EXAMPLE)}>{t('mcpExample')}</Button>
           </div>
           <p className="dim small">{t('mcpSecretsNote')}</p>
         </div>

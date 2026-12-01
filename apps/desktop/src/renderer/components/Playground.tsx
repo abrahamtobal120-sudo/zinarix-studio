@@ -27,11 +27,24 @@ import type { CodeLang } from '../../shared/playgroundCode';
 import { confirmDialog } from '../confirm';
 import { errText } from '../errText';
 import { tp, type PgKey } from '../i18nPlayground';
-import { api, newRequestId, toast, useStore } from '../store';
+import { api, newRequestId, setState, toast, useStore } from '../store';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  Modal,
+  PanelState,
+  Select,
+  Tabs,
+  Textarea,
+  Tooltip,
+} from '../ui';
 import { BuildView } from './PlaygroundBuild';
 import { Icon } from './Icon';
 import { Markdown } from './Markdown';
-import { ModalShell } from './ModalShell';
 import './playground.css';
 
 type Mode = 'single' | 'compare' | 'build';
@@ -144,13 +157,17 @@ export function PlaygroundPane({ visible }: { visible: boolean }) {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [adapters, setAdapters] = useState<Record<string, string | null>>({});
   const [templates, setTemplates] = useState<PromptTemplate[]>([]);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
   const [tplId, setTplId] = useState<string>('');
   const [loadedV, setLoadedV] = useState<number | null>(null);
   const [saveAs, setSaveAs] = useState<{ name: string; note: string } | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
-  const [code, setCode] = useState<{ model: string; lang: CodeLang; text: string | null } | null>(
-    null,
-  );
+  const [code, setCode] = useState<{
+    model: string;
+    lang: CodeLang;
+    text: string | null;
+    error?: string;
+  } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const slotsRef = useRef(slots);
   slotsRef.current = slots;
@@ -163,13 +180,18 @@ export function PlaygroundPane({ visible }: { visible: boolean }) {
     setSlots([blank(first), blank(second)]);
   }, [chatModels, defaultModel, slots.length]);
 
-  useEffect(() => {
-    const onMode = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
-    window.addEventListener(MODE_EVENT, onMode);
+  const loadTemplates = () => {
+    setTemplatesError(null);
     void api()
       .playground.templates()
       .then(setTemplates)
-      .catch(() => undefined);
+      .catch((e: unknown) => setTemplatesError(errText(e)));
+  };
+
+  useEffect(() => {
+    const onMode = (e: Event) => setMode((e as CustomEvent<Mode>).detail);
+    window.addEventListener(MODE_EVENT, onMode);
+    loadTemplates();
     return () => window.removeEventListener(MODE_EVENT, onMode);
   }, []);
 
@@ -337,13 +359,21 @@ export function PlaygroundPane({ visible }: { visible: boolean }) {
     setLoadedV(null);
   };
 
+  // Only the last request counts: an older answer (another language, or one that arrives after
+  // the dialog was closed) must not replace the newer one nor open the dialog again.
+  const codeSeq = useRef(0);
+  const closeCode = () => {
+    codeSeq.current++;
+    setCode(null);
+  };
   const openCode = async (model: string, lang: CodeLang = 'ts') => {
+    const id = ++codeSeq.current;
     setCode({ model, lang, text: null });
     try {
       const text = await api().playground.code(lang, request(model));
-      setCode({ model, lang, text });
+      if (codeSeq.current === id) setCode({ model, lang, text });
     } catch (e) {
-      setCode({ model, lang, text: `// ${errText(e)}` });
+      if (codeSeq.current === id) setCode({ model, lang, text: null, error: errText(e) });
     }
   };
 
@@ -371,449 +401,524 @@ export function PlaygroundPane({ visible }: { visible: boolean }) {
   return (
     <div className="pg" style={{ display: visible ? 'flex' : 'none' }}>
       <div className="pg-top">
-        <div className="pg-modes" role="tablist" aria-label={tp('pgTab')}>
-          {(['single', 'compare', 'build'] as const).map((m) => (
-            <button
-              key={m}
-              role="tab"
-              aria-selected={mode === m}
-              className={mode === m ? 'on' : ''}
-              onClick={() => setMode(m)}
-            >
+        <Tabs
+          className="pg-modes"
+          label={tp('pgTab')}
+          value={mode}
+          onValueChange={(v) => setMode(v as Mode)}
+          panelId="pg-view"
+          items={(['single', 'compare', 'build'] as const).map((m) => ({
+            value: m,
+            id: `pg-tab-${m}`,
+            icon: (
               <Icon
                 name={m === 'single' ? 'message' : m === 'compare' ? 'columns' : 'package'}
-                size={13}
+                size={14}
               />
-              {tp(
-                m === 'single' ? 'pgModeSingle' : m === 'compare' ? 'pgModeCompare' : 'pgModeBuild',
-              )}
-            </button>
-          ))}
-        </div>
+            ),
+            label: tp(
+              m === 'single' ? 'pgModeSingle' : m === 'compare' ? 'pgModeCompare' : 'pgModeBuild',
+            ),
+          }))}
+        />
         {mode !== 'build' && (
           <div className="pg-templates">
-            <label>
+            <label className="pg-templates-label" htmlFor="pg-template">
               {tp('pgTemplates')}
-              <select
-                value={tplId}
-                onChange={(e) => {
-                  setTplId(e.target.value);
-                  const t = templates.find((x) => x.id === e.target.value);
-                  if (t?.versions.length) loadVersion(t, t.versions[t.versions.length - 1]!.v);
-                  else setLoadedV(null);
-                }}
-              >
-                <option value="">{tp('pgTemplateNone')}</option>
-                {templates.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} (v{t.versions[t.versions.length - 1]?.v ?? 0})
-                  </option>
-                ))}
-              </select>
             </label>
+            <Select
+              id="pg-template"
+              className="pg-template-select"
+              value={tplId}
+              onChange={(e) => {
+                setTplId(e.target.value);
+                const t = templates.find((x) => x.id === e.target.value);
+                if (t?.versions.length) loadVersion(t, t.versions[t.versions.length - 1]!.v);
+                else setLoadedV(null);
+              }}
+            >
+              <option value="">{tp('pgTemplateNone')}</option>
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} (v{t.versions[t.versions.length - 1]?.v ?? 0})
+                </option>
+              ))}
+            </Select>
             {tpl && (
               <>
-                <button onClick={() => setVersionsOpen((o) => !o)} aria-expanded={versionsOpen}>
-                  <Icon name="history" size={13} /> {tp('pgVersions')}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  start={<Icon name="history" size={13} />}
+                  aria-expanded={versionsOpen}
+                  aria-controls="pg-versions"
+                  onClick={() => setVersionsOpen((o) => !o)}
+                >
+                  {tp('pgVersions')}
                   {loadedV !== null && ` · v${loadedV}`}
-                </button>
-                <button onClick={() => void save({ id: tpl.id })}>
-                  <Icon name="check" size={13} /> {tp('pgTemplateSave')}
-                </button>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  start={<Icon name="check" size={13} />}
+                  onClick={() => void save({ id: tpl.id })}
+                >
+                  {tp('pgTemplateSave')}
+                </Button>
               </>
             )}
-            <button onClick={() => setSaveAs({ name: '', note: '' })}>
-              <Icon name="plus" size={13} /> {tp('pgTemplateSaveAs')}
-            </button>
+            <Button
+              size="sm"
+              variant="secondary"
+              start={<Icon name="plus" size={13} />}
+              onClick={() => setSaveAs({ name: '', note: '' })}
+            >
+              {tp('pgTemplateSaveAs')}
+            </Button>
             {tpl && (
-              <button
-                className="danger"
-                title={tp('pgTemplateDelete')}
-                aria-label={tp('pgTemplateDelete')}
+              <IconButton
+                size="sm"
+                className="pg-danger"
+                label={tp('pgTemplateDelete')}
+                icon={<Icon name="trash" size={14} />}
                 onClick={() => void remove()}
-              >
-                <Icon name="trash" size={13} />
-              </button>
+              />
+            )}
+            {templatesError !== null && (
+              <span className="pg-inline-error" role="alert">
+                <Icon name="warning" size={13} />
+                {tp('pgTemplatesFail')}
+                <Button size="sm" variant="ghost" onClick={loadTemplates}>
+                  {tp('pgRetry')}
+                </Button>
+              </span>
             )}
           </div>
         )}
       </div>
 
-      {versionsOpen && tpl && (
-        <ol className="pg-versions">
-          {[...tpl.versions].reverse().map((v, i, arr) => {
-            const prev = arr[i + 1];
-            const d = prev ? versionDelta(prev.params, v.params) : null;
-            return (
-              <li key={v.v}>
-                <strong>v{v.v}</strong>
-                <span>{new Date(v.savedAt).toLocaleString()}</span>
-                {v.model && <code>{v.model}</code>}
-                {d && <span className="pg-delta">{tp('pgVersionDelta', d)}</span>}
-                {v.note && <em>{v.note}</em>}
-                {loadedV === v.v ? (
-                  <span className="pg-tag">{tp('pgVersionCurrent')}</span>
-                ) : (
-                  <button onClick={() => loadVersion(tpl, v.v)}>{tp('pgVersionLoad')}</button>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-
-      {mode === 'build' ? (
-        <BuildView models={chatModels} />
-      ) : !chatModels.length ? (
-        <div className="pg-empty">{tp('pgNoModels')}</div>
-      ) : (
-        <div className="pg-body">
-          <aside className="pg-side" aria-label={tp('pgParams')}>
-            <label className="pg-field">
-              <span>{tp('pgSystem')}</span>
-              <textarea
-                rows={4}
-                value={system}
-                placeholder={tp('pgSystemPh')}
-                onChange={(e) => setSystem(e.target.value)}
-              />
-            </label>
-            <fieldset className="pg-params">
-              <legend>{tp('pgParams')}</legend>
-              <NumberKnob
-                label={tp('pgTemperature')}
-                value={temperature}
-                onChange={setTemperature}
-                min={0}
-                max={2}
-                step={0.05}
-                initial={1}
-              />
-              <NumberKnob
-                label={tp('pgTopP')}
-                value={topP}
-                onChange={setTopP}
-                min={0}
-                max={1}
-                step={0.01}
-                initial={0.95}
-              />
-              {(temperature !== undefined || topP !== undefined) && (
-                <p className="pg-hint">{tp('pgSamplingWarn')}</p>
-              )}
-              <label className="pg-row">
-                <span>{tp('pgMaxTokens')}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={1000000}
-                  placeholder={tp('pgDefault')}
-                  value={maxTokens ?? ''}
-                  onChange={(e) =>
-                    setMaxTokens(
-                      e.target.value ? Math.max(1, Math.trunc(+e.target.value)) : undefined,
-                    )
-                  }
-                />
-              </label>
-              <label className="pg-row">
-                <span>{tp('pgThinking')}</span>
-                <select
-                  value={reasoning}
-                  onChange={(e) => setReasoning(e.target.value as Reasoning | '')}
-                >
-                  <option value="">{tp('pgThinkingOff')}</option>
-                  <option value="low">{tp('pgThinkingLow')}</option>
-                  <option value="medium">{tp('pgThinkingMedium')}</option>
-                  <option value="high">{tp('pgThinkingHigh')}</option>
-                </select>
-              </label>
-            </fieldset>
-            <div className="pg-field">
-              <div className="pg-label-row">
-                <span>{tp('pgSchema')}</span>
-                {schema ? (
-                  <button className="link" onClick={() => setSchema('')}>
-                    {tp('pgSchemaClear')}
-                  </button>
-                ) : (
-                  <button className="link" onClick={() => setSchema(SCHEMA_EXAMPLE)}>
-                    {tp('pgSchemaExample')}
-                  </button>
-                )}
-              </div>
-              <textarea
-                rows={schema ? 8 : 2}
-                className="mono"
-                aria-label={tp('pgSchema')}
-                spellCheck={false}
-                value={schema}
-                aria-invalid={Boolean(parsedSchema.error)}
-                onChange={(e) => setSchema(e.target.value)}
-              />
-              <p className={parsedSchema.error ? 'pg-hint err' : 'pg-hint'}>
-                {parsedSchema.error ?? tp('pgSchemaHint')}
-              </p>
-              {parsedSchema.schema && (
-                <label className="pg-check" title={strictOk ? undefined : tp('pgStrictOff')}>
-                  <input
-                    type="checkbox"
-                    checked={strict && strictOk}
-                    disabled={!strictOk}
-                    onChange={(e) => setStrict(e.target.checked)}
-                  />
-                  {tp('pgStrict')}
-                </label>
-              )}
-            </div>
-            <div className="pg-field">
-              <div className="pg-label-row">
-                <span>{tp('pgTools')}</span>
-                {!toolsText && (
-                  <button className="link" onClick={() => setToolsText(TOOLS_EXAMPLE)}>
-                    {tp('pgToolsExample')}
-                  </button>
-                )}
-              </div>
-              <textarea
-                rows={toolsText ? 8 : 2}
-                className="mono"
-                aria-label={tp('pgTools')}
-                spellCheck={false}
-                value={toolsText}
-                aria-invalid={Boolean(tools.error)}
-                onChange={(e) => setToolsText(e.target.value)}
-              />
-              <p className={tools.error ? 'pg-hint err' : 'pg-hint'}>
-                {tools.error ? tp('pgToolsInvalid', { error: tools.error }) : tp('pgToolsHint')}
-              </p>
-            </div>
-          </aside>
-
-          <section className="pg-main">
-            <div className="pg-models">
-              {(mode === 'compare' ? slots : slots.slice(0, 1)).map((s, i) => (
-                <div key={i} className="pg-model">
-                  <select
-                    aria-label={mode === 'compare' ? tp('pgModelN', { n: i + 1 }) : tp('pgModel')}
-                    value={s.model}
-                    disabled={running}
-                    onChange={(e) => setSlotModel(i, e.target.value)}
-                  >
-                    {!chatModels.includes(s.model) && <option value={s.model}>{s.model}</option>}
-                    {chatModels.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                  {mode === 'compare' && slots.length > 2 && (
-                    <button
-                      className="icon"
-                      title={tp('pgRemoveModel')}
-                      aria-label={tp('pgRemoveModel')}
-                      disabled={running}
-                      onClick={() => setSlots((l) => l.filter((_, j) => j !== i))}
+      <div className="pg-view" id="pg-view" role="tabpanel" aria-labelledby={`pg-tab-${mode}`}>
+        {versionsOpen && tpl && (
+          <ol className="pg-versions" id="pg-versions">
+            {[...tpl.versions].reverse().map((v, i, arr) => {
+              const prev = arr[i + 1];
+              const d = prev ? versionDelta(prev.params, v.params) : null;
+              return (
+                <li key={v.v}>
+                  <strong>v{v.v}</strong>
+                  <span>{new Date(v.savedAt).toLocaleString()}</span>
+                  {v.model && <code>{v.model}</code>}
+                  {d && <span className="pg-delta">{tp('pgVersionDelta', d)}</span>}
+                  {v.note && <em>{v.note}</em>}
+                  {loadedV === v.v ? (
+                    <span className="pg-tag">{tp('pgVersionCurrent')}</span>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={`${tp('pgVersionLoad')} v${v.v}`}
+                      onClick={() => loadVersion(tpl, v.v)}
                     >
-                      <Icon name="x" size={13} />
-                    </button>
+                      {tp('pgVersionLoad')}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        {mode === 'build' ? (
+          <BuildView models={chatModels} />
+        ) : !chatModels.length ? (
+          <PanelState
+            kind="empty"
+            icon={<Icon name="plug" size={20} />}
+            title={tp('pgNoModelsTitle')}
+            hint={tp('pgNoModels')}
+            action={
+              <Button variant="primary" onClick={() => setState({ modal: { kind: 'providers' } })}>
+                {tp('pgOpenProviders')}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="pg-body">
+            <aside className="pg-side" aria-label={tp('pgParams')}>
+              <Field label={tp('pgSystem')}>
+                <Textarea
+                  rows={4}
+                  value={system}
+                  placeholder={tp('pgSystemPh')}
+                  onChange={(e) => setSystem(e.target.value)}
+                />
+              </Field>
+              <fieldset className="pg-params">
+                <legend>{tp('pgParams')}</legend>
+                <NumberKnob
+                  label={tp('pgTemperature')}
+                  value={temperature}
+                  onChange={setTemperature}
+                  min={0}
+                  max={2}
+                  step={0.05}
+                  initial={1}
+                />
+                <NumberKnob
+                  label={tp('pgTopP')}
+                  value={topP}
+                  onChange={setTopP}
+                  min={0}
+                  max={1}
+                  step={0.01}
+                  initial={0.95}
+                />
+                {(temperature !== undefined || topP !== undefined) && (
+                  <p className="pg-hint">{tp('pgSamplingWarn')}</p>
+                )}
+                <Field label={tp('pgMaxTokens')}>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={1000000}
+                    placeholder={tp('pgDefault')}
+                    value={maxTokens ?? ''}
+                    onChange={(e) =>
+                      setMaxTokens(
+                        e.target.value ? Math.max(1, Math.trunc(+e.target.value)) : undefined,
+                      )
+                    }
+                  />
+                </Field>
+                <Field label={tp('pgThinking')}>
+                  <Select
+                    value={reasoning}
+                    onChange={(e) => setReasoning(e.target.value as Reasoning | '')}
+                    options={[
+                      { value: '', label: tp('pgThinkingOff') },
+                      { value: 'low', label: tp('pgThinkingLow') },
+                      { value: 'medium', label: tp('pgThinkingMedium') },
+                      { value: 'high', label: tp('pgThinkingHigh') },
+                    ]}
+                  />
+                </Field>
+              </fieldset>
+              <div className="pg-field">
+                <Field
+                  label={tp('pgSchema')}
+                  hint={parsedSchema.error ? undefined : tp('pgSchemaHint')}
+                  error={parsedSchema.error ?? undefined}
+                >
+                  <Textarea
+                    rows={schema ? 8 : 2}
+                    className="mono"
+                    spellCheck={false}
+                    value={schema}
+                    onChange={(e) => setSchema(e.target.value)}
+                  />
+                </Field>
+                <div className="pg-field-actions">
+                  {schema ? (
+                    <Button size="sm" variant="ghost" onClick={() => setSchema('')}>
+                      {tp('pgSchemaClear')}
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="ghost" onClick={() => setSchema(SCHEMA_EXAMPLE)}>
+                      {tp('pgSchemaExample')}
+                    </Button>
                   )}
                 </div>
-              ))}
-              {mode === 'compare' && slots.length < MAX_COMPARE && (
-                <button
-                  disabled={running}
-                  onClick={() =>
-                    setSlots((l) => [
-                      ...l,
-                      blank(
-                        chatModels.find((m) => !l.some((s) => s.model === m)) ?? chatModels[0]!,
-                      ),
-                    ])
-                  }
-                >
-                  <Icon name="plus" size={13} /> {tp('pgAddModel')}
-                </button>
-              )}
-            </div>
-            {mode === 'compare' && <p className="pg-hint">{tp('pgCompareHint')}</p>}
-
-            <label className="pg-field">
-              <span>{tp('pgPrompt')}</span>
-              <textarea
-                rows={5}
-                value={prompt}
-                placeholder={tp('pgPromptPh')}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault();
-                    run();
-                  }
-                }}
-              />
-            </label>
-            {variables.length > 0 && (
-              <fieldset className="pg-vars">
-                <legend>{tp('pgVariables')}</legend>
-                {variables.map((v) => (
-                  <label key={v} className="pg-row">
-                    <code>{`{{${v}}}`}</code>
-                    <input
-                      value={vars[v] ?? ''}
-                      onChange={(e) => setVars((x) => ({ ...x, [v]: e.target.value }))}
+                {parsedSchema.schema && (
+                  <>
+                    <Checkbox
+                      label={tp('pgStrict')}
+                      checked={strict && strictOk}
+                      disabled={!strictOk}
+                      onCheckedChange={setStrict}
                     />
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            <div className="pg-attach">
-              <button onClick={() => fileInput.current?.click()} title={tp('pgAttachHint')}>
-                <Icon name="paperclip" size={13} /> {tp('pgAttach')}
-              </button>
-              <input
-                ref={fileInput}
-                type="file"
-                multiple
-                hidden
-                accept="image/*,application/pdf,audio/*,video/*,.txt,.md,.csv,.json"
-                onChange={(e) => {
-                  void addFiles(e.target.files);
-                  e.target.value = '';
-                }}
-              />
-              {attachments.map((a, i) => (
-                <span key={i} className="pg-chip">
-                  <Icon
-                    name={
-                      attachmentKind(a.mediaType) === 'image'
-                        ? 'image'
-                        : attachmentKind(a.mediaType) === 'audio'
-                          ? 'music'
-                          : attachmentKind(a.mediaType) === 'video'
-                            ? 'film'
-                            : 'file'
-                    }
-                    size={12}
-                  />
-                  {a.name} <small>{fmtSize(a.data)}</small>
-                  <button
-                    className="icon"
-                    aria-label={tp('pgRemoveFile', { name: a.name })}
-                    onClick={() => setAttachments((l) => l.filter((_, j) => j !== i))}
-                  >
-                    <Icon name="x" size={11} />
-                  </button>
-                </span>
-              ))}
-              <div className="spacer" />
-              {running ? (
-                <button className="danger" onClick={stop}>
-                  <Icon name="stop" size={13} /> {tp('pgStop')}
-                </button>
-              ) : (
-                <button
-                  className="primary"
-                  disabled={!prompt.trim()}
-                  title={tp('pgRunHint')}
-                  onClick={run}
+                    {!strictOk && <p className="pg-hint">{tp('pgStrictOff')}</p>}
+                  </>
+                )}
+              </div>
+              <div className="pg-field">
+                <Field
+                  label={tp('pgTools')}
+                  hint={tools.error ? undefined : tp('pgToolsHint')}
+                  error={tools.error ? tp('pgToolsInvalid', { error: tools.error }) : undefined}
                 >
-                  <Icon name="play" size={13} />{' '}
-                  {mode === 'compare' ? tp('pgRunAll', { n: slots.length }) : tp('pgRun')}
-                </button>
-              )}
-            </div>
-            {unsupported.map((w) => (
-              <p key={w} className="pg-hint warn">
-                <Icon name="warning" size={12} /> {w}
-              </p>
-            ))}
+                  <Textarea
+                    rows={toolsText ? 8 : 2}
+                    className="mono"
+                    spellCheck={false}
+                    value={toolsText}
+                    onChange={(e) => setToolsText(e.target.value)}
+                  />
+                </Field>
+                {!toolsText && (
+                  <div className="pg-field-actions">
+                    <Button size="sm" variant="ghost" onClick={() => setToolsText(TOOLS_EXAMPLE)}>
+                      {tp('pgToolsExample')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </aside>
 
-            <div className={`pg-results n${mode === 'compare' ? slots.length : 1}`}>
-              {(mode === 'compare' ? slots : slots.slice(0, 1)).map((s, i) => (
-                <ResultCard
-                  key={i}
-                  slot={s}
-                  badges={badges.get(i) ?? []}
-                  showModel={mode === 'compare'}
-                  onCode={() => void openCode(s.model)}
+            <section className="pg-main">
+              <div className="pg-models">
+                {(mode === 'compare' ? slots : slots.slice(0, 1)).map((s, i) => (
+                  <div key={i} className="pg-model">
+                    <Select
+                      className="pg-model-select"
+                      aria-label={mode === 'compare' ? tp('pgModelN', { n: i + 1 }) : tp('pgModel')}
+                      value={s.model}
+                      disabled={running}
+                      onChange={(e) => setSlotModel(i, e.target.value)}
+                    >
+                      {!chatModels.includes(s.model) && <option value={s.model}>{s.model}</option>}
+                      {chatModels.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </Select>
+                    {mode === 'compare' && slots.length > 2 && (
+                      <IconButton
+                        size="sm"
+                        label={`${tp('pgRemoveModel')} ${i + 1}`}
+                        icon={<Icon name="x" size={13} />}
+                        disabled={running}
+                        onClick={() => setSlots((l) => l.filter((_, j) => j !== i))}
+                      />
+                    )}
+                  </div>
+                ))}
+                {mode === 'compare' && slots.length < MAX_COMPARE && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    start={<Icon name="plus" size={13} />}
+                    disabled={running}
+                    onClick={() =>
+                      setSlots((l) => [
+                        ...l,
+                        blank(
+                          chatModels.find((m) => !l.some((s) => s.model === m)) ?? chatModels[0]!,
+                        ),
+                      ])
+                    }
+                  >
+                    {tp('pgAddModel')}
+                  </Button>
+                )}
+              </div>
+              {mode === 'compare' && <p className="pg-hint">{tp('pgCompareHint')}</p>}
+
+              <Field label={tp('pgPrompt')}>
+                <Textarea
+                  rows={5}
+                  value={prompt}
+                  placeholder={tp('pgPromptPh')}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                      e.preventDefault();
+                      run();
+                    }
+                  }}
                 />
+              </Field>
+              {variables.length > 0 && (
+                <fieldset className="pg-vars">
+                  <legend>{tp('pgVariables')}</legend>
+                  {variables.map((v) => (
+                    <Field key={v} label={<code>{`{{${v}}}`}</code>}>
+                      <Input
+                        value={vars[v] ?? ''}
+                        onChange={(e) => setVars((x) => ({ ...x, [v]: e.target.value }))}
+                      />
+                    </Field>
+                  ))}
+                </fieldset>
+              )}
+              <div className="pg-attach">
+                <Tooltip content={tp('pgAttachHint')}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    start={<Icon name="paperclip" size={13} />}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    {tp('pgAttach')}
+                  </Button>
+                </Tooltip>
+                <Input
+                  ref={fileInput}
+                  type="file"
+                  multiple
+                  hidden
+                  accept="image/*,application/pdf,audio/*,video/*,.txt,.md,.csv,.json"
+                  onChange={(e) => {
+                    void addFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                />
+                {attachments.map((a, i) => (
+                  <span key={i} className="pg-chip">
+                    <Icon
+                      name={
+                        attachmentKind(a.mediaType) === 'image'
+                          ? 'image'
+                          : attachmentKind(a.mediaType) === 'audio'
+                            ? 'music'
+                            : attachmentKind(a.mediaType) === 'video'
+                              ? 'film'
+                              : 'file'
+                      }
+                      size={12}
+                    />
+                    {a.name} <small>{fmtSize(a.data)}</small>
+                    <IconButton
+                      size="sm"
+                      label={tp('pgRemoveFile', { name: a.name })}
+                      icon={<Icon name="x" size={12} />}
+                      onClick={() => setAttachments((l) => l.filter((_, j) => j !== i))}
+                    />
+                  </span>
+                ))}
+                <div className="spacer" />
+                {running ? (
+                  <Button variant="danger" start={<Icon name="stop" size={13} />} onClick={stop}>
+                    {tp('pgStop')}
+                  </Button>
+                ) : (
+                  <Tooltip content={tp('pgRunHint')}>
+                    <Button
+                      variant="primary"
+                      start={<Icon name="play" size={13} />}
+                      disabled={!prompt.trim()}
+                      onClick={run}
+                    >
+                      {mode === 'compare' ? tp('pgRunAll', { n: slots.length }) : tp('pgRun')}
+                    </Button>
+                  </Tooltip>
+                )}
+              </div>
+              {unsupported.map((w) => (
+                <p key={w} className="pg-hint warn">
+                  <Icon name="warning" size={12} /> {w}
+                </p>
               ))}
-            </div>
-          </section>
-        </div>
-      )}
+
+              <div className={`pg-results n${mode === 'compare' ? slots.length : 1}`}>
+                {(mode === 'compare' ? slots : slots.slice(0, 1)).map((s, i) => (
+                  <ResultCard
+                    key={i}
+                    slot={s}
+                    badges={badges.get(i) ?? []}
+                    showModel={mode === 'compare'}
+                    onCode={() => void openCode(s.model)}
+                  />
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
 
       {saveAs && (
-        <ModalShell onClose={() => setSaveAs(null)} className="pg-dialog" labelledBy="pg-saveas">
-          <h3 id="pg-saveas">{tp('pgTemplateSaveAs')}</h3>
-          <label className="pg-field">
-            <span>{tp('pgTemplateName')}</span>
-            <input
-              autoFocus
-              maxLength={80}
-              value={saveAs.name}
-              onChange={(e) => setSaveAs({ ...saveAs, name: e.target.value })}
-            />
-          </label>
-          <label className="pg-field">
-            <span>{tp('pgTemplateNote')}</span>
-            <input
-              maxLength={200}
-              value={saveAs.note}
-              onChange={(e) => setSaveAs({ ...saveAs, note: e.target.value })}
-            />
-          </label>
-          <div className="pg-dialog-actions">
-            <button onClick={() => setSaveAs(null)}>{tp('pgCancel')}</button>
-            <button
-              className="primary"
-              disabled={!saveAs.name.trim()}
-              onClick={() => {
-                const { name, note } = saveAs;
-                setSaveAs(null);
-                void save({ name, ...(note.trim() ? { note } : {}) });
-              }}
-            >
-              {tp('pgSave')}
-            </button>
+        <Modal
+          onClose={() => setSaveAs(null)}
+          size="sm"
+          title={tp('pgTemplateSaveAs')}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setSaveAs(null)}>
+                {tp('pgCancel')}
+              </Button>
+              <Button
+                variant="primary"
+                disabled={!saveAs.name.trim()}
+                onClick={() => {
+                  const { name, note } = saveAs;
+                  setSaveAs(null);
+                  void save({ name, ...(note.trim() ? { note } : {}) });
+                }}
+              >
+                {tp('pgSave')}
+              </Button>
+            </>
+          }
+        >
+          <div className="pg-dialog-body">
+            <Field label={tp('pgTemplateName')}>
+              <Input
+                autoFocus
+                maxLength={80}
+                value={saveAs.name}
+                onChange={(e) => setSaveAs({ ...saveAs, name: e.target.value })}
+              />
+            </Field>
+            <Field label={tp('pgTemplateNote')}>
+              <Input
+                maxLength={200}
+                value={saveAs.note}
+                onChange={(e) => setSaveAs({ ...saveAs, note: e.target.value })}
+              />
+            </Field>
           </div>
-        </ModalShell>
+        </Modal>
       )}
 
       {code && (
-        <ModalShell onClose={() => setCode(null)} className="pg-dialog wide" labelledBy="pg-code">
-          <h3 id="pg-code">{tp('pgCodeTitle', { model: code.model })}</h3>
-          <div className="pg-modes" role="tablist">
-            {(['ts', 'python', 'curl'] as const).map((l) => (
-              <button
-                key={l}
-                role="tab"
-                aria-selected={code.lang === l}
-                className={code.lang === l ? 'on' : ''}
-                onClick={() => void openCode(code.model, l)}
+        <Modal
+          onClose={closeCode}
+          size="lg"
+          title={tp('pgCodeTitle', { model: code.model })}
+          description={tp('pgCodeHint')}
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                start={<Icon name="copy" size={13} />}
+                disabled={!code.text}
+                onClick={() => {
+                  void navigator.clipboard.writeText(code.text ?? '');
+                  toast(tp('pgCopied'));
+                }}
               >
-                {l === 'ts' ? 'TypeScript' : l === 'python' ? 'Python' : 'curl'}
-              </button>
-            ))}
-          </div>
-          <p className="pg-hint">{tp('pgCodeHint')}</p>
-          <pre className="pg-code">{code.text ?? tp('pgCodeLoading')}</pre>
-          <div className="pg-dialog-actions">
-            <button
-              disabled={!code.text}
-              onClick={() => {
-                void navigator.clipboard.writeText(code.text ?? '');
-                toast(tp('pgCopied'));
-              }}
-            >
-              <Icon name="copy" size={13} /> {tp('pgCopy')}
-            </button>
-            <button className="primary" onClick={() => setCode(null)}>
-              {tp('pgClose')}
-            </button>
-          </div>
-        </ModalShell>
+                {tp('pgCopy')}
+              </Button>
+              <Button variant="primary" onClick={closeCode}>
+                {tp('pgClose')}
+              </Button>
+            </>
+          }
+        >
+          <Tabs
+            className="pg-code-tabs"
+            label={tp('pgCodeLang')}
+            value={code.lang}
+            onValueChange={(l) => void openCode(code.model, l as CodeLang)}
+            items={(['ts', 'python', 'curl'] as const).map((l) => ({
+              value: l,
+              label: l === 'ts' ? 'TypeScript' : l === 'python' ? 'Python' : 'curl',
+            }))}
+          >
+            {code.error ? (
+              <PanelState
+                kind="error"
+                message={tp('pgCodeFail')}
+                detail={code.error}
+                onRetry={() => void openCode(code.model, code.lang)}
+              />
+            ) : code.text === null ? (
+              <PanelState kind="loading" rows={4} label={tp('pgCodeLoading')} />
+            ) : (
+              <pre className="pg-code">{code.text}</pre>
+            )}
+          </Tabs>
+        </Modal>
       )}
     </div>
   );
@@ -859,17 +964,15 @@ function NumberKnob({
   const on = value !== undefined;
   return (
     <div className="pg-knob">
-      <label className="pg-check">
-        <input
-          type="checkbox"
-          checked={on}
-          onChange={(e) => onChange(e.target.checked ? initial : undefined)}
-        />
-        {label}
-      </label>
+      <Checkbox
+        label={label}
+        checked={on}
+        onCheckedChange={(c) => onChange(c ? initial : undefined)}
+      />
       {on ? (
         <>
-          <input
+          <Input
+            className="pg-range"
             type="range"
             aria-label={label}
             min={min}
@@ -907,31 +1010,49 @@ function ResultCard({
     <article className="pg-card" aria-busy={slot.running}>
       <header>
         {showModel && <code className="pg-card-model">{slot.model}</code>}
-        {badges.includes('cheapest') && <span className="pg-badge good">{tp('pgCheapest')}</span>}
-        {badges.includes('fastest') && <span className="pg-badge good">{tp('pgFastest')}</span>}
+        {badges.includes('cheapest') && (
+          <Badge tone="ok" icon={<Icon name="dollar" size={11} />}>
+            {tp('pgCheapest')}
+          </Badge>
+        )}
+        {badges.includes('fastest') && (
+          <Badge tone="ok" icon={<Icon name="bolt" size={11} />}>
+            {tp('pgFastest')}
+          </Badge>
+        )}
         {json && (
-          <span className={`pg-badge ${json.ok ? 'good' : 'bad'}`}>
-            <Icon name={json.ok ? 'check' : 'warning'} size={11} />{' '}
+          <Badge
+            tone={json.ok ? 'ok' : 'danger'}
+            icon={<Icon name={json.ok ? 'check' : 'warning'} size={11} />}
+          >
             {json.ok ? tp('pgJsonOk') : json.parsed ? tp('pgJsonBad') : tp('pgJsonNotJson')}
-          </span>
+          </Badge>
         )}
         <div className="spacer" />
-        <button className="link" onClick={() => setRaw((x) => !x)} disabled={!text}>
-          {raw ? tp('pgFormatted') : tp('pgRaw')}
-        </button>
-        <button
-          className="link"
+        <Button
+          size="sm"
+          variant="ghost"
+          pressed={raw}
+          disabled={!text}
+          onClick={() => setRaw((x) => !x)}
+        >
+          {tp('pgRaw')}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          start={<Icon name="copy" size={12} />}
           disabled={!text}
           onClick={() => {
             void navigator.clipboard.writeText(text);
             toast(tp('pgCopied'));
           }}
         >
-          <Icon name="copy" size={12} /> {tp('pgCopy')}
-        </button>
-        <button className="link" onClick={onCode}>
-          <Icon name="code" size={12} /> {tp('pgGetCode')}
-        </button>
+          {tp('pgCopy')}
+        </Button>
+        <Button size="sm" variant="ghost" start={<Icon name="code" size={12} />} onClick={onCode}>
+          {tp('pgGetCode')}
+        </Button>
       </header>
       {reasoning && (
         <details className="pg-reasoning">
@@ -941,15 +1062,19 @@ function ResultCard({
       )}
       <div className="pg-output" aria-live="polite">
         {r?.error ? (
-          <p className="pg-hint err">{tp('pgError', { error: r.error })}</p>
+          <p className="pg-hint err" role="alert">
+            <Icon name="warning" size={13} /> {tp('pgError', { error: r.error })}
+          </p>
         ) : text ? (
           raw || json ? (
             <pre>{json?.parsed ? prettyJson(text) : text}</pre>
           ) : (
             <Markdown text={text} streaming={slot.running} />
           )
+        ) : slot.running ? (
+          <PanelState kind="loading" rows={2} label={tp('pgWaiting')} />
         ) : (
-          <p className="pg-muted">{slot.running ? tp('pgWaiting') : tp('pgEmpty')}</p>
+          <p className="pg-muted">{tp('pgEmpty')}</p>
         )}
       </div>
       {json && !json.ok && (

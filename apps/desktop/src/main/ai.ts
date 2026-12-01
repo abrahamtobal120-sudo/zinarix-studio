@@ -20,6 +20,7 @@ import { Agent, IDENTITY_PROMPT, cliIdentityBlock, type TaskScope } from './agen
 import { withProtocol } from './textTools.js';
 import { MAX_IMAGES, addImageParts, imagesAsFiles, visionMode } from './chatImages.js';
 import { RunJournal } from './runJournal.js';
+import { recordedStream } from './devRequests.js';
 import { SuggestionMetrics, predictNextEdit } from './nextEdit.js';
 import type { NextEditRequestView, NextEditResultView } from '../shared/lsp.js';
 import type { SuggestionKind, SuggestionOutcome, SuggestionStatsRow } from '../shared/nextEdit.js';
@@ -41,13 +42,14 @@ import {
 import type { ActiveRule, Rule, RuleFeed } from '../shared/rules.js';
 import { createKitFile, loadKit } from './hooks.js';
 import { hooksFingerprint, type KitKind } from '../shared/agentKit.js';
-import { setCredentialEnvNames } from './env.js';
+import { setCredentialEnvNames } from './terminal/env.js';
 import { openLocal, sealLocal } from './token-store.js';
 import { setAppDataDirs } from './system.js';
 import { botBlock, type BotDef } from '../shared/automations.js';
-import type { BrowserController } from './browser.js';
+import { SAVER_NOTE, saverContext, saverHistory } from '../shared/tokenSaver.js';
+import type { BrowserController } from './browser/browser.js';
 import type { Workspace } from './workspace.js';
-import { COMPUTER_MODE_NOTE, type ComputerRunHooks } from './computerTools.js';
+import { COMPUTER_MODE_NOTE, type ComputerRunHooks } from './computer/computerTools.js';
 import { isAdapterImplemented } from '@omni/providers';
 import type {
   ChatEventView,
@@ -65,10 +67,14 @@ import type {
 } from '../shared/api.js';
 
 const CHAT_SYSTEM =
-  'You are Zinarix AI, the assistant embedded in the Zinarix Studio code editor. Be concise and precise.\n' +
+  'You are Zinarix AI, the assistant built into Zinarix Studio. In this chat you are a general-purpose assistant, ' +
+  'like a normal AI chat: help with anything the user asks (everyday questions, writing, studying, ideas, advice, ' +
+  'explanations, translations, math, planning), not only programming. Talk naturally and warmly, and make each answer ' +
+  'as long as the question needs: short for simple questions, complete for complex ones. ' +
+  'Do not steer the conversation towards code or the project unless the user brings it up.\n' +
   IDENTITY_PROMPT +
   '\n' +
-  'Use fenced code blocks with a language tag for code. Answer in the language the user writes in. ' +
+  'When you write code, use fenced code blocks with a language tag. Answer in the language the user writes in. ' +
   'In this chat mode you have no tools. Zinarix Studio also has an Agent mode (the "🤖 Agente" checkbox under the message box) ' +
   'that lets you read and edit files, run terminal commands, use a browser, the network and the security tools, with the user approving each action. ' +
   'If the user asks you to act on their computer (files, terminal, browser, network scan…), tell them to turn on Agent mode; never claim you cannot be connected to their computer.';
@@ -299,6 +305,9 @@ export class AiService {
   ) {
     this.scope = { workspace, browser };
     this.core = OmniCore.open({ home, askPassword: vaultPassword(home) });
+    // Rediseño F7.4.5: the one place every provider request passes (chat, agent, edit) is
+    // recorded for the developer panel; with developer mode off it is the plain stream.
+    this.core.stream = recordedStream(this.core);
     this.agent = new Agent(this.core, workspace, browser);
     this.journal = new RunJournal(join(this.core.paths.home, 'runs-in-progress.json'));
     this.metrics = new SuggestionMetrics(join(this.core.paths.home, 'suggestion-metrics.json'));
@@ -686,7 +695,10 @@ export class AiService {
     emit: Emit,
     scope: Scope,
   ): Promise<void> {
-    const { req, block: botRules } = await this.withBot(asked);
+    const bot = await this.withBot(asked);
+    // "Ahorrador de tokens": the attached files travel shortened.
+    const req = bot.req.saver ? { ...bot.req, context: saverContext(bot.req.context) } : bot.req;
+    const botRules = bot.block + (req.saver ? SAVER_NOTE : '');
     if (req.agent) return this.agentChat(requestId, req, emit, scope, botRules);
     const [system, user] = buildContextMessages(
       req.prompt,
@@ -700,7 +712,7 @@ export class AiService {
         botRules,
     ) as [ChatMessage, ChatMessage];
     const img = this.withImages(user, req, 'chat', requestId, emit);
-    let messages: ChatMessage[] = [system, ...recentHistory(req.history), img];
+    let messages: ChatMessage[] = [system, ...pastMessages(req), img];
     // CLI agents (Claude Code, Codex…) drop the system prompt: the identity rides on the user message.
     if (this.isCliModel(req.model, 'chat'))
       messages = withProtocol(messages, cliIdentityBlock() + botRules, 'user');
@@ -832,7 +844,8 @@ export class AiService {
           ),
         ),
         userMessage,
-        fallbackHistory: recentHistory(req.history),
+        fallbackHistory: pastMessages(req),
+        saver: req.saver,
         signal: ctrl.signal,
         emit: (ev) => send(ev.type === 'start' ? { ...ev, conversationId: id } : ev),
         ask: (toolCallId) =>
@@ -1451,6 +1464,11 @@ export function cleanCompletion(text: string, prefix: string, suffix: string): s
  * on a user message so the model never sees an orphan answer first.
  */
 export const HISTORY_KEEP = 200;
+/** The history a request sends: shorter in "Ahorrador de tokens" mode. */
+export function pastMessages(req: Pick<ChatRequestView, 'history' | 'saver'>): ChatMessage[] {
+  return req.saver ? saverHistory(req.history) : recentHistory(req.history);
+}
+
 export function recentHistory(history: ChatMessage[]): ChatMessage[] {
   const h = history.filter((m) => m.role !== 'system').slice(-HISTORY_KEEP);
   const first = h.findIndex((m) => m.role === 'user');
@@ -1547,6 +1565,8 @@ export interface TurnDisplay {
   notices?: string[];
   meta?: { usd: number | null; inputTokens: number; outputTokens: number; latencyMs: number };
   error?: string;
+  /** Stopped by the user before it ended (shown as a "Stopped" mark, not as an error). */
+  stopped?: boolean;
   /** Request that produced it (the same one is on its question): pairs answers sent alongside. */
   request?: string;
   /** Fase 3: the agent mode it ran in (a plan-mode answer is a plan to approve). */
@@ -1625,7 +1645,8 @@ export class TurnRecorder {
         };
         break;
       case 'error':
-        d.error = ev.message;
+        if (ev.code === 'aborted') d.stopped = true;
+        else d.error = ev.message;
         break;
     }
   }
@@ -1643,7 +1664,7 @@ export class TurnRecorder {
   }
 
   save(core: OmniCore, conversationId: string): void {
-    if (!this.text && !this.d.parts.length && !this.d.error) return;
+    if (!this.text && !this.d.parts.length && !this.d.error && !this.d.stopped) return;
     core.history.append(
       conversationId,
       { role: 'assistant', content: this.text.trim() },

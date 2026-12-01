@@ -1,6 +1,6 @@
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import type { DebugConfig, DebugKind } from '../../shared/devtools.js';
-import { isCredentialEnv } from '../env.js';
+import { isCredentialEnv } from '../terminal/env.js';
 
 import { parseJsonc } from '../../shared/jsonc.js';
 

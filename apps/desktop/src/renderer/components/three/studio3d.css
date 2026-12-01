@@ -14,13 +14,37 @@
     background: var(--bg);
     color: var(--fg);
     font-size: var(--text-sm);
+    /* F5.2.5: opening grows it from 0.985 with a fade; its controls take clicks at once. */
+    --m-scale: 0.985;
+    animation: m-scale-in var(--motion-long) var(--ease-enter) both;
+  }
+  /* Closing: a shorter shrink and fade, without taking clicks meant for the app below. */
+  .s3-host[data-out] .s3-root {
+    animation: m-scale-out var(--motion-medium) var(--ease-exit) both;
+    pointer-events: none;
+  }
+  /* Closed while rendering: it shrinks toward the render pill at the bottom right. */
+  .s3-host[data-out][data-min] .s3-root {
+    --m-scale: 0.3;
+    transform-origin: calc(100% - 80px) calc(100% - 30px);
+  }
+  html[data-motion='reduce'] .s3-root {
+    animation-name: m-fade-in;
+    animation-duration: var(--motion-micro);
+  }
+  html[data-motion='reduce'] .s3-host[data-out] .s3-root {
+    animation-name: m-fade-out;
+    animation-duration: var(--motion-micro);
+  }
+  .s3-host {
+    display: contents;
   }
   .s3-top,
   .s3-keys {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) var(--space-2);
     border-bottom: 1px solid var(--border);
     background: var(--bg-2);
     min-width: 0;
@@ -35,7 +59,7 @@
   }
   .s3-title {
     font-size: var(--text-md);
-    margin-right: 8px;
+    margin-right: var(--space-2);
     white-space: nowrap;
   }
   .s3-path {
@@ -49,7 +73,7 @@
     width: 1px;
     align-self: stretch;
     background: var(--border);
-    margin: 0 4px;
+    margin: 0 var(--space-1);
   }
   .s3-flip :is(svg) {
     transform: scaleX(-1);
@@ -62,7 +86,7 @@
   .s3-side,
   .s3-insp {
     overflow: auto;
-    padding: 8px;
+    padding: var(--space-2);
     background: var(--bg-2);
     min-height: 0;
   }
@@ -72,10 +96,9 @@
   .s3-insp {
     border-left: 1px solid var(--border);
   }
-  .s3-insp h3,
-  .s3-card h3 {
+  .s3-insp h3 {
     font-size: var(--text-sm);
-    margin: 12px 0 6px;
+    margin: var(--space-3) 0 var(--space-1-5);
     color: var(--fg-strong);
   }
   .s3-insp section > h3:first-child {
@@ -94,10 +117,10 @@
     display: block;
     border-radius: var(--radius-xs);
     box-shadow: 0 0 0 1px var(--border);
-    outline: none;
   }
   .s3-canvas:focus-visible {
-    box-shadow: 0 0 0 2px var(--ring);
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--space-0-5);
   }
   /* Transparent scenes show a checkerboard behind (what will be see-through). */
   .s3-checker {
@@ -116,49 +139,14 @@
   }
   .s3-tools {
     position: absolute;
-    top: 8px;
-    left: 8px;
+    top: var(--space-2);
+    left: var(--space-2);
     display: flex;
-    gap: 2px;
-    padding: 3px;
+    gap: var(--space-0-5);
+    padding: var(--space-0-5);
     border-radius: var(--radius-md);
     background: var(--bg-2);
     border: 1px solid var(--border);
-  }
-  .s3-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg);
-    color: var(--fg);
-    cursor: pointer;
-    white-space: nowrap;
-    min-height: 26px;
-  }
-  .s3-btn:hover:not(:disabled) {
-    background: var(--hover);
-  }
-  .s3-btn:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  .s3-btn.s3-on {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-  .s3-primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-fg);
-  }
-  .s3-primary:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-  .s3-danger {
-    color: var(--danger);
   }
   .s3-wide {
     width: 100%;
@@ -172,117 +160,45 @@
     padding: 0;
     text-decoration: underline;
   }
-  .s3-icon {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: none;
-    color: var(--fg);
-    cursor: pointer;
-  }
-  .s3-icon:hover:not(:disabled) {
-    background: var(--hover);
-  }
   .s3-icon.on {
     background: var(--sel);
     color: var(--fg-strong);
   }
-  .s3-icon:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-  .s3-btn:focus-visible,
-  .s3-icon:focus-visible,
-  .s3-row:focus-visible,
-  .s3-key:focus-visible,
-  .s3-mark:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
-  }
   .s3-menu {
     position: relative;
   }
-  .s3-pop {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 0;
-    z-index: var(--z-dropdown);
-    min-width: 190px;
-    display: flex;
-    flex-direction: column;
-    padding: 4px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--bg);
-    box-shadow: var(--elevation-3);
+  /* The studio's dialogs (Modal) open above the studio, not under it. */
+  .modal-backdrop.s3-modal-layer {
+    z-index: var(--z-vs-dialog);
   }
-  .s3-pop button {
-    text-align: left;
-    padding: 6px 10px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: none;
-    color: var(--fg);
-    cursor: pointer;
+  .s3-dialog {
+    width: min(440px, calc(100% - var(--space-8)));
   }
-  .s3-pop button:hover,
-  .s3-pop button:focus-visible {
-    background: var(--hover);
-  }
-  .s3-pop hr {
-    border: 0;
-    border-top: 1px solid var(--border);
-    margin: 4px 0;
+  .s3-dialog .s3-field {
+    grid-template-columns: 140px minmax(0, 1fr);
   }
   /* "Modo Pro": setup help when Blender is missing or too old, and the launch spinner. */
-  .s3-pro-pop {
-    width: 300px;
-  }
-  .s3-pop .s3-pro-msg {
-    margin: 4px 10px 6px;
-  }
-  .s3-pro-pop button {
+  .s3-pro-pop .ui-modal-body {
     display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .s3-spin {
-    width: 12px;
-    height: 12px;
-    border: 2px solid var(--fg-dim);
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: s3-spin 0.8s linear infinite;
-  }
-  @keyframes s3-spin {
-    to {
-      transform: rotate(360deg);
-    }
+    flex-direction: column;
+    gap: var(--space-1-5);
   }
   .s3-tree {
     list-style: none;
-    margin: 8px 0 0;
+    margin: var(--space-2) 0 0;
     padding: 0;
   }
   .s3-row {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .s3-row .ui-btn-label {
     display: flex;
     align-items: center;
-    gap: 6px;
-    width: 100%;
-    padding: 4px 6px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: none;
-    color: var(--fg);
-    cursor: pointer;
-    text-align: left;
-    min-height: 26px;
-  }
-  .s3-row:hover {
-    background: var(--hover);
+    gap: var(--space-1-5);
+    flex: 1;
+    min-width: 0;
   }
   .s3-row.on {
     background: var(--sel);
@@ -303,37 +219,29 @@
     /* minmax(0, …): a range input has a wide min-content size and pushed its value past the panel edge. */
     grid-template-columns: 110px minmax(0, 1fr);
     align-items: center;
-    gap: 6px;
-    margin: 4px 0;
+    gap: var(--space-1-5);
+    margin: var(--space-1) 0;
   }
   .s3-field > span {
     color: var(--fg-dim);
   }
-  .s3-field input:not([type='checkbox']):not([type='range']),
-  .s3-field select,
+  .s3-field .ui-input,
   .s3-num {
-    width: 100%;
     min-width: 0;
-    padding: 3px 6px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
   }
-  .s3-field input[type='color'] {
-    height: 26px;
-    padding: 1px 2px;
+  .s3-field .ui-input[type='color'] {
+    padding: 1px var(--space-0-5);
   }
   .s3-num {
+    padding-inline: var(--space-1);
     font-variant-numeric: tabular-nums;
   }
   .s3-vec {
     display: grid;
     grid-template-columns: 70px repeat(3, 1fr) 24px;
     align-items: center;
-    gap: 4px;
-    margin: 4px 0;
+    gap: var(--space-1);
+    margin: var(--space-1) 0;
   }
   .s3-vec:not(:has(.s3-num:nth-of-type(2))) {
     grid-template-columns: 70px 1fr 24px;
@@ -345,13 +253,7 @@
     white-space: nowrap;
   }
   .s3-key {
-    width: 24px;
-    height: 24px;
-    border: 0;
-    border-radius: var(--radius-xs);
-    background: none;
     color: var(--fg-dim);
-    cursor: pointer;
     font-size: var(--text-xs);
   }
   .s3-key.anim {
@@ -361,17 +263,21 @@
   .s3-key.on {
     color: var(--warn);
   }
-  .s3-key:hover {
-    background: var(--hover);
-  }
   .s3-slider {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
-  .s3-slider input {
+  /* A range is drawn by the browser: no field box around it. */
+  .s3-slider .ui-input {
     flex: 1;
     min-width: 0;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    accent-color: var(--accent);
   }
   .s3-slider output {
     width: 34px;
@@ -382,14 +288,14 @@
   .s3-check {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin: 8px 0;
+    gap: var(--space-1-5);
+    margin: var(--space-2) 0;
   }
   .s3-actions {
     display: flex;
-    gap: 6px;
+    gap: var(--space-1-5);
     justify-content: flex-end;
-    margin-top: 12px;
+    margin-top: var(--space-3);
     flex-wrap: wrap;
   }
   .s3-hint {
@@ -399,21 +305,16 @@
   }
   .s3-empty {
     color: var(--fg-dim);
-    padding: 12px;
+    padding: var(--space-3);
   }
   .s3-curve {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     color: var(--fg-dim);
   }
-  .s3-curve select {
-    padding: 3px 6px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
+  .s3-curve .ui-select {
+    width: auto;
   }
   .s3-time {
     font-variant-numeric: tabular-nums;
@@ -428,54 +329,36 @@
     align-items: center;
     min-width: 0;
   }
-  .s3-track input {
+  .s3-track .ui-input {
     width: 100%;
-  }
-  .s3-mark {
-    position: absolute;
-    top: -10px;
-    transform: translateX(-50%);
+    height: auto;
+    /* F6.3.4: a 24 px target; the browser centres the track in it. */
+    min-height: var(--target-min);
+    padding: 0;
     border: 0;
-    padding: 0 2px;
     background: none;
+    accent-color: var(--accent);
+  }
+  .s3-mark.ui-btn {
+    position: absolute;
+    top: -14px;
+    transform: translateX(-50%);
+    min-width: 0;
+    min-height: 0;
+    width: auto;
+    height: auto;
+    padding: 0 var(--space-0-5);
     color: var(--warn);
-    cursor: pointer;
     font-size: var(--text-2xs);
     line-height: 1;
   }
-  .s3-modal {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: color-mix(in srgb, var(--bg) 55%, transparent);
-  }
-  .s3-card {
-    width: min(440px, calc(100% - 32px));
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-lg);
-    background: var(--bg-2);
-    box-shadow: var(--elevation-4);
-  }
-  .s3-card .s3-field {
-    grid-template-columns: 140px minmax(0, 1fr);
-  }
-  .s3-field textarea {
-    width: 100%;
-    min-width: 0;
-    padding: 4px 6px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    background: var(--bg);
-    color: var(--fg);
-    font: inherit;
+  .s3-field .ui-textarea {
     resize: vertical;
   }
   .s3-pickrow {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-width: 0;
   }
   .s3-ellipsis {
@@ -491,33 +374,24 @@
     transform: translateX(-50%);
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-2);
   }
   .s3-bar {
     width: 200px;
-    height: 6px;
-    border-radius: var(--radius-xs);
-    background: var(--bg-4);
-    overflow: hidden;
-  }
-  .s3-bar > div {
-    height: 100%;
-    background: var(--accent);
-    transition: width 0.2s;
   }
   .s3-pill {
     position: fixed;
-    right: 16px;
-    bottom: 16px;
+    right: var(--space-4);
+    bottom: var(--space-4);
     z-index: var(--z-vs-pill);
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: var(--space-2);
+    padding: var(--space-1-5) var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-2);
@@ -525,15 +399,10 @@
   }
   /* The Video Studio tab (one-click 3D animation). */
   .s3-panel {
-    padding: 0 12px;
+    padding: 0 var(--space-3);
   }
   .s3-panel .s3-field {
     grid-template-columns: 90px minmax(0, 1fr);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .s3-bar > div {
-      transition: none;
-    }
   }
   @media (max-width: 900px) {
     .s3-body {
@@ -554,14 +423,6 @@
     color: var(--fg-strong);
     font-weight: 800;
   }
-  .s3-root .s3-primary {
-    background: var(--accent);
-    border-color: transparent;
-    color: var(--on-color);
-  }
-  .s3-root .s3-primary:hover:not(:disabled) {
-    filter: brightness(1.1);
-  }
   .s3-watermark {
     position: absolute;
     left: 10px;
@@ -573,7 +434,8 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     color: var(--fg-dim);
-    opacity: 0.55;
+    /* Solid: at 0.55 it was 2.7:1 (dark) and 2.3:1 (light) over the viewport (axe
+       color-contrast, F8.1.2); --fg-dim alone is 4.5:1 or more in every theme. */
     pointer-events: none;
     user-select: none;
   }
@@ -591,12 +453,12 @@
     gap: 8px;
     background: var(--bg);
     pointer-events: none;
-    animation: s3-splash 1.4s ease forwards;
+    animation: s3-splash calc(var(--motion-long) * 4) var(--ease-standard) forwards;
   }
   .s3-splash img {
     width: 96px;
     height: 96px;
-    animation: s3-splash-logo 1.4s ease forwards;
+    animation: s3-splash-logo calc(var(--motion-long) * 4) var(--ease-standard) forwards;
   }
   .s3-splash strong {
     font-size: var(--text-2xl);
@@ -624,9 +486,7 @@
       opacity: 1;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .s3-splash {
-      display: none;
-    }
+  html[data-motion='reduce'] .s3-splash {
+    display: none;
   }
 }

@@ -126,6 +126,10 @@ export class Workspace {
   async listFiles(limit = 20000): Promise<string[]> {
     const rg = await rgFiles(this.root, limit).catch(() => undefined);
     if (rg) return rg.map((p) => p.split(sep).join('/')).sort();
+    // No ripgrep: in a git repo let git list them, so ignored folders (a 3 GB vendored
+    // source tree, build output…) do not use up the limit before the project's own files.
+    const git = await gitFiles(this.root, limit).catch(() => undefined);
+    if (git) return git.filter((p) => existsSync(join(this.root, p))).sort();
     const out: string[] = [];
     const walk = async (dir: string): Promise<void> => {
       if (out.length >= limit) return;
@@ -281,6 +285,28 @@ function rgFiles(cwd: string, limit: number): Promise<string[]> {
     // rg exits 1 when there are no files: still a valid (empty) answer.
     child.on('close', (code) =>
       code === 0 || code === 1 || files.length ? res(files) : rej(new Error(`rg ${code}`)),
+    );
+  });
+}
+
+/** Tracked and untracked-but-not-ignored files of a git repo (paths relative to cwd). */
+function gitFiles(cwd: string, limit: number): Promise<string[]> {
+  return new Promise((res, rej) => {
+    const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard'];
+    const child = spawn(bin('git'), args, { cwd });
+    const files = new Set<string>();
+    let buf = '';
+    child.on('error', rej);
+    child.stdout.on('data', (d: Buffer) => {
+      buf += d.toString('utf8');
+      const parts = buf.split('\0');
+      buf = parts.pop() ?? '';
+      for (const p of parts) if (p && files.size < limit) files.add(p);
+      if (files.size >= limit) child.kill();
+    });
+    // 128 = not a git repo: the caller walks the folder instead.
+    child.on('close', (code) =>
+      code === 0 || files.size >= limit ? res([...files]) : rej(new Error(`git ${code}`)),
     );
   });
 }

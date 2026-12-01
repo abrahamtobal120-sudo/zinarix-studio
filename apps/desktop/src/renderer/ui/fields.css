@@ -1,0 +1,199 @@
+/* Fields (redesign F1.4.2): Input, Textarea, Select, Checkbox, Switch and Field. Only tokens.
+ * The base look of .ui-input and .ui-field lives in ui.css; the rules here carry [data-ui] so they
+ * win over it whatever the order the two files load in. */
+@layer components {
+  /* ---- Input / Textarea ---- */
+  .ui-input[data-ui] {
+    min-height: var(--target-min);
+  }
+  .ui-input[data-ui]:not(.ui-textarea) {
+    height: var(--control-h);
+    padding-block: 0;
+  }
+  .ui-input[data-ui]:focus-visible,
+  .ui-select-el:focus-visible {
+    border-color: var(--focus);
+    box-shadow: none;
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -1px;
+    animation: ui-focus-fade var(--motion-micro) var(--ease-enter);
+  }
+  /* F5.4.1: an invalid field shakes once, also while it has the focus. */
+  .ui-input[data-ui][aria-invalid='true']:focus-visible,
+  .ui-select-el[aria-invalid='true']:focus-visible {
+    animation:
+      m-shake var(--motion-short) var(--ease-enter),
+      ui-focus-fade var(--motion-micro) var(--ease-enter);
+  }
+
+  /* ---- Select ---- */
+  .ui-select {
+    position: relative;
+    display: inline-flex;
+    width: 100%;
+  }
+  .ui-select-el {
+    appearance: none;
+    width: 100%;
+    height: var(--control-h);
+    min-height: var(--target-min);
+    font: inherit;
+    font-size: var(--text-sm);
+    color: var(--fg);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    padding: 0 var(--space-6) 0 var(--space-2);
+    cursor: pointer;
+    transition: border-color var(--motion-micro) var(--ease-standard);
+  }
+  .ui-select-el[aria-invalid='true'] {
+    border-color: var(--danger);
+    animation: m-shake var(--motion-short) var(--ease-enter);
+  }
+  .ui-select-el:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  /* The arrow: two borders of a small square, turned 45 degrees. */
+  .ui-select-arrow {
+    position: absolute;
+    top: 50%;
+    right: var(--space-2);
+    width: 6px;
+    height: 6px;
+    margin-top: -5px;
+    border-right: 1.5px solid var(--fg-dim);
+    border-bottom: 1.5px solid var(--fg-dim);
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+
+  /* ---- Checkbox / Switch ---- */
+  .ui-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    font-size: var(--text-sm);
+    color: var(--fg);
+    cursor: pointer;
+  }
+  .ui-check:has(:disabled) {
+    cursor: default;
+  }
+  .ui-checkbox,
+  .ui-switch {
+    appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    margin: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .ui-checkbox:focus-visible,
+  .ui-switch:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+    animation: ui-focus-ring var(--motion-micro) var(--ease-enter);
+  }
+  .ui-checkbox:disabled,
+  .ui-switch:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .ui-checkbox[aria-invalid='true'],
+  .ui-switch[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+
+  .ui-checkbox {
+    width: calc(16px * var(--font-scale));
+    height: calc(16px * var(--font-scale));
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+  }
+  .ui-checkbox:checked,
+  .ui-checkbox:indeterminate {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  /* The tick: two borders of a rectangle, turned 45 degrees. */
+  .ui-checkbox:checked::after {
+    content: '';
+    position: absolute;
+    left: 32%;
+    top: 10%;
+    width: 28%;
+    height: 56%;
+    border-right: 2px solid var(--accent-fg);
+    border-bottom: 2px solid var(--accent-fg);
+    transform: rotate(45deg);
+    /* F5.4.1: the tick is drawn, its short stroke first and then the long one. It is a border,
+     * not an SVG path, so clip-path stands in for stroke-dashoffset. */
+    animation: ui-check-draw var(--motion-short) var(--ease-enter);
+  }
+  @keyframes ui-check-draw {
+    0% {
+      clip-path: inset(calc(100% - 2px) 100% 0 0);
+    }
+    40% {
+      clip-path: inset(calc(100% - 2px) 0 0 0);
+    }
+    100% {
+      clip-path: inset(0);
+    }
+  }
+  .ui-checkbox:indeterminate::after {
+    content: '';
+    position: absolute;
+    left: 20%;
+    right: 20%;
+    top: calc(50% - 1px);
+    height: 2px;
+    background: var(--accent-fg);
+  }
+
+  .ui-switch {
+    width: calc(30px * var(--font-scale));
+    height: calc(18px * var(--font-scale));
+    background: var(--bg-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
+  }
+  /* The thumb moves from one side to the other, so the state does not depend on color alone. */
+  .ui-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    left: 2px;
+    aspect-ratio: 1;
+    background: var(--fg-dim);
+    border-radius: var(--radius-full);
+    /* F5.4.1: the thumb slides with a little overshoot. */
+    transition: transform var(--motion-short) var(--ease-spring);
+  }
+  .ui-switch:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .ui-switch:checked::after {
+    background: var(--accent-fg);
+    transform: translateX(calc(12px * var(--font-scale)));
+  }
+  html[data-motion='reduce'] .ui-switch::after {
+    transition: none;
+  }
+  html[data-motion='reduce'] .ui-checkbox:checked::after {
+    animation: m-fade-in var(--motion-micro) linear;
+  }
+  html[data-motion='reduce'] .ui-select-el[aria-invalid='true'] {
+    animation: none;
+  }
+  html[data-motion='reduce']
+    :is(.ui-input[data-ui], .ui-select-el)[aria-invalid='true']:focus-visible {
+    animation: ui-focus-fade var(--motion-micro) var(--ease-enter);
+  }
+}

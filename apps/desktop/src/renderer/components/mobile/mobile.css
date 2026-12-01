@@ -15,7 +15,7 @@
   .mb-dot {
     width: 7px;
     height: 7px;
-    border-radius: 50%;
+    border-radius: var(--radius-full);
     background: var(--fg-dim);
     opacity: 0.5;
   }
@@ -29,7 +29,7 @@
     flex-direction: column;
     gap: var(--space-1);
     padding: var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .mb-device.on {
     background: var(--sel-soft);
@@ -52,7 +52,7 @@
   .mb-kind {
     font-size: var(--text-2xs);
     padding: 0 var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg-3);
     color: var(--fg-dim);
   }
@@ -78,10 +78,7 @@
     gap: var(--space-1);
     padding: 0 var(--space-2) var(--space-1);
   }
-  .mb-lfilters select {
-    font-size: var(--text-xs);
-  }
-  .mb-lfilters input {
+  .mb-lsearch {
     flex: 1;
     min-width: 0;
     font-size: var(--text-xs);
@@ -93,7 +90,7 @@
     margin: 0 var(--space-2) var(--space-2);
     padding: var(--space-1) var(--space-2);
     background: var(--code-bg);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
   }
@@ -122,14 +119,6 @@
   .mb-line.lv-D {
     color: var(--fg-dim);
   }
-  .mb-shot {
-    max-width: 100%;
-    max-height: 70vh;
-    object-fit: contain;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    align-self: center;
-  }
 }
 
 @layer features {
@@ -149,17 +138,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border-radius: var(--radius);
-    outline: none;
-  }
-  .mb-screen:focus-visible {
-    box-shadow: 0 0 0 2px var(--focus);
+    border-radius: var(--radius-md);
   }
   .mb-screen img {
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;
-    border-radius: var(--radius);
+    border-radius: var(--radius-md);
     border: 1px solid var(--border);
     cursor: pointer;
     user-select: none;
@@ -203,7 +188,7 @@
     align-items: center;
     gap: var(--space-1);
     font-size: var(--text-xs);
-    padding: 2px 0;
+    padding: var(--space-0-5) 0;
     min-width: 0;
   }
   .mb-apps li:hover {
@@ -229,7 +214,7 @@
   .mb-sys {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: var(--space-1);
     font-size: var(--text-xs);
     white-space: nowrap;
   }
@@ -242,8 +227,5 @@
     flex-direction: column;
     gap: var(--space-1);
     margin-top: var(--space-1);
-  }
-  .mb-wifi input {
-    font-size: var(--text-xs);
   }
 }

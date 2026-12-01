@@ -56,3 +56,8 @@ android {
         checkReleaseBuilds true
     }
 }
+
+// JVM unit tests (app/src/test): the certificate pin check (Pin.java).
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

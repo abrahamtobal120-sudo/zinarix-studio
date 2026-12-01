@@ -6,9 +6,10 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    justify-content: center;
     gap: var(--space-2);
-    padding: 16px;
+    padding: var(--space-4);
     overflow: auto;
     color: var(--fg);
     background: var(--bg);
@@ -16,8 +17,9 @@
   }
   .error-boundary-root {
     height: 100vh;
-    align-items: center;
-    justify-content: center;
+  }
+  .error-boundary .ui-panel-error {
+    padding-bottom: 0;
   }
   .error-boundary-title {
     color: var(--fg-strong);
@@ -26,24 +28,21 @@
   .error-boundary-hint {
     color: var(--fg-dim);
   }
-  .error-boundary-detail {
-    max-width: 100%;
-    max-height: 120px;
-    margin: 0;
-    padding: 8px;
-    overflow: auto;
+  /* One chat message that could not be drawn: a single line, the rest of the list stays. */
+  .error-boundary-compact {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    background: var(--bg-2);
-    color: var(--danger);
+    color: var(--fg-dim);
     font-size: var(--text-xs);
-    white-space: pre-wrap;
-    word-break: break-word;
-    user-select: text;
   }
   .error-boundary-actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-2);
   }
 }

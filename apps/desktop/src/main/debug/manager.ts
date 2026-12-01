@@ -11,7 +11,7 @@ import type {
   DebugFrame,
   DebugVariable,
 } from '../../shared/devtools.js';
-import { childEnv } from '../env.js';
+import { childEnv } from '../terminal/env.js';
 import { findPython, which, type BackendEvents, type DebugBackend } from './backend.js';
 
 export { findPython } from './backend.js';

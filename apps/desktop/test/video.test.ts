@@ -1,14 +1,26 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { VideoService, findFfmpeg, fromStored, parseProbe, toStored } from '../src/main/video.js';
-import type { VideoJob } from '../src/main/video.js';
 import {
+  VideoService,
+  findFfmpeg,
+  fromStored,
+  parseProbe,
+  toStored,
+} from '../src/main/video/video.js';
+import type { VideoJob } from '../src/main/video/video.js';
+import {
+  MEDIA_ALT_MAX,
+  MEDIA_DESC_MAX,
   addMarker,
+  addTextClip,
   clearKeys,
+  mediaLabel,
+  mediaSeenAt,
+  setMediaText,
   editTransformAt,
   interpKeys,
   keyTimes,
@@ -35,6 +47,7 @@ import {
   validProject,
 } from '../src/shared/video.js';
 import type { MediaItem, VideoProject } from '../src/shared/video.js';
+import { TEXT_PRESETS } from '../src/shared/videoFx.js';
 import { buildRender, keyExpr } from '../src/shared/videoRender.js';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -156,6 +169,83 @@ describe('video model', () => {
     expect(plan.filter).toMatch(/amix=inputs=2/);
     expect(plan.inputs.filter((a) => a === '-i')).toHaveLength(2);
     expect(plan.output.at(-1)).toBe('out.mp4');
+  });
+});
+
+describe('media alternative text (F6.4.1)', () => {
+  /** What main does on save and open: toStored → JSON file → validProject → fromStored. */
+  const saveAndOpen = (p: VideoProject): VideoProject => {
+    const file = join(dir, 'alt.zvproj');
+    writeFileSync(file, JSON.stringify(toStored(p, dir), null, 1), 'utf8');
+    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    expect(validProject(parsed)).toBe(true);
+    return fromStored(parsed as VideoProject, dir);
+  };
+
+  it('opens a project saved before the fields existed', () => {
+    const { p } = withClip();
+    const old = JSON.parse(JSON.stringify(toStored(p, dir))) as {
+      media: Record<string, unknown>[];
+    };
+    expect('alt' in old.media[0]! || 'description' in old.media[0]!).toBe(false);
+    expect(validProject(old)).toBe(true);
+    const back = saveAndOpen(fromStored(old as unknown as VideoProject, dir));
+    expect(back.media[0]!.alt).toBeUndefined();
+    expect(back.media[0]!.description).toBeUndefined();
+    // No alternative text: the file name is the name.
+    expect(mediaLabel(back.media[0]!)).toBe('a.mp4');
+  });
+
+  it('keeps the alternative text and the description across save and open', () => {
+    const { p } = withClip();
+    const q = setMediaText(p, 'm1', {
+      alt: 'Una niña sopla las velas de su pastel',
+      description: 'Interior, de noche. Siete velas; la familia canta alrededor de la mesa.',
+    });
+    const back = saveAndOpen(q);
+    expect(back.media[0]!.alt).toBe('Una niña sopla las velas de su pastel');
+    expect(back.media[0]!.description).toMatch(/^Interior, de noche/);
+    expect(mediaLabel(back.media[0]!)).toBe('Una niña sopla las velas de su pastel');
+  });
+
+  it('edits only what is given, removes empty texts and caps the length', () => {
+    const { p } = withClip();
+    const a = setMediaText(p, 'm1', { alt: 'Perro', description: 'Un perro corre' });
+    const b = setMediaText(a, 'm1', { alt: '   ' });
+    expect('alt' in b.media[0]!).toBe(false);
+    expect(b.media[0]!.description).toBe('Un perro corre');
+    expect(setMediaText(b, 'm1', { description: 'Un perro corre' })).toBe(b);
+    expect(setMediaText(b, 'nope', { alt: 'x' })).toBe(b);
+    const long = setMediaText(p, 'm1', {
+      alt: 'a'.repeat(MEDIA_ALT_MAX + 9),
+      description: 'd'.repeat(MEDIA_DESC_MAX + 9),
+    });
+    expect(long.media[0]!.alt).toHaveLength(MEDIA_ALT_MAX);
+    expect(long.media[0]!.description).toHaveLength(MEDIA_DESC_MAX);
+    expect(validProject(long)).toBe(true);
+    // Wrong types or texts over the limit are refused, not half-loaded.
+    const bad = (m: Partial<MediaItem> | Record<string, unknown>) =>
+      validProject({ ...p, media: [{ ...p.media[0]!, ...m }] });
+    expect(bad({ alt: 3 })).toBe(false);
+    expect(bad({ description: 'd'.repeat(MEDIA_DESC_MAX + 1) })).toBe(false);
+  });
+
+  it('names the viewer after the file seen on top, skipping titles', () => {
+    const p0: VideoProject = {
+      ...newProject(),
+      media: [media(), media({ id: 'm2', name: 'b.png', kind: 'image', alt: 'Logo azul' })],
+    };
+    const base = insertMedia(p0, p0.media[0]!).project;
+    expect(mediaSeenAt(base, 2)?.id).toBe('m1');
+    expect(mediaSeenAt(base, 30)).toBeUndefined();
+    // A picture on a track above covers the video.
+    const v2 = base.tracks.find((t) => t.name === 'V2')!;
+    const over = insertMedia(base, base.media[1]!, { trackId: v2.id, start: 1 }).project;
+    const top = mediaSeenAt(over, 2)!;
+    expect(mediaLabel(top)).toBe('Logo azul');
+    // A title is drawn text, not media: what is below it keeps the name.
+    const titled = addTextClip(base, { ...TEXT_PRESETS[0]!.spec, content: 'Hola' }, 0).project;
+    expect(mediaSeenAt(titled, 2)?.id).toBe('m1');
   });
 });
 

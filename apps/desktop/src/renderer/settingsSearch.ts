@@ -67,3 +67,25 @@ export function searchSettings(
   hits.sort((a, b) => b.score - a.score || a.order - b.order);
   return hits.slice(0, limit).map(({ order: _order, ...hit }) => hit);
 }
+
+/** Scrolls the open section to the row with this label and flashes it once. */
+export function revealSetting(body: HTMLElement | null, label: string): void {
+  if (!body) return;
+  const want = fold(label).trim();
+  const rows = body.querySelectorAll<HTMLElement>(
+    '.settings-label, .settings-field > .ui-field-label, .settings-field > span:first-child, h3, h4, .settings-sub button, .keys-table td:first-child, .about-table th, [data-setting]',
+  );
+  for (const el of rows) {
+    // F7.2.1: a block whose search name is not its text (the head of About, a button).
+    const text = fold(el.dataset.setting ?? el.textContent ?? '').trim();
+    if (text !== want && !text.startsWith(want)) continue;
+    const row =
+      el.closest<HTMLElement>('.settings-toggle, .settings-field, .settings-sub, tr') ?? el;
+    row.scrollIntoView({ block: 'center' });
+    row.classList.remove('settings-hit');
+    void row.offsetWidth;
+    row.classList.add('settings-hit');
+    setTimeout(() => row.classList.remove('settings-hit'), 1800);
+    return;
+  }
+}

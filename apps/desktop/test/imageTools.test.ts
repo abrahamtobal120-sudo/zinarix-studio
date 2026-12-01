@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { findFfmpeg } from '../src/main/video.js';
+import { findFfmpeg } from '../src/main/video/video.js';
 import {
   IMAGE_TOOL_NAMES,
   ImageService,
@@ -12,7 +12,7 @@ import {
   parseSize,
   projectPath,
   runImageTool,
-} from '../src/main/imageTools.js';
+} from '../src/main/media/imageTools.js';
 import { TOOLS } from '../src/main/agent.js';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));

@@ -1,0 +1,402 @@
+@layer features {
+  /* The chat message box, in one place: the box, its text area, the bottom bar ("+", mode,
+   pills, model, improve, send / stop) and its menus ("+" and send). Each selector has one rule
+   with the values that won the old cascade spread over five files (F4.1.1). */
+
+  /* ---------- the box ---------- */
+  .chat-input {
+    position: relative;
+    /* A narrow chat panel hides the pill labels and moves the pills to their own row. */
+    container-type: inline-size;
+    margin: 0 var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-1-5);
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--elevation-1);
+    transition:
+      border-color var(--motion-short) var(--ease-standard),
+      box-shadow var(--motion-short) var(--ease-standard);
+  }
+  .chat-input:focus-within {
+    border-color: color-mix(in srgb, var(--focus) 60%, var(--border));
+    box-shadow: none;
+  }
+  /* F8.3.1: the message box itself has no outline, so its frame is the focus ring (2 px, the
+     focus colour; WCAG 2.4.7). A button of the bar keeps its own ring and the frame stays soft. */
+  .chat-input:has(textarea:focus-visible) {
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+  }
+  /* F5.4.2: a picture dragged over the box. Not only colour: the border turns dashed and a soft
+     veil with "Drop to attach the image" covers the box. */
+  .chat-input.is-drop-target {
+    border-style: dashed;
+    border-color: var(--focus);
+    box-shadow: 0 0 0 1px var(--focus);
+  }
+  .chat-input.is-drop-target::after {
+    content: attr(data-drop-label);
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: var(--scrim-soft);
+    color: var(--fg-strong);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    pointer-events: none;
+    animation: m-fade-in var(--motion-short) var(--ease-enter) both;
+  }
+  /* The thumbnail of a picture just added (dropped, pasted or picked) pops in. */
+  .chat-input .chat-image {
+    animation: m-pop var(--motion-short) var(--ease-spring);
+  }
+  html[data-motion='reduce'] .chat-input .chat-image {
+    animation: m-fade-in var(--motion-micro) var(--ease-enter) !important;
+  }
+  .chat-wide .chat-input {
+    margin-inline: max(var(--space-2), calc((100% - 780px) / 2));
+  }
+  .chat-input textarea {
+    width: 100%;
+    max-height: 260px;
+    overflow-y: auto;
+    resize: none;
+    border: 0;
+    padding: var(--space-0-5) var(--space-1-5);
+    line-height: 1.5;
+    background: transparent;
+  }
+  .chat-input textarea:focus {
+    box-shadow: none;
+  }
+  .chat-input textarea::placeholder {
+    color: var(--fg-dim);
+    opacity: 0.75;
+  }
+
+  /* ---------- the bottom bar ---------- */
+  /* Left: "+", mode and the pills. Right: model, improve and send or stop. What does not fit
+   goes to a second row instead of pushing the send button out of the panel. */
+  .chat-input .chat-input-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-0-5);
+    min-width: 0;
+    margin-top: var(--space-2);
+  }
+  .chat-input-bar .icon {
+    flex-shrink: 0;
+  }
+  .chat-input-bar > button {
+    flex-shrink: 0;
+  }
+  .chat-input .chat-input-spacer {
+    flex: 1 1 0;
+    min-width: var(--space-1);
+  }
+
+  /* The mode pill (a menu with the chat modes). */
+  .chat-input-bar .pill {
+    flex: 0 1 auto;
+    gap: var(--space-1);
+    color: var(--fg-dim);
+    user-select: none;
+  }
+  .chat-input-bar .pill-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* The pills of what is switched on (reasoning, computer, saver, file, tasks): Badges with a
+   remove button. They share one row and wrap inside it. */
+  /* A small basis: the group shrinks and wraps its own pills before it pushes the model and
+   send buttons to another row. */
+  .chat-input-bar .chat-pills {
+    display: flex;
+    flex: 1 1 120px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    margin-inline: var(--space-1);
+  }
+  .chat-input-bar .chat-pill {
+    height: calc(24px * var(--font-scale));
+    min-width: 0;
+    max-width: 190px;
+    padding: 0 0 0 var(--space-1-5);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+  .chat-input-bar .chat-pill .ui-badge-icon .icon {
+    color: currentColor;
+  }
+  .chat-input-bar .chat-pill .chat-pill-remove,
+  .chat-input-bar .chat-pill .chat-pill-open {
+    flex-shrink: 0;
+    color: inherit;
+    border-radius: var(--radius-xs);
+  }
+  .chat-input-bar .chat-pill .chat-pill-open {
+    padding: 0 var(--space-1-5);
+    font-weight: 600;
+  }
+  .chat-input-bar .chat-pill .chat-pill-remove {
+    opacity: 0.75;
+  }
+  .chat-input-bar .chat-pill .chat-pill-remove:hover,
+  .chat-input-bar .chat-pill .chat-pill-remove:focus-visible {
+    opacity: 1;
+  }
+  /* The tasks pill opens its panel instead of removing anything. */
+  .chat-input-bar .tasks-pill {
+    padding-right: 0;
+  }
+  /* With pills, they take the free room of the row instead of the spacer. */
+  .chat-input-bar .chat-pills ~ .chat-input-spacer {
+    flex-grow: 0;
+  }
+  @container (max-width: 440px) {
+    .chat-input-bar .chat-pill .pill-label {
+      display: none;
+    }
+  }
+  /* A chat too narrow for buttons and pills on one row (down to 280 px): the pills take a row
+   of their own, under the buttons, so "send" never leaves the first row. */
+  @container (max-width: 600px) {
+    .chat-input-bar .chat-pills {
+      order: 1;
+      flex-basis: 100%;
+      margin-inline: 0;
+      margin-top: var(--space-1);
+    }
+  }
+
+  /* The reasoning level inside its pill: a select as wide as the chosen option. */
+  .chat-pill .reasoning-select {
+    width: auto;
+    min-width: 0;
+  }
+  .chat-pill .reasoning-select .ui-select-el {
+    width: auto;
+    height: calc(22px * var(--font-scale));
+    min-height: 0;
+    padding: 0 var(--space-4) 0 var(--space-0-5);
+    border-color: transparent;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    field-sizing: content;
+  }
+  .chat-pill .reasoning-select .ui-select-arrow {
+    right: var(--space-1-5);
+    border-color: currentColor;
+  }
+
+  /* The mode pill: its color says how much the AI may do. */
+  .mode-pill,
+  .mode-pill .ui-btn-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .mode-pill.mode-plan {
+    color: var(--warn);
+    border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+  }
+  .mode-pill.mode-auto {
+    color: var(--danger);
+    border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+  }
+  /* Full access: the strongest warning (filled), so it is never mistaken for auto-approve. */
+  .mode-pill.mode-full {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+  }
+  .mode-pill.mode-agent {
+    color: var(--accent-text);
+  }
+
+  /* Model: plain text with its logo, no pill border; the chevron shows it is a picker. */
+  .model-chip,
+  .model-chip .ui-btn-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .model-chip-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  /* "+", the mode, the model and the icon buttons share one size, shape and hover. */
+  .chat-input .chat-input-bar > .term-pick,
+  .chat-input .chat-input-bar > .bar-btn,
+  .chat-input .chat-input-bar > .pill,
+  .chat-input .chat-input-bar > .model-chip {
+    height: calc(26px * var(--font-scale));
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--fg-dim);
+  }
+  .chat-input .chat-input-bar > .pill {
+    padding: 0 var(--space-2);
+  }
+  .chat-input .chat-input-bar > .term-pick:hover,
+  .chat-input .chat-input-bar > .bar-btn:hover,
+  .chat-input .chat-input-bar > .pill:hover,
+  .chat-input .chat-input-bar > .model-chip:hover {
+    background: var(--hover);
+    color: var(--fg);
+  }
+  .chat-input .chat-input-bar > .model-chip {
+    flex-shrink: 1;
+    min-width: 60px;
+    max-width: 190px;
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+  }
+  .chat-input .chat-input-bar > .model-chip.own {
+    color: var(--fg);
+  }
+  .chat-input .chat-input-bar > .model-chip .icon:last-child {
+    opacity: 0.6;
+  }
+
+  /* ---------- the "+" menu ---------- */
+  /* "+" opens the add-context menu: a round button with a hairline, like a chat app. */
+  .chat-input .chat-input-bar > .add-menu-btn {
+    border-radius: 50%;
+    border-color: var(--border);
+    margin-right: var(--space-1);
+  }
+  /* F5.3.1: the "+" turns 45° into a "×" while its menu is open, with a little overshoot. */
+  .chat-input .chat-input-bar > .add-menu-btn .icon {
+    transition: transform var(--motion-short) var(--ease-spring);
+  }
+  .chat-input .chat-input-bar > .add-menu-btn[data-state='open'] .icon {
+    transform: rotate(45deg);
+  }
+
+  /* The "+" menu (ui/Menu, in a portal): narrower than the box; long submenus scroll. */
+  .ui-menu.add-menu {
+    width: min(340px, calc(100vw - 16px));
+    /* Gap between two rows entering one after the other. */
+    --add-menu-step: 15ms;
+  }
+  /* It grows out of the "+" (bottom left of the menu) when it opens above the button. */
+  .ui-menu.add-menu[data-side='top'] {
+    transform-origin: bottom left;
+  }
+  /* Its rows come in one after the other, 15 ms apart; from the 8th on they come in together, so
+     the last one is in place after 7 × 15 + 80 = 185 ms. `backwards` keeps a waiting row hidden. */
+  .ui-menu.add-menu[data-state='open'] > * {
+    --motion-distance: 4px;
+    --add-menu-i: 7;
+    animation: m-rise-in var(--motion-micro) var(--ease-enter) backwards;
+    animation-delay: calc(var(--add-menu-i) * var(--add-menu-step));
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(1) {
+    --add-menu-i: 0;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(2) {
+    --add-menu-i: 1;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(3) {
+    --add-menu-i: 2;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(4) {
+    --add-menu-i: 3;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(5) {
+    --add-menu-i: 4;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(6) {
+    --add-menu-i: 5;
+  }
+  .ui-menu.add-menu[data-state='open'] > :nth-child(7) {
+    --add-menu-i: 6;
+  }
+  /* Reduced motion: the "+" changes to "×" at once and the rows come in with the menu's fade. */
+  html[data-motion='reduce'] .chat-input .chat-input-bar > .add-menu-btn .icon {
+    transition: none;
+  }
+  html[data-motion='reduce'] .ui-menu.add-menu[data-state='open'] > * {
+    animation: none;
+  }
+
+  /* ---------- send and stop ---------- */
+  /* The send button with its menu (send now, queue, in parallel). */
+  .send-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 28px;
+    padding: 0;
+    border-radius: var(--radius-md);
+  }
+  .send-split {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .send-split .send-btn {
+    margin-left: 0;
+  }
+  .send-split .send-btn:first-child:not(:last-child) {
+    border-top-right-radius: var(--radius-xs);
+    border-bottom-right-radius: var(--radius-xs);
+  }
+  .send-split .send-more {
+    width: 20px;
+    border-top-left-radius: var(--radius-xs);
+    border-bottom-left-radius: var(--radius-xs);
+  }
+  /* Stop: a red outline, as before (white on the filled red of the dark theme reads 2.5:1). */
+  .chat-input .stop-btn.ui-btn-danger {
+    flex-shrink: 0;
+    margin-left: auto;
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .chat-input .stop-btn.ui-btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+  }
+  .chat-input .send-split + .stop-btn.ui-btn-danger {
+    margin-left: 0;
+  }
+
+  /* ---------- a narrow chat (down to 280 px) ---------- */
+  /* "+", mode, model, improve and send still fit on the first row: the model name shrinks
+   first. Last in the file so it wins over the rules above. */
+  @container (max-width: 360px) {
+    .chat-input .chat-input-bar > .model-chip {
+      flex: 1 1 0;
+      min-width: 40px;
+    }
+    .chat-input .chat-input-bar > .add-menu-btn {
+      margin-right: 0;
+    }
+    .chat-input .chat-input-spacer {
+      min-width: 0;
+    }
+    .chat-input .chat-input-bar > .bar-btn {
+      width: var(--target-min);
+    }
+  }
+}

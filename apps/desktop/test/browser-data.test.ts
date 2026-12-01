@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { BrowserData, HISTORY_MAX } from '../src/main/browserData.js';
-import { browserUserAgent } from '../src/main/browser.js';
+import { BrowserData, HISTORY_MAX } from '../src/main/browser/browserData.js';
+import { browserUserAgent } from '../src/main/browser/browser.js';
 
 let dir: string;
 beforeEach(() => {

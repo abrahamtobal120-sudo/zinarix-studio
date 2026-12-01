@@ -4,6 +4,7 @@ import { CHAT_MODES } from '../src/shared/agentModes';
 import {
   alwaysAsks,
   decide,
+  fullAccessAuto,
   isGitPush,
   type Decision,
   type PolicyContext,
@@ -34,28 +35,29 @@ const TABLE: Row[] = [
   ['ask_user', { question: '?', options: ['a', 'b'] }, row('deny', 'auto', 'auto', 'auto', 'auto')],
   ['edit_file', { path: 'src/a.ts' }, row('deny', 'deny', 'ask', 'auto', 'auto')],
   ['write_file', { path: 'src/new.ts' }, row('deny', 'deny', 'ask', 'auto', 'auto')],
-  // Protected files ask even with auto-approve.
-  ['write_file', { path: 'AGENTS.md' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
-  ['edit_file', { path: '.env' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
-  ['edit_file', { path: 'package.json' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
+  // Protected files ask with auto-approve; full access writes them on its own.
+  ['write_file', { path: 'AGENTS.md' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
+  ['edit_file', { path: '.env' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
+  ['edit_file', { path: 'package.json' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
   // Full access runs commands on its own; auto-approve outside a sandbox does not.
   ['run_command', { command: 'pnpm test' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
   ['run_command', { command: 'net user', admin: true }, row('deny', 'deny', 'ask', 'ask', 'ask')],
   ['run_command', { command: 'git push origin main' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
   ['mail_send', { to: 'a@b.c', subject: 's', text: 't' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
-  ['mail_save_draft', { to: 'a@b.c' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
+  ['mail_save_draft', { to: 'a@b.c' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
   ['vercel_logs', { deployment: 'd' }, row('deny', 'auto', 'auto', 'auto', 'auto')],
   ['vercel_redeploy', { deployment: 'd' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
   ['vercel_promote', { project: 'p', deployment: 'd' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
   ['vercel_set_env', { key: 'K', value: 'v' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
   ['vercel_cancel', { deployment: 'd' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
   ['supabase_tables', { ref: 'r' }, row('deny', 'auto', 'auto', 'auto', 'auto')],
-  ['supabase_query', { sql: 'select 1' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
+  ['supabase_query', { sql: 'select 1' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
   ['supabase_query', { sql: 'delete from users' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
-  ['browser_open', { url: 'example.com' }, row('deny', 'ask', 'ask', 'ask', 'ask')],
-  ['browser_click', { ref: 1 }, row('deny', 'deny', 'ask', 'ask', 'ask')],
-  ['delegate_to_ai', { model: 'm', task: 't' }, row('deny', 'ask', 'ask', 'ask', 'ask')],
-  ['mcp__fs__write', {}, row('deny', 'deny', 'ask', 'ask', 'ask')],
+  ['browser_open', { url: 'example.com' }, row('deny', 'ask', 'ask', 'ask', 'auto')],
+  ['browser_click', { ref: 1 }, row('deny', 'deny', 'ask', 'ask', 'auto')],
+  ['delegate_to_ai', { model: 'm', task: 't' }, row('deny', 'ask', 'ask', 'ask', 'auto')],
+  ['mcp__fs__write', {}, row('deny', 'deny', 'ask', 'ask', 'auto')],
+  ['docker_action', { action: 'stop', target: 'db' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
 ];
 
 describe('decide: the full table', () => {
@@ -70,13 +72,15 @@ describe('decide: the full table', () => {
     expect(decide('plan', 'mcp__fs__read', {}, { ...ctx, mcpReadOnly: false })).toBe('deny');
   });
 
-  it('full access: what leaves the machine still asks, and protected files too', () => {
-    for (const tool of ['mail_send', 'vercel_redeploy', 'vercel_set_env', 'browser_click'])
+  it('full access: everything runs on its own but what leaves the machine and admin', () => {
+    for (const tool of ['mail_send', 'vercel_redeploy', 'vercel_set_env', 'blender_script'])
       expect(decide('full', tool, {}, ctx)).toBe('ask');
     expect(decide('full', 'run_command', { command: 'git -C x push' }, ctx)).toBe('ask');
     expect(decide('full', 'supabase_query', { sql: 'drop table t' }, ctx)).toBe('ask');
-    expect(decide('full', 'edit_file', { path: '.env' }, ctx)).toBe('ask');
-    expect(decide('full', 'edit_file', { path: 'src/a.ts' })).toBe('ask');
+    expect(decide('full', 'write_system_file', { path: 'x', admin: true }, ctx)).toBe('ask');
+    for (const tool of ['browser_type', 'http_request', 'generate_image', 'task', 'edit_file'])
+      expect(decide('full', tool, {}, ctx)).toBe('auto');
+    expect(fullAccessAuto('auto', 'edit_file', { path: 'src/a.ts' }, ctx)).toBe(false);
   });
 
   it('is conservative without context: no auto-approved edits, every SQL is a write', () => {

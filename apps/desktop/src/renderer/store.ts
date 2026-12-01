@@ -1,5 +1,5 @@
 import { firstRunModel } from './firstModel';
-import { useSyncExternalStore } from 'react';
+import { useRef, useSyncExternalStore } from 'react';
 import { isMeshPath } from '../shared/cad';
 import type { ModelInfo } from '@omni/shared';
 import type {
@@ -25,6 +25,8 @@ import { languageFor, monaco } from './monaco';
 import { lspSaved } from './lsp';
 import { confirmDialog } from './confirm';
 import { t } from './i18n';
+import { tdev } from './components/dev/devStrings';
+import { pushToast } from './ui/Toast';
 import { parseSessions, putSession } from './tabSession';
 import {
   type EditorSplit,
@@ -36,6 +38,8 @@ import {
 } from './editorSplit';
 import { diskAction, mayWarn, textFingerprint } from './diskSync';
 import { applyThemeColors, isDark, setExtThemeOverride } from './themes';
+import { applyA11yPrefs, contrastTheme, readSystem, watchSystem } from './a11yPrefs';
+import { withViewTransition } from './motion';
 
 declare global {
   interface Window {
@@ -267,7 +271,6 @@ export interface State {
   models: ModelInfo[];
   modelErrors: { provider: string; error: string }[];
   cursor: { line: number; column: number };
-  toast: string | null;
   fsVersion: number;
   inputBox: { label: string; value: string; resolve: (v: string | null) => void } | null;
   /** Context attached to the next chat message (e.g. a terminal session or selection). */
@@ -367,7 +370,6 @@ let state: State = {
   models: [],
   modelErrors: [],
   cursor: { line: 1, column: 1 },
-  toast: null,
   fsVersion: 0,
   inputBox: null,
   chatAttachments: [],
@@ -409,21 +411,55 @@ export function subscribeStore(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-export function useStore<T>(select: (s: State) => T): T {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => select(state),
-  );
+/** Equal when both hold the same own values (one level deep). For selectors that build an object or a list. */
+export function shallow<T>(a: T, b: T): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  for (const k of keys) {
+    if (!Object.prototype.hasOwnProperty.call(b, k)) return false;
+    if (!Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+      return false;
+  }
+  return true;
+}
+// One subscribe function for every component: React re-subscribes whenever it changes.
+const subscribeReact = (l: () => void): (() => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+/**
+ * Reads a piece of the state and redraws only when it changes. `isEqual` decides what "changes"
+ * means: pass `shallow` when the selector builds a new object or list each time.
+ */
+export function useStore<T>(
+  select: (s: State) => T,
+  isEqual: (a: T, b: T) => boolean = Object.is,
+): T {
+  // The last result, handed back while `isEqual` says the new one is the same.
+  const last = useRef<{ value: T } | null>(null);
+  return useSyncExternalStore(subscribeReact, () => {
+    const next = select(state);
+    const prev = last.current;
+    if (prev && isEqual(prev.value, next)) return prev.value;
+    last.current = { value: next };
+    return next;
+  });
 }
 
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
+/** A plain notice (polite). The stack lives in ui/Toast; <ToastViewport /> draws it. */
 export function toast(message: string): void {
-  setState({ toast: message });
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => setState({ toast: null }), 3500);
+  pushToast(message, { kind: 'info' });
+}
+/** A failure: announced at once and kept on screen longer. */
+export function toastError(message: string): void {
+  pushToast(message, { kind: 'error' });
+}
+/** Something that went well. */
+export function toastOk(message: string): void {
+  pushToast(message, { kind: 'ok' });
 }
 
 /** Promise-based text input (Electron does not implement window.prompt). */
@@ -663,6 +699,44 @@ export function openSecurityTab(): void {
   activate(SECURITY_TAB);
 }
 
+/** Pseudo-path of the component gallery (Redesign F1.4.11, only for developers). */
+export const GALLERY_TAB = '::gallery';
+
+export function openGalleryTab(): void {
+  if (!state.tabs.some((x) => x.path === GALLERY_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: GALLERY_TAB, name: t('galTitle'), dirty: false }],
+    }));
+  activate(GALLERY_TAB);
+}
+
+/** Pseudo-path of the developer panel (Rediseño F7.4.1): only while prefs.devMode is on. */
+export const DEV_TAB = '::dev';
+
+export function openDevTab(): void {
+  if (!state.prefs.devMode) return;
+  if (!state.tabs.some((x) => x.path === DEV_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: DEV_TAB, name: tdev('title'), dirty: false }],
+    }));
+  activate(DEV_TAB);
+}
+
+/**
+ * Pseudo-path of the diagnostic bundle's content (Rediseño F7.4.9, "Ver contenido"): a
+ * read-only view of the JSON, only while prefs.devMode is on. Not kept with the session.
+ */
+export const DEV_BUNDLE_TAB = '::dev-bundle';
+
+export function openDevBundleTab(): void {
+  if (!state.prefs.devMode) return;
+  if (!state.tabs.some((x) => x.path === DEV_BUNDLE_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: DEV_BUNDLE_TAB, name: 'zinarix-diagnostico.json', dirty: false }],
+    }));
+  activate(DEV_BUNDLE_TAB);
+}
+
 /** Pseudo-path of the WhatsApp Web tab. */
 export const WHATSAPP_TAB = '::whatsapp';
 
@@ -765,6 +839,17 @@ export async function closeTab(path?: string | null): Promise<void> {
     state.active === path ? (tabs[Math.min(idx, tabs.length - 1)]?.path ?? null) : state.active;
   setState({ tabs });
   activate(next);
+}
+
+/** Rediseño F3.2.3: puts a tab at `toIndex` of the bar (dragged, or Ctrl+Shift+PageUp/Down). */
+export function moveTab(path: string, toIndex: number): void {
+  const from = state.tabs.findIndex((x) => x.path === path);
+  const to = Math.max(0, Math.min(toIndex, state.tabs.length - 1));
+  if (from < 0 || to === from) return;
+  const tabs = state.tabs.slice();
+  tabs.splice(to, 0, ...tabs.splice(from, 1));
+  // The open-tabs session saves the new order (persistTabs runs on every change of `tabs`).
+  setState({ tabs });
 }
 
 /** Keeps open tabs pointing at the right files after a rename in the explorer. */
@@ -876,6 +961,7 @@ export function resetDocs(): void {
       (x) =>
         x.path === BROWSER_TAB ||
         x.path === SECURITY_TAB ||
+        x.path === DEV_TAB ||
         x.path === WHATSAPP_TAB ||
         x.path === PLAYGROUND_TAB,
     );
@@ -948,8 +1034,17 @@ async function restoreTabs(root: string): Promise<void> {
   try {
     for (const tab of session.tabs) {
       if (state.workspace?.root !== root) return;
+      // Two restores can run at once (the folder given at start arrives both as the window's
+      // folder and as a 'workspace' event): a file the other one is loading is not loaded twice.
+      const pending = opening.get(tab.path);
+      if (pending) {
+        await pending.catch(() => undefined);
+        continue;
+      }
       if (docs.has(tab.path) || state.tabs.some((x) => x.path === tab.path)) continue;
-      await loadTab(tab.path).catch(() => undefined);
+      const load = loadTab(tab.path).finally(() => opening.delete(tab.path));
+      opening.set(tab.path, load);
+      await load.catch(() => undefined);
       const doc = docs.get(tab.path);
       if (doc && tab.line) doc.cursor = { line: tab.line, column: tab.column ?? 1 };
     }
@@ -1093,8 +1188,10 @@ export async function chooseModel(ref: string): Promise<void> {
 }
 
 export function applyTheme(theme: ThemeId): void {
-  applyThemeColors(theme);
-  void syncChrome(theme);
+  // With high contrast asked by the system, paint hc-dark or hc-light; the saved theme stays.
+  const shown = contrastTheme(theme, isDark(theme), state.prefs, readSystem());
+  applyThemeColors(shown);
+  void syncChrome(shown);
 }
 
 /**
@@ -1128,13 +1225,26 @@ export async function toggleTheme(): Promise<void> {
 
 // ---------------- preferences ----------------
 
+/** Redesign F1.5.2: writes the accessibility preferences on <html> and repaints the theme. */
+function applyPrefsToDocument(): void {
+  applyA11yPrefs(state.prefs);
+  applyTheme(state.settings.theme);
+}
+
 export async function loadPrefs(): Promise<void> {
   setState({ prefs: await api().app.prefs() });
+  // The theme is painted by whoever loads the settings too (App), with these prefs already in.
+  applyA11yPrefs(state.prefs);
+  // reduceMotion 'system' and followSystemContrast follow the system while the app runs.
+  watchSystem(applyPrefsToDocument);
 }
 
 export async function updatePrefs(patch: Partial<Prefs>): Promise<void> {
   setState((s) => ({ prefs: { ...s.prefs, ...patch } }));
+  applyA11yPrefs(state.prefs);
   setState({ prefs: await api().app.setPrefs(patch) });
+  if (patch.followSystemContrast !== undefined) applyPrefsToDocument();
+  else applyA11yPrefs(state.prefs);
   if (patch.uiZoom !== undefined || patch.windowEffects !== undefined) void syncChrome();
 }
 
@@ -1574,5 +1684,8 @@ state = {
 
 /** Makes one area fill the window, or puts the layout back if it already does. */
 export function toggleMaximized(area: 'side' | 'panel' | 'editor'): void {
-  setState((s) => ({ maximized: s.maximized === area ? null : area }));
+  // Rediseño F5.2.1: one cross-fade of the window instead of areas jumping.
+  void withViewTransition(() =>
+    setState((s) => ({ maximized: s.maximized === area ? null : area })),
+  );
 }

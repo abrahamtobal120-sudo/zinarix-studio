@@ -1,11 +1,22 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { ChatMode, Question, Todo } from '../../shared/agentModes';
 import { CHAT_MODES, parseTodos, todoProgress } from '../../shared/agentModes';
 import { t } from '../i18n';
 import type { Key } from '../i18n';
+import { announcePlan } from './chat/agentA11y';
 import { Icon, type IconName } from './Icon';
-import { ModalShell } from './ModalShell';
-import { useDismiss, menuArrows } from './ChatSendMenu';
+import {
+  Button,
+  Checkbox,
+  Input,
+  Kbd,
+  Menu,
+  Modal,
+  ProgressBar,
+  Textarea,
+  Tooltip,
+  type MenuItem,
+} from '../ui';
 import './agent-plan.css';
 
 /**
@@ -27,64 +38,34 @@ export const modeHint = (m: ChatMode): string => t(MODE_TEXT[m].hint);
 /** The mode pill next to the message box: a menu with the five modes (Shift+Tab cycles the
  * first four; full access is only chosen here). */
 export function ModeMenu({ mode, onChange }: { mode: ChatMode; onChange: (m: ChatMode) => void }) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  useDismiss(open, () => setOpen(false), [menu, button], button);
-  useEffect(() => {
-    if (open) menu.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
-  }, [open]);
-  const pick = (m: ChatMode) => {
-    setOpen(false);
-    onChange(m);
-    button.current?.focus();
-  };
+  const title = t('modeTitle', { mode: modeLabel(mode), hint: modeHint(mode) });
+  const items: MenuItem[] = CHAT_MODES.map((m): MenuItem => ({
+    type: 'radio',
+    checked: m === mode,
+    icon: <Icon name={MODE_TEXT[m].icon} size={14} />,
+    label: (
+      <span className="mode-item-text">
+        <b>{modeLabel(m)}</b>
+        <span className="dim">{modeHint(m)}</span>
+      </span>
+    ),
+    onSelect: () => onChange(m),
+  }));
+  items.push({ type: 'separator' }, { type: 'label', label: <Kbd keys="Shift+Tab" /> });
   return (
-    <div className="mode-menu-wrap">
-      <button
-        ref={button}
-        type="button"
-        className={`pill mode-pill mode-${mode}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        title={t('modeTitle', { mode: modeLabel(mode), hint: modeHint(mode) })}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name={MODE_TEXT[mode].icon} size={13} />
-        <span>{modeLabel(mode)}</span>
-        <Icon name="chevronDown" size={11} />
-      </button>
-      {open && (
-        <div
-          ref={menu}
-          className="mode-menu"
-          role="menu"
-          aria-label={t('modeTitle', { mode: modeLabel(mode), hint: modeHint(mode) })}
-          onKeyDown={menuArrows}
-        >
-          {CHAT_MODES.map((m) => (
-            <button
-              key={m}
-              type="button"
-              role="menuitem"
-              aria-current={m === mode}
-              className={`mode-item mode-${m} ${m === mode ? 'on' : ''}`}
-              onClick={() => pick(m)}
-            >
-              <Icon name={MODE_TEXT[m].icon} size={14} />
-              <span className="mode-item-text">
-                <b>{modeLabel(m)}</b>
-                <span className="dim">{modeHint(m)}</span>
-              </span>
-              {m === mode && <Icon name="check" size={13} />}
-            </button>
-          ))}
-          <div className="mode-menu-foot dim">
-            <kbd>Shift</kbd>+<kbd>Tab</kbd>
-          </div>
-        </div>
-      )}
-    </div>
+    <Menu
+      side="top"
+      label={title}
+      className="mode-menu"
+      items={items}
+      trigger={
+        <Button variant="ghost" size="sm" className={`pill mode-pill mode-${mode}`} title={title}>
+          <Icon name={MODE_TEXT[mode].icon} size={13} />
+          <span>{modeLabel(mode)}</span>
+          <Icon name="chevronDown" size={11} />
+        </Button>
+      }
+    />
   );
 }
 
@@ -107,6 +88,11 @@ const TODO_ICON: Record<Todo['status'], IconName> = {
   in_progress: 'refresh',
   completed: 'check',
 };
+const TODO_TEXT: Record<Todo['status'], Key> = {
+  pending: 'todoPending',
+  in_progress: 'todoInProgress',
+  completed: 'todoCompleted',
+};
 
 /** The agent's task list, above the message box while there is one. */
 export function TaskList({ todos, live }: { todos: Todo[]; live: boolean }) {
@@ -119,29 +105,35 @@ export function TaskList({ todos, live }: { todos: Todo[]; live: boolean }) {
   useEffect(() => setChosen(null), [first, total]);
   if (!total) return null;
   const open = chosen ?? !finished;
-  const setOpen = (f: (o: boolean) => boolean) => setChosen(f(open));
+  const count = t('tasksProgress', { done, total });
   return (
     <section
       className={`task-list ${open ? 'open' : ''} ${finished ? 'finished' : ''}`}
       aria-label={t('tasksTitle')}
     >
-      <button
-        type="button"
-        className="task-list-head plain-btn"
-        aria-expanded={open}
-        title={open ? t('tasksHide') : t('tasksShow')}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name="flag" size={13} />
-        <b>{finished ? t('tasksDone') : t('tasksTitle')}</b>
-        <span className="dim">{t('tasksProgress', { done, total })}</span>
-        <span className="task-list-bar" aria-hidden="true">
-          <span style={{ width: `${(done / total) * 100}%` }} />
-        </span>
-        <span className={`tool-chevron ${open ? 'open' : ''}`}>
-          <Icon name="chevron" size={12} />
-        </span>
-      </button>
+      <div className="task-list-head">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="task-list-toggle"
+          aria-expanded={open}
+          start={
+            <span className={`tool-chevron ${open ? 'open' : ''}`}>
+              <Icon name="chevron" size={12} />
+            </span>
+          }
+          onClick={() => setChosen(!open)}
+        >
+          <Icon name="flag" size={13} />
+          <b>{finished ? t('tasksDone') : t('tasksTitle')}</b>
+          <span className="dim">{count}</span>
+        </Button>
+        <ProgressBar
+          className="task-list-bar"
+          value={done / total}
+          label={`${t('tasksProgressLabel')}: ${count}`}
+        />
+      </div>
       {open && (
         <ol className="task-list-items">
           {todos.map((x) => (
@@ -151,7 +143,10 @@ export function TaskList({ todos, live }: { todos: Todo[]; live: boolean }) {
                 size={12}
                 className={x.status === 'in_progress' && live ? 'spin-slow' : undefined}
               />
-              <span>{x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}</span>
+              <span className="ui-sr-only">{t(TODO_TEXT[x.status])}: </span>
+              <span className="task-text">
+                {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
+              </span>
             </li>
           ))}
         </ol>
@@ -160,20 +155,32 @@ export function TaskList({ todos, live }: { todos: Todo[]; live: boolean }) {
   );
 }
 
-/** ask_user: the options as buttons (or checkboxes), plus an answer in the user's words. */
+/**
+ * ask_user: the options as buttons (or checkboxes), plus an answer in the user's words. The chat
+ * and the tasks panel use this same card.
+ */
 export function QuestionCard({
   q,
   onAnswer,
+  context,
+  autoFocus = true,
 }: {
   q: Question;
   onAnswer: (answer: string[] | null) => void;
+  /** Who asks, shown before the question (the task's title in the tasks panel). */
+  context?: ReactNode;
+  /** Focus the first option when the card appears. Off where several cards are listed. */
+  autoFocus?: boolean;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [own, setOwn] = useState('');
   const card = useRef<HTMLDivElement>(null);
   const keysId = useId();
   // Focus the first option so 1–n work at once, unless the user is in the middle of typing.
+  // Only when the card appears.
+  const focusFirst = useRef(autoFocus);
   useEffect(() => {
+    if (!focusFirst.current) return;
     const a = document.activeElement;
     const typing =
       (a instanceof HTMLTextAreaElement || a instanceof HTMLInputElement) && a.value.trim() !== '';
@@ -193,8 +200,8 @@ export function QuestionCard({
     if (q.multiple) toggle(o);
     else onAnswer([o]);
   };
-  const send = (extra?: string) => {
-    const all = [...picked, ...(extra ? [extra] : []), ...(own.trim() ? [own.trim()] : [])];
+  const send = () => {
+    const all = [...picked, ...(own.trim() ? [own.trim()] : [])];
     if (all.length) onAnswer([...new Set(all)]);
   };
   return (
@@ -207,7 +214,9 @@ export function QuestionCard({
       onKeyDown={onKey}
     >
       <div className="ask-question">
-        <Icon name="info" size={14} /> <b>{q.question}</b>
+        <Icon name="info" size={14} />
+        {context ? <span className="ask-context">{context}</span> : null}
+        <b>{q.question}</b>
         <span id={keysId} className="dim ask-keys">
           {t('askKeys', { n: q.options.length })}
         </span>
@@ -215,14 +224,26 @@ export function QuestionCard({
       <div className="ask-options">
         {q.options.map((o, i) =>
           q.multiple ? (
-            <label key={o} className={`ask-option check ${picked.includes(o) ? 'on' : ''}`}>
-              <input type="checkbox" checked={picked.includes(o)} onChange={() => toggle(o)} />
-              <kbd>{i + 1}</kbd> <span>{o}</span>
-            </label>
+            <Checkbox
+              key={o}
+              className={`ask-option${picked.includes(o) ? ' on' : ''}`}
+              checked={picked.includes(o)}
+              onChange={() => toggle(o)}
+              label={
+                <>
+                  <Kbd keys={String(i + 1)} /> <span>{o}</span>
+                </>
+              }
+            />
           ) : (
-            <button key={o} type="button" className="ask-option" onClick={() => onAnswer([o])}>
-              <kbd>{i + 1}</kbd> {o}
-            </button>
+            <Button
+              key={o}
+              className="ask-option"
+              start={<Kbd keys={String(i + 1)} />}
+              onClick={() => onAnswer([o])}
+            >
+              {o}
+            </Button>
           ),
         )}
       </div>
@@ -233,19 +254,19 @@ export function QuestionCard({
           send();
         }}
       >
-        <input
+        <Input
           value={own}
           onChange={(e) => setOwn(e.target.value)}
           placeholder={t('askOther')}
           aria-label={t('askOther')}
           maxLength={2000}
         />
-        <button type="submit" className="primary" disabled={!own.trim() && !picked.length}>
+        <Button type="submit" variant="primary" disabled={!own.trim() && !picked.length}>
           {t('askSend')}
-        </button>
-        <button type="button" onClick={() => onAnswer(null)}>
+        </Button>
+        <Button variant="ghost" onClick={() => onAnswer(null)}>
           {t('askSkip')}
-        </button>
+        </Button>
       </form>
     </div>
   );
@@ -258,14 +279,23 @@ export function PlanBar({
   onApproveAuto,
   onEdit,
   onReject,
+  announceKey,
 }: {
   state?: 'approved' | 'rejected';
+  /**
+   * F6.2.3: says "El agente propone un plan" once for this key (the message), when the plan
+   * was written in front of the user. Left out for a plan from the history.
+   */
+  announceKey?: string;
   onApprove: () => void;
   /** Approve and run in auto-approve mode (file edits need no approval). */
   onApproveAuto: () => void;
   onEdit: () => void;
   onReject: () => void;
 }) {
+  useEffect(() => {
+    if (!state && announceKey) announcePlan(announceKey);
+  }, [state, announceKey]);
   if (state)
     return (
       <div className={`plan-bar done ${state}`} role="status">
@@ -275,18 +305,34 @@ export function PlanBar({
     );
   return (
     <div className="plan-bar" role="group" aria-label={t('modePlan')}>
-      <button className="primary" title={t('planApproveTitle')} onClick={onApprove}>
-        <Icon name="check" size={14} /> {t('planApprove')}
-      </button>
-      <button title={t('planApproveAutoTitle')} onClick={onApproveAuto}>
-        <Icon name="bolt" size={14} /> {t('planApproveAuto')}
-      </button>
-      <button onClick={onEdit}>
-        <Icon name="edit" size={14} /> {t('planEdit')}
-      </button>
-      <button className="danger" title={t('planRejectTitle')} onClick={onReject}>
-        <Icon name="x" size={14} /> {t('planReject')}
-      </button>
+      <Tooltip content={t('planApproveTitle')}>
+        <Button
+          size="sm"
+          variant="primary"
+          start={<Icon name="check" size={14} />}
+          onClick={onApprove}
+        >
+          {t('planApprove')}
+        </Button>
+      </Tooltip>
+      <Tooltip content={t('planApproveAutoTitle')}>
+        <Button size="sm" start={<Icon name="bolt" size={14} />} onClick={onApproveAuto}>
+          {t('planApproveAuto')}
+        </Button>
+      </Tooltip>
+      <Button size="sm" start={<Icon name="edit" size={14} />} onClick={onEdit}>
+        {t('planEdit')}
+      </Button>
+      <Tooltip content={t('planRejectTitle')}>
+        <Button
+          size="sm"
+          className="plan-reject"
+          start={<Icon name="x" size={14} />}
+          onClick={onReject}
+        >
+          {t('planReject')}
+        </Button>
+      </Tooltip>
     </div>
   );
 }
@@ -304,36 +350,47 @@ export function PlanEditor({
   const [text, setText] = useState(plan);
   const ready = Boolean(text.trim());
   return (
-    <ModalShell
+    <Modal
       onClose={onClose}
-      className="confirm-dialog plan-editor"
-      labelledBy="plan-editor-title"
+      size="lg"
+      className="plan-editor"
+      title={t('planEditTitle')}
+      description={t('planEditHint')}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            {t('cancel')}
+          </Button>
+          <Tooltip content={t('planApproveAutoTitle')}>
+            <Button
+              disabled={!ready}
+              start={<Icon name="bolt" size={14} />}
+              onClick={() => onRun(text, 'auto')}
+            >
+              {t('planRunAuto')}
+            </Button>
+          </Tooltip>
+          <Button
+            variant="primary"
+            disabled={!ready}
+            start={<Icon name="check" size={14} />}
+            onClick={() => onRun(text, 'agent')}
+          >
+            {t('planRun')} <Kbd keys="Ctrl+Enter" />
+          </Button>
+        </>
+      }
     >
-      <b id="plan-editor-title">{t('planEditTitle')}</b>
-      <p className="dim">{t('planEditHint')}</p>
-      <textarea
+      <Textarea
         autoFocus
         value={text}
         spellCheck
-        aria-labelledby="plan-editor-title"
+        aria-label={t('planEditTitle')}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && ready) onRun(text, 'agent');
         }}
       />
-      <div className="confirm-actions">
-        <button onClick={onClose}>{t('cancel')}</button>
-        <button
-          disabled={!ready}
-          title={t('planApproveAutoTitle')}
-          onClick={() => onRun(text, 'auto')}
-        >
-          <Icon name="bolt" size={14} /> {t('planRunAuto')}
-        </button>
-        <button className="primary" disabled={!ready} onClick={() => onRun(text, 'agent')}>
-          <Icon name="check" size={14} /> {t('planRun')}
-        </button>
-      </div>
-    </ModalShell>
+    </Modal>
   );
 }

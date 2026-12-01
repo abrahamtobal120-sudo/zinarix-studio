@@ -4,7 +4,7 @@ import {
   VIDEO_TOOL_NAMES,
   videoPreview,
   type VideoUi,
-} from '../src/main/videoTools.js';
+} from '../src/main/video/videoTools.js';
 import type { MediaItem, TranscriptWord, VideoProject } from '../src/shared/video.js';
 import {
   clipEnd,

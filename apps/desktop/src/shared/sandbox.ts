@@ -2,14 +2,14 @@
  * Fase 5B: the sandbox for a background task's commands. Pure (no Electron, no I/O): what
  * this machine's sandbox protects, the bubblewrap arguments (Linux) and the sandbox-exec
  * profile (macOS) that confine a command to its worktree, and the clean environment every
- * task command gets. main/sandbox.ts detects the sandbox and builds the command with these.
+ * task command gets. main/sandbox/sandbox.ts detects the sandbox and builds the command with these.
  *
  * Rules: writes only in the worktree and the temp folder; no network; no ~/.ssh, no app data
  * folder (it holds the other worktrees and the tokens). A sandbox that is missing is never
  * faked: when a protection is not active, the command goes back to asking for approval.
  *
  * Network: none, or (Linux, macOS) only through a local proxy that lets through the hosts
- * of NET_ALLOW (npm and PyPI registries). The proxy runs in the app (main/netProxy.ts);
+ * of NET_ALLOW (npm and PyPI registries). The proxy runs in the app (main/sandbox/netProxy.ts);
  * the sandbox can reach nothing but it.
  *
  * Windows (first version, like the plan says): a low-integrity token without admin rights
@@ -33,7 +33,7 @@ export interface SandboxCaps {
   secrets: boolean;
   /** Why something is missing (shown in the Tasks panel). */
   reason?: string;
-  /** Windows: the helper's C# source and its launcher script (main/sandboxWin.ts). */
+  /** Windows: the helper's C# source and its launcher script (main/sandbox/sandboxWin.ts). */
   helper?: WinHelper;
   /** Network is not cut entirely: these hosts are reachable through the allow-list proxy
    * (Linux and macOS; missing = no network at all). */
@@ -228,56 +228,12 @@ export function bwrapArgs(p: SandboxPaths): string[] {
   // The proxy's socket is the only way out of the network namespace.
   if (p.proxy?.socket) args.push('--bind', p.proxy.socket, p.proxy.socket);
   args.push('--unshare-net', '--unshare-ipc', '--die-with-parent', '--new-session');
-  // With the bridge, a pid namespace too: when the command ends, the bridge goes with it.
+  // With the proxy's socket, a pid namespace too: what joins it ends with the command.
   if (p.proxy?.socket) args.push('--unshare-pid');
   args.push('--setenv', 'TMPDIR', p.tmp);
   if (p.proxy)
     for (const [k, v] of Object.entries(proxyEnv(p.proxy.port))) args.push('--setenv', k, v);
   return args;
-}
-
-/**
- * Linux, with the allow-list proxy: a small Node script that runs inside the sandbox, listens
- * on 127.0.0.1:<port> (loopback is up in bwrap's network namespace), forwards every
- * connection to the proxy's unix socket, and then runs the command (its exit code is passed
- * on). argv: <port> <socket> <file> <args...>.
- */
-export const BRIDGE_JS = [
-  "const net = require('net'), cp = require('child_process');",
-  'const [port, sock, file, ...args] = process.argv.slice(1);',
-  'const s = net.createServer((c) => {',
-  '  const u = net.connect(sock);',
-  "  c.on('error', () => u.destroy()); u.on('error', () => c.destroy());",
-  '  c.pipe(u).pipe(c);',
-  '});',
-  "s.on('error', (e) => { console.error('proxy bridge: ' + e.message); process.exit(125); });",
-  "s.listen(Number(port), '127.0.0.1', () => {",
-  '  const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;',
-  "  const ch = cp.spawn(file, args, { stdio: 'inherit', env });",
-  "  for (const sig of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(sig, () => ch.kill(sig));",
-  "  ch.on('error', () => process.exit(127));",
-  "  ch.on('exit', (code, sig) => process.exit(code ?? (sig ? 128 : 1)));",
-  '});',
-].join('\n');
-
-/** The whole bwrap command line (after `bwrap`). With the proxy, the bridge runs first with
- * `node` (Electron's own binary as Node) and starts the shell. */
-export function bwrapCommand(p: SandboxPaths, command: string, node: string): string[] {
-  const shell = ['/bin/bash', '-lc', command];
-  if (!p.proxy?.socket) return [...bwrapArgs(p), '--', ...shell];
-  return [
-    ...bwrapArgs(p),
-    '--setenv',
-    'ELECTRON_RUN_AS_NODE',
-    '1',
-    '--',
-    node,
-    '-e',
-    BRIDGE_JS,
-    String(p.proxy.port),
-    p.proxy.socket,
-    ...shell,
-  ];
 }
 
 /** A string literal for a sandbox-exec (SBPL) profile. */

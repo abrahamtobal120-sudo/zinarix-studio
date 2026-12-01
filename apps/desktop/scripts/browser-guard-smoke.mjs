@@ -136,7 +136,7 @@ await win.waitForSelector('.tool-card.approval', { timeout: 20000 });
 await win.locator('.tool-actions button', { hasText: /siempre|always/i }).click();
 // Any further approval card is unexpected here (it means the page got somewhere new): deny it.
 for (let i = 0; i < 80 && !(await win.locator('text=Listo ✅').count()); i++) {
-  const deny = win.locator('.tool-card.approval .tool-actions button.danger');
+  const deny = win.locator('.tool-card.approval .tool-actions .approval-deny');
   if (await deny.count()) await deny.first().click();
   await win.waitForTimeout(500);
 }

@@ -3,10 +3,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { NotebookKernels } from '../src/main/jupyter.js';
-import { runNotebookTool } from '../src/main/notebookTools.js';
-import { DockerService } from '../src/main/docker.js';
-import { dockerPreview, runDockerTool } from '../src/main/dockerTools.js';
+import { NotebookKernels } from '../src/main/notebook/jupyter.js';
+import { runNotebookTool } from '../src/main/notebook/notebookTools.js';
+import { DockerService } from '../src/main/docker/docker.js';
+import { dockerPreview, runDockerTool } from '../src/main/docker/dockerTools.js';
 import {
   ansiSpans,
   emptyNotebook,

@@ -3,7 +3,7 @@ import type * as Monaco from 'monaco-editor';
 /**
  * Fase 6 (plan de funciones): GDScript (Godot 4) for Monaco: highlighting, comments,
  * brackets and indentation. Completion, hover, errors and go-to-definition come from Godot's
- * own language server (see main/godot.ts and shared/lsp.ts).
+ * own language server (see main/games/godot.ts and shared/lsp.ts).
  */
 export function registerGdscript(monaco: typeof Monaco): void {
   if (monaco.languages.getLanguages().some((l) => l.id === 'gdscript')) return;

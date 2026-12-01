@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INTEGRATION_TOOLS } from '../src/main/integrations/index.js';
 import type { ChatMessage } from '@omni/shared';
 import {
   blockedReason,
@@ -220,6 +221,8 @@ describe('agent safety', () => {
       'video_share_transition',
       'video_transcribe',
       'video_export',
+      // Integraciones (integrations/index.ts): checked one by one in integrations.test.ts
+      ...INTEGRATION_TOOLS.map((t) => t.name),
     ];
     const names = TOOLS.map((t) => t.name);
     expect(new Set(names).size, 'duplicate tool names').toBe(names.length);

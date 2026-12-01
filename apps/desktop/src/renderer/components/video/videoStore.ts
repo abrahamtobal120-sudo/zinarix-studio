@@ -60,13 +60,15 @@ export interface VState {
   /** Playback speed while playing (J/K/L): negative = backwards. */
   rate: number;
   selection: string[];
+  /** F6.4.1: the media chosen in the library (the Inspector shows it while no clip is selected). */
+  mediaSel: string | null;
   snap: boolean;
   /** Pixels per second on the timeline. */
   zoom: number;
   tab: StudioTab;
   quality: 1 | 0.5 | 0.25;
   jobs: VideoJobView[];
-  dialog: null | 'new' | 'export' | 'shortcuts';
+  dialog: null | 'new' | 'export' | 'shortcuts' | 'queue';
   tools: { ffmpeg: boolean; version: string | null } | null;
   clipboard: Clip[];
   /** The studio's own text prompt (the app's modals sit below the studio). */
@@ -124,6 +126,7 @@ let state: VState = {
   playing: false,
   rate: 1,
   selection: [],
+  mediaSel: null,
   snap: true,
   zoom: 60,
   tab: 'media',
@@ -143,6 +146,11 @@ export function setV(patch: Partial<VState> | ((s: VState) => Partial<VState>)):
 }
 export function getV(): VState {
   return state;
+}
+/** Runs `l` after every change, for code outside React (the player, the timeline's follow). */
+export function subscribeV(l: () => void): () => void {
+  listeners.add(l);
+  return () => listeners.delete(l);
 }
 export function useV<T>(select: (s: VState) => T): T {
   return useSyncExternalStore(
@@ -261,7 +269,8 @@ export async function openStudio(file?: string): Promise<void> {
 /** "Back to chat": hides the studio; the project stays as it is. */
 export async function closeStudio(ask = false): Promise<void> {
   if (ask && state.dirty && !(await confirmDialog(tv('backConfirm')))) return;
-  setV({ open: false, playing: false, dialog: null });
+  state.prompt?.resolve(null);
+  setV({ open: false, playing: false, dialog: null, prompt: null });
   document.body.classList.remove('vs-open');
 }
 
@@ -276,7 +285,9 @@ export function toggleStudio(): void {
 }
 
 export function minimizeStudio(): void {
-  setV({ minimized: true, playing: false });
+  // A dialog left open would hide with the studio and keep the keyboard (ui/Modal traps Tab).
+  state.prompt?.resolve(null);
+  setV({ minimized: true, playing: false, dialog: null, prompt: null });
   document.body.classList.remove('vs-open');
 }
 
@@ -426,6 +437,7 @@ async function loadProject(project: VideoProject, path: string | null): Promise<
     thumbs: {},
     waves: {},
     selection: [],
+    mediaSel: null,
     playhead: 0,
     playing: false,
     savedAt: path ? Date.now() : null,

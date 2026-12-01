@@ -20,7 +20,7 @@
     flex: none;
     width: 8px;
     height: 8px;
-    margin-top: 4px;
+    margin-top: var(--space-1);
     border-radius: var(--radius-full);
     background: var(--fg-dim);
   }
@@ -31,38 +31,28 @@
     width: 100%;
     min-height: 52px;
     resize: vertical;
-    background: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: var(--space-1);
-    font: inherit;
     font-size: var(--text-xs);
-  }
-  .skp-ask:focus {
-    outline: 1px solid var(--focus);
   }
   .skp-box {
     display: grid;
-    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+    /* The label gets its own row: beside it, a narrow panel cut "1000" to "100". */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     align-items: center;
     gap: var(--space-1);
     color: var(--fg-dim);
   }
-  .skp-box input {
+  .skp-box > span {
+    grid-column: 1 / -1;
+  }
+  .skp-box-input {
     min-width: 0;
-    background: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 2px var(--space-1);
     font-size: var(--text-xs);
   }
   .skp-shot {
     display: block;
     width: 100%;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .skp-files {
     list-style: none;
@@ -70,30 +60,39 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .skp-item {
     display: flex;
     align-items: center;
     gap: var(--space-1);
   }
-  .skp-item-main {
+  .skp-item-main,
+  .skp-file {
     flex: 1;
     min-width: 0;
+    height: auto;
+    justify-content: flex-start;
+    padding: var(--space-0-5) var(--space-1);
+    font-size: var(--text-xs);
+    text-align: left;
+  }
+  .skp-item-main .ui-btn-label {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    padding: 2px var(--space-1);
-    background: none;
-    border: 0;
-    border-radius: var(--radius-sm);
-    color: var(--fg);
-    font-size: var(--text-xs);
-    text-align: left;
-    cursor: pointer;
+    min-width: 0;
   }
-  .skp-item-main:hover {
-    background: var(--hover);
+  .skp-file {
+    width: 100%;
+  }
+  .skp-file .ui-btn-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .skp-file[aria-pressed='true'] {
+    background: var(--sel-soft);
   }
   .skp-name {
     overflow: hidden;
@@ -122,14 +121,11 @@
     height: 160px;
     font-size: var(--text-xs);
   }
-  .cad-file.on {
-    background: var(--sel-soft);
-  }
   .skp-mesh {
     position: relative;
     height: 220px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg);
     overflow: hidden;
   }
@@ -142,7 +138,7 @@
     right: var(--space-1);
     bottom: var(--space-1);
     display: flex;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .skp-view {
     flex: 1;
@@ -181,9 +177,9 @@
   .cad-engine.skp-missing .icon {
     color: var(--warn);
   }
-  .skp-empty {
+  .skp-busy {
+    display: flex;
     align-items: center;
-    text-align: center;
-    color: var(--fg-dim);
+    gap: var(--space-1);
   }
 }

@@ -12,30 +12,17 @@
     text-transform: none;
     font-size: var(--text-2xs);
     color: var(--fg-dim);
-    border: none;
-    background: none;
-    padding: 0;
-    cursor: pointer;
+    padding: 0 var(--space-1);
   }
   .gm-version:hover {
     color: var(--fg);
     text-decoration: underline;
   }
-  .gm-empty {
-    padding: var(--space-3);
-    color: var(--fg-dim);
-    font-size: var(--text-xs);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
-  .gm-empty p,
   .gm-card p {
     margin: 0;
   }
   /* Setup buttons stretch so the rows line up when they wrap in a narrow panel. */
-  .gm-card .gm-btns .btn {
+  .gm-card .gm-btns .ui-btn {
     flex: 1 1 auto;
   }
   .gm-body {
@@ -76,44 +63,27 @@
     color: var(--fg);
     min-width: 0;
   }
-  .gm-subtitle select {
+  /* A Select that takes the rest of its row. */
+  .gm-grow {
     flex: 1;
     min-width: 0;
+  }
+  .gm-grow .ui-select-el {
     font-size: var(--text-xs);
   }
   .gm-toggle {
-    border: none;
-    background: none;
-    font: inherit;
-    font-size: var(--text-xs);
+    align-self: flex-start;
+    gap: var(--space-1);
     padding: 0;
-    cursor: pointer;
-    text-align: left;
+    font-weight: 600;
+    color: var(--fg);
   }
   .gm-toggle:hover {
-    background: none;
     color: var(--fg-strong);
   }
   .gm-btns {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
-  }
-  .gm-btns .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-  .gm-stop {
-    background: var(--danger);
-    border-color: var(--danger);
-    color: var(--on-color);
-  }
-  .gm-small {
-    font-size: var(--text-xs);
-    padding: 2px var(--space-2);
-    display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
   }
   .gm-dim {
@@ -130,7 +100,7 @@
   .gm-tag {
     font-size: var(--text-2xs);
     padding: 0 var(--space-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: var(--bg-3);
     color: var(--fg-dim);
     white-space: nowrap;
@@ -147,19 +117,19 @@
     font-size: var(--text-xs);
   }
   .gm-link {
-    border: none;
-    background: none;
+    justify-content: flex-start;
     padding: 0;
-    font: inherit;
     color: var(--accent-text);
-    cursor: pointer;
     text-align: left;
+    min-width: 0;
+  }
+  .gm-link .ui-btn-label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    min-width: 0;
   }
   .gm-link:hover:not(:disabled) {
+    background: none;
     text-decoration: underline;
   }
   .gm-link:disabled {
@@ -183,16 +153,27 @@
   .gm-status.bad {
     color: var(--danger);
   }
+  .gm-check-msg {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
   .gm-status.busy {
     color: var(--fg-dim);
   }
   .gm-shot {
+    display: block;
+    height: auto;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 0;
     background: var(--bg-3);
     cursor: zoom-out;
     overflow: hidden;
+  }
+  .gm-shot .ui-btn-label {
+    display: block;
   }
   .gm-shot img {
     display: block;
@@ -206,8 +187,8 @@
     overflow: auto;
   }
   .gm-scene {
-    padding: 1px var(--space-1);
-    border-radius: var(--radius-sm);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-xs);
   }
   .gm-scene:hover {
     background: var(--hover);
@@ -215,38 +196,39 @@
   .gm-problems {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: 0;
     max-height: 220px;
     overflow: auto;
   }
+  /* A problem may wrap to several lines: the button grows with it. */
   .gm-problem {
+    justify-content: flex-start;
+    height: auto;
+    color: var(--fg);
+    text-align: left;
+    font-weight: normal;
+    padding: var(--space-0-5) var(--space-1);
+    border-radius: var(--radius-xs);
+  }
+  .gm-problem .ui-btn-label {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: flex-start;
     gap: var(--space-1);
-    border: none;
-    background: none;
-    color: var(--fg);
-    text-align: left;
-    font-size: var(--text-xs);
-    padding: 2px var(--space-1);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-  }
-  .gm-problem:hover:not(:disabled) {
-    background: var(--hover);
   }
   .gm-problem:disabled {
     cursor: default;
   }
-  .gm-problem.error > svg {
+  .gm-problem.error .ui-btn-label > svg {
     color: var(--danger);
     flex: none;
-    margin-top: 1px;
+    margin-top: var(--space-0-5);
   }
-  .gm-problem.warning > svg {
+  .gm-problem.warning .ui-btn-label > svg {
     color: var(--warn);
     flex: none;
-    margin-top: 1px;
+    margin-top: var(--space-0-5);
   }
   .gm-pmsg {
     flex: 1;
@@ -263,7 +245,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     background: var(--code-bg);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
     max-height: 260px;
     min-height: 48px;
@@ -271,23 +253,18 @@
     white-space: pre-wrap;
     word-break: break-word;
   }
-  .gm-export select {
-    flex: 1;
-    min-width: 0;
-    font-size: var(--text-xs);
-  }
   .gm-templates {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
   }
   .gm-template {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: var(--space-1);
-    align-items: center;
+    justify-content: flex-start;
+    height: auto;
+    text-align: left;
+    font-weight: normal;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
     cursor: pointer;
     font-size: var(--text-xs);
@@ -296,24 +273,23 @@
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 10%, transparent);
   }
-  .gm-template .gm-dim {
-    grid-column: 2;
+  .gm-template .ui-btn-label {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-0-5);
   }
   .gm-tname {
     font-weight: 600;
   }
-  .gm-field {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-  }
 
   /* Scene viewer */
+  /* F6.3.2: it fills the editor body under the tabs and the path, like the other viewers. As
+     position: absolute it took the whole editor area (a container, so its containing block) and
+     covered the tabs. */
   .gm-scene-view {
-    position: absolute;
-    inset: 0;
+    position: relative;
+    flex: 1;
     display: flex;
     flex-direction: column;
     background: var(--bg);
@@ -333,6 +309,12 @@
     font-size: var(--text-xs);
     color: var(--fg-dim);
     border-bottom: 1px solid var(--border);
+  }
+  .gm-scene-note.bad {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--danger);
   }
   .gm-scene-main {
     flex: 1;
@@ -368,14 +350,18 @@
   .gm-tnode {
     display: flex;
     align-items: center;
+    /* F6.3.4: a 24 px target. */
+    min-height: var(--target-min);
     gap: var(--space-1);
     font-size: var(--text-xs);
-    padding-top: 2px;
-    padding-bottom: 2px;
+    padding-top: var(--space-0-5);
+    padding-bottom: var(--space-0-5);
     padding-right: var(--space-2);
+    /* One step per level of the tree (--gm-depth comes from SceneView). */
+    /* F6.3.4: --space-3 at the start keeps the first chevron's click area off the separator. */
+    padding-left: calc(var(--space-3) + var(--gm-depth, 0) * (var(--space-3) + var(--space-0-5)));
     cursor: pointer;
     white-space: nowrap;
-    outline: none;
   }
   .gm-tnode:hover {
     background: var(--hover);
@@ -383,16 +369,31 @@
   .gm-tnode.on {
     background: var(--selection, var(--hover));
   }
-  .gm-tnode:focus-visible {
-    box-shadow: inset 0 0 0 1px var(--accent);
-  }
+  /* The fold button stays as narrow as the chevron so the tree keeps its indent. */
   .gm-twisty {
     width: 12px;
+    min-width: 12px;
+    height: auto;
+    min-height: 0;
+    padding: 0;
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     color: var(--fg-dim);
+  }
+  /* F6.3.4: the chevron stays 12 px wide, its click area is a --target-min square on it. */
+  button.gm-twisty {
+    position: relative;
+  }
+  button.gm-twisty::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--target-min);
+    height: var(--target-min);
+    transform: translate(-50%, -50%);
   }
   .gm-dot {
     width: 8px;
@@ -432,7 +433,7 @@
     display: grid;
     grid-template-columns: max-content 1fr;
     column-gap: var(--space-2);
-    row-gap: 2px;
+    row-gap: var(--space-0-5);
     font-size: var(--text-xs);
   }
   .gm-kv dt {
@@ -457,15 +458,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .gm-swatch {
-    display: inline-block;
-    width: 10px;
-    height: 10px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    margin-right: var(--space-1);
-    vertical-align: -1px;
   }
   .gm-signal {
     color: var(--fg-dim);
@@ -518,12 +510,14 @@
   .gm-prop-value {
     flex: 1;
     min-width: 0;
+    height: auto;
+    justify-content: flex-start;
     text-align: left;
     font: inherit;
     color: var(--fg);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: 0 var(--space-1);
     cursor: text;
     word-break: break-word;
@@ -546,9 +540,10 @@
   .gm-prop-color {
     width: 22px;
     height: 18px;
+    min-height: 0;
     padding: 0;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     background: transparent;
     cursor: pointer;
     flex: none;

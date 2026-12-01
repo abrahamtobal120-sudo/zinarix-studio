@@ -7,6 +7,14 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: zmedia:; media-src 'self' zmedia: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' zmedia:; frame-src zxp:; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Zinarix Studio</title>
+    <!-- Rediseño F6.3.4: the cascade layer order, before any stylesheet. A layer's place is where
+         it first appears in the document, and the build links the CSS of shared chunks (ui/,
+         the terminal) ahead of index.css: without this, components and features came before
+         tokens, and no feature could change a token (large targets, compact density). Keep it
+         equal to the @layer line at the top of ui/tokens.css. -->
+    <style>
+      @layer reset, tokens, base, components, features, utilities;
+    </style>
   </head>
   <body>
     <div id="root"></div>

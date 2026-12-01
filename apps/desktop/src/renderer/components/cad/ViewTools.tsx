@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import type { Measure, MeshViewer } from './meshViewer';
 import { tc } from './cadStrings';
 import { Icon } from '../Icon';
+import { Button, Checkbox, Input, Tooltip } from '../../ui';
 
 const f1 = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(1) : v.toFixed(2));
 
@@ -54,13 +55,14 @@ export function ViewTools({
   const step = Math.max((range[1] - range[0]) / 200, 1e-4);
   return (
     <div className="cad-tools">
-      <button
-        className={`btn ghost cad-small ${measuring ? 'on' : ''}`}
-        aria-pressed={measuring}
+      <Button
+        size="sm"
+        pressed={measuring}
+        start={<Icon name="ruler" size={14} />}
         onClick={() => setMeasuring((v) => !v)}
       >
-        <Icon name="ruler" size={14} /> {tc('measure')}
-      </button>
+        {tc('measure')}
+      </Button>
       {measuring && (
         <span className="cad-tools-val" aria-live="polite">
           {d && m?.distance !== undefined
@@ -73,13 +75,17 @@ export function ViewTools({
             : tc('measureHint')}
         </span>
       )}
-      <label className="cad-check" title={tc('sectionHint')}>
-        <input type="checkbox" checked={cutOn} onChange={(e) => setCutOn(e.target.checked)} />
-        {tc('section')}
-      </label>
+      <Tooltip content={tc('sectionHint')}>
+        <Checkbox
+          className="cad-check"
+          label={tc('section')}
+          checked={cutOn}
+          onChange={(e) => setCutOn(e.target.checked)}
+        />
+      </Tooltip>
       {cutOn && (
         <>
-          <input
+          <Input
             type="range"
             className="cad-cut"
             min={range[0]}

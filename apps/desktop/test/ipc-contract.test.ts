@@ -38,6 +38,17 @@ describe('IPC contract', () => {
     expect(wrapper).toMatch(/schema\.parse\(args\)/);
   });
 
+  it('every dev:* handler checks developer mode in main before anything else', () => {
+    const dev = CHANNELS.filter((c) => c.startsWith('dev:'));
+    expect(dev.length).toBeGreaterThan(0);
+    for (const ch of dev) {
+      const at = main.indexOf(`handle('${ch}',`);
+      const body = main.slice(at, main.indexOf('\n  });', at));
+      expect(body, ch).toMatch(/=>\s*\{\s*devGuard\(\);/);
+    }
+    expect(main).toMatch(/const devGuard = \(\) => assertDevMode\(prefs\(\)\.devMode\)/);
+  });
+
   it('the preload exposes exactly the whitelisted channels and nothing raw', () => {
     const exposed = [...preload.matchAll(/call\('([^']+)'\)/g)].map((m) => m[1]).sort();
     expect(exposed).toEqual([...CHANNELS].sort());
@@ -55,8 +66,9 @@ describe('IPC contract', () => {
     expect(main).not.toMatch(/allowRunningInsecureContent:\s*true/);
     expect(main).toMatch(/setWindowOpenHandler/);
     expect(main).toMatch(/will-navigate/);
-    // DevTools only in development builds.
-    expect(main).toMatch(/app\.isPackaged\s*\?\s*\[\]/);
+    // DevTools only in development builds, or in the installed app with developer mode on
+    // (Rediseño F7.4.7).
+    expect(main).toMatch(/app\.isPackaged && prefs\(\)\.devMode !== true\s*\?\s*\[\]/);
   });
 
   it('the renderer keeps a strict CSP', () => {

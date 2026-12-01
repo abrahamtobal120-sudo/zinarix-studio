@@ -22,6 +22,8 @@ export interface PendingImage {
   /** base64, without the data: prefix */
   data: string;
   name: string;
+  /** F6.4.4: what the image shows, written by the user next to its thumbnail (optional). */
+  desc?: string;
 }
 export const IMAGE_MIME = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 export const MAX_CHAT_IMAGES = 6;
@@ -163,6 +165,7 @@ export interface SavedDisplay {
   notices?: string[];
   meta?: { usd: number | null; inputTokens: number; outputTokens: number; latencyMs: number };
   error?: string;
+  stopped?: boolean;
   context?: string[];
   request?: string;
   /** Fase 3: the agent mode the answer ran in. */
@@ -215,6 +218,14 @@ export const REASONING_KEY = 'zinarix.reasoning';
 export const loadReasoning = (): ReasoningLevel | '' => {
   const v = localStorage.getItem(REASONING_KEY);
   return v === 'low' || v === 'medium' || v === 'high' ? v : '';
+};
+
+/** "Ahorrador de tokens": one switch for every chat, kept between sessions. */
+export const SAVER_KEY = 'zinarix.tokenSaver';
+export const loadSaver = (): boolean => localStorage.getItem(SAVER_KEY) === '1';
+export const saveSaver = (on: boolean): void => {
+  if (on) localStorage.setItem(SAVER_KEY, '1');
+  else localStorage.removeItem(SAVER_KEY);
 };
 
 /** Turns "Compactar chat" sums up: not compacted yet, answered, with text (summaries too). */

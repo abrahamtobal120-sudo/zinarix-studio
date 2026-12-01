@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { LspHost } from '../src/main/lsp.js';
-import { diagnosticsNote, formatDiagnostics, languageOfPath } from '../src/main/lspCheck.js';
+import { LspHost } from '../src/main/lsp/lsp.js';
+import { diagnosticsNote, formatDiagnostics, languageOfPath } from '../src/main/lsp/lspCheck.js';
 
 /** A4: after an edit the agent hears what the language server says about the file. */
 

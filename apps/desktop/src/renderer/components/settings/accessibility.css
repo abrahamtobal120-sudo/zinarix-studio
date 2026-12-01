@@ -1,0 +1,105 @@
+@layer features {
+  /* Rediseño F6.5.1: Settings → Accessibility (AccessibilitySection.tsx). */
+  .a11y-intro {
+    margin: 0 0 var(--space-2);
+    max-width: 72ch;
+  }
+  .a11y-section h4 {
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: var(--text-base);
+  }
+  /* Live preview of the text size: body text, as the chat and the panels draw it. */
+  .a11y-preview {
+    margin: 0 0 var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-base);
+    overflow-wrap: anywhere;
+  }
+  /* A row that leads to another section: name and help on the left, the link under them. */
+  .a11y-link-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+  }
+  /* The colors of state, each with its word. */
+  .a11y-sample {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    padding: 0;
+    list-style: none;
+  }
+  .a11y-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+  }
+  .a11y-swatch {
+    flex: none;
+    width: calc(14px * var(--font-scale));
+    height: calc(14px * var(--font-scale));
+    border-radius: var(--radius-xs);
+    border: 2px solid transparent;
+  }
+  .a11y-chip-ok .a11y-swatch {
+    background: var(--ok);
+  }
+  .a11y-chip-warn .a11y-swatch {
+    background: var(--warn);
+  }
+  .a11y-chip-danger .a11y-swatch {
+    background: var(--danger);
+  }
+  .a11y-chip-add .a11y-swatch {
+    background: var(--diff-add);
+    border-color: var(--ok);
+  }
+  .a11y-chip-del .a11y-swatch {
+    background: var(--diff-del);
+    border-color: var(--danger);
+  }
+  /* Navigation keys: the keys on the left, what they do on the right; one under the other when
+   * the text is large. */
+  .a11y-keys {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1-5);
+    margin: 0 0 var(--space-2);
+  }
+  .a11y-key-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+  .a11y-key-row dt {
+    min-width: 14em;
+  }
+  /* The keys at the size of the text around them (the default key face is 10 px). */
+  .a11y-keys .ui-kbd-key {
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .a11y-key-row dd {
+    margin: 0;
+  }
+  .a11y-actions {
+    margin: var(--space-1) 0 var(--space-3);
+  }
+  .a11y-reset {
+    margin-top: var(--space-6);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+  }
+  .a11y-note {
+    margin: 0;
+  }
+}

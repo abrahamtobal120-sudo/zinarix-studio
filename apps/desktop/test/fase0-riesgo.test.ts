@@ -21,6 +21,7 @@ describe('E1: log file', () => {
     const dir = tmp();
     initLog(dir);
     logInfo('app', 'started');
+    // zinarix-ignore: valor falso de la prueba
     logError('main:test', new Error('boom sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789'));
     const raw = readFileSync(join(dir, 'main.log'), 'utf8');
     expect(raw).toContain('[app] started');

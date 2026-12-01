@@ -7,6 +7,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@omni/shared': src('shared'),
+      // Only the redaction rules (no node:fs): what the renderer can import (Rediseño F7.4.2).
+      '@omni/security/redact': fileURLToPath(
+        new URL('./packages/security/src/redact.ts', import.meta.url),
+      ),
       '@omni/security': src('security'),
       '@omni/providers': src('providers'),
       '@omni/core': src('core'),

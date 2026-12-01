@@ -1,9 +1,13 @@
+import { useRovingGroup } from '../../a11y';
+import { scaledFontSize } from '../../a11yPrefs';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
 import { monaco } from '../../monaco';
 import { confirmDialog } from '../../confirm';
 import { openFile, openLargeInEditor, toast, useStore } from '../../store';
 import { askAgent } from '../Chat';
+import { errText } from '../../errText';
+import { Button, IconButton, Input, PanelState, Select, Tooltip } from '../../ui';
 import { Icon } from '../Icon';
 import { Markdown } from '../Markdown';
 import { runInTerminal } from '../Terminal';
@@ -25,12 +29,14 @@ import {
   loadVariables,
   moveCell,
   openNotebook,
+  reopenNotebook,
   restart,
   runAll,
   runCells,
   runFrom,
   saveNotebook,
   select,
+  setBarError,
   setCellType,
   setEditing,
   subscribe,
@@ -44,6 +50,7 @@ import {
 } from './notebookModel';
 import { tn, type KeyNb } from './notebookStrings';
 import './notebook.css';
+import { tcap } from '../../tableStrings';
 
 /**
  * Jupyter notebook view (Fase 2A del plan de funciones): code and text cells, run one or all
@@ -64,17 +71,29 @@ export function NotebookView({ path }: { path: string }) {
   const jup = useSyncExternalStore(subscribeJupyter, jupyterState);
   const showVars = useSyncExternalStore(subscribeVariablesShown, variablesShown);
 
-  if (!doc || (!doc.nb && !doc.error)) return <div className="nb-msg">{tn('loading')}</div>;
+  if (!doc || (!doc.nb && !doc.error))
+    return (
+      <div className="nb-msg">
+        <PanelState kind="loading" label={tn('loading')} />
+      </div>
+    );
   if (doc.error)
     return (
       <div className="nb-msg">
-        <p>{tn('broken', { err: doc.error })}</p>
-        <button
-          className="btn"
-          onClick={() => void openLargeInEditor(path).catch((e: Error) => toast(e.message))}
-        >
-          {tn('openAsText')}
-        </button>
+        <PanelState
+          kind="error"
+          message={tn('openFail')}
+          detail={doc.error}
+          onRetry={() => void reopenNotebook(path)}
+          action={
+            <Button
+              variant="secondary"
+              onClick={() => void openLargeInEditor(path).catch((e: unknown) => toast(errText(e)))}
+            >
+              {tn('openAsText')}
+            </Button>
+          }
+        />
       </div>
     );
   return (
@@ -115,27 +134,25 @@ function VariablesPanel({ doc }: { doc: NbDoc }) {
         <span className="nb-vars-title">{tn('variables')}</span>
         {doc.variables && <span className="nb-vars-count">{doc.variables.length}</span>}
         <div className="nb-spacer" />
-        <button
-          className="nb-mini"
-          title={tn('varsRefresh')}
-          aria-label={tn('varsRefresh')}
+        <IconButton
+          size="sm"
+          label={tn('varsRefresh')}
+          icon={<Icon name="refresh" size={13} />}
           disabled={!live || doc.variablesLoading}
           onClick={() => void loadVariables(doc.path)}
-        >
-          <Icon name="refresh" size={12} />
-        </button>
-        <button
-          className="nb-mini"
-          title={tn('collapse')}
-          aria-label={tn('collapse')}
+        />
+        <IconButton
+          size="sm"
+          label={tn('collapse')}
+          icon={<Icon name="close" size={13} />}
           onClick={() => toggleVariables(doc.path)}
-        >
-          ✕
-        </button>
+        />
       </div>
       {doc.variables && doc.variables.length > 8 && (
-        <input
+        <Input
           className="nb-vars-filter"
+          type="search"
+          aria-label={tn('varsFilter')}
           placeholder={tn('varsFilter')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
@@ -143,37 +160,57 @@ function VariablesPanel({ doc }: { doc: NbDoc }) {
       )}
       <div className="nb-vars-list">
         {!live ? (
-          <div className="nb-vars-empty">{tn('varsNoKernel')}</div>
+          <PanelState
+            kind="empty"
+            icon={<Icon name="play" size={18} />}
+            title={tn('varsNoKernel')}
+          />
+        ) : doc.variablesError ? (
+          <PanelState
+            kind="error"
+            message={tn('varsFail')}
+            detail={doc.variablesError}
+            onRetry={() => void loadVariables(doc.path)}
+          />
+        ) : doc.variablesLoading && doc.variables === null ? (
+          <PanelState kind="loading" rows={3} label={tn('varsLoading')} />
         ) : notPython ? (
-          <div className="nb-vars-empty">{tn('varsNotPython')}</div>
+          <PanelState kind="empty" title={tn('varsNotPython')} />
         ) : doc.variables === null ? (
-          <div className="nb-vars-empty">
-            {doc.variablesLoading ? tn('loading') : tn('varsNoKernel')}
-          </div>
+          <PanelState
+            kind="empty"
+            icon={<Icon name="play" size={18} />}
+            title={tn('varsNoKernel')}
+          />
         ) : !doc.variables.length ? (
-          <div className="nb-vars-empty">{tn('varsEmpty')}</div>
+          <PanelState kind="empty" icon={<Icon name="play" size={18} />} title={tn('varsEmpty')} />
         ) : (
           <table className="nb-vars-table">
+            <caption className="ui-sr-only">{tcap('variables')}</caption>
             <thead>
               <tr>
-                <th>{tn('varsName')}</th>
-                <th>{tn('varsType')}</th>
-                <th>{tn('varsSize')}</th>
-                <th>{tn('varsValue')}</th>
+                <th scope="col">{tn('varsName')}</th>
+                <th scope="col">{tn('varsType')}</th>
+                <th scope="col">{tn('varsSize')}</th>
+                <th scope="col">{tn('varsValue')}</th>
               </tr>
             </thead>
             <tbody>
               {list.map((v) => (
                 <tr key={v.name}>
                   <td className="nb-var-name">
-                    <button
-                      title={tn('varsInsert')}
-                      onClick={() =>
-                        void navigator.clipboard.writeText(v.name).then(() => toast(tn('copied')))
-                      }
-                    >
-                      {v.name}
-                    </button>
+                    <Tooltip content={tn('varsInsert')}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="nb-var-btn"
+                        onClick={() =>
+                          void navigator.clipboard.writeText(v.name).then(() => toast(tn('copied')))
+                        }
+                      >
+                        {v.name}
+                      </Button>
+                    </Tooltip>
                   </td>
                   <td className="nb-var-type" title={v.type}>
                     {v.type}
@@ -204,85 +241,111 @@ const STATE_KEY: Record<NbDoc['kernel'], KeyNb> = {
 };
 
 function Toolbar({ doc }: { doc: NbDoc }) {
+  const toolbarKeys = useRovingGroup('toolbar');
   const { path } = doc;
   const live = doc.kernel !== 'off' && doc.kernel !== 'dead';
   const running = doc.cells.some((c) => c.run !== 'idle');
   const after = doc.selected;
   return (
-    <div className="nb-toolbar" role="toolbar">
-      <button
-        className="nb-tb"
-        title={tn('save')}
+    <div className="nb-toolbar" role="toolbar" {...toolbarKeys} aria-label={tn('toolbar')}>
+      <IconButton
+        size="sm"
+        label={tn('saveName')}
+        shortcut="Ctrl+S"
+        icon={<Icon name="download" size={14} />}
         disabled={doc.version === doc.saved}
         onClick={() => void saveNotebook(path)}
-      >
-        <Icon name="download" size={14} />
-      </button>
+      />
       <span className="nb-sep" />
-      <button className="nb-tb" onClick={() => addCell(path, 'code', after)}>
+      <Button size="sm" variant="ghost" onClick={() => addCell(path, 'code', after)}>
         {tn('addCode')}
-      </button>
-      <button className="nb-tb" onClick={() => addCell(path, 'markdown', after)}>
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => addCell(path, 'markdown', after)}>
         {tn('addMarkdown')}
-      </button>
+      </Button>
       <span className="nb-sep" />
-      <button className="nb-tb" title={tn('runAll')} onClick={() => void runAll(path)}>
-        <Icon name="play" size={14} /> {tn('runAll')}
-      </button>
-      <button
-        className="nb-tb"
-        title={tn('interrupt')}
+      <Button
+        size="sm"
+        variant="ghost"
+        start={<Icon name="play" size={14} />}
+        onClick={() => void runAll(path)}
+      >
+        {tn('runAll')}
+      </Button>
+      <IconButton
+        size="sm"
+        label={tn('interrupt')}
+        icon={<Icon name="stop" size={14} />}
         disabled={!running}
         onClick={() => void interrupt(path)}
-      >
-        <Icon name="stop" size={14} />
-      </button>
-      <button
-        className="nb-tb"
-        title={tn('restart')}
+      />
+      <IconButton
+        size="sm"
+        label={tn('restart')}
+        icon={<Icon name="refresh" size={14} />}
         disabled={!live}
         onClick={async () => {
           if (await confirmDialog(tn('restartAsk'), { danger: true })) await restart(path);
         }}
-      >
-        <Icon name="refresh" size={14} />
-      </button>
-      <button
-        className="nb-tb"
-        title={tn('restartRun')}
+      />
+      <IconButton
+        size="sm"
+        label={tn('restartRun')}
+        icon={
+          <span className="nb-icon-pair" aria-hidden="true">
+            <Icon name="refresh" size={14} />
+            <Icon name="play" size={12} />
+          </span>
+        }
         onClick={async () => {
           if (live && !(await confirmDialog(tn('restartAsk'), { danger: true }))) return;
           if (live) await restart(path);
           await runAll(path);
         }}
-      >
-        <Icon name="refresh" size={14} />
-        <Icon name="play" size={12} />
-      </button>
-      <button className="nb-tb" onClick={() => clearOutputs(path)}>
+      />
+      <Button size="sm" variant="ghost" onClick={() => clearOutputs(path)}>
         {tn('clearAll')}
-      </button>
+      </Button>
       <span className="nb-sep" />
       <VarsToggle path={path} />
-      <button
-        className="nb-tb"
-        title={tn('exportPy')}
-        onClick={async () => {
-          try {
-            const out = await exportScript(path, (p) =>
-              confirmDialog(tn('exportAsk', { path: p })),
-            );
-            if (out) {
-              toast(tn('exported', { path: out }));
-              void openFile(out);
+      <Tooltip content={tn('exportPy')}>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={tn('exportPy')}
+          start={<Icon name="file" size={14} />}
+          onClick={async () => {
+            try {
+              const out = await exportScript(path, (p) =>
+                confirmDialog(tn('exportAsk', { path: p })),
+              );
+              setBarError(path, null);
+              if (out) {
+                toast(tn('exported', { path: out }));
+                void openFile(out);
+              }
+            } catch (e) {
+              const msg = tn('exportFailed', { err: errText(e) });
+              setBarError(path, msg);
+              toast(msg);
             }
-          } catch (e) {
-            toast(tn('saveFailed', { err: (e as Error).message }));
-          }
-        }}
-      >
-        <Icon name="file" size={14} /> .py
-      </button>
+          }}
+        >
+          .py
+        </Button>
+      </Tooltip>
+      {doc.barError && (
+        <span className="nb-bar-error" role="alert">
+          <Icon name="warning" size={14} />
+          <span className="nb-bar-error-text">{doc.barError}</span>
+          <IconButton
+            size="sm"
+            label={tn('dismiss')}
+            icon={<Icon name="close" size={12} />}
+            onClick={() => setBarError(path, null)}
+          />
+        </span>
+      )}
       <div className="nb-spacer" />
       <PythonPicker />
       <span
@@ -301,14 +364,11 @@ function Toolbar({ doc }: { doc: NbDoc }) {
 function VarsToggle({ path }: { path: string }) {
   const on = useSyncExternalStore(subscribeVariablesShown, variablesShown);
   return (
-    <button
-      className={`nb-tb ${on ? 'on' : ''}`}
-      title={tn('variablesTip')}
-      aria-pressed={on}
-      onClick={() => toggleVariables(path)}
-    >
-      {'{x}'} {tn('variables')}
-    </button>
+    <Tooltip content={tn('variablesTip')}>
+      <Button size="sm" variant="ghost" pressed={on} onClick={() => toggleVariables(path)}>
+        <span aria-hidden="true">{'{x}'}</span> {tn('variables')}
+      </Button>
+    </Tooltip>
   );
 }
 
@@ -328,9 +388,8 @@ function PythonPicker() {
   const options =
     list ?? (current ? [{ cmd: current, label: current, ok: jup?.status.ok ?? false }] : []);
   return (
-    <select
+    <Select
       className="nb-python"
-      title={tn('python')}
       aria-label={tn('python')}
       value={current}
       onFocus={load}
@@ -349,7 +408,7 @@ function PythonPicker() {
           {p.version ? ` · Jupyter ${p.version}` : p.ok ? '' : ` (${tn('pythonMissing')})`}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -377,18 +436,19 @@ function MissingJupyter({
         <div>{tn(reason === 'no-python' ? 'noPython' : 'noJupyter')}</div>
         <code className="nb-cmd">{cmd}</code>
         <div className="nb-missing-btns">
-          <button className="btn" onClick={() => void runInTerminal(cmd)}>
+          <Button variant="primary" size="sm" onClick={() => void runInTerminal(cmd)}>
             {tn('installTerm')}
-          </button>
-          <button
-            className="btn ghost"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => void navigator.clipboard.writeText(cmd).then(() => toast(tn('copied')))}
           >
             {tn('copyCmd')}
-          </button>
-          <button className="btn ghost" onClick={() => void checkJupyter(true)}>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => void checkJupyter(true)}>
             {tn('recheck')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -487,8 +547,10 @@ function Cells({ doc }: { doc: NbDoc }) {
     e.preventDefault();
   };
 
+  // Rediseño F6.3.1: the editor's size times the text size of Accessibility.
+  const fontSize = scaledFontSize(prefs.fontSize, prefs);
   return (
-    <div className="nb-cells" ref={list} style={{ fontSize: prefs.fontSize }}>
+    <div className="nb-cells" ref={list} style={{ fontSize }}>
       {doc.cells.map((c, i) => (
         <Cell
           key={c.uid}
@@ -497,7 +559,7 @@ function Cells({ doc }: { doc: NbDoc }) {
           first={i === 0}
           last={i === doc.cells.length - 1}
           selected={doc.selected === c.uid}
-          fontSize={prefs.fontSize}
+          fontSize={fontSize}
           fontFamily={prefs.fontFamily}
           onKey={(e) => onKey(e, c)}
           onRun={() => run(c.uid, 'stay')}
@@ -505,12 +567,20 @@ function Cells({ doc }: { doc: NbDoc }) {
         />
       ))}
       <div className="nb-add-end">
-        <button className="nb-tb" onClick={() => focusCell(addCell(path, 'code', null), true)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => focusCell(addCell(path, 'code', null), true)}
+        >
           {tn('addCode')}
-        </button>
-        <button className="nb-tb" onClick={() => focusCell(addCell(path, 'markdown', null), true)}>
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => focusCell(addCell(path, 'markdown', null), true)}
+        >
           {tn('addMarkdown')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -539,6 +609,7 @@ function Cell({
   onRun: () => void;
   onRunKey: (then: 'stay' | 'next' | 'insert') => void;
 }) {
+  const actionKeys = useRovingGroup('toolbar');
   const type = c.cell.cell_type;
   const outputs = c.run === 'idle' ? c.cell.outputs : c.out.outputs;
   const count =
@@ -559,64 +630,91 @@ function Cell({
       <div className="nb-gutter">
         {type === 'code' ? (
           <>
-            <button className="nb-run" title={tn('run')} aria-label={tn('run')} onClick={onRun}>
-              <Icon name={c.run === 'idle' ? 'play' : 'clock'} size={13} />
-            </button>
+            <IconButton
+              size="sm"
+              className="nb-run"
+              label={tn('run')}
+              shortcut="Ctrl+Enter"
+              icon={<Icon name={c.run === 'idle' ? 'play' : 'clock'} size={13} />}
+              onClick={onRun}
+            />
             <span className="nb-count">[{count}]</span>
             <CellTime c={c} />
           </>
         ) : null}
       </div>
       <div className="nb-main">
-        <div className="nb-actions">
+        <div className="nb-actions" role="toolbar" {...actionKeys} aria-label={tn('cellActions')}>
           {!first && (
-            <button
+            <IconButton
+              size="sm"
               className="nb-mini"
-              title={tn('runAboveShort')}
+              label={tn('runAboveShort')}
+              icon={<Icon name="arrowDown" size={12} className="nb-flip" />}
               onClick={() => void runFrom(path, c.uid, 'above')}
-            >
-              <Icon name="arrowDown" size={12} className="nb-flip" />
-            </button>
+            />
           )}
-          <button
+          <IconButton
+            size="sm"
             className="nb-mini"
-            title={tn('runBelow')}
+            label={tn('runBelow')}
+            icon={<Icon name="arrowDown" size={12} />}
             onClick={() => void runFrom(path, c.uid, 'below')}
-          >
-            <Icon name="arrowDown" size={12} />
-          </button>
-          <button
+          />
+          <IconButton
+            size="sm"
             className="nb-mini"
-            title={tn('moveUp')}
+            label={tn('moveUp')}
+            icon={<Icon name="chevronDown" size={12} className="nb-flip" />}
             disabled={first}
             onClick={() => moveCell(path, c.uid, -1)}
-          >
-            ▲
-          </button>
-          <button
+          />
+          <IconButton
+            size="sm"
             className="nb-mini"
-            title={tn('moveDown')}
+            label={tn('moveDown')}
+            icon={<Icon name="chevronDown" size={12} />}
             disabled={last}
             onClick={() => moveCell(path, c.uid, 1)}
-          >
-            ▼
-          </button>
-          <button
+          />
+          <IconButton
+            size="sm"
             className="nb-mini"
-            title={type === 'code' ? tn('toMarkdown') : tn('toCode')}
+            label={type === 'code' ? tn('toMarkdown') : tn('toCode')}
+            icon={
+              type === 'code' ? (
+                <span className="nb-mini-text" aria-hidden="true">
+                  M↓
+                </span>
+              ) : (
+                <Icon name="code" size={12} />
+              )
+            }
             onClick={() => setCellType(path, c.uid, type === 'code' ? 'markdown' : 'code')}
-          >
-            {type === 'code' ? 'M↓' : '{}'}
-          </button>
-          <button className="nb-mini" title={tn('delete')} onClick={() => deleteCell(path, c.uid)}>
-            <Icon name="trash" size={12} />
-          </button>
+          />
+          <IconButton
+            size="sm"
+            className="nb-mini"
+            label={tn('delete')}
+            icon={<Icon name="trash" size={12} />}
+            onClick={() => deleteCell(path, c.uid)}
+          />
         </div>
         {showMd ? (
           <div
             className="nb-md"
             title={tn('editMd')}
+            tabIndex={0}
+            aria-description={tn('editMd')}
             onDoubleClick={() => setEditing(path, c.uid, true)}
+            onKeyDown={(e) => {
+              // Enter on the text itself (not on a link inside it) opens the editor.
+              if (e.key !== 'Enter' || e.target !== e.currentTarget) return;
+              e.preventDefault();
+              e.stopPropagation();
+              select(path, c.uid);
+              setEditing(path, c.uid, true);
+            }}
           >
             {c.cell.source.trim() ? (
               <Markdown text={c.cell.source} />
@@ -644,17 +742,24 @@ function Cell({
         {type === 'code' &&
           outputs.length > 0 &&
           (c.collapsed ? (
-            <button className="nb-collapsed" onClick={() => toggleCollapsed(path, c.uid)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="nb-collapsed"
+              onClick={() => toggleCollapsed(path, c.uid)}
+            >
               {tn('outputHidden')}
-            </button>
+            </Button>
           ) : (
             <div className="nb-outputs">
-              <button
-                className="nb-out-bar"
-                title={tn('collapse')}
-                aria-label={tn('collapse')}
-                onClick={() => toggleCollapsed(path, c.uid)}
-              />
+              <Tooltip content={tn('collapse')}>
+                <Button
+                  variant="ghost"
+                  className="nb-out-bar"
+                  aria-label={tn('collapse')}
+                  onClick={() => toggleCollapsed(path, c.uid)}
+                />
+              </Tooltip>
               <div className="nb-out-list">
                 {outputs.map((o, i) => (
                   <OutputView

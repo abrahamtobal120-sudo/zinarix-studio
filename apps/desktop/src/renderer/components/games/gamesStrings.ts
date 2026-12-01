@@ -101,6 +101,9 @@ const es = {
   goLine: 'Ver en el texto',
   noScene: 'Este archivo no tiene nodos.',
   notInProject: 'Esta escena no está dentro de un proyecto de Godot.',
+  scanFail: 'No pude leer los proyectos de Godot de la carpeta.',
+  checkFail: 'No pude revisar los scripts: {err}',
+  createFail: 'No pude crear el juego: {err}',
   filter: 'Filtrar nodos…',
   undo: 'Deshacer',
   redo: 'Rehacer',
@@ -129,6 +132,11 @@ const es = {
   editHint: 'Clic para editar. Enter guarda, Esc cancela.',
   unsaved: 'Sin guardar: Ctrl+S',
   editError: 'No se pudo: {err}',
+  // Rediseño F4.13.6b
+  gameNamePh: 'Mi juego',
+  expand: 'Desplegar',
+  collapse: 'Plegar',
+  delKey: 'Supr',
 };
 
 const en: typeof es = {
@@ -230,6 +238,9 @@ const en: typeof es = {
   goLine: 'Show in text',
   noScene: 'This file has no nodes.',
   notInProject: 'This scene is not inside a Godot project.',
+  scanFail: 'Could not read the Godot projects of the folder.',
+  checkFail: 'Could not check the scripts: {err}',
+  createFail: 'Could not create the game: {err}',
   filter: 'Filter nodes…',
   undo: 'Undo',
   redo: 'Redo',
@@ -258,6 +269,11 @@ const en: typeof es = {
   editHint: 'Click to edit. Enter saves, Esc cancels.',
   unsaved: 'Unsaved: Ctrl+S',
   editError: 'Could not: {err}',
+  // Rediseño F4.13.6b
+  gameNamePh: 'My game',
+  expand: 'Expand',
+  collapse: 'Collapse',
+  delKey: 'Del',
 };
 
 export type KeyGames = keyof typeof es;

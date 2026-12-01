@@ -1,23 +1,42 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FindingView, ScanResultView, SecKind, SecReportView } from '../../shared/api';
-import { t } from '../i18n';
+import { t, type Key } from '../i18n';
+import { Button, Checkbox, IconButton, Input, PanelState, ProgressBar, Tooltip } from '../ui';
 import { api, newRequestId, toast, useStore } from '../store';
 import { askAgent } from './Chat';
 import { Icon, type IconName } from './Icon';
+import { tcap } from '../tableStrings';
 
 type Sev = FindingView['severity'];
 const SEV_ORDER: Sev[] = ['crítico', 'alto', 'medio', 'bajo'];
-const SEV_COLOR: Record<Sev, string> = {
-  crítico: 'var(--danger)',
-  alto: '#ff8c3b',
-  medio: 'var(--warn)',
-  bajo: '#5aa9ff',
+/** Severity tokens (ui/tokens.css) and the icon that goes with each, so color is never alone. */
+const SEV_TOKEN: Record<Sev, 'critical' | 'high' | 'medium' | 'low'> = {
+  crítico: 'critical',
+  alto: 'high',
+  medio: 'medium',
+  bajo: 'low',
 };
+const SEV_COLOR = (s: Sev) => `var(--sev-${SEV_TOKEN[s]})`;
+const SEV_ICON: Record<Sev, IconName> = {
+  crítico: 'x',
+  alto: 'warning',
+  medio: 'flag',
+  bajo: 'info',
+};
+const SEV_LABEL: Record<Sev, Key> = {
+  crítico: 'sevCritical',
+  alto: 'sevHigh',
+  medio: 'sevMedium',
+  bajo: 'sevLow',
+};
+const sevText = (s: Sev) => t(SEV_LABEL[s]);
 const WEIGHT: Record<Sev, number> = { crítico: 22, alto: 9, medio: 3, bajo: 1 };
 const SCAN_KINDS: SecKind[] = ['project', 'deps', 'system', 'site'];
 
 interface Saved {
   report?: SecReportView;
+  /** The run failed: shown instead of results, never as "no findings". */
+  error?: string;
   at?: number;
   /** Signatures of the previous run, to mark new/resolved findings. */
   prev?: string[];
@@ -63,28 +82,40 @@ const scoreOf = (f: FindingView[]) =>
 const CATS: {
   id: SecKind | 'dashboard' | 'network' | 'history';
   svg: IconName;
-  label: string;
+  label: Key;
 }[] = [
-  { id: 'dashboard', svg: 'shield', label: 'Panel' },
-  { id: 'project', svg: 'key', label: 'Proyecto' },
-  { id: 'deps', svg: 'package', label: 'Dependencias' },
-  { id: 'system', svg: 'monitor', label: 'Mi equipo' },
-  { id: 'network', svg: 'wifi', label: 'Red (nmap)' },
-  { id: 'site', svg: 'globe', label: 'Sitios web' },
-  { id: 'hash', svg: 'hash', label: 'Archivos' },
-  { id: 'history', svg: 'history', label: 'Historial' },
+  { id: 'dashboard', svg: 'shield', label: 'secCatDashboard' },
+  { id: 'project', svg: 'key', label: 'secCatProject' },
+  { id: 'deps', svg: 'package', label: 'secCatDeps' },
+  { id: 'system', svg: 'monitor', label: 'secCatSystem' },
+  { id: 'network', svg: 'wifi', label: 'secCatNetwork' },
+  { id: 'site', svg: 'globe', label: 'secCatSite' },
+  { id: 'hash', svg: 'hash', label: 'secCatHash' },
+  { id: 'history', svg: 'history', label: 'secCatHistory' },
 ];
-const labelOf = (k: string) => CATS.find((c) => c.id === k)?.label ?? k;
+const labelOf = (k: string) => {
+  const c = CATS.find((x) => x.id === k);
+  return c ? t(c.label) : k;
+};
 const SvgOf = ({ k, size = 15 }: { k: string; size?: number }) => (
   <Icon name={CATS.find((c) => c.id === k)?.svg ?? 'shield'} size={size} />
 );
 
+function SevIcon({ sev }: { sev: Sev }) {
+  return (
+    <span className="sv-sev-icon" style={{ color: SEV_COLOR(sev) }} aria-hidden="true">
+      <Icon name={SEV_ICON[sev]} size={12} />
+    </span>
+  );
+}
+
 function Badge({ sev, n }: { sev: Sev; n: number }) {
   if (!n) return null;
   return (
-    <span className="sv-badge" style={{ background: SEV_COLOR[sev] }}>
-      {n} {sev}
-      {n === 1 ? '' : 's'}
+    <span className="sv-badge" style={{ borderColor: SEV_COLOR(sev) }}>
+      <SevIcon sev={sev} />
+      {n} {sevText(sev)}
+      {n === 1 ? '' : t('sevPlural')}
     </span>
   );
 }
@@ -104,14 +135,35 @@ function Spark({ points }: { points: number[] }) {
   const last = points[points.length - 1]!;
   const col = last >= 85 ? 'var(--ok)' : last >= 60 ? 'var(--warn)' : 'var(--danger)';
   return (
-    <svg className="sv-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>
+    // The line is information (the score over time), so it is a picture with the values as its name.
+    <svg
+      className="sv-spark"
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={`${t('secScore')}: ${points.join(', ')}`}
+    >
       <path d={d} fill="none" stroke={col} strokeWidth="2" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function Findings({ report, kind }: { report: SecReportView; kind: SecKind }) {
+function Findings({
+  report,
+  error,
+  onRetry,
+  kind,
+}: {
+  report?: SecReportView;
+  error?: string;
+  onRetry?: () => void;
+  kind: SecKind;
+}) {
   const [filter, setFilter] = useState<Sev | 'all'>('all');
+  // A failed run shows only the error (with Retry), never also "No findings".
+  if (error !== undefined || !report)
+    return <PanelState kind="error" message={t('secRunFailed')} detail={error} onRetry={onRetry} />;
   const c = counts(report.findings);
   const shown = report.findings
     .filter((f) => filter === 'all' || f.severity === filter)
@@ -130,19 +182,20 @@ function Findings({ report, kind }: { report: SecReportView; kind: SecKind }) {
       ) : (
         <>
           <div className="sv-filters">
-            <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>
+            <Button size="sm" pressed={filter === 'all'} onClick={() => setFilter('all')}>
               {t('secAll')} ({report.findings.length})
-            </button>
+            </Button>
             {SEV_ORDER.map((sev) =>
               c[sev] ? (
-                <button
+                <Button
                   key={sev}
-                  className={filter === sev ? 'on' : ''}
-                  style={{ borderColor: SEV_COLOR[sev] }}
+                  size="sm"
+                  pressed={filter === sev}
+                  start={<SevIcon sev={sev} />}
                   onClick={() => setFilter(sev)}
                 >
-                  {sev} ({c[sev]})
-                </button>
+                  {sevText(sev)} ({c[sev]})
+                </Button>
               ) : null,
             )}
           </div>
@@ -151,26 +204,26 @@ function Findings({ report, kind }: { report: SecReportView; kind: SecKind }) {
               <div
                 key={i}
                 className="sv-finding"
-                style={{ borderLeftColor: SEV_COLOR[f.severity] }}
+                style={{ borderLeftColor: SEV_COLOR(f.severity) }}
               >
                 <div className="sv-finding-head">
-                  <span className="sv-sev" style={{ color: SEV_COLOR[f.severity] }}>
-                    {f.severity.toUpperCase()}
+                  <span className="sv-sev" style={{ color: SEV_COLOR(f.severity) }}>
+                    <SevIcon sev={f.severity} /> {sevText(f.severity).toUpperCase()}
                   </span>
                   {f.category && <span className="sv-cat">{f.category}</span>}
                   <strong>{f.title}</strong>
                   {f.where && <span className="sv-where">{f.where}</span>}
                   <span className="sv-finding-actions">
-                    <button
-                      title={t('secAskAI')}
+                    <IconButton
+                      size="sm"
                       aria-label={t('secAskAI')}
+                      icon={<Icon name="message" size={13} />}
                       onClick={() => fixOne(kind, f)}
-                    >
-                      <Icon name="message" size={13} />
-                    </button>
-                    <button
-                      title={t('secCopy')}
+                    />
+                    <IconButton
+                      size="sm"
                       aria-label={t('secCopy')}
+                      icon={<Icon name="copy" size={13} />}
                       onClick={() => {
                         void navigator.clipboard
                           ?.writeText(
@@ -178,9 +231,7 @@ function Findings({ report, kind }: { report: SecReportView; kind: SecKind }) {
                           )
                           .then(() => toast(t('secCopied')));
                       }}
-                    >
-                      <Icon name="copy" size={13} />
-                    </button>
+                    />
                   </span>
                 </div>
                 {f.detail && <pre className="sv-detail">{f.detail}</pre>}
@@ -246,42 +297,50 @@ function ScanTab() {
     <div>
       <p className="dim">{t('scannerIntro')}</p>
       <div className="sv-scan-row">
-        <input
+        <Input
           value={target}
+          aria-label={t('scannerTarget')}
           placeholder={t('phNetTarget')}
           onChange={(e) => setTarget(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void run()}
         />
-        <input
+        <Input
           className="sv-scan-ports"
           value={ports}
+          aria-label={t('secPortsLabel')}
           placeholder={t('secPortsDefault')}
           onChange={(e) => setPorts(e.target.value)}
         />
         {busy ? (
-          <button className="danger" onClick={() => void api().security.scanAbort(rid)}>
+          <Button variant="danger" onClick={() => void api().security.scanAbort(rid)}>
             {t('scannerStop')} {progress}%
-          </button>
+          </Button>
         ) : (
-          <button className="primary" disabled={isPublic && !authorized} onClick={() => void run()}>
-            <Icon name="play" size={13} /> {t('scannerRun')}
-          </button>
+          <Button
+            variant="primary"
+            disabled={isPublic && !authorized}
+            start={<Icon name="play" size={13} />}
+            onClick={() => void run()}
+          >
+            {t('scannerRun')}
+          </Button>
         )}
       </div>
+      {busy && <ProgressBar value={progress / 100} label={t('scannerTitle')} />}
       {isPublic && (
-        <label className={`scan-authorize ${authorized ? 'ok' : ''}`}>
-          <input
-            type="checkbox"
-            checked={authorized}
-            onChange={(e) => setAuthorized(e.target.checked)}
-          />
-          <span>
-            <Icon name="warning" size={13} /> {t('scannerAuthorize')}
-          </span>
-        </label>
+        <Checkbox
+          className={`scan-authorize ${authorized ? 'ok' : ''}`}
+          checked={authorized}
+          onChange={(e) => setAuthorized(e.target.checked)}
+          label={
+            <>
+              <Icon name="warning" size={13} /> {t('scannerAuthorize')}
+            </>
+          }
+        />
       )}
       {error && (
-        <div className="scan-error">
+        <div className="scan-error" role="alert">
           <Icon name="warning" size={13} /> {error}
         </div>
       )}
@@ -297,11 +356,12 @@ function ScanTab() {
                 {h.reverse && <span className="dim"> · {h.reverse}</span>}
               </div>
               <table className="scan-table">
+                <caption className="ui-sr-only">{tcap('ports', { host: h.host })}</caption>
                 <thead>
                   <tr>
-                    <th>{t('scannerPort')}</th>
-                    <th>{t('scannerServiceCol')}</th>
-                    <th>{t('scannerVersion')}</th>
+                    <th scope="col">{t('scannerPort')}</th>
+                    <th scope="col">{t('scannerServiceCol')}</th>
+                    <th scope="col">{t('scannerVersion')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -332,6 +392,17 @@ export function SecuritySection() {
   const [siteUrl, setSiteUrl] = useState('');
   const [hashPath, setHashPath] = useState('');
   const [history, setHistory] = useState<HistEntry[]>(() => load<HistEntry[]>(HIST, []));
+  // Below 700px (the container query in 22-security-tab.css) the menu shows only icons: the
+  // names then move to tooltips.
+  const root = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setNarrow((e?.contentRect.width ?? 1000) <= 700));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const run = async (kind: SecKind, extra: { url?: string; path?: string } = {}) => {
     setRunning(kind);
@@ -359,12 +430,12 @@ export function SecuritySection() {
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message.replace(/^Error[^:]*: (Error: )?/, '') : String(e);
-      const next = {
-        ...store,
-        [kind]: { report: { title: '', findings: [], notes: ['⛔ ' + msg] }, at: Date.now() },
-      };
-      setStore(next);
-      save(LS, next);
+      // Keep the failure as an error, not as a report with 0 findings.
+      setStore((cur) => {
+        const next = { ...cur, [kind]: { error: msg } };
+        save(LS, next);
+        return next;
+      });
     } finally {
       setRunning(null);
     }
@@ -376,7 +447,7 @@ export function SecuritySection() {
 
   const allFindings = SCAN_KINDS.flatMap((k) => store[k]?.report?.findings ?? []);
   const total = counts(allFindings);
-  const anyRun = Object.values(store).some((x) => x?.at);
+  const anyRun = Object.values(store).some((x) => x?.report);
   const score = anyRun ? scoreOf(allFindings) : null;
   const scoreColor =
     score === null
@@ -391,7 +462,7 @@ export function SecuritySection() {
   const byCat = useMemo(() => {
     const m = new Map<string, number>();
     for (const f of allFindings)
-      m.set(f.category ?? 'Otro', (m.get(f.category ?? 'Otro') ?? 0) + 1);
+      m.set(f.category ?? t('secCatOther'), (m.get(f.category ?? t('secCatOther')) ?? 0) + 1);
     return [...m].sort((a, b) => b[1] - a[1]);
   }, [allFindings]);
   const maxCat = byCat[0]?.[1] ?? 1;
@@ -456,8 +527,8 @@ export function SecuritySection() {
   };
 
   return (
-    <div className="sec-section">
-      <nav className="sv-nav">
+    <div className="sec-section" ref={root}>
+      <nav className="sv-nav" aria-label={t('securityTitle')}>
         <div className="sv-brand">
           <Icon name="shield" size={16} /> {t('securityTitle')}
         </div>
@@ -467,28 +538,33 @@ export function SecuritySection() {
               ? store[c.id]
               : undefined;
           const cc = saved?.report ? counts(saved.report.findings) : null;
+          const label = t(c.label);
+          const urgent = cc ? cc.crítico + cc.alto : 0;
           return (
-            <button
-              key={c.id}
-              className={`sv-nav-item ${cat === c.id ? 'on' : ''}`}
-              // On a narrow tab the menu shows only icons: the name stays as a tooltip.
-              title={c.label}
-              aria-current={cat === c.id ? 'page' : undefined}
-              onClick={() => setCat(c.id)}
-            >
-              <span className="sv-nav-icon">
-                <SvgOf k={c.id} />
-              </span>
-              <span className="sv-nav-label">{c.label}</span>
-              {cc && cc.crítico + cc.alto > 0 && (
-                <span
-                  className="sv-nav-count"
-                  style={{ background: SEV_COLOR[cc.crítico ? 'crítico' : 'alto'] }}
-                >
-                  {cc.crítico + cc.alto}
+            <Tooltip key={c.id} content={narrow ? label : null} side="right">
+              <Button
+                variant="ghost"
+                className={`sv-nav-item ${cat === c.id ? 'on' : ''}`}
+                // The label is hidden on a narrow tab, so the name is set here.
+                aria-label={urgent ? `${label} (${urgent})` : label}
+                aria-current={cat === c.id ? 'page' : undefined}
+                onClick={() => setCat(c.id)}
+              >
+                <span className="sv-nav-icon">
+                  <SvgOf k={c.id} />
                 </span>
-              )}
-            </button>
+                <span className="sv-nav-label">{label}</span>
+                {cc && urgent > 0 && (
+                  <span
+                    className="sv-nav-count"
+                    aria-hidden="true"
+                    style={{ background: SEV_COLOR(cc.crítico ? 'crítico' : 'alto') }}
+                  >
+                    {urgent}
+                  </span>
+                )}
+              </Button>
+            </Tooltip>
           );
         })}
       </nav>
@@ -522,23 +598,22 @@ export function SecuritySection() {
                   {scoreTrend.length > 1 && <Spark points={scoreTrend} />}
                 </div>
                 <div className="sv-dash-btns">
-                  <button
-                    className="primary"
+                  <Button
+                    variant="primary"
                     disabled={running !== null}
+                    loading={running !== null}
+                    start={<Icon name="play" size={13} />}
                     onClick={() => void runAllLocal()}
                   >
-                    {running ? (
-                      `${t('secRunning')} ${labelOf(running)}…`
-                    ) : (
-                      <>
-                        <Icon name="play" size={13} /> {t('secRunAll')}
-                      </>
-                    )}
-                  </button>
+                    {running ? `${t('secRunning')} ${labelOf(running)}…` : t('secRunAll')}
+                  </Button>
                   {anyRun && (
-                    <button onClick={() => void exportReport()}>
-                      <Icon name="download" size={13} /> {t('secExport')}
-                    </button>
+                    <Button
+                      start={<Icon name="download" size={13} />}
+                      onClick={() => void exportReport()}
+                    >
+                      {t('secExport')}
+                    </Button>
                   )}
                 </div>
               </div>
@@ -566,13 +641,18 @@ export function SecuritySection() {
                 <h3>{t('secTopRisks')}</h3>
                 <div className="sv-risks">
                   {topRisks.map((f, i) => (
-                    <button key={i} className="sv-risk" onClick={() => setCat(f.kind)}>
-                      <span className="sv-sev" style={{ color: SEV_COLOR[f.severity] }}>
-                        {f.severity.toUpperCase()}
+                    <Button
+                      key={i}
+                      variant="ghost"
+                      className="sv-risk"
+                      onClick={() => setCat(f.kind)}
+                    >
+                      <span className="sv-sev" style={{ color: SEV_COLOR(f.severity) }}>
+                        <SevIcon sev={f.severity} /> {sevText(f.severity).toUpperCase()}
                       </span>
                       <span className="sv-risk-title">{f.title}</span>
                       <span className="sv-where">{f.where ?? labelOf(f.kind)}</span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -584,7 +664,7 @@ export function SecuritySection() {
                 const cc = saved?.report ? counts(saved.report.findings) : null;
                 const d = diffOf(k);
                 return (
-                  <button key={k} className="sv-card" onClick={() => setCat(k)}>
+                  <Button key={k} variant="ghost" className="sv-card" onClick={() => setCat(k)}>
                     <div className="sv-card-top">
                       <SvgOf k={k} />
                       <strong>{labelOf(k)}</strong>
@@ -603,14 +683,18 @@ export function SecuritySection() {
                     )}
                     {d && (
                       <span className="sv-diff">
-                        {d.added ? <span className="up">+{d.added} nuevos</span> : null}
-                        {d.resolved ? <span className="down"> −{d.resolved} resueltos</span> : null}
+                        {d.added ? (
+                          <span className="up">{t('secDiffNew', { n: d.added })}</span>
+                        ) : null}
+                        {d.resolved ? (
+                          <span className="down"> {t('secDiffResolved', { n: d.resolved })}</span>
+                        ) : null}
                       </span>
                     )}
                     {saved?.at && (
                       <span className="sv-when">{new Date(saved.at).toLocaleString()}</span>
                     )}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -635,33 +719,44 @@ export function SecuritySection() {
                     ) : null}
                   </span>
                 )}
-                <button
-                  className="primary"
+                <Button
+                  variant="primary"
                   disabled={
                     running === cat || ((cat === 'project' || cat === 'deps') && !workspace)
                   }
+                  loading={running === cat}
+                  start={<Icon name={store[cat] ? 'refresh' : 'play'} size={13} />}
                   onClick={() => void run(cat)}
                 >
-                  {running === cat ? (
-                    `${t('secRunning')}…`
-                  ) : (
-                    <>
-                      <Icon name={store[cat] ? 'refresh' : 'play'} size={13} />{' '}
-                      {store[cat] ? t('secRerun') : t('securityRun')}
-                    </>
-                  )}
-                </button>
+                  {running === cat
+                    ? `${t('secRunning')}…`
+                    : store[cat]
+                      ? t('secRerun')
+                      : t('securityRun')}
+                </Button>
                 {store[cat]?.report?.findings.length ? (
-                  <button onClick={() => explain(cat, store[cat]!.report!)}>
-                    <Icon name="message" size={13} /> {t('secAskAI')}
-                  </button>
+                  <Button
+                    start={<Icon name="message" size={13} />}
+                    onClick={() => explain(cat, store[cat]!.report!)}
+                  >
+                    {t('secAskAI')}
+                  </Button>
                 ) : null}
               </div>
             </div>
-            {store[cat]?.report ? (
-              <Findings report={store[cat]!.report!} kind={cat} />
+            {store[cat]?.report || store[cat]?.error !== undefined ? (
+              <Findings
+                report={store[cat]!.report}
+                error={store[cat]!.error}
+                kind={cat}
+                onRetry={() => void run(cat)}
+              />
             ) : (
-              <p className="dim">{t('secPressRun')}</p>
+              <PanelState
+                kind="empty"
+                icon={<SvgOf k={cat} size={20} />}
+                title={t('secPressRun')}
+              />
             )}
           </div>
         )}
@@ -681,34 +776,41 @@ export function SecuritySection() {
               <SvgOf k="site" size={18} /> {labelOf('site')}
             </h2>
             <div className="sv-scan-row">
-              <input
+              <Input
                 value={siteUrl}
+                aria-label={t('secSiteLabel')}
                 placeholder={t('phSite')}
                 onChange={(e) => setSiteUrl(e.target.value)}
                 onKeyDown={(e) =>
                   e.key === 'Enter' && siteUrl.trim() && void run('site', { url: siteUrl.trim() })
                 }
               />
-              <button
-                className="primary"
+              <Button
+                variant="primary"
                 disabled={running === 'site' || !siteUrl.trim()}
+                loading={running === 'site'}
+                start={<Icon name="play" size={13} />}
                 onClick={() => void run('site', { url: siteUrl.trim() })}
               >
-                {running === 'site' ? (
-                  `${t('secRunning')}…`
-                ) : (
-                  <>
-                    <Icon name="play" size={13} /> {t('securityRun')}
-                  </>
-                )}
-              </button>
+                {running === 'site' ? `${t('secRunning')}…` : t('securityRun')}
+              </Button>
               {store.site?.report?.findings.length ? (
-                <button onClick={() => explain('site', store.site!.report!)}>
-                  <Icon name="message" size={13} /> {t('secAskAI')}
-                </button>
+                <Button
+                  start={<Icon name="message" size={13} />}
+                  onClick={() => explain('site', store.site!.report!)}
+                >
+                  {t('secAskAI')}
+                </Button>
               ) : null}
             </div>
-            {store.site?.report && <Findings report={store.site.report} kind="site" />}
+            {(store.site?.report || store.site?.error !== undefined) && (
+              <Findings
+                report={store.site.report}
+                error={store.site.error}
+                kind="site"
+                onRetry={() => void run('site', { url: siteUrl.trim() })}
+              />
+            )}
           </div>
         )}
 
@@ -719,8 +821,9 @@ export function SecuritySection() {
             </h2>
             <p className="dim">{t('secHashIntro')}</p>
             <div className="sv-scan-row">
-              <input
+              <Input
                 value={hashPath}
+                aria-label={t('secHashLabel')}
                 placeholder={t('phHashFile')}
                 onChange={(e) => setHashPath(e.target.value)}
                 onKeyDown={(e) =>
@@ -729,20 +832,24 @@ export function SecuritySection() {
                   void run('hash', { path: hashPath.trim() })
                 }
               />
-              <button
-                className="primary"
+              <Button
+                variant="primary"
                 disabled={running === 'hash' || !hashPath.trim()}
+                loading={running === 'hash'}
+                start={<Icon name="play" size={13} />}
                 onClick={() => void run('hash', { path: hashPath.trim() })}
               >
-                {running === 'hash' ? (
-                  `${t('secRunning')}…`
-                ) : (
-                  <>
-                    <Icon name="play" size={13} /> {t('secHashBtn')}
-                  </>
-                )}
-              </button>
+                {running === 'hash' ? `${t('secRunning')}…` : t('secHashBtn')}
+              </Button>
             </div>
+            {store.hash?.error !== undefined && (
+              <PanelState
+                kind="error"
+                message={t('secRunFailed')}
+                detail={store.hash.error}
+                onRetry={() => void run('hash', { path: hashPath.trim() })}
+              />
+            )}
             {store.hash?.report && (
               <pre className="sv-hash">{store.hash.report.notes.join('\n')}</pre>
             )}
@@ -756,18 +863,22 @@ export function SecuritySection() {
                 <SvgOf k="history" size={18} /> {labelOf('history')}
               </h2>
               {history.length > 0 && (
-                <button
+                <Button
                   onClick={() => {
                     setHistory([]);
                     save(HIST, []);
                   }}
                 >
                   {t('secClearHistory')}
-                </button>
+                </Button>
               )}
             </div>
             {history.length === 0 ? (
-              <p className="dim">{t('secNoHistory')}</p>
+              <PanelState
+                kind="empty"
+                icon={<SvgOf k="history" size={20} />}
+                title={t('secNoHistory')}
+              />
             ) : (
               <div className="sv-history">
                 {history.map((h, i) => (

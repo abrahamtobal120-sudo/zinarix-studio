@@ -17,13 +17,13 @@
     pointer-events: auto;
     background: var(--bg-3);
     border: 1px solid var(--border);
-    box-shadow: var(--elev);
-    border-radius: var(--radius);
-    padding: 2px 4px;
+    box-shadow: var(--elevation-2);
+    border-radius: var(--radius-md);
+    padding: var(--space-0-5) var(--space-1);
   }
   .dbg-toolbar {
     display: inline-flex;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .dbg-toolbar button {
     display: inline-grid;
@@ -48,28 +48,39 @@
   }
 
   /* ---------- debugger: side panel ---------- */
+  /* F6.3.2: with large text the steps and the start button can be taller than the side bar:
+     then the whole panel scrolls (the sections below keep their own scroll otherwise). */
+  .run-panel.dbg-panel {
+    overflow-y: auto;
+  }
   .dbg-panel .dbg-start {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 0 10px 10px;
+    gap: var(--space-2);
+    padding: 0 var(--space-2) var(--space-2);
   }
   .dbg-start-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     width: 100%;
-    min-height: 32px;
+    height: auto;
+    min-height: calc(32px * var(--font-scale));
+    padding-block: var(--space-1);
     font-weight: 600;
+    /* Its name wraps inside the button (the icon stays beside it) instead of running past a
+       narrow side bar. */
+    white-space: normal;
+    text-align: center;
   }
   .dbg-start-btn .dbg-tb-keys {
-    margin-left: 4px;
+    margin-left: var(--space-1);
   }
   .dbg-config-row {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: var(--space-1);
   }
   .dbg-config {
     width: 100%;
@@ -77,17 +88,14 @@
   .dbg-target {
     margin: 0;
   }
-  .dbg-status {
-    margin: 6px 0 0;
-  }
 
   /* state header: Sin sesión / En ejecución / Pausado en archivo:línea */
   .dbg-head {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    margin: 2px 10px 10px;
-    padding: 10px 12px;
+    gap: var(--space-2);
+    margin: var(--space-0-5) var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border);
     border-left: 3px solid var(--fg-dim);
     border-radius: var(--radius-md);
@@ -96,7 +104,7 @@
   .dbg-head-dot {
     width: 10px;
     height: 10px;
-    margin-top: 4px;
+    margin-top: var(--space-1);
     flex-shrink: 0;
     border-radius: 50%;
     background: var(--fg-dim);
@@ -108,7 +116,7 @@
   .dbg-head-running .dbg-head-dot,
   .dbg-head-starting .dbg-head-dot {
     background: var(--ok);
-    animation: dbg-pulse 1.4s ease-in-out infinite;
+    animation: m-pulse calc(var(--motion-long) * 4) var(--ease-standard) infinite;
   }
   .dbg-head-stopped {
     border-left-color: var(--warn);
@@ -116,15 +124,8 @@
   .dbg-head-stopped .dbg-head-dot {
     background: var(--warn);
   }
-  @keyframes dbg-pulse {
-    50% {
-      opacity: 0.35;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dbg-head-dot {
-      animation: none !important;
-    }
+  html[data-motion='reduce'] .dbg-head-dot {
+    animation: none !important;
   }
   .dbg-head-text {
     min-width: 0;
@@ -146,7 +147,7 @@
     color: var(--accent-text, var(--brand));
   }
   .dbg-head-sub {
-    margin-top: 2px;
+    margin-top: var(--space-0-5);
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
@@ -158,13 +159,13 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
     font-size: var(--text-sm);
     color: var(--fg);
   }
   .dbg-steps li {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     align-items: flex-start;
   }
   .dbg-step-n {
@@ -192,20 +193,27 @@
   .dbg-toolbar.labelled {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
+    gap: var(--space-1);
   }
   .dbg-toolbar.labelled button {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-0-5);
     width: auto;
     height: auto;
     min-height: 52px;
-    padding: 6px 4px;
+    padding: var(--space-1-5) var(--space-1);
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
     background: var(--bg-2);
+  }
+  /* The name and its shortcut, one under the other. */
+  .dbg-toolbar.labelled .ui-btn-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-0-5);
   }
   .dbg-toolbar.labelled button:hover:not(:disabled) {
     background: var(--hover);
@@ -230,7 +238,7 @@
   .dbg-tb-keys {
     font-family: var(--font-mono);
     font-size: var(--text-2xs, 10px);
-    padding: 0 4px;
+    padding: 0 var(--space-1);
     border-radius: var(--radius-xs);
     background: var(--bg-4);
     color: var(--fg-dim);
@@ -240,9 +248,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     width: 100%;
     min-height: 30px;
+    /* A long label wraps instead of pushing the button past the side bar. */
+    height: auto;
+    padding-block: var(--space-1);
+    white-space: normal;
+    text-align: center;
     background: var(--bg-3);
     border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--border));
     color: var(--fg-strong);
@@ -254,14 +267,14 @@
 
   /* section help + count */
   .dbg-help {
-    margin: -2px 12px 4px 24px;
+    margin: calc(-1 * var(--space-0-5)) var(--space-3) var(--space-1) var(--space-6);
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
   .dbg-count {
-    margin-left: 6px;
+    margin-left: var(--space-1-5);
     min-width: 16px;
-    padding: 0 5px;
+    padding: 0 var(--space-1);
     border-radius: var(--radius-md);
     background: var(--bg-4);
     color: var(--fg);
@@ -284,12 +297,12 @@
     align-items: center;
     justify-content: space-between;
     height: 26px;
-    padding: 0 6px 0 6px;
+    padding: 0 var(--space-1-5) 0 var(--space-1-5);
   }
   .dbg-section-title {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--fg-strong);
@@ -298,10 +311,10 @@
     min-height: 28px;
   }
   .dbg-section-body {
-    padding-bottom: 6px;
+    padding-bottom: var(--space-1-5);
   }
   .dbg-empty {
-    margin: 2px 12px 6px;
+    margin: var(--space-0-5) var(--space-3) var(--space-1-5);
   }
   .dbg-tree {
     font-family: var(--font-mono);
@@ -312,9 +325,9 @@
   .dbg-bp-row {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: var(--space-1);
     min-height: 22px;
-    padding: 0 6px;
+    padding: 0 var(--space-1-5);
     white-space: nowrap;
     overflow: hidden;
     cursor: default;
@@ -355,6 +368,11 @@
   .dbg-var-value.err {
     color: var(--danger);
   }
+  /* A variable that could not be read: the warning icon and the message, in the tree. */
+  .dbg-var-error {
+    white-space: normal;
+    color: var(--danger);
+  }
   .dbg-frame.selected {
     background: var(--sel);
   }
@@ -379,7 +397,7 @@
     display: inline-grid;
     place-items: center;
     background: transparent;
-    padding: 2px 4px;
+    padding: var(--space-0-5) var(--space-1);
     color: var(--fg-dim);
     opacity: 0;
   }
@@ -398,14 +416,14 @@
     border-radius: 50%;
     background: var(--dbg-breakpoint);
     flex-shrink: 0;
-    margin: 0 4px 0 2px;
+    margin: 0 var(--space-1) 0 var(--space-0-5);
   }
   .dbg-bp-dot.cond {
-    border-radius: 1px;
+    border-radius: var(--radius-xs);
     transform: rotate(45deg) scale(0.85);
   }
   .dbg-bp-dot.log {
-    border-radius: 1px;
+    border-radius: var(--radius-xs);
     width: 10px;
     height: 6px;
   }
@@ -421,49 +439,7 @@
     text-overflow: ellipsis;
   }
 
-  /* ---------- bottom panel: view switcher ---------- */
-  .panel-views {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    height: 100%;
-    flex-shrink: 0;
-  }
-  .panel-view {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 100%;
-    padding: 0 8px;
-    background: transparent;
-    border-bottom: 1px solid transparent;
-    border-radius: 0;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    letter-spacing: 0.4px;
-    color: var(--fg-dim);
-  }
-  .panel-view:hover {
-    color: var(--fg);
-  }
-  .panel-view.active {
-    color: var(--fg-strong);
-    border-bottom-color: var(--brand);
-  }
-  .panel-view-badge {
-    min-width: 16px;
-    padding: 0 4px;
-    border-radius: var(--radius-md);
-    background: var(--bg-4);
-    color: var(--fg);
-    font-size: var(--text-2xs);
-    line-height: 16px;
-    text-align: center;
-  }
-  .panel-other-actions {
-    margin-left: auto;
-  }
-
+  /* ---------- bottom panel: the view tabs are ui/Tabs (styles in 03-layout.css) ---------- */
   /* ---------- problems ---------- */
   .prob-view,
   .dbg-console {
@@ -473,12 +449,33 @@
     flex-direction: column;
   }
   .prob-bar {
-    padding: 2px 10px 4px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-0-5) var(--space-2) var(--space-1);
   }
   .prob-filter {
     width: min(340px, 100%);
-    height: 24px;
     font-size: var(--text-sm);
+  }
+  /* Severity filters: ui/Button with aria-pressed; the icon keeps the colour of its kind. */
+  .prob-sevs {
+    display: flex;
+    gap: var(--space-0-5);
+  }
+  .prob-sev-btn {
+    gap: var(--space-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .prob-sev-btn.error > :first-child {
+    color: var(--danger);
+  }
+  .prob-sev-btn.warning > :first-child {
+    color: var(--warn);
+  }
+  .prob-sev-btn.info > :first-child {
+    color: var(--accent-text);
   }
   .prob-list {
     flex: 1;
@@ -487,20 +484,20 @@
     font-size: var(--text-sm);
   }
   .prob-empty {
-    margin: 6px 14px;
+    padding: var(--space-2) var(--space-3);
   }
   .prob-file,
   .prob-row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     min-height: 22px;
-    padding: 0 10px;
+    padding: 0 calc(var(--space-2) + var(--space-0-5));
     white-space: nowrap;
     cursor: pointer;
   }
   .prob-row {
-    padding-left: 28px;
+    padding-left: calc(var(--space-6) + var(--space-1));
   }
   .prob-file:hover,
   .prob-row:hover {
@@ -514,9 +511,9 @@
     text-overflow: ellipsis;
   }
   .prob-badge {
-    margin-left: 4px;
+    margin-left: var(--space-1);
     min-width: 16px;
-    padding: 0 5px;
+    padding: 0 var(--space-1);
     border-radius: var(--radius-md);
     background: var(--bg-4);
     font-size: var(--text-2xs);
@@ -562,7 +559,7 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 4px 14px;
+    padding: var(--space-1) calc(var(--space-3) + var(--space-0-5));
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     white-space: pre-wrap;
@@ -584,17 +581,18 @@
   .dbg-console-in {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 3px 10px 5px 14px;
+    gap: var(--space-1-5);
+    padding: var(--space-0-5) calc(var(--space-2) + var(--space-0-5)) var(--space-1)
+      calc(var(--space-3) + var(--space-0-5));
     border-top: 1px solid var(--border);
   }
-  .dbg-console-in input {
+  .dbg-console-in .dbg-console-input {
     flex: 1;
+    min-height: 0;
     height: 24px;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     background: transparent;
     border: none;
-    outline: none;
   }
 }

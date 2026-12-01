@@ -29,159 +29,13 @@ import {
   type TemplateId,
   type Vec3,
 } from '../../../shared/scene3d';
-import { lang } from '../../i18n';
 import { toast } from '../../store';
 import { commit, commitNode, get3, loadScene, selectedNode, set3, use3 } from './store3d';
+import { tq, type KeyQ3D } from './strings3d';
+import { Button, IconButton, Input } from '../../ui';
 import './quick3d.css';
 
-const es = {
-  title: 'Herramientas básicas',
-  hide: 'Ocultar',
-  show: 'Herramientas',
-  add: 'Agregar',
-  box: 'Cubo',
-  sphere: 'Esfera',
-  cylinder: 'Cilindro',
-  cone: 'Cono',
-  torus: 'Dona',
-  plane: 'Suelo',
-  text: 'Texto',
-  light: 'Luz',
-  pick: 'Toca un objeto para cambiarlo, o cambia la escena aquí abajo.',
-  deselect: 'Soltar',
-  words: 'Qué dice',
-  color: 'Color',
-  custom: 'Otro color',
-  look: 'Acabado',
-  matte: 'Mate',
-  shiny: 'Brillante',
-  metal: 'Metal',
-  glass: 'Vidrio',
-  glow: 'Brilla',
-  power: 'Fuerza de la luz',
-  stronger: 'Más fuerte',
-  softer: 'Más suave',
-  size: 'Tamaño',
-  bigger: 'Más grande',
-  smaller: 'Más chico',
-  wider: 'Más ancho',
-  taller: 'Más alto',
-  move: 'Mover',
-  up: 'Subir',
-  down: 'Bajar',
-  left: 'Izquierda',
-  right: 'Derecha',
-  near: 'Adelante',
-  far: 'Atrás',
-  turn: 'Girar 45°',
-  center: 'Al centro',
-  floor: 'Al suelo',
-  reset: 'Como nuevo',
-  animate: 'Animar',
-  spin: 'Girar',
-  flip: 'Voltear',
-  float: 'Flotar',
-  bounce: 'Rebotar',
-  pulse: 'Latir',
-  appear: 'Aparecer',
-  still: 'Quitar animación',
-  copy: 'Duplicar',
-  hideObj: 'Ocultar',
-  showObj: 'Mostrar',
-  remove: 'Borrar',
-  full: 'La escena ya tiene el máximo de objetos.',
-  scene: 'Escena',
-  bg: 'Fondo',
-  clear: 'Transparente',
-  views: 'Cámara',
-  front: 'De frente',
-  top: 'Desde arriba',
-  side: 'De lado',
-  corner: 'En diagonal',
-  zoomIn: 'Acercar',
-  zoomOut: 'Alejar',
-  length: 'Duración',
-  ready: 'Escenas listas',
-  logo: 'Logo girando',
-  turntable: 'Objeto girando',
-  orbit: 'Cámara alrededor',
-  empty: 'Empezar de cero',
-};
-const en: typeof es = {
-  title: 'Basic tools',
-  hide: 'Hide',
-  show: 'Tools',
-  add: 'Add',
-  box: 'Cube',
-  sphere: 'Sphere',
-  cylinder: 'Cylinder',
-  cone: 'Cone',
-  torus: 'Donut',
-  plane: 'Floor',
-  text: 'Text',
-  light: 'Light',
-  pick: 'Click an object to change it, or change the scene below.',
-  deselect: 'Let go',
-  words: 'What it says',
-  color: 'Color',
-  custom: 'Other color',
-  look: 'Finish',
-  matte: 'Matte',
-  shiny: 'Shiny',
-  metal: 'Metal',
-  glass: 'Glass',
-  glow: 'Glow',
-  power: 'Light strength',
-  stronger: 'Stronger',
-  softer: 'Softer',
-  size: 'Size',
-  bigger: 'Bigger',
-  smaller: 'Smaller',
-  wider: 'Wider',
-  taller: 'Taller',
-  move: 'Move',
-  up: 'Up',
-  down: 'Down',
-  left: 'Left',
-  right: 'Right',
-  near: 'Forward',
-  far: 'Back',
-  turn: 'Turn 45°',
-  center: 'To center',
-  floor: 'On the floor',
-  reset: 'Like new',
-  animate: 'Animate',
-  spin: 'Spin',
-  flip: 'Flip',
-  float: 'Float',
-  bounce: 'Bounce',
-  pulse: 'Pulse',
-  appear: 'Pop in',
-  still: 'Remove animation',
-  copy: 'Duplicate',
-  hideObj: 'Hide',
-  showObj: 'Show',
-  remove: 'Delete',
-  full: 'The scene already has the most objects allowed.',
-  scene: 'Scene',
-  bg: 'Background',
-  clear: 'Transparent',
-  views: 'Camera',
-  front: 'Front',
-  top: 'From above',
-  side: 'Side',
-  corner: 'Diagonal',
-  zoomIn: 'Zoom in',
-  zoomOut: 'Zoom out',
-  length: 'Length',
-  ready: 'Ready-made scenes',
-  logo: 'Spinning logo',
-  turntable: 'Spinning object',
-  orbit: 'Camera around',
-  empty: 'Start over',
-};
-type K = keyof typeof es;
-const tq = (k: K): string => (lang === 'en' ? en : es)[k];
+type K = KeyQ3D;
 
 const SHAPE_BTNS: { shape: Shape; glyph: string; key: K }[] = [
   { shape: 'box', glyph: '■', key: 'box' },
@@ -512,20 +366,21 @@ function Btn(p: {
   wide?: boolean;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
       className={`q3-btn${p.danger ? ' q3-danger' : ''}${p.on ? ' on' : ''}${p.wide ? ' q3-wide' : ''}`}
-      title={p.label}
-      aria-pressed={p.on}
+      pressed={p.on}
+      start={
+        p.glyph && (
+          <span className="q3-glyph" aria-hidden>
+            {p.glyph}
+          </span>
+        )
+      }
       onClick={p.onClick}
     >
-      {p.glyph && (
-        <span className="q3-glyph" aria-hidden>
-          {p.glyph}
-        </span>
-      )}
-      <span>{p.label}</span>
-    </button>
+      {p.label}
+    </Button>
   );
 }
 
@@ -533,18 +388,18 @@ function Swatches(p: { colors: string[]; value?: string; onPick: (c: string) => 
   return (
     <div className="q3-swatches">
       {p.colors.map((c) => (
-        <button
+        <IconButton
           key={c}
-          type="button"
+          icon={null}
           className={`q3-sw${p.value?.toLowerCase() === c ? ' on' : ''}`}
+          pressed={p.value?.toLowerCase() === c}
           style={{ background: c }}
-          title={c}
           aria-label={c}
           onClick={() => p.onPick(c)}
         />
       ))}
       <label className="q3-sw q3-custom" title={tq('custom')}>
-        <input
+        <Input
           type="color"
           value={p.value ?? '#ffffff'}
           aria-label={tq('custom')}
@@ -619,14 +474,19 @@ function NodeTools({ n }: { n: Node3D }) {
     <>
       <div className="q3-name">
         <strong title={n.name}>{n.name}</strong>
-        <button type="button" className="q3-link" onClick={() => set3({ selected: null })}>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="q3-link"
+          onClick={() => set3({ selected: null })}
+        >
           {tq('deselect')}
-        </button>
+        </Button>
       </div>
       {n.shape === 'text' && (
         <label className="q3-text">
           <span>{tq('words')}</span>
-          <input
+          <Input
             type="text"
             maxLength={TEXT_MAX}
             value={n.text ?? ''}
@@ -783,17 +643,21 @@ export function QuickTools3D() {
   };
   if (!show)
     return (
-      <button type="button" className="q3-open s3-btn" onClick={() => toggle(true)}>
+      <Button size="sm" className="q3-open" onClick={() => toggle(true)}>
         {tq('show')}
-      </button>
+      </Button>
     );
   return (
     <section className="q3-card" aria-label={tq('title')}>
       <header className="q3-head">
         <strong>{tq('title')}</strong>
-        <button type="button" className="q3-x" title={tq('hide')} onClick={() => toggle(false)}>
-          ×
-        </button>
+        <IconButton
+          size="sm"
+          className="q3-x"
+          icon="×"
+          aria-label={tq('hide')}
+          onClick={() => toggle(false)}
+        />
       </header>
 
       <Section id="add" title={tq('add')}>

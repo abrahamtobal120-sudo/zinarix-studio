@@ -28,12 +28,13 @@ import type {
   TurnDiffFileView,
 } from '../shared/api.js';
 import { logWarn } from './log.js';
-import { diagnosticsNote } from './lspCheck.js';
+import { diagnosticsNote } from './lsp/lspCheck.js';
 import type { RuleFeed } from '../shared/rules.js';
 import type { AgentRunMode } from '../shared/agentModes.js';
 import { taskCwd } from '../shared/tasks.js';
 import {
   answerResult,
+  FULL_PROMPT,
   parseQuestion,
   parseTodos,
   PLAN_HELPER_PROMPT,
@@ -45,10 +46,16 @@ import {
   todosResult,
 } from '../shared/agentModes.js';
 import { editedSince, hunks, revertHunks, rewindPlan, turnFiles } from '../shared/checkpoints.js';
+import {
+  SAVER_KEEP_TOOL_CHARS,
+  SAVER_TOOL_CHARS,
+  saverBudget,
+  shorten,
+} from '../shared/tokenSaver.js';
 import { CheckpointStore } from './checkpointStore.js';
 import { beforeData, bytesOf, isAsBefore, snapshot } from './checkpointBytes.js';
-import type { BrowserController, BrowserTab, PageSnapshot } from './browser.js';
-import { normalizeUrl, siteOf } from './browser.js';
+import type { BrowserController, BrowserTab, PageSnapshot } from './browser/browser.js';
+import { normalizeUrl, siteOf } from './browser/browser.js';
 import {
   ToolTagFilter,
   leakedToolCalls,
@@ -59,7 +66,7 @@ import {
   withProtocol,
 } from './textTools.js';
 import { globToRegExp } from '../shared/glob.js';
-import { childEnv } from './env.js';
+import { childEnv } from './terminal/env.js';
 import {
   sandboxConfines,
   sandboxNote,
@@ -67,70 +74,96 @@ import {
   type SandboxCaps,
   type SandboxPaths,
 } from '../shared/sandbox.js';
-import { sandboxedSpawn } from './sandbox.js';
+import { sandboxedSpawn } from './sandbox/sandbox.js';
 import { MCP_PREFIX, type McpManager } from './mcp.js';
 import { dropOldImages } from './chatImages.js';
 import { isSecretFile, protectedWrite } from './guard.js';
-import { alwaysAsks, decide, type PolicyContext } from '../shared/approvalPolicy.js';
+import {
+  alwaysAsks,
+  decide,
+  fullAccessAuto,
+  type PolicyContext,
+} from '../shared/approvalPolicy.js';
 
 export { globToRegExp };
 import type { Workspace } from './workspace.js';
-import type { Mail } from './mail.js';
-import type { Supabase } from './supabase.js';
-import type { GCloud } from './gcloud.js';
-import type { Vercel } from './vercel.js';
+import type { Mail } from './mail/mail.js';
+import type { Supabase } from './cloud/supabase.js';
+import type { GCloud } from './cloud/gcloud.js';
+import type { Vercel } from './cloud/vercel.js';
 import {
   CLOUD_READ_ONLY,
   CLOUD_TOOL_NAMES,
   CLOUD_TOOLS,
   cloudPreview,
   runCloudTool,
-} from './cloudTools.js';
-import { MEDIA_TOOL_NAMES, MEDIA_TOOLS, mediaPreview, runMediaTool } from './mediaTools.js';
+} from './cloud/cloudTools.js';
+import { MEDIA_TOOL_NAMES, MEDIA_TOOLS, mediaPreview, runMediaTool } from './media/mediaTools.js';
 import {
   IMAGE_TOOL_NAMES,
   IMAGE_TOOLS,
   imagePreview,
   runImageTool,
   type ImageService,
-} from './imageTools.js';
+} from './media/imageTools.js';
 import {
   NOTEBOOK_TOOL_NAMES,
   NOTEBOOK_TOOLS,
   notebookPreview,
   runNotebookTool,
   type NotebookHost,
-} from './notebookTools.js';
+} from './notebook/notebookTools.js';
 import {
   GRAPHICS_READ_ONLY,
   GRAPHICS_TOOL_NAMES,
   GRAPHICS_TOOLS,
   graphicsPreview,
   runGraphicsTool,
-} from './graphicsTools.js';
-import type { Raster } from './svgRaster.js';
-import { DOCKER_TOOL_NAMES, DOCKER_TOOLS, dockerPreview, runDockerTool } from './dockerTools.js';
-import type { DockerService } from './docker.js';
-import { PIO_TOOL_NAMES, PIO_TOOLS, pioPreview, runPioTool } from './platformioTools.js';
-import type { PlatformioService } from './platformio.js';
-import { MOBILE_TOOL_NAMES, MOBILE_TOOLS, mobilePreview, runMobileTool } from './mobileTools.js';
-import { GAME_TOOL_NAMES, GAME_TOOLS, gamePreview, runGameTool } from './gameTools.js';
-import { CAD_TOOL_NAMES, CAD_TOOLS, cadPreview, runCadTool } from './cadTools.js';
+} from './media/graphicsTools.js';
+import type { Raster } from './media/svgRaster.js';
+import {
+  DOCKER_TOOL_NAMES,
+  DOCKER_TOOLS,
+  dockerPreview,
+  runDockerTool,
+} from './docker/dockerTools.js';
+import {
+  INTEGRATION_READ_ONLY,
+  INTEGRATION_TOOL_NAMES,
+  INTEGRATION_TOOLS,
+  integrationPreview,
+  runIntegrationTool,
+  type IntegrationCtx,
+} from './integrations/index.js';
+import type { IntegrationKeys } from './integrations/keys.js';
+import { toolOffered } from './integrations/optional.js';
+import type { IntegrationId } from '../shared/integrations.js';
+import type { DockerService } from './docker/docker.js';
+import { PIO_TOOL_NAMES, PIO_TOOLS, pioPreview, runPioTool } from './hardware/platformioTools.js';
+import type { PlatformioService } from './hardware/platformio.js';
+import {
+  MOBILE_TOOL_NAMES,
+  MOBILE_TOOLS,
+  mobilePreview,
+  runMobileTool,
+} from './mobile/mobileTools.js';
+import { GAME_TOOL_NAMES, GAME_TOOLS, gamePreview, runGameTool } from './games/gameTools.js';
+import { CAD_TOOL_NAMES, CAD_TOOLS, cadPreview, runCadTool } from './cad/cadTools.js';
 import {
   SKETCHUP_READ_ONLY,
   SKETCHUP_TOOL_NAMES,
   SKETCHUP_TOOLS,
   runSketchupTool,
   sketchupPreview,
-} from './sketchupTools.js';
-import type { SketchupService } from './sketchup.js';
-import type { CadService } from './cad.js';
-import type { BlenderModelService } from './blenderModel.js';
-import type { SlicerService } from './slicer.js';
-import type { PrinterStore } from './printers.js';
-import type { GodotService } from './godot.js';
-import type { WebGameServers } from './webGame.js';
-import type { MobileService } from './mobile.js';
+} from './sketchup/sketchupTools.js';
+import type { SketchupService } from './sketchup/sketchup.js';
+import type { CadService } from './cad/cad.js';
+import type { BlenderModelService } from './studio3d/blenderModel.js';
+import type { SlicerService } from './cad/slicer.js';
+import type { PrinterStore } from './cad/printers.js';
+import type { GodotService } from './games/godot.js';
+import type { WebGameServers } from './games/webGame.js';
+import type { MobileService } from './mobile/mobile.js';
 import {
   VIDEO_READ_ONLY,
   VIDEO_TOOL_NAMES,
@@ -138,15 +171,15 @@ import {
   runVideoTool,
   videoPreview,
   type VideoUi,
-} from './videoTools.js';
+} from './video/videoTools.js';
 import {
   SCENE3D_TOOL_NAMES,
   SCENE3D_TOOLS,
   runScene3dTool,
   scene3dPreview,
   type Scene3DUi,
-} from './scene3dTools.js';
-import type { Scene3DService } from './scene3d.js';
+} from './studio3d/scene3dTools.js';
+import type { Scene3DService } from './studio3d/scene3d.js';
 import {
   COMPUTER_TOOL_NAMES,
   COMPUTER_TOOLS,
@@ -158,17 +191,17 @@ import {
   type ComputerRunHooks,
   type ComputerService,
   type ComputerShot,
-} from './computerTools.js';
+} from './computer/computerTools.js';
 import { visionMode } from './chatImages.js';
-import type { Gen3DService } from './gen3d.js';
-import type { MediaService } from './media.js';
+import type { Gen3DService } from './studio3d/gen3d.js';
+import type { MediaService } from './media/media.js';
 import {
   MAIL_READ_ONLY,
   MAIL_TOOL_NAMES,
   MAIL_TOOLS,
   mailPreview,
   runMailTool,
-} from './mailTools.js';
+} from './mail/mailTools.js';
 import {
   SYSTEM_TOOLS,
   adminCommand,
@@ -230,13 +263,14 @@ import {
   BROWSER_TOOLS,
   GROUPS_PROMPT_PART,
   USE_TOOLS,
-  USE_TOOLS_TOOL,
   groupOf,
+  groupOffered,
   groupsWith,
   loadGroups,
   loadedPrompt,
   suggestGroups,
   toolLoaded,
+  useToolsTool,
 } from './toolGroups.js';
 
 const MAX_STEPS = 60;
@@ -284,10 +318,14 @@ const ZINARIX_KNOWLEDGE = `About Zinarix Studio (the app you live in): you know 
 - Git and GitHub: source control panel (changes with diffs, stage, commit with AI-generated message, history, branches, stash, pull/push) and GitHub through "gh": list, clone and open repos, publish a folder as a new repo.
 - Security center (defensive only): project audit (leaked secrets, insecure code, .env in git), vulnerable dependencies (osv.dev), computer review (ports, firewall, updates, SSH, encryption), nmap-style port scanner with UI for the local network (public targets require confirming authorization), website review (certificate, TLS, headers, cookies), file hash check.
 - Beyond the project, with permission and risk level: network checks, external APIs, databases (SQLite, PostgreSQL, MySQL), system files (backed up and reversible), environment variables, admin commands (the OS asks for the password; the AI never sees it).
-- Connected services: Mail (read, organize, draft and send email), Supabase, Vercel, Google Cloud (incl. Vertex AI and BigQuery), MCP servers (Slack, Figma, databases…), WhatsApp Web tab (control Zinarix from allowed chats).
+- Connected services: Mail (read, organize, draft and send email), Supabase, Vercel, Google Cloud (incl. Vertex AI and BigQuery), MCP servers (Slack, Figma, databases…), WhatsApp Web tab (control Zinarix from allowed chats), Telegram and Discord bots (Settings → Celular).
+- Integraciones (Settings → Integraciones; keys kept in the system keychain, every change approved): Sentry (production errors with their stack trace → fix), issues from GitHub (gh), Linear and Jira ("toma el issue #42" → branch → fix → linked PR), Cloudflare (Workers, Pages, R2, DNS) and Netlify, Stripe in test mode only, an HTTP / OpenAPI client with saved request collections, Firebase, Expo EAS builds and Google Play / TestFlight submissions, Kubernetes (kubectl), Figma frames → code, Redis and MongoDB, KiCad (ERC/DRC, Gerber and other exports), publishing games to itch.io (butler) and Steam (steamcmd), videos to YouTube and 3D models to Thingiverse (TikTok and Printables through the built-in browser).
 - Creative tools: Edición / design panel (edit the project's web pages live like slides; changes are written to the files and can be undone) and a video editor (timeline, inspector, media library, export).
 - Knowledge: memories kept between conversations, @Docs (index external documentation sites), auto review (Watch) panel that reviews the project's changes.
 - Usage: spending today and this month per provider, 30-day chart, budgets with an alert at 80 %.
+- Token saver ("Ahorrador de tokens" in the "+" menu of the message box, a green "Ahorro" chip while on, for every chat): shorter answers, less history and attached-file text sent, and in Agent mode long tool results trimmed and the conversation summarized sooner.
+- Accessibility (Settings → Accesibilidad, or "Accesibilidad…" in the command palette): text size from 80 % to 200 % (also the palette commands "Aumentar / Reducir tamaño del texto"), high contrast (follow the system, dark or light), colour-vision palettes, thick focus ring, large targets, reduce motion, single-key shortcuts on/off and screen-reader announcements; F6 / Shift+F6 move between zones, Alt+↑ / Alt+↓ between chat messages, Alt+End back to the message box and Alt+A to the approval the agent waits for. Ctrl+= / Ctrl+- / Ctrl+0 zoom the whole interface instead.
+- Settings → Acerca de shows the exact version, channel, edition, commit, build date, Electron / Chromium / Node and the OS, with "Copiar detalle" (paste it in a bug report) and "Buscar actualizaciones"; pressing the version number 7 times turns on developer mode (a panel with state, log, performance, AI requests, flags and diagnostic tools, opened with Ctrl+Alt+Shift+D; turned off from that panel, never sends anything anywhere).
 - CLI "omni": the same models from the terminal (omni ask, omni chat, omni compare, omni usage…).
 - Small offline games when no AI is connected.
 When the user asks how to do something in Zinarix, give concrete steps using these names. If a detail is not covered here, say you are not sure instead of inventing it.`;
@@ -501,6 +539,7 @@ export const TOOLS: ToolDefinition[] = [
   ...COMPUTER_TOOLS,
   ...SYSTEM_TOOLS,
   ...SECURITY_TOOLS,
+  ...INTEGRATION_TOOLS,
 ];
 
 /** One AI asks another for help (only the main agent; helpers cannot delegate again). */
@@ -623,6 +662,7 @@ const CLI_TOOL_NAMES = new Set([
   ...NOTEBOOK_TOOL_NAMES,
   ...GRAPHICS_TOOL_NAMES,
   ...DOCKER_TOOL_NAMES,
+  ...INTEGRATION_TOOL_NAMES,
   ...PIO_TOOL_NAMES,
   ...MOBILE_TOOL_NAMES,
   ...GAME_TOOL_NAMES,
@@ -640,6 +680,13 @@ const CLI_TOOL_NAMES = new Set([
 const SYSTEM_TOOL_NAMES = new Set(SYSTEM_TOOLS.map((t) => t.name));
 
 const NEEDS_APPROVAL = new Set(['edit_file', 'write_file', 'run_command']);
+
+/** What the agent tells the optional notice services (Slack / Discord). */
+export type AgentNotice = 'done' | 'failed' | 'build_failed';
+
+/** Commands that build something: their failure is worth a notice. */
+export const BUILD_COMMAND =
+  /\b(npm|pnpm|yarn|bun)\s+(run\s+)?build\b|\b(cargo|go|dotnet|swift|zig)\s+build\b|\bgradlew?\b|\bmvn\b|\bmake\b|\btsc\b|\bvite\s+build\b|\bnext\s+build\b|\bflutter\s+build\b|\beas\s+build\b/i;
 /** Tools on one project file: after them, the rules of that file reach the agent. */
 const FILE_RULE_TOOLS = new Set(['read_file', 'edit_file', 'write_file']);
 /** Tools that work without an open folder. */
@@ -674,6 +721,7 @@ const READ_ONLY = new Set([
   ...VIDEO_READ_ONLY,
   ...GRAPHICS_READ_ONLY,
   ...SKETCHUP_READ_ONLY,
+  ...INTEGRATION_READ_ONLY,
 ]);
 
 /**
@@ -1010,6 +1058,8 @@ interface LoopOpts {
   answer?: (toolCallId: string) => Promise<string[] | null>;
   /** "Controlar la compu" is on: hooks around every computer_* action. */
   computer?: ComputerRunHooks;
+  /** "Ahorrador de tokens": smaller tool results and an earlier summary of the conversation. */
+  saver?: boolean;
 }
 
 /** Separates a helper's session (and browser tab) from the conversation that asked for it. */
@@ -1077,6 +1127,15 @@ export class Agent {
   raster?: Raster;
   /** Fase 2B (plan de funciones): the docker CLI (docker_* tools). */
   docker?: DockerService;
+  /** Integraciones: the keys saved in Settings and the Google sign-in for YouTube. */
+  integrations?: {
+    keys: IntegrationKeys;
+    google?: IntegrationCtx['google'];
+    /** Optional services (AWS, Slack…): on and connected. Missing = every one is off. */
+    active?: (id: IntegrationId) => boolean;
+    /** The run ended or a build failed: Slack / Discord notices the user turned on. */
+    notify?: (kind: AgentNotice, text: string) => void;
+  };
   /** Fase 5A (plan de funciones): PlatformIO (pio_* and serial_monitor tools). */
   platformio?: PlatformioService;
   /** Fase 5B (plan de funciones): phones and emulators (mobile_* tools). */
@@ -1221,6 +1280,8 @@ export class Agent {
     answer?: (toolCallId: string) => Promise<string[] | null>;
     /** The chat's "Controlar la compu" switch is on (screen and control pre-approved). */
     computer?: ComputerRunHooks;
+    /** "Ahorrador de tokens" (see LoopOpts.saver). */
+    saver?: boolean;
   }): Promise<string> {
     if (!opts.depth) this.computerSwitch(opts.conversationId, Boolean(opts.computer));
     // A message sent while the conversation works runs alongside, in a transcript of its own
@@ -1264,8 +1325,12 @@ ${r.context}
     dropOldImages(s.messages);
     this.active.add(opts.conversationId);
     try {
-      return await this.loop(s, loopOpts);
+      const answer = await this.loop(s, loopOpts);
+      if (depth === 0 && !opts.role) this.integrations?.notify?.('done', answer);
+      return answer;
     } catch (e) {
+      if (depth === 0 && !opts.role && !opts.signal.aborted)
+        this.integrations?.notify?.('failed', (e as Error).message);
       // The model never answered this message: drop it, so the next turn does not send two
       // user messages in a row (the user's text is still in the saved history and the UI).
       if (s.messages.at(-1) === userMessage) s.messages.pop();
@@ -1367,7 +1432,8 @@ ${r.context}
     const c = opts.userMessage.content;
     const text =
       typeof c === 'string' ? c : c.map((p) => (p.type === 'text' ? p.text : '')).join('\n');
-    for (const id of suggestGroups(text.slice(0, 20_000), this.ws(opts)?.root)) groups.add(id);
+    for (const id of suggestGroups(text.slice(0, 20_000), this.ws(opts)?.root))
+      if (groupOffered(id, this.offer)) groups.add(id);
     if (opts.computer) groups.add('computer');
     return groups;
   }
@@ -1402,7 +1468,11 @@ ${commands}
   ): string {
     const main = depth === 0 && !opts.role;
     const mode =
-      opts.mode === 'plan' ? (main ? PLAN_PROMPT : PLAN_HELPER_PROMPT) : main ? TODO_PROMPT : '';
+      opts.mode === 'plan'
+        ? main
+          ? PLAN_PROMPT
+          : PLAN_HELPER_PROMPT
+        : (main ? TODO_PROMPT : '') + (opts.mode === 'full' ? FULL_PROMPT : '');
     const role = opts.role
       ? `
 
@@ -1561,7 +1631,9 @@ When you finish, answer with a complete report: it is all the agent that launche
       context = undefined;
     }
     const fixed = Math.ceil(JSON.stringify(tools).length / 3.5);
-    const budget = contextBudget(context, fixed);
+    const own = contextBudget(context, fixed);
+    // "Ahorrador de tokens": the old part is summarized much sooner.
+    const budget = opts.saver ? saverBudget(own) : own;
     const before = conversationTokens(s.messages);
     if (before <= budget) return;
     const split = splitForSummary(s.messages, budget);
@@ -1607,8 +1679,8 @@ When you finish, answer with a complete report: it is all the agent that launche
     const groups = (s.groups ??= new Set());
     const base =
       opts.depth === 0 && opts.delegation !== false
-        ? [...TOOLS, USE_TOOLS_TOOL, ...DELEGATION_TOOLS]
-        : [...TOOLS, USE_TOOLS_TOOL];
+        ? [...TOOLS, useToolsTool(this.offer), ...DELEGATION_TOOLS]
+        : [...TOOLS, useToolsTool(this.offer)];
     // Tools of the MCP servers the user connected (CLI agents use their own MCP config).
     const mcpTools =
       this.mcp && this.toolMode(opts.model, s) !== 'cli'
@@ -1623,10 +1695,12 @@ When you finish, answer with a complete report: it is all the agent that launche
     // A subagent only gets the tools its definition allows.
     const permitted = opts.allowed ? all.filter((t) => opts.allowed!.has(t.name)) : all;
     // Plan mode: tools that change things are not even offered (execute refuses them anyway).
+    // Optional integrations (AWS, Slack…) that are off or not connected are never offered.
+    const offered0 = permitted.filter((t) => this.offer(t.name));
     const usable =
       opts.mode === 'plan'
-        ? permitted.filter((t) => t.name.startsWith(MCP_PREFIX) || planAllows(t.name, READ_ONLY))
-        : permitted;
+        ? offered0.filter((t) => t.name.startsWith(MCP_PREFIX) || planAllows(t.name, READ_ONLY))
+        : offered0;
     const usableNames = new Set(usable.map((t) => t.name));
     let mode = this.toolMode(opts.model, s);
     // A CLI agent (Claude Code, Codex…) has its own file tools and never sees the system
@@ -1927,22 +2001,36 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
             role: 'tool',
             toolCallId: call.id,
             name: call.name,
-            content: result.content,
+            content: opts.saver
+              ? shorten(
+                  result.content,
+                  SAVER_TOOL_CHARS,
+                  'shortened by token saver mode; ask for a narrower range if you need the rest',
+                )
+              : result.content,
             isError: !result.ok,
           });
         }
-        compactToolResults(s.messages);
+        compactToolResults(s.messages, opts.saver ? SAVER_KEEP_TOOL_CHARS : KEEP_RECENT_TOOL_CHARS);
       } else {
         s.messages.push({
           role: 'user',
           content: resultsMessage(
-            toolCalls.map((c) => ({ name: c.name, ...resultOf(c) })),
+            toolCalls.map((c) => {
+              const r = resultOf(c);
+              return {
+                name: c.name,
+                ...r,
+                ...(opts.saver ? { content: shorten(r.content, SAVER_TOOL_CHARS) } : {}),
+              };
+            }),
             badCalls,
           ),
         });
       }
       if (shots.length) {
-        dropOldShots(s.messages);
+        // "Ahorrador de tokens": only the newest screenshot stays (each weighs ~1000 tokens).
+        dropOldShots(s.messages, opts.saver ? 0 : undefined);
         for (const shot of shots)
           s.messages.push({
             role: 'user',
@@ -1998,7 +2086,8 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
       return finish(false, PLAN_REFUSAL, 'bloqueado: modo Plan');
     const destructive = ann.destructiveHint === true && ann.readOnlyHint !== true;
     const key = destructive ? null : `mcp:${b.scope}:${b.server}:${b.tool.name}`;
-    if (!key || !s.alwaysAllow.has(key)) {
+    const full = fullAccessAuto(mode, call.name, a, POLICY);
+    if (!full && (!key || !s.alwaysAllow.has(key))) {
       opts.emit({
         type: 'tool_approval',
         id: call.id,
@@ -2042,6 +2131,21 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
     } catch {
       return '';
     }
+  }
+
+  /** What the integration tools get: the open folder, the saved keys, Google for YouTube. */
+  /** Tools on offer now: an optional integration's only while it is on and connected. */
+  private readonly offer = (tool: string): boolean =>
+    toolOffered(tool, (id) => this.integrations?.active?.(id) ?? false);
+
+  private integrationCtx(root: string | undefined, signal?: AbortSignal): IntegrationCtx {
+    const keys = this.integrations?.keys;
+    return {
+      root,
+      signal,
+      creds: (id) => keys?.get(id) ?? null,
+      google: this.integrations?.google,
+    };
   }
 
   private ws(opts: { scope?: AgentScope }): Workspace | undefined {
@@ -2251,7 +2355,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         message: `Subagente ${def.name}: el modelo "${def.model}" no está disponible; usa el del agente principal.`,
       });
     const key = `task:${def.name}`;
-    if (!s.alwaysAllow.has(key)) {
+    if (!s.alwaysAllow.has(key) && !fullAccessAuto(opts.mode, call.name, a, POLICY)) {
       opts.emit({
         type: 'tool_approval',
         id: call.id,
@@ -2366,6 +2470,11 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         `Tool ${call.name} is not allowed for this subagent. Use only the tools you were given, or say in your answer what is missing.`,
         'no permitida para este subagente',
       );
+    if (!this.offer(call.name))
+      return refuse(
+        `Tool ${call.name} is not available: its integration is off or not connected. Tell the user to turn it on in Settings → Integraciones if they want it.`,
+        'integración apagada',
+      );
     const group = groupOf(call.name);
     if (group) (s.groups ??= new Set()).add(group.id);
     if (
@@ -2431,14 +2540,16 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
     // The UI (and the saved turn) never gets a raw credential typed into a tool argument.
     opts.emit({ type: 'tool_call', id: call.id, name: call.name, args: viewArgs(call.name, a) });
     const finish = (ok: boolean, content: string, summary: string) => {
-      if (ok && READS_OUTSIDE.test(call.name)) s.external = true;
+      // Integrations bring back text written by others (issues, error events, API bodies).
+      if (ok && (READS_OUTSIDE.test(call.name) || INTEGRATION_TOOL_NAMES.has(call.name)))
+        s.external = true;
       opts.emit({ type: 'tool_result', id: call.id, ok, summary: redact(summary) });
       return { ok, content: ok ? untrusted(`tool:${call.name}`, content) : content };
     };
     try {
       if (call.name.startsWith(MCP_PREFIX)) return await this.mcpCall(s, call, a, opts, finish);
       if (call.name === USE_TOOLS) {
-        const r = loadGroups((s.groups ??= new Set()), a.groups ?? a.group);
+        const r = loadGroups((s.groups ??= new Set()), a.groups ?? a.group, this.offer);
         opts.emit({ type: 'tool_result', id: call.id, ok: r.ok, summary: r.summary });
         return { ok: r.ok, content: r.content };
       }
@@ -2453,7 +2564,9 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         !SCENE3D_TOOL_NAMES.has(call.name) &&
         !VIDEO_TOOL_NAMES.has(call.name) &&
         !SYSTEM_TOOL_NAMES.has(call.name) &&
-        !SECURITY_NO_PROJECT.has(call.name)
+        !SECURITY_NO_PROJECT.has(call.name) &&
+        // Integrations that need the folder say so themselves (Sentry, Stripe… do not).
+        !INTEGRATION_TOOL_NAMES.has(call.name)
       )
         return finish(
           false,
@@ -2492,59 +2605,75 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         ? sketchupPreview(this.sketchup, call.name, a, ws?.root)
         : null;
       if (skpCard && 'error' in skpCard) return finish(false, skpCard.error, 'no aplica');
+      const integrationCard = INTEGRATION_TOOL_NAMES.has(call.name)
+        ? integrationPreview(call.name, a, this.integrationCtx(ws?.root, opts.signal))
+        : null;
+      if (integrationCard && 'error' in integrationCard)
+        return finish(false, integrationCard.error, 'no aplica');
       // Actions beyond the project: risk level + warning, approved per action unless the
       // preview offers an "always" key (low-impact reads such as GET on one site).
-      const sys: SystemPreview | null = video
-        ? video
-        : image
-          ? image
-          : notebook
-            ? notebook
-            : graphics
-              ? graphics
-              : dockerCard
-                ? dockerCard
-                : pioCard
-                  ? pioCard
-                  : mobileCard
-                    ? mobileCard
-                    : gameCard
-                      ? gameCard
-                      : cadCard
-                        ? cadCard
-                        : skpCard
-                          ? skpCard
-                          : SYSTEM_TOOL_NAMES.has(call.name)
-                            ? await systemPreview(call.name, a)
-                            : SECURITY_APPROVAL.has(call.name)
-                              ? securityPreview(call.name, a)
-                              : MAIL_TOOL_NAMES.has(call.name)
-                                ? mailPreview(call.name, a)
-                                : CLOUD_TOOL_NAMES.has(call.name)
-                                  ? cloudPreview(call.name, a)
-                                  : MEDIA_TOOL_NAMES.has(call.name) && this.media
-                                    ? await mediaPreview(this.media, call.name, a)
-                                    : SCENE3D_TOOL_NAMES.has(call.name)
-                                      ? scene3dPreview(call.name, a)
-                                      : COMPUTER_TOOL_NAMES.has(call.name)
-                                        ? computerPreview(call.name, a, {
-                                            external: s.external === true,
-                                          })
-                                        : KNOWLEDGE_TOOL_NAMES.has(call.name)
-                                          ? knowledgePreview(call.name, a, this.knowledge)
-                                          : call.name === 'run_command'
-                                            ? commandWarning(
-                                                opts.scope?.task ? { ...a, cwd: undefined } : a,
-                                                ws?.root,
-                                              )
-                                            : null;
+      const sys: SystemPreview | null = integrationCard
+        ? integrationCard
+        : video
+          ? video
+          : image
+            ? image
+            : notebook
+              ? notebook
+              : graphics
+                ? graphics
+                : dockerCard
+                  ? dockerCard
+                  : pioCard
+                    ? pioCard
+                    : mobileCard
+                      ? mobileCard
+                      : gameCard
+                        ? gameCard
+                        : cadCard
+                          ? cadCard
+                          : skpCard
+                            ? skpCard
+                            : SYSTEM_TOOL_NAMES.has(call.name)
+                              ? await systemPreview(call.name, a)
+                              : SECURITY_APPROVAL.has(call.name)
+                                ? securityPreview(call.name, a)
+                                : MAIL_TOOL_NAMES.has(call.name)
+                                  ? mailPreview(call.name, a)
+                                  : CLOUD_TOOL_NAMES.has(call.name)
+                                    ? cloudPreview(call.name, a)
+                                    : MEDIA_TOOL_NAMES.has(call.name) && this.media
+                                      ? await mediaPreview(this.media, call.name, a)
+                                      : SCENE3D_TOOL_NAMES.has(call.name)
+                                        ? scene3dPreview(call.name, a)
+                                        : COMPUTER_TOOL_NAMES.has(call.name)
+                                          ? computerPreview(call.name, a, {
+                                              external: s.external === true,
+                                            })
+                                          : KNOWLEDGE_TOOL_NAMES.has(call.name)
+                                            ? knowledgePreview(call.name, a, this.knowledge)
+                                            : call.name === 'run_command'
+                                              ? commandWarning(
+                                                  opts.scope?.task ? { ...a, cwd: undefined } : a,
+                                                  ws?.root,
+                                                )
+                                              : null;
       // Fase 5: refused before asking (approving it would not make it run anyway).
       if (call.name === 'run_command' && opts.scope?.task) {
         const c = taskCommand(opts.scope.task, a);
         if ('error' in c) return finish(false, c.error, 'fuera del worktree');
       }
       // mail_send, git push, Vercel changes, Supabase writes: asked every time, no "Always".
-      const forced = alwaysAsks(call.name, a, POLICY);
+      // Integrations: high-risk actions publish or delete outside the computer (a PR, a
+      // store upload, a DNS record…): like Vercel changes, asked every time.
+      const forced =
+        alwaysAsks(call.name, a, POLICY) || (!!integrationCard && integrationCard.risk === 'high');
+      // Full access: runs on its own. Controlling the real mouse and keyboard keeps its own
+      // switch ("Controlar la compu"), which brings the bar with Stop.
+      const full =
+        !forced &&
+        fullAccessAuto(opts.mode, call.name, a, POLICY) &&
+        !COMPUTER_TOOL_NAMES.has(call.name);
       // Fase 5B: in a task, auto mode lets a command through only inside a complete sandbox.
       // An incomplete one (Windows: writes confined, network free) still confines the
       // command, after asking. git push is not confined: it has to reach the network.
@@ -2565,7 +2694,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
           const blocked = blockedReason(str(a.command, 'command'));
           if (blocked) return finish(false, `Refused: ${blocked}.`, blocked);
         }
-        if (forced || !sys.allowKey || !s.alwaysAllow.has(sys.allowKey)) {
+        if (!full && (forced || !sys.allowKey || !s.alwaysAllow.has(sys.allowKey))) {
           const { allowKey: offered, ...view } = sys;
           const allowKey = forced ? undefined : offered;
           opts.emit({
@@ -2633,7 +2762,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         if (BROWSER_APPROVAL.has(call.name)) {
           const url = call.name === 'browser_open' ? str(a.url, 'url') : tab.state().url;
           const key = `browser:${hostOf(url)}`;
-          if (!s.alwaysAllow.has(key)) {
+          if (!full && !s.alwaysAllow.has(key)) {
             browser.reveal(tab);
             const action =
               call.name === 'browser_open'
@@ -2664,7 +2793,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         const here = siteOf(
           call.name === 'browser_open' ? normalizeUrl(str(a.url, 'url')) : tab.state().url,
         );
-        tab.setGuard((site) => site === here || browserSiteAllowed(s, site));
+        tab.setGuard((site) => full || site === here || browserSiteAllowed(s, site));
         tab.takeBlocked();
       }
 
@@ -2713,6 +2842,16 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
       if (DOCKER_TOOL_NAMES.has(call.name)) {
         const r = await runDockerTool(this.docker, call.name, a, ws?.root);
         return finish(r.ok, r.content, r.summary);
+      }
+      if (INTEGRATION_TOOL_NAMES.has(call.name)) {
+        const r = await runIntegrationTool(
+          call.name,
+          a,
+          this.integrationCtx(ws?.root, opts.signal),
+        );
+        if (r.changed) opts.emit({ type: 'file_changed', path: r.changed });
+        const out = finish(r.ok, r.content, r.summary);
+        return r.image ? { ...out, image: r.image } : out;
       }
       if (MOBILE_TOOL_NAMES.has(call.name)) {
         const r = await runMobileTool(this.mobile, call.name, a, ws?.root);
@@ -2868,7 +3007,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         // (the provider mode), not through Zinarix's cards: approved one at a time, high risk.
         const cliActs = cli && mode === 'agent';
         const key = cliActs ? null : `delegate:${target}:${mode}`;
-        if (!key || !s.alwaysAllow.has(key)) {
+        if (!full && (!key || !s.alwaysAllow.has(key))) {
           opts.emit({
             type: 'tool_approval',
             id: call.id,
@@ -2935,7 +3074,7 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
         const abs = resolveAnyPath(str(a.path, 'path'), ws);
         const key = `hash:${abs}`;
         const outside = !ws || !insideWorkspace(ws, abs) || isSecretFile(ws.toRel(abs));
-        if (outside && !s.alwaysAllow.has(key)) {
+        if (outside && !full && !s.alwaysAllow.has(key)) {
           opts.emit({
             type: 'tool_approval',
             id: call.id,
@@ -3368,6 +3507,9 @@ You have made this exact call ${repeats + 1} times in a row and the result is th
           const report = `$ ${command}\nexit code: ${r.code}${r.timedOut ? ' (timed out)' : ''}\n${out}`;
           const summary = `exit ${r.code}${r.timedOut ? ' · timeout' : ''}`;
           if (r.code === 0) return finish(true, report, summary);
+          // A failed build: the Slack / Discord notice the user turned on (if any).
+          if (BUILD_COMMAND.test(command))
+            this.integrations?.notify?.('build_failed', `${command}\n${out.slice(-1500)}`);
           // D5: what a failed command printed is outside data too (a test log, a build error
           // quoting a file): it goes to the model marked as untrusted, like a success.
           opts.emit({ type: 'tool_result', id: call.id, ok: false, summary: redact(summary) });
@@ -3842,13 +3984,13 @@ export function renderTree(files: string[], base: string, depth: number): string
  * Keeps the conversation small in long agent runs: once tool results add up beyond the
  * budget, the oldest ones are replaced by a short stub (the model can read them again).
  */
-export function compactToolResults(messages: ChatMessage[]): void {
+export function compactToolResults(messages: ChatMessage[], keep = KEEP_RECENT_TOOL_CHARS): void {
   let kept = 0;
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]!;
     if (m.role !== 'tool') continue;
     kept += m.content.length;
-    if (kept > KEEP_RECENT_TOOL_CHARS && m.content.length > 400)
+    if (kept > keep && m.content.length > 400)
       messages[i] = {
         ...m,
         content: `${m.content.slice(0, 300)}\n… [older tool result removed to save context; run the tool again if you need it]`,

@@ -651,3 +651,120 @@ dialog::backdrop {
     max-width: 30vw;
   }
 }
+
+/* Desktop layout (wide screens, 1100 px or more: iPad landscape, Stage Manager, big Android
+   tablets): the same arrangement as Zinarix Studio on the computer.
+   activity bar | chats | explorer + editor | chat, and a status bar at the bottom. */
+
+#activity,
+#status {
+  display: none;
+}
+
+#app.desk {
+  display: grid;
+  grid-template-columns: 52px auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) 26px;
+}
+
+#app.desk #activity {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  background: #0f1013;
+  border-right: 1px solid var(--line);
+}
+
+#app.desk .act {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  font-size: 20px;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+#app.desk .act.on {
+  opacity: 1;
+  border-left-color: var(--accent);
+}
+
+#app.desk .act[hidden] {
+  display: none;
+}
+
+#app.desk .act-gap {
+  flex: 1;
+}
+
+#app.desk #side {
+  grid-column: 2;
+  grid-row: 1;
+  width: 250px;
+}
+
+#app.desk #shade {
+  display: none;
+}
+
+#app.desk #files {
+  grid-column: 3;
+  grid-row: 1;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  border-left: 0;
+}
+
+#app.desk #main {
+  grid-column: 4;
+  grid-row: 1;
+  width: clamp(360px, 34vw, 520px);
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+#app.desk.no-files #main {
+  grid-column: 3 / 5;
+  width: auto;
+  background: none;
+}
+
+#app.desk #status {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  background: var(--accent);
+  color: #0d0e11;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+#app.desk .st {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#app.desk .st.strong {
+  font-weight: 600;
+}
+
+#app.desk .st.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+#app.desk .side-foot {
+  padding-bottom: 10px;
+}

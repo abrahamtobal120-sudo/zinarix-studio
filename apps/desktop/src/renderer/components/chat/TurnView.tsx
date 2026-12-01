@@ -1,13 +1,24 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type ComponentProps } from 'react';
 import type { PlanState } from '../../../shared/agentModes';
 import { t } from '../../i18n';
 import { setState } from '../../store';
+import { ErrorBoundary } from '../ErrorBoundary';
 import { Icon } from '../Icon';
 import { ProviderLogo } from '../ProviderLogo';
 import { Markdown } from '../Markdown';
 import { PlanBar } from '../AgentPlan';
+import { Badge, CopyButton } from '../../ui';
 import { ToolCard } from './ToolCard';
-import { EDIT_TOOLS, contextLabel, stepsOf, type Turn, type TurnActions } from './types';
+import { turnLabel } from './chatA11y';
+import {
+  EDIT_TOOLS,
+  contextLabel,
+  stepsOf,
+  turnImageAlt,
+  type Turn,
+  type TurnActions,
+} from './types';
+import './turns.css';
 
 /**
  * The model's reasoning: open (and following the end) while it thinks, collapsible after,
@@ -96,12 +107,8 @@ export const CompactCard = memo(function CompactCard({
   );
 });
 
-/**
- * One message of the chat. Memoized: while an answer streams only that message re-renders
- * (the others keep their props), so long conversations do not re-parse all their Markdown
- * for every token.
- */
-export const TurnView = memo(function TurnView({
+/** One message of the chat (TurnView adds the memo and the error barrier). */
+function TurnBody({
   turn,
   live,
   last,
@@ -124,15 +131,26 @@ export const TurnView = memo(function TurnView({
   agentMode: boolean;
   actions: TurnActions;
 }) {
+  // F5.3.3: the actions of an answer that streamed here fade in when it ends (not the ones of
+  // messages loaded from the history).
+  const streamed = useRef(false);
+  if (live) streamed.current = true;
   return (
-    <div className={`turn ${turn.role}`}>
+    // F6.2.2: one article per message, named "Tú, 14:32" / "<model>, 14:33", so the reader's
+    // keys (and Alt+↑ / Alt+↓) jump between messages; focusable from code, not by Tab.
+    <article
+      className={`turn ${turn.role}`}
+      aria-label={turnLabel(turn, defaultModel)}
+      tabIndex={-1}
+    >
       {turn.role === 'user' ? (
         <>
           <div className="turn-user">{turn.content}</div>
           {turn.images && turn.images.length > 0 && (
             <div className="turn-images">
               {turn.images.map((src, k) => (
-                <img key={k} src={src} alt="" />
+                // F6.4.4 (B-07): named by its file and the user's description, never alt="".
+                <img key={k} src={src} alt={turnImageAlt(turn, k)} />
               ))}
             </div>
           )}
@@ -192,20 +210,26 @@ export const TurnView = memo(function TurnView({
                 key={p.id}
                 step={p}
                 rid={turn.rid}
+                live={live}
                 onDecide={actions.decide}
                 onAnswer={actions.answer}
               />
             ),
           )}
-          {live && !turn.content && !turn.parts?.length && !turn.error && (
+          {live && !turn.content && !turn.parts?.length && !turn.error && !turn.stopped && (
             <div className="typing">
-              <span />
-              <span />
-              <span />
+              <span className="typing-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </span>
+              <span className="typing-label">{t('chatThinking')}</span>
             </div>
           )}
           {turn.error && (
-            <div className="turn-error" role="alert">
+            // Said once, urgently, by the announcer when the answer fails (F6.2.2): an alert
+            // here would be read again, and on every opening of the conversation.
+            <div className="turn-error">
               <Icon name="warning" size={14} /> {turn.error}
               {NO_MODEL_ERROR.test(turn.error) && (
                 <button onClick={() => setState({ modal: { kind: 'models' } })}>
@@ -222,6 +246,11 @@ export const TurnView = memo(function TurnView({
               )}
             </div>
           )}
+          {turn.stopped && !live && (
+            <div className="turn-stopped">
+              <Badge icon={<Icon name="stop" size={11} />}>{t('chatStoppedMark')}</Badge>
+            </div>
+          )}
           {!live && planState && (planState !== 'open' || idle) && (
             <PlanBar
               state={planState === 'open' ? undefined : planState}
@@ -229,16 +258,14 @@ export const TurnView = memo(function TurnView({
               onApproveAuto={() => actions.approvePlan(turn, 'auto')}
               onEdit={() => actions.editPlan(turn)}
               onReject={() => actions.rejectPlan(turn)}
+              announceKey={streamed.current ? turn.id : undefined}
             />
           )}
           {turn.meta && <div className="turn-meta">{turn.meta}</div>}
-          {!live && (turn.content || turn.error) && (
-            <div className="turn-actions">
+          {!live && (turn.content || turn.error || turn.stopped) && (
+            <div className={`turn-actions${streamed.current ? ' turn-actions-in' : ''}`}>
               {turn.content && (
-                <button title={t('copy')} onClick={() => actions.copy(turn)}>
-                  <Icon name="copy" size={13} />
-                  <span className="turn-action-label">{t('copy')}</span>
-                </button>
+                <CopyButton text={turn.content} showLabel labelClassName="turn-action-label" />
               )}
               {turn.content && (
                 <button title={t('chatQuote')} onClick={() => actions.quote(turn)}>
@@ -274,6 +301,20 @@ export const TurnView = memo(function TurnView({
           )}
         </>
       )}
-    </div>
+    </article>
+  );
+}
+
+/**
+ * One message of the chat. Memoized: while an answer streams only that message re-renders
+ * (the others keep their props), so long conversations do not re-parse all their Markdown
+ * for every token. A message that cannot be drawn becomes one line with "Copy text"; the other
+ * messages and the message box stay.
+ */
+export const TurnView = memo(function TurnView(props: ComponentProps<typeof TurnBody>) {
+  return (
+    <ErrorBoundary scope="turn" compact resetKey={props.turn} copyText={() => props.turn.content}>
+      <TurnBody {...props} />
+    </ErrorBoundary>
   );
 });

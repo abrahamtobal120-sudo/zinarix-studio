@@ -60,6 +60,8 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
     case 'cost':
       return (turn) => ({ ...turn, meta: meta(e) });
     case 'error':
+      // Stopped by the user: not a failure, the answer keeps what it wrote and gets a mark.
+      if (e.code === 'aborted') return (turn) => ({ ...turn, stopped: true });
       return (turn) => ({ ...turn, error: e.message });
     default:
       return null;
@@ -122,6 +124,19 @@ export const frameScheduler: Scheduler = (run) => {
     clearTimeout(timer);
   };
 };
+
+/**
+ * Redesign F5.3.3: a streaming answer pulls the chat down only while the reader is less than
+ * this many pixels from its end; one who scrolled up to read stays where they are.
+ */
+export const STICK_PX = 80;
+
+/** Whether a scroller is close enough to its end to keep following new text. */
+export const nearEnd = (el: {
+  scrollHeight: number;
+  scrollTop: number;
+  clientHeight: number;
+}): boolean => el.scrollHeight - el.scrollTop - el.clientHeight < STICK_PX;
 
 /**
  * Gathers the changes that arrive within one frame (a burst of tokens, tool output) and hands

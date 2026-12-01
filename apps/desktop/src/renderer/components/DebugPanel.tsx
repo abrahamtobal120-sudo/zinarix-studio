@@ -1,7 +1,8 @@
 import './debug.css';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { DebugConfig, DebugFrame, DebugVariable } from '../../shared/devtools';
-import { pressable } from '../a11y';
+import { pressable, useRovingGroup } from '../a11y';
+import { shortcutMap } from '../commands';
 import {
   addWatch,
   children,
@@ -29,6 +30,7 @@ import {
 } from '../debug';
 import { td, type DebugKey } from '../i18nDebug';
 import { api, askText, attachToChat, openFile, toast, useStore } from '../store';
+import { Button, Field, IconButton, Select, Spinner } from '../ui';
 import { Icon, type IconName } from './Icon';
 
 /**
@@ -36,49 +38,76 @@ import { Icon, type IconName } from './Icon';
  * buttons with their name and shortcut in the Debug panel.
  */
 export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
+  const toolbarKeys = useRovingGroup('toolbar');
   const state = useDebug((v) => v.state);
+  // The shortcuts come from the command table, so the user's own ones show here too.
+  const custom = useStore((s) => s.prefs.keybindings);
+  const shortcuts = useMemo(() => shortcutMap(custom), [custom]);
   if (state === 'idle') return null;
   const btn = (
     cls: string,
     icon: IconName,
     label: string,
-    keys: string,
+    command: string,
     tip: string,
     run: () => void,
     disabled = false,
-  ) => (
-    <button
-      className={`dbg-tb-${cls}`}
-      title={`${label} (${keys})\n${tip}`}
-      aria-label={`${label} (${keys})`}
-      disabled={disabled}
-      onClick={run}
-    >
-      <Icon name={icon} size={labelled ? 16 : 15} />
-      {labelled && (
-        <>
-          <span className="dbg-tb-label">{label}</span>
-          <kbd className="dbg-tb-keys">{keys}</kbd>
-        </>
-      )}
-    </button>
-  );
+  ) => {
+    const keys = shortcuts[command];
+    const named = keys ? `${label} (${keys})` : label;
+    // The native title stays: it carries the shortcut and a longer tip than the name.
+    return (
+      <Button
+        variant="ghost"
+        className={`dbg-tb-${cls}${labelled ? '' : ' ui-icon-btn'}`}
+        title={`${named}\n${tip}`}
+        aria-label={named}
+        disabled={disabled}
+        onClick={run}
+        start={<Icon name={icon} size={labelled ? 16 : 15} />}
+      >
+        {labelled ? (
+          <>
+            <span className="dbg-tb-label">{label}</span>
+            {keys && <kbd className="dbg-tb-keys">{keys}</kbd>}
+          </>
+        ) : undefined}
+      </Button>
+    );
+  };
   const stopped = state === 'stopped';
   return (
     <div
       className={`dbg-toolbar ${labelled ? 'labelled' : ''}`}
       role="toolbar"
+      {...toolbarKeys}
       aria-label={td('dbgTitle')}
     >
       {stopped
-        ? btn('go', 'continue', td('dbgContinue'), 'F5', td('dbgTipContinue'), cont)
-        : btn('go', 'pause', td('dbgPause'), 'F6', td('dbgTipPause'), pause, state !== 'running')}
-      {btn('step', 'stepOver', td('dbgStepOver'), 'F10', td('dbgTipStepOver'), stepOver, !stopped)}
+        ? btn('go', 'continue', td('dbgContinue'), 'debug.start', td('dbgTipContinue'), cont)
+        : btn(
+            'go',
+            'pause',
+            td('dbgPause'),
+            'debug.pause',
+            td('dbgTipPause'),
+            pause,
+            state !== 'running',
+          )}
+      {btn(
+        'step',
+        'stepOver',
+        td('dbgStepOver'),
+        'debug.stepOver',
+        td('dbgTipStepOver'),
+        stepOver,
+        !stopped,
+      )}
       {btn(
         'step',
         'stepInto',
         td('dbgStepIntoShort'),
-        'F11',
+        'debug.stepInto',
         td('dbgTipStepInto'),
         stepInto,
         !stopped,
@@ -87,7 +116,7 @@ export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
         'step',
         'stepOut',
         td('dbgStepOutShort'),
-        'Shift+F11',
+        'debug.stepOut',
         td('dbgTipStepOut'),
         stepOut,
         !stopped,
@@ -96,11 +125,11 @@ export function DebugToolbar({ labelled = false }: { labelled?: boolean }) {
         'restart',
         'refresh',
         td('dbgRestart'),
-        'Ctrl+Shift+F5',
+        'debug.restart',
         td('dbgTipRestart'),
         restartDebug,
       )}
-      {btn('stop', 'stop', td('dbgStop'), 'Shift+F5', td('dbgTipStop'), stopDebug)}
+      {btn('stop', 'stop', td('dbgStop'), 'debug.stop', td('dbgTipStop'), stopDebug)}
     </div>
   );
 }
@@ -223,14 +252,67 @@ async function askAiWherePaused(): Promise<void> {
   toast(td('dbgAiAttached'));
 }
 
+/** The message of a failure, without Electron's "Error invoking remote method" prefix. */
+const errMessage = (e: unknown) =>
+  String((e as Error)?.message ?? e).replace(
+    /^Error invoking remote method '[^']+': (?:\w*Error: )?/,
+    '',
+  );
+
+/**
+ * The children of a variable or scope, loaded on demand: `busy` while they load, `error` when
+ * that failed (a new `load()` tries again).
+ */
+function useKids(ref: number | undefined) {
+  const [kids, setKids] = useState<DebugVariable[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const load = () => {
+    if (!ref || busy) return;
+    setBusy(true);
+    setError(null);
+    void children(ref)
+      .then(setKids, (e: unknown) => setError(errMessage(e)))
+      .finally(() => setBusy(false));
+  };
+  return { kids, busy, error, load };
+}
+
+/**
+ * The failure to read a variable, drawn as a row of the tree in place of its children (a tree
+ * item that holds the alert), or on its own when the scopes themselves failed (depth 0).
+ */
+function VarError({ message, depth }: { message: string; depth: number }) {
+  const row = depth > 0;
+  return (
+    <div
+      className="dbg-var dbg-var-error"
+      style={{ paddingLeft: 6 + depth * 12 }}
+      role={row ? 'treeitem' : 'alert'}
+      aria-level={row ? depth + 1 : undefined}
+    >
+      <span className="dbg-twisty">
+        <Icon name="warning" size={11} />
+      </span>
+      <span className="dbg-var-value err" role={row ? 'alert' : undefined}>
+        {td('dbgVarFailed', { err: message })}
+      </span>
+    </div>
+  );
+}
+
+function Twisty({ open, busy }: { open: boolean; busy: boolean }) {
+  if (busy) return <Spinner size="sm" label={td('dbgVarLoading')} />;
+  return <Icon name={open ? 'chevronDown' : 'chevron'} size={11} />;
+}
+
 /** One variable; children load when it is expanded. */
 function VarRow({ v, depth }: { v: DebugVariable; depth: number }) {
   const [open, setOpen] = useState(false);
-  const [kids, setKids] = useState<DebugVariable[] | null>(null);
+  const { kids, busy, error, load } = useKids(v.ref);
   const toggle = () => {
     if (!v.ref) return;
-    if (!open && !kids)
-      void children(v.ref).then(setKids, (e: unknown) => toast(String((e as Error).message ?? e)));
+    if (!open && !kids) load();
     setOpen(!open);
   };
   return (
@@ -239,39 +321,55 @@ function VarRow({ v, depth }: { v: DebugVariable; depth: number }) {
         className="dbg-var"
         style={{ paddingLeft: 6 + depth * 12 }}
         title={v.type ? `${v.name}: ${v.type}` : v.name}
+        aria-expanded={v.ref ? open : undefined}
+        aria-busy={busy || undefined}
         {...(v.ref ? pressable(toggle) : {})}
+        // A row of the variables tree: ↑/↓ walk it, → and ← open and close (they click the row).
+        role="treeitem"
+        aria-level={depth + 1}
+        tabIndex={-1}
       >
-        <span className="dbg-twisty">
-          {v.ref ? <Icon name={open ? 'chevronDown' : 'chevron'} size={11} /> : null}
-        </span>
+        <span className="dbg-twisty">{v.ref ? <Twisty open={open} busy={busy} /> : null}</span>
         <span className="dbg-var-name">{v.name}</span>
         {v.value !== '' && <span className="dbg-var-sep">:</span>}
         <span className="dbg-var-value">{v.value}</span>
       </div>
+      {open && error && <VarError message={error} depth={depth + 1} />}
       {open && kids?.map((k, i) => <VarRow key={`${k.name}:${i}`} v={k} depth={depth + 1} />)}
     </>
   );
 }
 
 function Variables() {
+  const treeKeys = useRovingGroup('tree');
   const frameId = useDebug((v) => v.frameId);
   const state = useDebug((v) => v.state);
-  const [list, setList] = useState<DebugVariable[]>([]);
+  /** null while the scopes load. */
+  const [list, setList] = useState<DebugVariable[] | null>([]);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    setError(null);
     if (frameId === null || state !== 'stopped') return setList([]);
     let live = true;
+    setList(null);
     void scopes(frameId).then(
       (s) => live && setList(s),
-      () => live && setList([]),
+      (e: unknown) => {
+        if (!live) return;
+        setList([]);
+        setError(errMessage(e));
+      },
     );
     return () => {
       live = false;
     };
   }, [frameId, state]);
   if (state !== 'stopped') return <p className="dim small dbg-empty">{td('dbgNotPaused')}</p>;
+  if (error) return <VarError message={error} depth={0} />;
+  if (!list) return <Spinner size="sm" className="dbg-empty" label={td('dbgVarLoading')} />;
   // Each scope is a variable whose children are its locals; the first one starts open.
   return (
-    <div className="dbg-tree">
+    <div className="dbg-tree" role="tree" aria-label={td('dbgVariables')} {...treeKeys}>
       {list.map((s, i) => (
         <ScopeRow key={`${s.name}:${frameId}`} v={s} initial={i === 0} />
       ))}
@@ -281,18 +379,28 @@ function Variables() {
 
 function ScopeRow({ v, initial }: { v: DebugVariable; initial: boolean }) {
   const [open, setOpen] = useState(initial);
-  const [kids, setKids] = useState<DebugVariable[] | null>(null);
+  const { kids, busy, error, load } = useKids(v.ref);
+  // Loads when it opens (the first scope starts open); a failed load waits for the next open.
   useEffect(() => {
-    if (open && !kids && v.ref) void children(v.ref).then(setKids, () => setKids([]));
-  }, [open, kids, v.ref]);
+    if (open && !kids && !error) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
   return (
     <>
-      <div className="dbg-var scope" {...pressable(() => setOpen(!open))}>
+      <div
+        className="dbg-var scope"
+        aria-expanded={open}
+        aria-busy={busy || undefined}
+        {...pressable(() => setOpen(!open))}
+        role="treeitem"
+        aria-level={1}
+      >
         <span className="dbg-twisty">
-          <Icon name={open ? 'chevronDown' : 'chevron'} size={11} />
+          <Twisty open={open} busy={busy} />
         </span>
         <span className="dbg-var-name">{v.name}</span>
       </div>
+      {open && error && <VarError message={error} depth={1} />}
       {open && kids?.map((k, i) => <VarRow key={`${k.name}:${i}`} v={k} depth={1} />)}
     </>
   );
@@ -345,14 +453,13 @@ function Watches() {
               <span className={`dbg-var-value ${w.error ? 'err' : 'dim'}`}>{w.error ?? '—'}</span>
             </div>
           )}
-          <button
+          <IconButton
+            size="sm"
             className="dbg-row-x"
-            title={td('dbgRemove')}
+            icon={<Icon name="x" size={11} />}
             aria-label={td('dbgRemove')}
             onClick={() => removeWatch(w.expression)}
-          >
-            <Icon name="x" size={11} />
-          </button>
+          />
         </div>
       ))}
     </div>
@@ -386,9 +493,10 @@ function Breakpoints() {
               {b.logMessage ? ` · ✎ ${b.logMessage}` : ''}
             </span>
             <span className="spacer" />
-            <button
+            <IconButton
+              size="sm"
               className="dbg-row-x"
-              title={td('dbgEditCondition')}
+              icon={<Icon name="edit" size={11} />}
               aria-label={td('dbgEditCondition')}
               onClick={(e) => {
                 e.stopPropagation();
@@ -396,12 +504,11 @@ function Breakpoints() {
                   (c) => c !== null && setCondition(b.path, b.line, c.trim()),
                 );
               }}
-            >
-              <Icon name="edit" size={11} />
-            </button>
-            <button
+            />
+            <IconButton
+              size="sm"
               className="dbg-row-x"
-              title={td('dbgEditLogpoint')}
+              icon={<Icon name="message" size={11} />}
               aria-label={td('dbgEditLogpoint')}
               onClick={(e) => {
                 e.stopPropagation();
@@ -409,20 +516,17 @@ function Breakpoints() {
                   (m) => m !== null && setLogMessage(b.path, b.line, m),
                 );
               }}
-            >
-              <Icon name="message" size={11} />
-            </button>
-            <button
+            />
+            <IconButton
+              size="sm"
               className="dbg-row-x"
-              title={td('dbgRemove')}
+              icon={<Icon name="x" size={11} />}
               aria-label={td('dbgRemove')}
               onClick={(e) => {
                 e.stopPropagation();
                 toggleBreakpoint(b.path, b.line);
               }}
-            >
-              <Icon name="x" size={11} />
-            </button>
+            />
           </div>
         );
       })}
@@ -519,14 +623,12 @@ export function DebugPanel() {
       <div className="sidebar-title">
         <span>{td('dbgTitle')}</span>
         <span className="sidebar-actions">
-          <button
-            title={td('dbgCreateLaunch')}
+          <IconButton
+            icon={<Icon name="settings" size={14} />}
             aria-label={td('dbgCreateLaunch')}
             disabled={!workspace}
             onClick={() => void createLaunch()}
-          >
-            <Icon name="settings" size={14} />
-          </button>
+          />
         </span>
       </div>
 
@@ -577,21 +679,20 @@ export function DebugPanel() {
                 <span>{td('dbgStep3')}</span>
               </li>
             </ol>
-            <button
-              className="primary dbg-start-btn"
+            <Button
+              variant="primary"
+              className="dbg-start-btn"
               disabled={!workspace}
-              title={`${startLabel} (F5)`}
+              start={<Icon name="play" size={14} />}
               onClick={() => void startDebug()}
             >
-              <Icon name="play" size={14} /> {startLabel}
+              {startLabel}
               <kbd className="dbg-tb-keys">F5</kbd>
-            </button>
+            </Button>
             {fromLaunch && configs.configs.length > 0 && (
-              <label className="dbg-config-row">
-                <span className="dim small">{td('dbgConfig')}</span>
-                <select
+              <Field label={td('dbgConfig')} className="dbg-config-row">
+                <Select
                   className="dbg-config"
-                  aria-label={td('dbgConfig')}
                   value={Math.max(0, configIndex)}
                   onChange={(e) => setConfigIndex(Number(e.target.value))}
                 >
@@ -600,8 +701,8 @@ export function DebugPanel() {
                       {c.name}
                     </option>
                   ))}
-                </select>
-              </label>
+                </Select>
+              </Field>
             )}
             {!fromLaunch && (
               <p className="dim small dbg-target">
@@ -616,16 +717,17 @@ export function DebugPanel() {
           <>
             <DebugToolbar labelled />
             {state === 'stopped' && (
-              <button
+              <Button
                 className="dbg-ai"
-                disabled={asking}
+                loading={asking}
+                start={<Icon name="message" size={14} />}
                 onClick={() => {
                   setAsking(true);
                   void askAiWherePaused().finally(() => setAsking(false));
                 }}
               >
-                <Icon name="message" size={14} /> {td('dbgAiExplain')}
-              </button>
+                {td('dbgAiExplain')}
+              </Button>
             )}
           </>
         )}
@@ -643,17 +745,15 @@ export function DebugPanel() {
           count={watchCount}
           initial={state !== 'idle' || watchCount > 0}
           actions={
-            <button
-              title={td('dbgWatchAdd')}
+            <IconButton
+              icon={<Icon name="plus" size={13} />}
               aria-label={td('dbgWatchAdd')}
               onClick={() =>
                 void askText(td('dbgWatchPrompt')).then(
                   (e) => e !== null && e.trim() && addWatch(e.trim()),
                 )
               }
-            >
-              <Icon name="plus" size={13} />
-            </button>
+            />
           }
         >
           <Watches />
@@ -669,13 +769,11 @@ export function DebugPanel() {
           count={bpCount}
           actions={
             bpCount > 0 ? (
-              <button
-                title={td('dbgRemoveAll')}
+              <IconButton
+                icon={<Icon name="trash" size={13} />}
                 aria-label={td('dbgRemoveAll')}
                 onClick={() => removeAllBreakpoints()}
-              >
-                <Icon name="trash" size={13} />
-              </button>
+              />
             ) : null
           }
         >

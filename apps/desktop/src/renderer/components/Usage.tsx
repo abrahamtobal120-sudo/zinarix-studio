@@ -1,12 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { UsageReport, UsageRowView } from '../../shared/api';
-import { pressable } from '../a11y';
 import { t } from '../i18n';
-import { formatMonth, formatUsd as usd } from '../format';
+import { errText } from '../errText';
+import {
+  Button,
+  IconButton,
+  Input,
+  PanelState,
+  ProgressBar,
+  SegmentedControl,
+  Tooltip,
+} from '../ui';
+import { appLocale, formatMonth, formatUsd as usd } from '../format';
 import { ProviderLogo, providerColor as color } from './ProviderLogo';
 import { api, refreshSettings, setState } from '../store';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
+import { ModalCloseButton } from '../ui/Modal';
+import { tcap } from '../tableStrings';
 function tokens(n: number): string {
   if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(2)}M`;
   if (n >= 1000) return `${Math.round(n / 1000)}k`;
@@ -15,6 +26,13 @@ function tokens(n: number): string {
 function localDay(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
+/** "2026-11-26" as a short date in the app language. */
+function dayLabel(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Date(y!, m! - 1, d!).toLocaleDateString(appLocale, { day: 'numeric', month: 'short' });
+}
+/** First letter of the provider name: the legend tells providers apart by more than color. */
+const initial = (name: string) => name.trim().charAt(0).toUpperCase() || '?';
 
 /** Credits consumed per provider: today, this month, 30-day chart and monthly budgets. */
 export function UsagePanel() {
@@ -23,9 +41,19 @@ export function UsagePanel() {
   const [editing, setEditing] = useState<string | null>(null);
   const [budgetInput, setBudgetInput] = useState('');
   const [budgetError, setBudgetError] = useState<string | null>(null);
+  const [asTable, setAsTable] = useState(false);
   const close = () => setState({ modal: null });
 
-  const load = async () => setReport(await api().ai.usage());
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const load = async () => {
+    try {
+      setReport(await api().ai.usage());
+      setLoadError(null);
+    } catch (e) {
+      setLoadError(errText(e));
+    }
+  };
   useEffect(() => {
     void load();
   }, []);
@@ -59,7 +87,19 @@ export function UsagePanel() {
   if (!report) {
     return (
       <ModalShell onClose={close} className="usage" label={t('usageTitle')}>
-        <span aria-busy="true">…</span>
+        {loadError !== null ? (
+          <PanelState
+            kind="error"
+            message={t('panelLoadFailed')}
+            detail={loadError}
+            onRetry={() => {
+              setLoadError(null);
+              void load();
+            }}
+          />
+        ) : (
+          <PanelState kind="loading" />
+        )}
       </ModalShell>
     );
   }
@@ -68,6 +108,14 @@ export function UsagePanel() {
   const total = (r: UsageRowView[]) => r.reduce((s, x) => s + x.costUsd, 0);
   const totalReq = report.month.reduce((s, x) => s + x.requests, 0);
   const monthName = formatMonth(new Date());
+  const nameOf = (p: string) => report.month.find((r) => r.provider === p)?.name ?? p;
+  // The chart is one image for screen readers; this sentence sums it up (the table has the rest).
+  const peak = chart.days.reduce((a, b) => (b.total > a.total ? b : a), chart.days[0]!);
+  const chartLabel = t('usageChartLabel', {
+    total: usd(chart.days.reduce((s, d) => s + d.total, 0)),
+    max: usd(peak.total),
+    date: dayLabel(peak.day),
+  });
 
   const startEdit = (provider: string, value: string) => {
     setEditing(provider);
@@ -98,9 +146,7 @@ export function UsagePanel() {
 
   return (
     <ModalShell onClose={close} className="usage" labelledBy="usage-title">
-      <button className="modal-x" onClick={close} aria-label={t('close')} title={t('close')}>
-        <Icon name="x" size={15} />
-      </button>
+      <ModalCloseButton corner onClick={close} />
       <h2 id="usage-title">
         <Icon name="chart" size={20} /> {t('usageTitle')}
       </h2>
@@ -127,61 +173,112 @@ export function UsagePanel() {
       <div className="usage-chart-head">
         <span>{t('last30')}</span>
         <span className="usage-legend">
-          {providers.map((p) => (
-            <span key={p}>
-              <i style={{ background: color(p) }} />{' '}
-              {report.month.find((r) => r.provider === p)?.name ?? p}
-            </span>
-          ))}
+          {providers.map((p) => {
+            const name = nameOf(p);
+            return (
+              <span key={p}>
+                <i
+                  className="usage-swatch"
+                  style={{ ['--swatch' as string]: color(p) }}
+                  aria-hidden="true"
+                >
+                  {initial(name)}
+                </i>{' '}
+                {name}
+              </span>
+            );
+          })}
         </span>
+        {chart.max > 0 && (
+          <Button size="sm" variant="ghost" pressed={asTable} onClick={() => setAsTable(!asTable)}>
+            {t('usageAsTable')}
+          </Button>
+        )}
       </div>
-      <div className="usage-chart">
-        {chart.days.map((d) => (
-          <div key={d.day} className="usage-bar" title={`${d.day} · ${usd(d.total)}`}>
-            <div
-              className="usage-stack"
-              style={{ height: chart.max ? `${(d.total / chart.max) * 100}%` : '0%' }}
-            >
-              {d.parts.map((p) => (
-                <div
-                  key={p.provider}
-                  style={{ flex: d.total ? p.cost / d.total : 1, background: color(p.provider) }}
-                />
-              ))}
-            </div>
-            <span className="usage-day">{Number(d.day.slice(-2))}</span>
-          </div>
-        ))}
-      </div>
-
-      <div className="usage-tabs">
-        <button
-          className={period === 'today' ? 'on' : ''}
-          aria-pressed={period === 'today'}
-          onClick={() => setPeriod('today')}
-        >
-          {t('usageToday')}
-        </button>
-        <button
-          className={period === 'month' ? 'on' : ''}
-          aria-pressed={period === 'month'}
-          onClick={() => setPeriod('month')}
-        >
-          {t('usageMonth')}
-        </button>
-      </div>
-      {rows.length === 0 ? (
-        <p className="dim usage-empty">{t('usageNone')}</p>
-      ) : (
-        <table className="usage-table">
+      {chart.max === 0 ? (
+        <PanelState kind="empty" icon={<Icon name="chart" size={20} />} title={t('usageNoSpend')} />
+      ) : asTable ? (
+        <table className="usage-table usage-days">
+          <caption className="ui-sr-only">{tcap('usageDays')}</caption>
           <thead>
             <tr>
-              <th>{t('provider')}</th>
-              <th className="num">{t('usageRequests')}</th>
-              <th className="num">{t('usageTokIn')}</th>
-              <th className="num">{t('usageTokOut')}</th>
-              <th className="num">{t('cost')}</th>
-              <th>{t('monthlyBudget')}</th>
+              <th scope="col">{t('usageDay')}</th>
+              {providers.map((p) => (
+                <th key={p} scope="col" className="num">
+                  {nameOf(p)}
+                </th>
+              ))}
+              <th scope="col" className="num">
+                {t('usageTotal')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {chart.days.map((d) => (
+              <tr key={d.day}>
+                <th scope="row">{dayLabel(d.day)}</th>
+                {providers.map((p) => (
+                  <td key={p} className="num">
+                    {usd(d.parts.find((x) => x.provider === p)?.cost ?? 0)}
+                  </td>
+                ))}
+                <td className="num">
+                  <strong>{usd(d.total)}</strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <div className="usage-chart" role="img" aria-label={chartLabel}>
+          {chart.days.map((d) => (
+            <div key={d.day} className="usage-bar" title={`${dayLabel(d.day)} · ${usd(d.total)}`}>
+              <div className="usage-stack" style={{ height: `${(d.total / chart.max) * 100}%` }}>
+                {d.parts.map((p) => (
+                  <div
+                    key={p.provider}
+                    style={{ flex: d.total ? p.cost / d.total : 1, background: color(p.provider) }}
+                  />
+                ))}
+              </div>
+              <span className="usage-day">{Number(d.day.slice(-2))}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <SegmentedControl
+        className="usage-tabs"
+        size="sm"
+        label={t('usagePeriod')}
+        value={period}
+        onValueChange={setPeriod}
+        options={[
+          { value: 'today', label: t('usageToday') },
+          { value: 'month', label: t('usageMonth') },
+        ]}
+      />
+      {rows.length === 0 ? (
+        <PanelState kind="empty" icon={<Icon name="chart" size={20} />} title={t('usageNone')} />
+      ) : (
+        <table className="usage-table">
+          <caption className="ui-sr-only">{tcap('usageProviders')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('provider')}</th>
+              <th scope="col" className="num">
+                {t('usageRequests')}
+              </th>
+              <th scope="col" className="num">
+                {t('usageTokIn')}
+              </th>
+              <th scope="col" className="num">
+                {t('usageTokOut')}
+              </th>
+              <th scope="col" className="num">
+                {t('cost')}
+              </th>
+              <th scope="col">{t('monthlyBudget')}</th>
             </tr>
           </thead>
           <tbody>
@@ -203,10 +300,14 @@ export function UsagePanel() {
                   <td className="num">
                     <strong>{usd(r.costUsd)}</strong>
                     {r.unpricedRequests > 0 && (
-                      <span className="dim small" title={t('unpricedHint')}>
+                      <>
                         {' '}
-                        +{r.unpricedRequests}?
-                      </span>
+                        <Tooltip content={t('unpricedHint')}>
+                          <span className="dim small" tabIndex={0} aria-label={t('unpricedHint')}>
+                            +{r.unpricedRequests}?
+                          </span>
+                        </Tooltip>
+                      </>
                     )}
                   </td>
                   <td className="usage-budget">
@@ -214,13 +315,13 @@ export function UsagePanel() {
                       <>
                         <span className="row">
                           $
-                          <input
+                          <Input
                             autoFocus
                             value={budgetInput}
                             placeholder="10"
                             inputMode="decimal"
                             aria-label={`${t('monthlyBudget')} · ${r.name} (USD)`}
-                            aria-invalid={!!budgetError}
+                            invalid={!!budgetError}
                             aria-describedby={budgetError ? `budget-err-${r.provider}` : undefined}
                             onChange={(e) => {
                               setBudgetInput(e.target.value);
@@ -235,20 +336,20 @@ export function UsagePanel() {
                               }
                             }}
                           />
-                          <button
-                            onClick={() => void saveBudget(r.provider)}
+                          <IconButton
+                            size="sm"
                             aria-label={t('budgetSave')}
-                            title={t('budgetSave')}
-                          >
-                            <Icon name="check" size={13} />
-                          </button>
+                            icon={<Icon name="check" size={13} />}
+                            onClick={() => void saveBudget(r.provider)}
+                          />
                           {budget && (
-                            <button
+                            <Button
+                              size="sm"
+                              variant="ghost"
                               onClick={() => void writeBudget(r.provider, null)}
-                              title={t('budgetRemove')}
                             >
                               {t('budgetRemove')}
-                            </button>
+                            </Button>
                           )}
                         </span>
                         {budgetError && (
@@ -259,22 +360,33 @@ export function UsagePanel() {
                       </>
                     ) : budget ? (
                       <span
-                        className="budget-bar"
-                        title={`${usd(monthSpend)} / ${usd(budget)}`}
-                        {...pressable(() => startEdit(r.provider, String(budget)))}
+                        className={`usage-budget-row ${pct >= 100 ? 'over' : pct >= 80 ? 'warn' : ''}`}
                       >
-                        <span
-                          className={`budget-fill ${pct >= 100 ? 'over' : pct >= 80 ? 'warn' : ''}`}
-                          style={{ width: `${pct}%` }}
+                        <ProgressBar
+                          value={pct / 100}
+                          label={t('budgetOf', { name: r.name })}
+                          className="usage-budget-bar"
                         />
                         <span className="budget-text">
-                          {Math.round(pct)}% · {usd(budget)}
+                          {pct >= 80 && <Icon name="warning" size={12} />}
+                          {pct >= 100
+                            ? `${t('budgetOver')} · `
+                            : pct >= 80
+                              ? `${t('budgetNear')} · `
+                              : ''}
+                          {Math.round(pct)}% · {usd(monthSpend)} / {usd(budget)}
                         </span>
+                        <IconButton
+                          size="sm"
+                          aria-label={t('budgetEdit', { name: r.name })}
+                          icon={<Icon name="edit" size={13} />}
+                          onClick={() => startEdit(r.provider, String(budget))}
+                        />
                       </span>
                     ) : (
-                      <button className="link" onClick={() => startEdit(r.provider, '')}>
+                      <Button size="sm" variant="ghost" onClick={() => startEdit(r.provider, '')}>
                         + {t('setBudget')}
-                      </button>
+                      </Button>
                     )}
                   </td>
                 </tr>

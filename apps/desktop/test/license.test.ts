@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  LICENSE_PUBLIC_KEY,
   licenseStatus,
   normalizeKey,
   parseLicense,
   signLicense,
   type LicensePayload,
-} from '../src/main/license.js';
+} from '../src/main/license/license.js';
 import { isReplay, newer, parseRemote, verifyConfig } from '../src/main/remote.js';
 import { EDITIONS, editionOf } from '../src/shared/edition.js';
 import {
@@ -184,11 +185,16 @@ describe('remote control file (app-config.json)', () => {
     expect(cfg.plans.free.delegation).toBe(true);
   });
 
-  it('the published file is signed with the key inside the app (pnpm config:sign)', () => {
+  it('the published file is signed with the keys inside the apps (pnpm config:sign)', () => {
     // An app ignores the file when this fails: no notices, no revocations, no billing switch.
     const file = fileURLToPath(new URL('../../../website/app-config.json', import.meta.url));
     const body = readFileSync(file, 'utf8');
-    expect(verifyConfig(body, readFileSync(`${file}.sig`, 'utf8'))).toBe(true);
+    // D8: apps from 0.7.0 on trust only the config key (.cfgsig)…
+    expect(verifyConfig(body, readFileSync(`${file}.cfgsig`, 'utf8'))).toBe(true);
+    // …and the license key's signature stays for the 0.6.x apps installed (.sig).
+    expect(verifyConfig(body, readFileSync(`${file}.sig`, 'utf8'), LICENSE_PUBLIC_KEY)).toBe(true);
+    // Each key signs only its own file: the license signature is not accepted as config.
+    expect(verifyConfig(body, readFileSync(`${file}.sig`, 'utf8'))).toBe(false);
     expect(parseRemote(JSON.parse(body)).seq).toBeGreaterThan(0);
   });
 

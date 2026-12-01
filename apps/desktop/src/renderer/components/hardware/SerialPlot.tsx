@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useThrottled } from '../../a11y';
 import { api, openFile, toast, useStore } from '../../store';
+import { Button, IconButton, Select, Tooltip } from '../../ui';
 import { Icon } from '../Icon';
 import {
   niceTicks,
@@ -10,6 +12,12 @@ import {
   type PlotSample,
 } from '../../../shared/serialPlot';
 import { th } from './hardwareStrings';
+
+const errText = (e: unknown) =>
+  String((e as Error)?.message ?? e).replace(
+    /^Error invoking remote method '[^']+': (Error: )?/,
+    '',
+  );
 
 /**
  * Serial plotter (Fase 5A del plan de funciones): the numbers the board prints, as lines,
@@ -54,6 +62,24 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
   const color = (name: string) =>
     colors[series.indexOf(name) % Math.max(1, colors.length)] ?? 'currentColor';
   const stats = useMemo(() => seriesStats(samples, series), [samples, series]);
+  // Text for screen readers: min, max and last value of each drawn series, refreshed at most
+  // once a second (a board can print dozens of lines a second).
+  const summary = useThrottled(
+    [
+      th('plot'),
+      ...(paused ? [th('plotPausedNote')] : []),
+      ...stats
+        .filter((st) => !hidden.has(st.name))
+        .map((st) =>
+          th('plotSeries', {
+            name: st.name,
+            min: fmt(st.min),
+            max: fmt(st.max),
+            last: fmt(st.last),
+          }),
+        ),
+    ].join('. '),
+  );
 
   useEffect(() => {
     const el = box.current;
@@ -82,10 +108,11 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
     const mono = cs.getPropertyValue('--font-mono').trim() || 'monospace';
     const { min, max } = plotRange(samples, shown);
     const ticks = niceTicks(min, max, Math.max(2, Math.floor(size.h / 40)));
-    g.font = `10px ${mono}`;
+    const fontPx = Math.round(10 * (parseFloat(cs.getPropertyValue('--font-scale')) || 1));
+    g.font = `${fontPx}px ${mono}`;
     const left = Math.min(70, Math.max(28, ...ticks.map((t) => g.measureText(fmt(t)).width + 8)));
     const top = 6;
-    const bottom = size.h - 16;
+    const bottom = size.h - fontPx - 6;
     const right = size.w - 6;
     plotX.current = { left, right };
     const yOf = (v: number) => bottom - ((v - min) / (max - min || 1)) * (bottom - top);
@@ -176,16 +203,16 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
       toast(th('plotSaved', { path }));
       void openFile(path);
     } catch (e) {
-      toast(th('error', { err: String((e as Error)?.message ?? e) }));
+      toast(th('error', { err: errText(e) }));
     }
   };
 
   return (
     <div className="hw-plot">
       <div className="hw-plotbar">
-        <select
+        <Select
+          className="hw-plotwin"
           aria-label={th('plotWindow')}
-          title={th('plotWindow')}
           value={win}
           onChange={(e) => {
             setWin(Number(e.target.value));
@@ -197,26 +224,22 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
               {th('plotLast', { n: w })}
             </option>
           ))}
-        </select>
+        </Select>
         <div className="spacer" />
-        <button
-          className="icon-btn"
-          title={paused ? th('plotResume') : th('plotPause')}
+        <IconButton
+          size="sm"
           aria-label={paused ? th('plotResume') : th('plotPause')}
-          aria-pressed={!!paused}
+          pressed={!!paused}
+          icon={<Icon name={paused ? 'continue' : 'pause'} size={12} />}
           onClick={() => setPaused(paused ? null : data.samples.slice())}
-        >
-          <Icon name={paused ? 'continue' : 'pause'} size={12} />
-        </button>
-        <button
-          className="icon-btn"
-          title={th('plotCsv')}
+        />
+        <IconButton
+          size="sm"
           aria-label={th('plotCsv')}
+          icon={<Icon name="download" size={12} />}
           disabled={!root || !data.samples.length}
           onClick={() => void saveCsv()}
-        >
-          <Icon name="download" size={12} />
-        </button>
+        />
       </div>
       <div
         className="hw-plotarea"
@@ -237,7 +260,7 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
         <canvas
           ref={canvas}
           style={{ width: size.w, height: size.h }}
-          aria-label={th('plot')}
+          aria-label={summary}
           role="img"
         />
         {!data.samples.length && <div className="hw-plotempty">{th('plotEmpty')}</div>}
@@ -245,30 +268,34 @@ export function SerialPlot({ data, tick }: { data: PlotData; tick: number }) {
       {!!series.length && (
         <div className="hw-legend">
           {stats.map((st) => (
-            <button
+            <Tooltip
               key={st.name}
-              className={`hw-lg ${hidden.has(st.name) ? 'off' : ''}`}
-              title={th('plotStats', { min: fmt(st.min), max: fmt(st.max), avg: fmt(st.avg) })}
-              aria-pressed={!hidden.has(st.name)}
-              onClick={() =>
-                setHidden((h) => {
-                  const n = new Set(h);
-                  if (n.has(st.name)) n.delete(st.name);
-                  else n.add(st.name);
-                  return n;
-                })
-              }
+              content={th('plotStats', { min: fmt(st.min), max: fmt(st.max), avg: fmt(st.avg) })}
             >
-              <span
-                className="hw-swatch"
-                style={{ background: color(st.name) }}
-                aria-hidden="true"
-              />
-              <span className="hw-lgname">{st.name}</span>
-              <span className="hw-lgval">
-                {fmt(hovered ? (hovered.values[st.name] ?? Number.NaN) : st.last)}
-              </span>
-            </button>
+              <Button
+                size="sm"
+                className={`hw-lg ${hidden.has(st.name) ? 'off' : ''}`}
+                pressed={!hidden.has(st.name)}
+                onClick={() =>
+                  setHidden((h) => {
+                    const n = new Set(h);
+                    if (n.has(st.name)) n.delete(st.name);
+                    else n.add(st.name);
+                    return n;
+                  })
+                }
+              >
+                <span
+                  className="hw-swatch"
+                  style={{ background: color(st.name) }}
+                  aria-hidden="true"
+                />
+                <span className="hw-lgname">{st.name}</span>
+                <span className="hw-lgval">
+                  {fmt(hovered ? (hovered.values[st.name] ?? Number.NaN) : st.last)}
+                </span>
+              </Button>
+            </Tooltip>
           ))}
         </div>
       )}

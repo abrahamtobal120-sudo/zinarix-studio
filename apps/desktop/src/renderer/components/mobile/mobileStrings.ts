@@ -118,6 +118,9 @@ const es = {
     'Vinculado. Ahora conéctate con la IP:puerto de "Depuración inalámbrica" (es otro puerto).',
   connected: 'Conectado',
   cancel: 'Cancelar',
+  // Rediseño F4.13.6d
+  useDevice: 'Usar {device} para ejecutar',
+  appsFailed: 'No se pudo leer la lista de apps.',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -233,6 +236,9 @@ const en: Record<keyof typeof es, string> = {
   paired: 'Paired. Now connect with the IP:port of "Wireless debugging" (it is another port).',
   connected: 'Connected',
   cancel: 'Cancel',
+  // Rediseño F4.13.6d
+  useDevice: 'Use {device} to run',
+  appsFailed: 'Could not read the list of apps.',
 };
 
 export type KeyMb = keyof typeof es;

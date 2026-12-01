@@ -1,0 +1,705 @@
+{
+  "source": "docs/rediseno/README.md",
+  "title": "Rediseño Zinarix Studio 0.7.0: lo que falta (Fases 3 a 9)",
+  "phases": [
+    {
+      "id": "1",
+      "title": "Fase A — Poner el plan al día",
+      "goal": "Que el README refleje lo ya hecho y que nadie rehaga tareas que ya tienen commit",
+      "subphases": [
+        {
+          "id": "1.1",
+          "title": "A.1 Marcar tareas con commit",
+          "detail": "Docs/rediseno/README.md: marcar `- [x] Hecha (<hash>)` en F3.2.3, F4.1.1, F4.1.2, F4.2.2, F4.6.2, F4.7.1, F4.10.1, F4.11.1–F4.11.3, F4.13.1–F4.13.3, F5.2.5 y F6.3.3, sacando los hashes de `git log main..HEAD --grep 'Rediseño F'`. Corregir la columna Hechas y el total. Se verifica con `grep -c '\\[x\\] Hecha'`, que debe dar lo mismo que la suma de la tabla. Commit: `Rediseño: avance (puesta al día)`.",
+          "status": "done",
+          "summary": "Marqué en docs/rediseno/README.md las 15 tareas con commit (y los hashes que faltaban en F3.1.1 y F5.2.3), puse la tabla en 80 de 167 y añadí una nota en la sección E."
+        },
+        {
+          "id": "1.2",
+          "title": "A.2 Revisar el commit e46695f",
+          "detail": "`git show e46695f` toca RunPanel, DebugPanel, TestExplorer, FileViewers, SymbolCrumbs, Editor, CAD, CloudSettings, KnowledgeSettings, McpSettings y otros. Ver qué partes de F4.3.1, F4.13.4 y F4.13.6 dejó hechas y apuntarlo en la sección E como 'parcial'. Verificación: correr VB (typecheck, lint, vitest, format:check) sobre HEAD y anotar en E las pruebas rojas, salvo platformio y watch.",
+          "status": "done",
+          "summary": "Revisé e46695f, marqué F4.3.1, F4.13.4 y F4.13.6 como parciales en el README con lo que falta de cada una, y anoté en la sección E el resultado de VB sobre HEAD: todo verde salvo prettier en FileViewers.tsx:541."
+        },
+        {
+          "id": "1.3",
+          "title": "A.3 Arreglar lo que quedó pendiente en tareas ya hechas",
+          "detail": "F3.1.1: aria-label del footer en layout/StatusBar.tsx, con la clave en i18n.ts. F5.2.3: salida animada de ui/Modal.tsx con ui/modal.css, la salida al 70 % de la entrada. Se verifica con VB y la prueba de Modal en test/ui.",
+          "status": "done",
+          "summary": "Comprobé que los pendientes de F3.1.1 y F5.2.3 ya estaban en el código y con pruebas en verde, y lo dejé anotado en la sección E del README (341d212)."
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Fase B — Cierre de la Fase 3 y verificación en la app de las Fases 1 a 3",
+      "goal": "Terminar el armazón y confirmar en la app compilada todo lo marcado 'falta verificar en la app'",
+      "subphases": [
+        {
+          "id": "2.1",
+          "title": "B.1 F3.2.5 Cabeceras de panel iguales",
+          "detail": "styles/03-layout.css (.sidebar-title, .panel-title), styles/21-side-panel.css, components/Terminal.tsx (PanelViews) y components/Explorer.tsx (cabecera), todo con el componente Panel de ui/. Se verifica con VB y VA: capturas de explorador, terminal y paneles laterales con la misma cabecera.",
+          "status": "done",
+          "summary": "Igualé las cabeceras de la barra lateral, del panel inferior y de ui/Panel (36 px, misma letra y línea), pasé las vistas del panel inferior a ui/Tabs con flechas y el explorador a ui/Panel, verificado en la app compilada (57394ac, README en 40175ce)."
+        },
+        {
+          "id": "2.2",
+          "title": "B.2 Pasada de VA de Fases 1 y 2",
+          "detail": "`pnpm --filter @omni/desktop build`, `pnpm e2e`, `ZINARIX_E2E_SIZE=1024x728 pnpm e2e` y `ui-audit.mjs <abs> dark light hc-dark hc-light`, desde apps/desktop. Revisar los criterios pendientes de F1.2.3–F1.5.1 y F2.x: escala de texto, temas de alto contraste, Modal y foco, avisos, tooltips y barreras de error. Marcar los criterios en el README o abrir notas en E.",
+          "status": "done",
+          "summary": "Hice la pasada de VA de las Fases 1 y 2 (build, e2e en dos tamaños, ui-audit en 4 temas y pruebas en la app), marqué 24 criterios y 6 tareas como verificadas, corregí ui-audit.mjs para los temas de alto contraste y el cierre, y anoté lo pendiente en la sección E (febced0)."
+        },
+        {
+          "id": "2.3",
+          "title": "B.3 Pasada de VA de Fase 3 y ratón real",
+          "detail": "Probar F3.1.1–F3.2.4 en la app: saltos entre regiones, barra de actividades, barra de estado, paleta, atajos, pestañas del editor y bienvenida. F3.1.4: centro de comandos y botones − □ × con el ratón real, porque Playwright no sirve en los 34 px de arriba. Marcar los criterios.",
+          "status": "done",
+          "summary": "Hice la pasada de VA de la Fase 3 (38 de 38), marqué en el README los criterios de F3.1.1 a F3.2.4 y arreglé las pestañas duplicadas al restaurar (51b7034, README en cb5de00); la prueba con el ratón real de F3.1.4 sigue pendiente porque la PC estaba bloqueada."
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Fase C — Chat y agente (4.1 y 4.2)",
+      "goal": "Migrar la caja de mensaje, los estados del chat y las tarjetas del agente a los componentes de ui/",
+      "subphases": [
+        {
+          "id": "3.1",
+          "title": "C.1 F4.1.3 Menús de la caja de mensaje",
+          "detail": "Pasar a ui/Menu: AddMenu y RulesMenu de components/chat/Composer.tsx, AgentKitMenu.tsx, ChatSendMenu.tsx y ModeMenu de AgentPlan.tsx, con la apertura en Chat.tsx (archivo caliente). Se verifica con VB, flechas y Esc en cada menú, y `grep '<button'` en 0.",
+          "status": "done",
+          "summary": "Pasé los cinco menús de la caja de mensaje a ui/Menu, con reglas y kit como submenús de \"+\" y el razonamiento como submenú de opciones; se verificó en la app (22/22) y quedó marcado F4.1.3 en el README (aaa22bb, README en f35c5c7)."
+        },
+        {
+          "id": "3.2",
+          "title": "C.2 F4.1.4 Controles de la caja de mensaje",
+          "detail": "Chat.tsx (1563–1858) y el resto de Composer.tsx con receta RM: Button/IconButton/Switch/Tooltip y textos en i18n; CSS en components/chat/composer.css. Se verifica con VB, criterios RM y ui-audit (unnamed 0).",
+          "status": "done",
+          "summary": "Pasé los controles de la caja de mensaje a ui/ (píldoras como Badge con botón para quitarlas, selector de razonamiento con etiqueta, botones con tooltip y la caja de texto enlazada a la lista \"/\" y \"@\"), con la barra sin desbordarse a 280 px, verificado en la app y con ui-audit, y F4.1.4 marcada en el README (8970974, 7c45295, 0605dda)."
+        },
+        {
+          "id": "3.3",
+          "title": "C.3 F4.1.5 Estados del chat, del historial y de la lista",
+          "detail": "Chat.tsx (apertura), ChatEmpty de Composer.tsx, ChatHistory.tsx, chat/ChatList.tsx y ChatListPanel con PanelState loading/empty/error y Reintentar. ChatList.tsx y chat-list.css tienen cambios ajenos sin confirmar: esperar o coordinar. Se verifica forzando los tres estados y con VB.",
+          "status": "done",
+          "summary": "Pasé los estados del chat, del historial y de la lista lateral a PanelState con \"Reintentar\", la marca \"Detenido\", avisos de error en las acciones del historial, SegmentedControl y una sola función de fechas, verificado en la app (24/24) y con F4.1.5 marcada en el README (d25410f, 151fa8e)."
+        },
+        {
+          "id": "3.4",
+          "title": "C.4 F4.1.6 Pestañas y cabecera del chat",
+          "detail": "ChatPanel de Chat.tsx sobre ui/Tabs (closable, dirty, overflow=menu) y quitar las reglas .chat-tab* viejas. Se verifica con VB, Supr/Ctrl+W y foco a la vecina, y test/multi-ai.test.ts.",
+          "status": "done",
+          "summary": "Pasé las pestañas del chat a ui/Tabs (menú \"Más chats\", estado en el nombre, Supr y Ctrl+W con foco a la vecina, clic central) y la cabecera a IconButton con menú \"⋮\" bajo 360 px, quité las reglas .chat-tab viejas, lo verifiqué en la app (26/26) y marqué F4.1.6 en el README (2809afb, b9b3f4b)."
+        },
+        {
+          "id": "3.5",
+          "title": "C.5 F4.2.1 Tarjeta de herramienta",
+          "detail": "components/chat/ToolCard.tsx con RM, extraer components/chat/ApprovalRow.tsx (NUEVO) y TasksPanel.tsx (437–446) a styles/08-agent.css. Se verifica con VB, aprobando o rechazando una herramienta en modo Agente con Ollama, y con ui-audit.",
+          "status": "done",
+          "summary": "Pasé la tarjeta de herramienta a ui/ (estado como Badge con icono y palabra, cabecera Button, detalle plegable) y creé ApprovalRow, compartida con TasksPanel, con el riesgo en texto e icono y Enter/Esc en la tarjeta enfocada; verificado con Ollama en la app (12/12) y con el audit en 4 temas, y F4.2.1 marcada en el README (1ce2d2d, 4024d3c)."
+        },
+        {
+          "id": "3.6",
+          "title": "C.6 F4.2.3 Plan, tareas y fases",
+          "detail": "AgentPlan.tsx (TaskList, QuestionCard, PlanBar, PlanEditor), PhasesPanel.tsx y TasksPanel.tsx (698–731) con RM, y CSS en agent-plan.css, phases.css y tasks-panel.css. Se verifica con VB, VA y criterios RM.",
+          "status": "done",
+          "summary": "Pasé el plan, las tareas y el Modo Fases a ui/ (ProgressBar sin animar el ancho, estado de cada tarea y subfase con icono y palabra, una sola tarjeta de pregunta compartida con el panel de tareas, el selector de fases con la opción elegida marcada y acciones alcanzables con Tab), verificado en la app (22/22) y con el audit en 4 temas, y F4.2.3 marcada en el README (68176e9, 4e2f7b8)."
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Fase D — Editor, terminal, navegador y Git (4.3 a 4.6)",
+      "goal": "Migrar los paneles de trabajo diario",
+      "subphases": [
+        {
+          "id": "4.1",
+          "title": "D.1 F4.3.1 Marco del editor y visores",
+          "detail": "Editor.tsx (212–320), FileViewers.tsx, SymbolCrumbs.tsx y styles/04-editor.css. Completar lo que dejó e46695f. Se verifica con VB, abriendo imagen, PDF y binario en VA, y con grep RM en 0.",
+          "status": "done",
+          "summary": "Terminé F4.3.1: pasé 04-editor.css a tokens, quité las reglas que pisaban a ui/, puse las migas en una línea y el error de lectura de página como fila con \"Reintentar\", y arreglé viewer-shot.mjs; verificado en la app (24/24, imagen, PDF, binario y archivo grande) con el audit en 4 temas (76bb339, aff81e0)."
+        },
+        {
+          "id": "4.2",
+          "title": "D.2 F4.3.2 Explorador",
+          "detail": "Explorer.tsx con ListRow y ContextMenu de ui/, y quitar .tree-* y .context-menu sin uso de styles/03-layout.css. Se verifica con VB, flechas en el árbol, Shift+F10 y ui-audit.",
+          "status": "done",
+          "summary": "Pasé el explorador a ui/ (menú contextual con Shift+F10, filas de esqueleto, error junto a la fila, salto por letras y estado vacío) sin perder la virtualización ni las teclas, lo verifiqué en la app (19/19) y con el audit en 4 temas, y marqué F4.3.2 en el README (598bb94, 39a50f1)."
+        },
+        {
+          "id": "4.3",
+          "title": "D.3 F4.3.3 Búsqueda, esquema y problemas",
+          "detail": "Search.tsx, SemanticSearch.tsx, Outline.tsx y Problems.tsx con RM y PanelState: un fallo nunca se ve como vacío. Se verifica con VB y forzando un error de búsqueda.",
+          "status": "done",
+          "summary": "Pasé la búsqueda, Significado, el esquema y Problemas a ui/ y PanelState (un fallo de búsqueda es error con \"Reintentar\", carga del esquema, dos textos y filtros por gravedad en Problemas), arreglé search-shot.mjs y replace-smoke.mjs, lo verifiqué en la app (24/24, con error de búsqueda forzado) con el audit en 4 temas, y marqué F4.3.3 en el README (b10435e, 06757b1)."
+        },
+        {
+          "id": "4.4",
+          "title": "D.4 F4.4.1 Terminal",
+          "detail": "Terminal.tsx y styles/05-terminal.css con RM, y los colores de xterm desde tokens en ui/tokens.css (archivo caliente). Se verifica con VB, VA en los 4 temas principales y abriendo y cerrando terminales.",
+          "status": "done",
+          "summary": "Pasé la terminal a ui/ (pestañas con teclado, menú de shells con spinner, pestaña que queda con \"Terminó (código N)\", Reiniciar y Cerrar) con sus colores en tokens --term- que siguen al tema, arreglé el panel vacío al reabrirlo, lo verifiqué en la app (18/18, audit en 4 temas) y marqué F4.4.1 en el README (18ef117, ffefb01)."
+        },
+        {
+          "id": "4.5",
+          "title": "D.5 F4.5.1 Barra y pestañas del navegador",
+          "detail": "Browser.tsx (418–672), browser.css y styles/10-browser.css con ui/Tabs e IconButton+Tooltip. Se verifica con VB, VA y ui-audit.",
+          "status": "done",
+          "summary": "Pasé la barra y las pestañas del navegador a ui/ (pestañas con teclado y cierre, IconButton con tooltip hacia abajo solo sin página, combobox de la dirección sin onClick propio y ProgressBar), arreglé browser-shot.mjs, lo verifiqué en la app (24/24, audit en 4 temas) y marqué F4.5.1 en el README (92c0149, e29288c)."
+        },
+        {
+          "id": "4.6",
+          "title": "D.6 F4.5.2 Estados del navegador",
+          "detail": "Browser.tsx (190–260, 382–387, 700–760) y BrowserSettings.tsx: carga, error de red con Reintentar y permiso de sitio con PanelState. Se verifica abriendo una URL inválida y con VB.",
+          "status": "done",
+          "summary": "La pestaña del navegador muestra una vista de error con motivo, dirección, \"Reintentar\" y \"Abrir en el navegador del sistema\", el panel de historial y favoritos tiene esqueleto, error y Esc con foco de vuelta, y Ajustes → Navegador muestra los resultados en línea y los fallos con \"Reintentar\"; verificado en la app (105/105 en 4 temas, 442d72f, 9fa8c28)."
+        },
+        {
+          "id": "4.7",
+          "title": "D.7 F4.6.1 Panel de Git",
+          "detail": "GitPanel.tsx y styles/12-git.css con RM y SegmentedControl para las vistas. Se verifica con VB, VA en un repo con cambios (stage, commit, historial) y test/gitGutter.test.ts.",
+          "status": "done",
+          "summary": "Pasé el panel de Git a ui/ (cabecera de 4 botones con menú \"Más\", vistas en SegmentedControl, esqueleto, error con \"Reintentar\" y vacío en estado, historial, ramas y stash, y los fallos de GitHub y de la consulta al remoto en línea), lo verifiqué en la app sobre un repo real (35/35 en 4 temas) y marqué F4.6.1 en el README (ca9a652, 0bf8790)."
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Fase E — Edición, video y modales (4.8, 4.9 y 4.14)",
+      "goal": "Migrar el panel de diseño, Video Studio y los diálogos comunes",
+      "subphases": [
+        {
+          "id": "5.1",
+          "title": "E.1 F4.8.1 Panel de Edición",
+          "detail": "DesignPanel.tsx y design/Properties.tsx, LiveProps.tsx, LiveSetup.tsx y design.css con RM. Se verifica con VB, test/design.test.ts y VA editando una página.",
+          "status": "done",
+          "summary": "Pasé el Panel de Edición a ui/ (cinta con pestañas y flechas, estados con PanelState y \"Reintentar\", guardado en role=\"status\", flecha y ojo de las capas como botones y propiedades con controles de ui/), arreglé el clic en \"Tamaño\" que bajaba la letra, lo verifiqué en la app (37/37 en 4 temas) y marqué F4.8.1 en el README (4d81750, 04e7bb8)."
+        },
+        {
+          "id": "5.2",
+          "title": "E.2 F4.9.1 Diálogos de Video Studio",
+          "detail": "VideoStudio.tsx (467–730), ExportDialog.tsx, RecordDialog.tsx y GeneratePanel.tsx sobre ui/Modal, quitando .vs-dialog*. Se verifica con VB, smoke:video y Esc y foco en cada diálogo.",
+          "status": "done",
+          "summary": "Pasé los 7 diálogos de Video Studio a ui/Modal con layer=\"studio\" (Esc, foco atrapado y foco de vuelta), saqué los diálogos del Esc del estudio, separé en Grabar el error con \"Reintentar\" del \"no hay nada para grabar\" y quité .vs-dialog; verificado en la app (236/236 en 4 temas) y con smoke:video (93b06eb, b12affd)."
+        },
+        {
+          "id": "5.3",
+          "title": "E.3 F4.9.2 Menús, pestañas y textos de Video Studio",
+          "detail": "VideoStudio.tsx, Timeline.tsx, Scopes.tsx y CurvesBlock.tsx con ui/Menu y Tabs, y los textos a video/strings.ts. Se verifica con VB y smoke:video.",
+          "status": "done",
+          "summary": "Pasé los menús de Video Studio a ui/Menu y ContextMenu (Shift+F10 sobre el clip elegido) y sus pestañas a ui/Tabs, moví los textos escritos a mano a video/strings.ts y pasé la barra superior a ui/; verificado en la app (158/158 en 4 temas y en inglés) y con smoke:video (fbca422, 6765c18)."
+        },
+        {
+          "id": "5.4",
+          "title": "E.4 F4.9.3 Línea de tiempo, separadores y capas",
+          "detail": "VideoStudio.tsx, Timeline.tsx, MediaLibrary.tsx, video.css, fase4.css y z-index con nombre en ui/tokens.css. Se verifica con VB (uiTokens.test.ts) y smoke:video.",
+          "status": "done",
+          "summary": "Pasé los tres separadores de Video Studio a Sash (con flechas y nombre), añadí el aviso con Importar a la línea de tiempo vacía, cambié los z-index de video.css y el color de la forma de onda a tokens, convertí los filtros de la biblioteca en botones con pressed y le di su nombre al zoom; verificado en la app (89/89 en 4 temas) y con smoke:video (2369f86, 931ee83)."
+        },
+        {
+          "id": "5.5",
+          "title": "E.5 F4.14.1 Proveedores, modelos y diálogos comunes",
+          "detail": "Modals.tsx (Providers, AiEdit, InputBox), ModelPicker.tsx, ConfirmDialog.tsx, Licenses.tsx, ThirdPartyNotices.tsx, styles/07-modals.css y modal-shell.css. Se verifica con VB, VA y `node apps/desktop/scripts/picker-shot.mjs`.",
+          "status": "running"
+        },
+        {
+          "id": "5.6",
+          "title": "E.6 F4.14.2 Cuestionario, bienvenida, novedades y plan",
+          "detail": "Questionnaire.tsx, questionnaire.css, Plan.tsx y styles/15-onboarding.css con RM. Se verifica con VB y `node apps/desktop/scripts/start-shot.mjs`.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "title": "Fase F — Servicios y otras herramientas (4.12 y 4.13)",
+      "goal": "Terminar la migración RM de los paneles que faltan",
+      "subphases": [
+        {
+          "id": "6.1",
+          "title": "F.1 F4.12.5 Correo y WhatsApp",
+          "detail": "MailPanel.tsx, WhatsApp.tsx, styles/18-mail.css y styles/19-whatsapp.css con RM y PanelState. Se verifica con VB, VA y criterios RM.",
+          "status": "pending"
+        },
+        {
+          "id": "6.2",
+          "title": "F.2 F4.12.6 Docker y Automatizaciones",
+          "detail": "docker/DockerPanel.tsx, docker.css, automations/AutomationsPanel.tsx y automations.css. Se verifica con VB, VA sin Docker instalado (error, no vacío) y criterios RM.",
+          "status": "pending"
+        },
+        {
+          "id": "6.3",
+          "title": "F.3 F4.13.4 Ejecutar, depurar y pruebas",
+          "detail": "Completar sobre e46695f: RunPanel.tsx, run.css, DebugPanel.tsx, debug.css, TestExplorer.tsx y test-explorer.css. Se verifica con VB, grep RM en 0 y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "6.4",
+          "title": "F.4 F4.13.5 Extensiones, notebook y playground",
+          "detail": "extensions/ExtensionsPanel.tsx, notebook/NotebookView.tsx, notebook.css, Playground.tsx, PlaygroundBuild.tsx y playground.css. Se verifica con VB, VA y criterios RM.",
+          "status": "pending"
+        },
+        {
+          "id": "6.5",
+          "title": "F.5 F4.13.6a CAD",
+          "detail": "components/cad/*.tsx y cad.css, revisando lo que ya entró en e46695f. Se verifica con VB y VA con ZINARIX_OPENSCAD portable.",
+          "status": "pending"
+        },
+        {
+          "id": "6.6",
+          "title": "F.6 F4.13.6b Juegos y hardware",
+          "detail": "components/games/*.tsx, games.css, components/hardware/*.tsx y hardware.css. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "6.7",
+          "title": "F.7 F4.13.6c SketchUp y gráficos",
+          "detail": "sketchup/SketchupPanel.tsx, sketchup.css, graphics/GraphicsPanel.tsx y graphics.css. Se verifica con VB, VA y la nota de cierre de F4.13.6 (móvil ya en 128e223).",
+          "status": "pending"
+        },
+        {
+          "id": "6.8",
+          "title": "F.8 Pasada de VA de toda la Fase 4",
+          "detail": "Build, e2e en 2 tamaños y ui-audit dark/light sobre todos los paneles. Marcar los criterios 'falta verificar en la app' de 4.x, mostrar al usuario el resumen con capturas de antes (docs/rediseno/base) y después, y actualizar el README.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "title": "Fase G — Sistema de movimiento y estructura (5.1, 5.2 y 5.5.1)",
+      "goal": "Que todas las transiciones usen tokens y respeten 'reducir animaciones'",
+      "subphases": [
+        {
+          "id": "7.1",
+          "title": "G.1 F5.1.3 'Reducir animaciones' conectado",
+          "detail": "styles/20-a11y.css (107–115) y los 17 bloques prefers-reduced-motion pasan a depender de [data-motion=reduce]. Se verifica con VB y con `window.omni.app.setPrefs({reduceMotion:'on'})`, que cambia desplazamientos por fundido.",
+          "status": "pending"
+        },
+        {
+          "id": "7.2",
+          "title": "G.2 F5.1.4 Transiciones de styles/ a tokens",
+          "detail": "styles/*.css y layout/*.css a var(--motion-*) y --ease-*, sacando esas entradas de test/fixtures/uiTokensBaseline.json. Se verifica con VB (uiTokens.test.ts) y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "7.3",
+          "title": "G.3 F5.1.5 Transiciones de components/ a tokens",
+          "detail": "components/**/*.css, igual que G.2. Si pasa de 300 líneas, partir en a y b. Se verifica con VB y la baseline reducida.",
+          "status": "pending"
+        },
+        {
+          "id": "7.4",
+          "title": "G.4 F5.2.1 Paneles que se abren y se cierran",
+          "detail": "App.tsx (caliente), layout/layout.css y layout/useShellSizes.ts animando solo transform y opacity. Se verifica con VB y `ZINARIX_E2E_SIZE=1024x728 pnpm e2e`.",
+          "status": "pending"
+        },
+        {
+          "id": "7.5",
+          "title": "G.5 F5.5.1 Guarda: nada anima layout",
+          "detail": "test/uiTokens.test.ts: falla si una transition o @keyframes anima width, height, top, left, margin o padding. Se verifica con VB y metiendo a mano `transition: width` para comprobar que falla.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "title": "Fase H — Animación de chat, agente y microinteracciones (5.3, 5.4 y 5.5.2)",
+      "goal": "Microinteracciones y streaming suave, con su medición",
+      "subphases": [
+        {
+          "id": "8.1",
+          "title": "H.1 F5.3.1 Menú '+' y menús de la caja",
+          "detail": "components/chat/composer.css y Composer.tsx con entrada --motion-short y --ease-enter. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "8.2",
+          "title": "H.2 F5.3.2 Cambio de chat",
+          "detail": "Chat.tsx (render de sesiones) y chat/turns.css con fundido --motion-medium. Se verifica con VB y test/multi-ai.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "8.3",
+          "title": "H.3 F5.3.3 Streaming de respuestas",
+          "detail": "chat/TurnView.tsx, Markdown.tsx, turns.css y el efecto de desplazamiento de Chat.tsx, sin redibujado completo. Se verifica con VB y a mano con Ollama, una respuesta larga y el perfilador.",
+          "status": "pending"
+        },
+        {
+          "id": "8.4",
+          "title": "H.4 F5.3.4 Diffs y tarjetas del agente",
+          "detail": "chat/ToolCard.tsx, DiffReview.tsx, diff-review.css y styles/08-agent.css. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "8.5",
+          "title": "H.5 F5.4.2 Arrastrar y soltar",
+          "detail": "DropOverlay de App.tsx, .drop-overlay de styles/09-start.css, layout/Sash.tsx, .sash de styles/20-a11y.css, chat/ChatList.tsx y composer.css con --scrim-soft. Se verifica con VB y a mano arrastrando carpeta, imagen y chat.",
+          "status": "pending"
+        },
+        {
+          "id": "8.6",
+          "title": "H.6 F5.4.3 Éxito y error",
+          "detail": "ui/Feedback.tsx (NUEVO), ui/feedback.css, ui/index.ts, botones de copiar de TurnView.tsx y Markdown.tsx con --ease-spring, y su prueba en test/ui/. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "8.7",
+          "title": "H.7 F5.5.2 Medir los cuadros por segundo",
+          "detail": "apps/desktop/scripts/perf-anim.mjs (NUEVO) recorre las animaciones y mide los cuadros por debajo de 50 fps (meta: menos del 5 %). Se verifica con `node apps/desktop/scripts/perf-anim.mjs` y apuntando el resultado en E.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "title": "Fase I — Accesibilidad: teclado, foco y lectores (6.1 y 6.2)",
+      "goal": "Todo se usa con teclado y se oye con lector de pantalla",
+      "subphases": [
+        {
+          "id": "9.1",
+          "title": "I.1 F6.1.1 Foco visible en todo",
+          "detail": "Regla global en styles/02-app.css y styles/20-a11y.css, y quitar las 41 reglas outline:none/0 sin reemplazo. Se verifica con VB y recorriendo con Tab en VA.",
+          "status": "pending"
+        },
+        {
+          "id": "9.2",
+          "title": "I.2 F6.1.2 Pestañas y grupos con flechas",
+          "detail": "video/RecordDialog.tsx, video/GeneratePanel.tsx, Problems.tsx, Palette.tsx, DebugPanel.tsx y TestExplorer.tsx con ui/Tabs o SegmentedControl. Se verifica con VB y ←/→ en cada uno.",
+          "status": "pending"
+        },
+        {
+          "id": "9.3",
+          "title": "I.3 F6.1.3 Todo lo que tiene clic responde al teclado",
+          "detail": "Search.tsx, SemanticSearch.tsx, paint/PaintView.tsx, video/ViewerGizmo.tsx, RampSection.tsx y CurvesBlock.tsx, más la regla jsx-a11y en eslint.config.js. Se verifica con `pnpm lint` en 0 y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "9.4",
+          "title": "I.4 F6.1.4 Atajos configurables y teclas sueltas",
+          "detail": "commands.ts, keys.ts, settings/KeysSection.tsx y los atajos de VideoStudio, PaintView, VectorEditor y Studio3D, que respetan prefs.singleKeyShortcuts. Se verifica con VB y con la preferencia apagada: las teclas sueltas no hacen nada.",
+          "status": "pending"
+        },
+        {
+          "id": "9.5",
+          "title": "I.5 F6.1.5 Ventanas flotantes que atrapan el foco",
+          "detail": "ui/Popover.tsx (NUEVO) en ui/index.ts, usado en helper/HelperBubble.tsx, LspStatusItem.tsx y BridgeStatus.tsx. Se verifica con VB, prueba de Popover y que Esc devuelve el foco.",
+          "status": "pending"
+        },
+        {
+          "id": "9.6",
+          "title": "I.6 F6.2.1 Anunciador central",
+          "detail": "announce.ts (NUEVO) con regiones polite y assertive montadas en App.tsx, que respeta prefs.announce, más test/announce.test.ts (NUEVO). Se verifica con VB.",
+          "status": "pending"
+        },
+        {
+          "id": "9.7",
+          "title": "I.7 F6.2.2 El streaming del chat se oye",
+          "detail": "Chat.tsx (registro), chat/TurnView.tsx e i18n.ts: anuncio por frases y 'respuesta terminada'. Se verifica con VB y a mano con Narrador (Win+Ctrl+Enter).",
+          "status": "pending"
+        },
+        {
+          "id": "9.8",
+          "title": "I.8 F6.2.3 Los avisos del agente se oyen",
+          "detail": "chat/ToolCard.tsx, chat/ApprovalRow.tsx, AgentPlan.tsx, TasksPanel.tsx y main/computerMode.ts con announce para aprobaciones y fin de tarea. Se verifica con VB y con Narrador.",
+          "status": "pending"
+        },
+        {
+          "id": "9.9",
+          "title": "I.9 F6.2.4 Barrido de nombres accesibles",
+          "detail": "Corregir lo que reporte `ui-audit.mjs <salida> dark` en 'unnamed' hasta llegar a 0, ampliando el script si hace falta. Se verifica con ui-audit.",
+          "status": "pending"
+        },
+        {
+          "id": "9.10",
+          "title": "I.10 F6.2.5 Roles corregidos",
+          "detail": "Browser.tsx, Terminal.tsx, video/Timeline.tsx, video/AiPanel.tsx y Questionnaire.tsx, con los casos nuevos en test/ui/a11yStatic.test.ts. Se verifica con VB.",
+          "status": "pending"
+        },
+        {
+          "id": "9.11",
+          "title": "I.11 F6.2.6 Tablas y gráficas",
+          "detail": "video/Scopes.tsx, hardware/SerialPlot.tsx, SuggestionSettings.tsx, docker/DockerPanel.tsx y GCloudPanel.tsx con tablas con encabezados y texto alternativo en las gráficas. Se verifica con VB y VA.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "title": "Fase J — Accesibilidad visual, medios y panel de Accesibilidad (6.3 a 6.5)",
+      "goal": "Texto al 200 %, objetivos grandes, alto contraste, medios accesibles y un panel para ajustarlo todo",
+      "subphases": [
+        {
+          "id": "10.1",
+          "title": "J.1 F6.3.1 La escala de texto llega al editor y a la terminal",
+          "detail": "Editor.tsx, EditorSplit.tsx, Terminal.tsx, GitModals.tsx y NotebookView.tsx leen --font-scale, y en main/main.ts (caliente) cambian minWidth y minHeight de la ventana. Se verifica con VB y VA con fontScale 200.",
+          "status": "pending"
+        },
+        {
+          "id": "10.2",
+          "title": "J.2 F6.3.2 El layout aguanta el 200 %",
+          "detail": "Ampliar ui-audit.mjs con un recorrido a fontScale 200 en 1280×800 y corregir los .css que señale. Se verifica con los dos recorridos sin texto cortado ni solapes, y VB.",
+          "status": "pending"
+        },
+        {
+          "id": "10.3",
+          "title": "J.3 F6.3.4 Objetivos de 24 px o más",
+          "detail": "ui-audit.mjs mide objetivos, styles/26-targets.css (NUEVO) para data-targets=large, y se importa en styles/index.ts. Se verifica con ui-audit (objetivos menores de 24 px en 0) y VB.",
+          "status": "pending"
+        },
+        {
+          "id": "10.4",
+          "title": "J.4 F6.3.5 Repaso en alto contraste",
+          "detail": "styles/24-contrast.css y los .css señalados, más un relleno sólido propio para .ui-btn-danger (2.51:1 en oscuro). Se verifica con ui-audit hc-dark hc-light y dark (contrast 0) y a mano con el contraste de Windows.",
+          "status": "pending"
+        },
+        {
+          "id": "10.5",
+          "title": "J.5 F6.4.1 Texto alternativo en los medios de video",
+          "detail": "shared/video.ts (MediaItem: campos opcionales alt y description, solo se añaden), video/MediaLibrary.tsx, Inspector.tsx y strings.ts, más test/video.test.ts. Se verifica con VB y smoke:video.",
+          "status": "pending"
+        },
+        {
+          "id": "10.6",
+          "title": "J.6 F6.4.2 Subtítulos que se pueden apagar y descripciones exportables",
+          "detail": "video/ExportDialog.tsx, AiPanel.tsx, shared/videoCaptions.ts, main/video.ts y strings.ts: pista de subtítulos aparte según prefs.captionsDefault, más test/videoAi.test.ts. Se verifica con VB, smoke:video y ffprobe del archivo exportado.",
+          "status": "pending"
+        },
+        {
+          "id": "10.7",
+          "title": "J.7 F6.4.3 Línea de tiempo por teclado",
+          "detail": "video/Timeline.tsx y useStudioKeys de VideoStudio.tsx: mover, recortar y elegir clips sin ratón, con los textos en strings.ts. Se verifica con VB, a mano sin ratón y smoke:video.",
+          "status": "pending"
+        },
+        {
+          "id": "10.8",
+          "title": "J.8 F6.4.4 Texto alternativo en las imágenes del chat y del diseño",
+          "detail": "chat/TurnView.tsx, chat/Composer.tsx, chat/types.ts, design/Properties.tsx e image/ImageEditor.tsx. Se verifica con VB, test/chat-images.test.ts y test/design.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "10.9",
+          "title": "J.9 F6.5.1 Sección de Accesibilidad en Ajustes",
+          "detail": "settings/AccessibilitySection.tsx (NUEVO) con las preferencias de 0.7 (reduceMotion, fontScale, colorVision, followSystemContrast, focusRing, largeTargets, singleKeyShortcuts, announce, captionsDefault), registrada en sections.ts, AppearanceSection.tsx, settingsSearch.ts, i18n.ts y commands.ts. Se verifica con VB, test/settingsSearch.test.ts y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "10.10",
+          "title": "J.10 F6.5.2 Guía de pruebas con lectores de pantalla",
+          "detail": "docs/rediseno/PRUEBAS-LECTORES.md (NUEVO) con los 12 recorridos. Se verifica haciendo 2 recorridos con Narrador siguiendo solo el documento.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "11",
+      "title": "Fase K — Acerca de y desbloqueo (7.2 y 7.3.2)",
+      "goal": "Versión detallada visible y la puerta de entrada al modo desarrollador",
+      "subphases": [
+        {
+          "id": "11.1",
+          "title": "K.1 F7.2.1 Sección 'Acerca de' en Ajustes",
+          "detail": "settings/AboutSection.tsx (NUEVO) y about.css (NUEVO) con los datos de app:about (versión, commit, fecha, Electron, Chrome y Node) y botón Copiar, registrada en sections.ts, settingsSearch.ts e i18n.ts. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "11.2",
+          "title": "K.2 F7.2.2 Llegar a 'Acerca de' desde todas partes",
+          "detail": "Menú 'Acerca de' de main/main.ts (caliente), comando en commands.ts y versión en layout/StatusBar.tsx según prefs.showVersionInStatusBar, con i18n. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "11.3",
+          "title": "K.3 F7.3.2 Desbloqueo con su animación",
+          "detail": "AboutSection.tsx y about.css usan shared/devUnlock.ts (ya hecho) con animación --motion-long y --ease-spring, e i18n.ts, más test/ui/aboutUnlock.test.tsx (NUEVO). Se verifica con VB, VA y movimiento reducido (fundido).",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "12",
+      "title": "Fase L — Panel de desarrollador (7.4)",
+      "goal": "Herramientas de diagnóstico solo con devMode y sin filtrar secretos",
+      "subphases": [
+        {
+          "id": "12.1",
+          "title": "L.1 F7.4.1 Marco del panel y cómo apagarlo",
+          "detail": "dev/DevPanel.tsx, dev.css y devStrings.ts (NUEVOS), DEV_TAB '::dev' y openDevTab en store.ts (caliente), Editor.tsx, commands.ts y layout/useBarItems.ts. Se verifica con VB y VA: sin devMode no aparece.",
+          "status": "pending"
+        },
+        {
+          "id": "12.2",
+          "title": "L.2 F7.4.2 Inspector de estado",
+          "detail": "dev/StateInspector.tsx y dev/sanitize.ts (NUEVOS), que tapan llaves y tokens, más test/devSanitize.test.ts. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "12.3",
+          "title": "L.3 F7.4.3 Registro en vivo",
+          "detail": "dev/LogViewer.tsx (NUEVO) con main/devTools.ts y main/log.ts por canales dev:* ya protegidos. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "12.4",
+          "title": "L.4 F7.4.4 Monitor de rendimiento",
+          "detail": "dev/PerfMonitor.tsx y dev/perf.ts (NUEVOS), y un <Profiler> por zona en ErrorBoundary.tsx o App.tsx, activo solo con el panel abierto. Se verifica con VB, VA y arranque sin empeorar (pnpm e2e).",
+          "status": "pending"
+        },
+        {
+          "id": "12.5",
+          "title": "L.5 F7.4.5 Visor de peticiones a proveedores",
+          "detail": "main/devRequests.ts (NUEVO) y un solo punto de registro en main/ai.ts (excepción permitida por 0.9), más main/devTools.ts, dev/RequestsViewer.tsx y test/devMode.test.ts (sin llaves). Se verifica con VB y a mano con Ollama.",
+          "status": "pending"
+        },
+        {
+          "id": "12.6",
+          "title": "L.6 F7.4.6 Flags experimentales",
+          "detail": "shared/flags.ts, flags.ts del renderer, dev/FlagsPanel.tsx y test/flags.test.ts (todos NUEVOS) sobre prefs.flags. Se verifica con VB y VA.",
+          "status": "pending"
+        },
+        {
+          "id": "12.7",
+          "title": "L.7 F7.4.7 DevTools y restablecer",
+          "detail": "dev/ToolsPanel.tsx (NUEVO), main/devTools.ts y el elemento de menú de main/main.ts. Restablecer pide confirmación. Se verifica con VB y a mano.",
+          "status": "pending"
+        },
+        {
+          "id": "12.8",
+          "title": "L.8 F7.4.8 Simular errores",
+          "detail": "dev/ErrorSimulator.tsx (NUEVO), ErrorBoundary.tsx y main/devTools.ts para tirar un panel, el renderer o simular un IPC caído. Se verifica con VB y VA: la barrera atrapa cada caso.",
+          "status": "pending"
+        },
+        {
+          "id": "12.9",
+          "title": "L.9 F7.4.9 Paquete de diagnóstico",
+          "detail": "exportBundle en main/devTools.ts, diagnosticReport en main/log.ts y botón en ToolsPanel.tsx, más test/devMode.test.ts. Se verifica con VB y abriendo el archivo exportado: sin secretos.",
+          "status": "pending"
+        },
+        {
+          "id": "12.10",
+          "title": "L.10 F7.4.10 Revisión de seguridad del modo desarrollador",
+          "detail": "test/devMode.test.ts (0 llaves visibles, canales dev:* rechazados sin devMode) y docs/rediseno/MODO-DESARROLLADOR.md (NUEVO). Se verifica con VB y revisión manual.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "13",
+      "title": "Fase M — QA: visual, accesibilidad, rendimiento y regresión (8.1 a 8.3)",
+      "goal": "Medir las metas de la tabla D y dejar guardas automáticas",
+      "subphases": [
+        {
+          "id": "13.1",
+          "title": "M.1 F8.1.1 Regresión visual",
+          "detail": "apps/desktop/scripts/visual-regression.mjs (NUEVO) sobre ui-audit.mjs, con capturas de referencia en docs/rediseno/capturas/. Se verifica corriéndolo dos veces seguidas: la segunda da 0 diferencias.",
+          "status": "pending"
+        },
+        {
+          "id": "13.2",
+          "title": "M.2 F8.1.2 Pruebas con axe",
+          "detail": "axe-core como devDependency, ya aprobada: apps/desktop/package.json, pnpm-lock.yaml, scripts/a11y-axe.mjs (NUEVO) y un paso en .github/workflows/ci.yml. Si hay nested-interactive en ListRow, usar role=list. Se verifica con `node apps/desktop/scripts/a11y-axe.mjs`: 0 graves o críticas.",
+          "status": "pending"
+        },
+        {
+          "id": "13.3",
+          "title": "M.3 F8.1.3 Accesibilidad de componentes",
+          "detail": "test/ui/a11y.test.tsx (NUEVO) y ampliar test/ui/a11yStatic.test.ts. Se verifica con VB.",
+          "status": "pending"
+        },
+        {
+          "id": "13.4",
+          "title": "M.4 F8.2.1 Rendimiento",
+          "detail": "Ampliar apps/desktop/scripts/e2e.mjs y escribir docs/rediseno/base/medidas-final.json con arranque (meta 815 ms o menos), conteos de la tabla D y fps. Se verifica con `pnpm e2e --runs 5` y comparando contra medidas.json.",
+          "status": "pending"
+        },
+        {
+          "id": "13.5",
+          "title": "M.5 F8.2.2 Regresión funcional y de estados",
+          "detail": "e2e.mjs fuerza carga, vacío y error en cada panel, y docs/rediseno/ESTADOS.md (NUEVO) los lista. Se verifica con los comandos del paso 4 de la tarea.",
+          "status": "pending"
+        },
+        {
+          "id": "13.6",
+          "title": "M.6 F8.3.1 Recorrido solo con teclado",
+          "detail": "apps/desktop/scripts/keyboard-walk.mjs (NUEVO) recorre las regiones y paneles sin ratón. Se verifica con `node apps/desktop/scripts/keyboard-walk.mjs` sin trampas de foco.",
+          "status": "pending"
+        },
+        {
+          "id": "13.7",
+          "title": "M.7 F8.3.2 Recorrido con lectores de pantalla (lo hace una persona)",
+          "detail": "La orquestadora pide al usuario hacer los recorridos de PRUEBAS-LECTORES.md y apunta los resultados ahí. Se verifica a mano; no lo hace una IA.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "14",
+      "title": "Fase N — Documentación y limpieza (8.4 y 8.5)",
+      "goal": "Guías al día, sin código muerto y guardas en su estado final",
+      "subphases": [
+        {
+          "id": "14.1",
+          "title": "N.1 F8.4.1 Guías del sistema de diseño y de accesibilidad",
+          "detail": "docs/rediseno/SISTEMA-DE-DISENO.md y ACCESIBILIDAD.md (NUEVOS). Se verifica comprobando 10 rutas al azar del documento contra el código.",
+          "status": "pending"
+        },
+        {
+          "id": "14.2",
+          "title": "N.2 F8.4.2 Ayuda dentro de la app",
+          "detail": "apps/desktop/knowledge/guia-zinarix.md, el bloque de texto que describe la app en main/agent.ts (excepción de 0.9; agent.ts tiene hoy cambios ajenos sin confirmar, así que esperar) y README.md de la raíz. Se verifica con VB y preguntándole al ayudante por 'Accesibilidad' y 'Acerca de'.",
+          "status": "pending"
+        },
+        {
+          "id": "14.3",
+          "title": "N.3 F8.5.1 Quitar lo que quedó sin uso",
+          "detail": "Reglas CSS muertas en styles/ y components/, alias deprecated de ui/tokens.css, ui/Dialog.tsx sin uso, adaptador ModalShell.tsx si ya no se usa, y la clave panelCrash de i18n.ts. Borrar archivos que no son NUEVO necesita aprobación (C.5). Se verifica con VB y visual-regression.mjs.",
+          "status": "pending"
+        },
+        {
+          "id": "14.4",
+          "title": "N.4 F8.5.2 Cerrar las guardas",
+          "detail": "test/uiTokens.test.ts y uiTokensBaseline.json vacíos o con excepciones justificadas, a11yStatic.test.ts, y la columna 'Hoy' de la tabla D del README con los valores finales. Se verifica con VB.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "15",
+      "title": "Fase O — Release 0.7.0 (Fase 9)",
+      "goal": "Publicar la versión; fusionar, etiquetar y publicar necesitan aprobación del usuario",
+      "subphases": [
+        {
+          "id": "15.1",
+          "title": "O.1 F9.1.1 Changelog y novedades",
+          "detail": "CHANGELOG.md (NUEVO), WhatsNew de components/Plan.tsx e i18n.ts. Se verifica con VB y VA borrando la clave de versión vista para que salga el diálogo.",
+          "status": "pending"
+        },
+        {
+          "id": "15.2",
+          "title": "O.2 F9.1.2 Subir la versión a 0.7.0 (con aprobación)",
+          "detail": "Todos los package.json con `pnpm version:sync`. Se verifica con la batería completa (VB, build y e2e) y test/versionSync.test.ts.",
+          "status": "pending"
+        },
+        {
+          "id": "15.3",
+          "title": "O.3 F9.1.3 Fusionar en main (con aprobación)",
+          "detail": "Pull request de rediseno/ui-2 a main con el CI verde en Windows, macOS y Linux, y visto bueno del usuario sobre la versión candidata. Se verifica con el CI.",
+          "status": "pending"
+        },
+        {
+          "id": "15.4",
+          "title": "O.4 F9.1.4 Etiquetar y publicar (con aprobación)",
+          "detail": "Etiqueta v0.7.0: la compilación en la nube depende del CI (ver flujo de release). Se verifica con `gh release view v0.7.0` y actualizando una instalación real.",
+          "status": "pending"
+        },
+        {
+          "id": "15.5",
+          "title": "O.5 F9.1.5 Sitio web y comprobación final",
+          "detail": "website/assets/shots/, screenshot-*.png e index.html solo si cambia un texto de función. Se despliega solo desde main. Se verifica abriendo el sitio, descargando el instalador y marcando la sección D del README.",
+          "status": "pending"
+        }
+      ]
+    }
+  ],
+  "created": "2026-11-29T18:41:54.657Z"
+}

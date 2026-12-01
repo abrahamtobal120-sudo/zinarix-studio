@@ -36,7 +36,12 @@ function rotate(): void {
 export function initLog(logDir: string): void {
   dir = logDir;
   rotate();
-  logger = createLogger({ file: file(), level: 'info', stderr: Boolean(process.env.OMNI_DEBUG) });
+  logger = createLogger({
+    file: file(),
+    level: 'info',
+    stderr: Boolean(process.env.OMNI_DEBUG),
+    onLine: emit,
+  });
 }
 
 function text(err: unknown): string {
@@ -46,6 +51,39 @@ function text(err: unknown): string {
     return JSON.stringify(err);
   } catch {
     return String(err);
+  }
+}
+
+/** Who hears each new line (the developer panel's live log, F7.4.3). */
+const lineListeners = new Set<(line: string) => void>();
+/** True while the listeners run: a line logged by one of them is not sent again (no loop). */
+let emitting = false;
+
+/**
+ * Calls `fn` with every line written from now on, as the same JSON line the file gets, already
+ * through the redactor. Returns the function that stops it. A listener that throws is skipped.
+ */
+export function onLogLine(fn: (line: string) => void): () => void {
+  lineListeners.add(fn);
+  return () => {
+    lineListeners.delete(fn);
+  };
+}
+
+/** Hands a written line (the very text the file got) to the listeners. */
+function emit(line: string): void {
+  if (!lineListeners.size || emitting) return;
+  emitting = true;
+  try {
+    for (const fn of [...lineListeners]) {
+      try {
+        fn(line);
+      } catch {
+        // one broken listener must not stop the others, nor the caller
+      }
+    }
+  } finally {
+    emitting = false;
   }
 }
 
@@ -97,7 +135,41 @@ export function logTail(maxBytes = 400_000): string {
   return redact(parts.join(''));
 }
 
-/** The text of a diagnostic report: what the app runs on, plus the end of the logs. */
+/** Folder of the log files (null before initLog). */
+export const logDir = (): string | null => dir ?? null;
+
+/**
+ * The last `n` lines of the logs, oldest first, redacted. A line cut by the read window (the
+ * first one) and anything that is not a JSON log line are left out.
+ */
+export function logTailLines(n: number): string[] {
+  const max = Math.max(0, Math.min(Math.floor(n), 2000));
+  if (!max) return [];
+  const out = logTail()
+    .split('\n')
+    .filter((l) => l.startsWith('{"ts":') && l.endsWith('}'));
+  return out.slice(-max);
+}
+
+/**
+ * The last `n` error lines of the logs (level "error"), oldest first, redacted (F7.4.9: the
+ * `errors` section of the diagnostic bundle). They are looked for in the whole read window,
+ * not only in the last 2000 lines, so an old error is not lost behind many ordinary ones.
+ */
+export function logErrorLines(n: number): string[] {
+  const max = Math.max(0, Math.min(Math.floor(n), 500));
+  if (!max) return [];
+  const out = logTail()
+    .split('\n')
+    .filter((l) => l.startsWith('{"ts":') && l.endsWith('}') && l.includes('"level":"error"'));
+  return out.slice(-max);
+}
+
+/**
+ * The text of a diagnostic report: what the app runs on, plus the end of the logs. It is the
+ * plain "Exportar diagnóstico" (.txt) everyone has; developer mode adds the JSON bundle
+ * (devTools.ts, `exportBundle`) on top, without changing this one.
+ */
 export function diagnosticReport(info: Record<string, string>): string {
   const head = Object.entries(info)
     .map(([k, v]) => `${k}: ${v}`)

@@ -26,19 +26,20 @@
     font-weight: 500;
     cursor: pointer;
     transition:
-      background 0.12s,
-      border-color 0.12s;
+      background var(--motion-short) var(--ease-standard),
+      border-color var(--motion-short) var(--ease-standard);
   }
   .chat-list .chat-list-top-new:hover {
     background: var(--hover);
     border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
   }
-  .chat-list .chat-list-top-new:focus-visible {
-    outline: none;
-    box-shadow: var(--ring);
-  }
   .chat-list .chat-list-top-new .icon {
     color: var(--brand);
+  }
+  /* "Chat normal" right below it */
+  .chat-list .chat-list-top-new.chat-list-top-question {
+    margin-top: 0;
+    background: transparent;
   }
 
   .chat-list .chat-list-head {
@@ -82,7 +83,7 @@
     opacity: 1;
     box-shadow: none;
     background: transparent;
-    transition: background 0.1s;
+    transition: background var(--motion-micro) var(--ease-standard);
   }
   .chat-list .chat-list-item:hover {
     background: var(--hover);
@@ -227,5 +228,57 @@
   .chat-list .chat-list-new:hover {
     background: transparent;
     color: var(--fg-strong);
+  }
+}
+
+@layer features {
+  /* Chats without a folder: loose rows under "Chats", like ChatGPT (no folder row). */
+  .chat-list .chat-list-loose {
+    margin-top: 6px;
+  }
+  .chat-list .chat-list-loose-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 8px;
+  }
+  .chat-list .chat-list-loose-head button {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--fg-dim);
+    cursor: pointer;
+    opacity: 0;
+  }
+  .chat-list .chat-list-loose-head:hover button,
+  .chat-list .chat-list-loose-head button:focus-visible {
+    opacity: 1;
+  }
+  .chat-list .chat-list-loose-head button:hover {
+    background: var(--hover);
+    color: var(--fg-strong);
+  }
+  .chat-list .chat-list-loose .chat-list-item,
+  .chat-list .chat-list-loose .chat-list-more {
+    margin-left: 6px;
+  }
+  .chat-list .chat-list-loose .chat-list-item {
+    padding-left: 10px;
+  }
+  .chat-list .chat-list-loose .chat-list-sub {
+    padding-left: 16px;
+  }
+  .chat-list .chat-list-loose .chat-list-empty {
+    padding-left: 16px;
+  }
+  /* F4.1.5: saved chats that could not be read, compact for the narrow list. */
+  .chat-list .chat-list-error.ui-panel-error {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-xs);
   }
 }

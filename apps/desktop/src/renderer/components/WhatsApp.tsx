@@ -4,8 +4,9 @@ import { api, getState, setState, toast, useStore } from '../store';
 import { t } from '../i18n';
 import { confirmDialog } from '../confirm';
 import { Icon } from './Icon';
+import { Badge, Button, IconButton, PanelState, Select, Spinner, Switch } from '../ui';
 
-/** Error codes main/whatsapp.ts throws, shown translated. */
+/** Error codes main/messaging/whatsapp.ts throws, shown translated. */
 const ERRORS: Record<string, () => string> = {
   'wa:noChat': () => t('waErrNoChat'),
   'wa:openChat': () => t('waErrOpenChat'),
@@ -55,6 +56,8 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
   const st = useStore((s) => s.whatsapp);
   const covered = useStore((s) => Boolean(s.modal || s.inputBox));
   const [busy, setBusy] = useState(false);
+  /** The last failed action and what it said: shown next to the control that failed. */
+  const [actErr, setActErr] = useState<{ name: string; msg: string } | null>(null);
   const [side, setSide] = useState(true);
   const host = useRef<HTMLDivElement>(null);
   const logBox = useRef<HTMLDivElement>(null);
@@ -91,13 +94,16 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [st?.log.length, side]);
 
-  const act = async (fn: () => Promise<unknown>) => {
+  const act = async (name: string, fn: () => Promise<unknown>) => {
     setBusy(true);
+    setActErr(null);
     try {
       const r = await fn();
       if (r && typeof r === 'object' && 'unread' in r) setState({ whatsapp: r as WhatsAppStatus });
     } catch (e) {
-      toast(message(e));
+      const msg = message(e);
+      setActErr({ name, msg });
+      toast(msg);
     } finally {
       setBusy(false);
     }
@@ -112,14 +118,14 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
   };
 
   const connect = () =>
-    act(async () => {
+    act('connect', async () => {
       await ensureRemote();
       return api().whatsapp.status();
     });
 
   /** The main switch: allows the open chat when none is allowed yet, and connects Zinarix. */
   const toggle = (on: boolean) =>
-    act(async () => {
+    act('toggle', async () => {
       if (!on) return api().whatsapp.control(false);
       if (!st?.chats.length) {
         if (!(await confirmAllowCurrent())) return;
@@ -139,12 +145,19 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
   };
 
   const allow = () =>
-    act(async () => {
+    act('allow', async () => {
       if (!(await confirmAllowCurrent())) return;
       await api().whatsapp.useCurrent();
       await ensureRemote();
       return api().whatsapp.status();
     });
+
+  const errFor = (...names: string[]) =>
+    actErr && names.includes(actErr.name) ? (
+      <div className="sb-act-err wa-act-err" role="alert">
+        <Icon name="warning" size={13} /> {actErr.msg}
+      </div>
+    ) : null;
 
   const chats = st?.chats ?? [];
   const logged = st?.logged === true;
@@ -183,26 +196,29 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
           {st?.pending ? ` · ${t('waPending', { n: st.pending })}` : ''}
         </span>
         <div className="spacer" />
-        <button
-          className="bicon"
-          title={t('navReload')}
+        <IconButton
           aria-label={t('navReload')}
+          tooltipSide="bottom"
+          icon={<Icon name="refresh" size={15} />}
           onClick={() => void api().whatsapp.reload()}
-        >
-          <Icon name="refresh" size={15} />
-        </button>
-        <button
-          className={`wa-btn wa-toggle${side ? ' active' : ''}`}
+        />
+        <Button
+          size="sm"
+          className="wa-toggle"
+          pressed={side}
+          start={<Icon name="columns" size={14} />}
           onClick={() => setSide((v) => !v)}
-          title={t('waPanel')}
         >
           {t('waPanel')}
-        </button>
+        </Button>
       </div>
       <div className="wa-body">
         <div className="wa-frame">
           <div className="wa-host" ref={host}>
-            <div className="wa-loading">{t('waLoading')}</div>
+            <div className="wa-loading">
+              <Spinner size="sm" label={t('waLoading')} />
+              <span aria-hidden="true">{t('waLoading')}</span>
+            </div>
           </div>
         </div>
         {side && (
@@ -213,18 +229,15 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
                   <div className="wa-main-title">{t('waTitle')}</div>
                   <div className="wa-main-sub">{ready ? t('waReadyHint') : t('waIntro')}</div>
                 </div>
-                <label className="wa-switch" title={listening ? t('waStop') : t('waTitle')}>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-label={t('waTitle')}
-                    checked={listening}
-                    disabled={busy || !logged || (!chats.length && !cur)}
-                    onChange={(e) => void toggle(e.target.checked)}
-                  />
-                  <span />
-                </label>
+                <Switch
+                  className="wa-main-switch"
+                  aria-label={t('waTitle')}
+                  checked={listening}
+                  disabled={busy || !logged || (!chats.length && !cur)}
+                  onCheckedChange={(on) => void toggle(on)}
+                />
               </div>
+              {errFor('toggle')}
               <div className="wa-checks">
                 <div className={`wa-chk${logged ? ' ok' : ''}`}>
                   <Icon name={logged ? 'check' : 'x'} size={12} />
@@ -238,19 +251,27 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
                   <Icon name={linked ? 'check' : 'x'} size={12} />
                   {linked ? t('waStep3') : t('waStep3Hint')}
                   {!linked && (
-                    <button className="wa-btn" disabled={busy} onClick={() => void connect()}>
+                    <Button size="sm" disabled={busy} onClick={() => void connect()}>
                       {t('waConnect')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
+              {errFor('connect')}
             </div>
 
             <div className="wa-card">
               <div className="wa-card-head">
                 <span>{t('waChatsTitle')}</span>
               </div>
-              {!chats.length && <div className="wa-note">{t('waNoChats')}</div>}
+              {!chats.length && (
+                <PanelState
+                  kind="empty"
+                  className="wa-empty"
+                  icon={<Icon name="message" size={18} />}
+                  title={t('waNoChats')}
+                />
+              )}
               {chats.map((c) => {
                 const self = SELF.test(c.title);
                 const open = cur?.id === c.id;
@@ -260,51 +281,60 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
                       <span className="wa-chat-name" title={c.id}>
                         {c.title || c.id}
                       </span>
-                      {open && <span className="wa-pill">{t('waOpenNow')}</span>}
-                      {c.pending ? <span className="wa-pill warn">{c.pending}</span> : null}
+                      {open && <Badge tone="ok">{t('waOpenNow')}</Badge>}
+                      {c.pending ? (
+                        <Badge tone="warn" icon={<Icon name="clock" size={11} />}>
+                          {t('waPending', { n: c.pending })}
+                        </Badge>
+                      ) : null}
                     </div>
                     {!self && (
-                      <select
+                      <Select
                         className="wa-who"
                         value={c.who}
                         disabled={busy}
                         aria-label={t('waWhoLabel', { name: c.title || c.id })}
-                        title={t('waWhoLabel', { name: c.title || c.id })}
+                        options={[
+                          { value: 'me', label: t('waWhoMe') },
+                          { value: 'them', label: t('waWhoThem') },
+                          { value: 'all', label: t('waWhoAll') },
+                        ]}
                         onChange={(e) => {
                           const who = e.target.value as WhatsAppWho;
-                          void act(async () => {
+                          void act(`who:${c.id}`, async () => {
                             if (who !== 'me' && !(await confirmOthers(c.title || c.id))) return;
                             return api().whatsapp.who(c.id, who);
                           });
                         }}
-                      >
-                        <option value="me">{t('waWhoMe')}</option>
-                        <option value="them">{t('waWhoThem')}</option>
-                        <option value="all">{t('waWhoAll')}</option>
-                      </select>
+                      />
                     )}
                     <div className="wa-row">
-                      <button
-                        className="wa-btn"
+                      <Button
+                        size="sm"
                         disabled={busy || !listening || !linked}
-                        onClick={() => void act(() => api().whatsapp.test(c.id))}
+                        onClick={() => void act(`test:${c.id}`, () => api().whatsapp.test(c.id))}
                       >
                         {t('waTest')}
-                      </button>
-                      <button
-                        className="wa-btn"
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
                         disabled={busy}
-                        onClick={() => void act(() => api().whatsapp.remove(c.id))}
+                        onClick={() =>
+                          void act(`remove:${c.id}`, () => api().whatsapp.remove(c.id))
+                        }
                       >
                         {t('waRemove')}
-                      </button>
+                      </Button>
                     </div>
+                    {errFor(`who:${c.id}`, `test:${c.id}`, `remove:${c.id}`)}
                   </div>
                 );
               })}
               {logged && (
-                <button
-                  className={chats.length ? 'wa-btn wa-add' : 'primary wa-add'}
+                <Button
+                  className="wa-add"
+                  variant={chats.length ? 'secondary' : 'primary'}
                   disabled={busy || !cur || curAllowed}
                   onClick={() => void allow()}
                 >
@@ -313,8 +343,9 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
                     : curAllowed
                       ? t('waAlready', { name: cur.title || t('waThisChat') })
                       : t('waUseNamed', { name: cur.title || t('waThisChat') })}
-                </button>
+                </Button>
               )}
+              {errFor('allow')}
               <div className="wa-note">{t('waOthersHint')}</div>
             </div>
 
@@ -338,7 +369,14 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
                 <span>{t('waActivity')}</span>
               </div>
               <div className="wa-log" ref={logBox}>
-                {!st?.log.length && <div className="wa-note">{t('waNoActivity')}</div>}
+                {!st?.log.length && (
+                  <PanelState
+                    kind="empty"
+                    className="wa-empty"
+                    icon={<Icon name="history" size={18} />}
+                    title={t('waNoActivity')}
+                  />
+                )}
                 {st?.log.map((e, i) => (
                   <div key={i} className={`wa-ev ${e.dir}`}>
                     <span className="wa-ev-time">{clock(e.at)}</span>

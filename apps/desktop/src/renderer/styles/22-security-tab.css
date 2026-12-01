@@ -18,10 +18,10 @@
   .sv-cards {
     grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   }
-  .sv-scan-row input {
+  .sv-scan-row .ui-input {
     min-width: min(180px, 100%);
   }
-  .sv-scan-ports {
+  .sv-scan-row .sv-scan-ports {
     flex: 1 1 160px;
   }
   .sv-hist-row {
@@ -34,12 +34,12 @@
   @container (max-width: 700px) {
     .sv-nav {
       width: 54px;
-      padding: 10px 6px;
+      padding: var(--space-3) var(--space-1-5);
       align-items: center;
       overflow-x: hidden;
     }
     .sv-brand {
-      padding: 4px 0 10px;
+      padding: var(--space-1) 0 var(--space-3);
       font-size: 0;
       gap: 0;
     }
@@ -48,7 +48,7 @@
       flex-shrink: 0;
       justify-content: center;
       width: 38px;
-      padding: 9px 0;
+      padding: var(--space-2) 0;
     }
     .sv-nav-icon {
       width: auto;
@@ -61,15 +61,15 @@
       top: 1px;
       right: 0;
       min-width: 15px;
-      padding: 0 3px;
+      padding: 0 var(--space-1);
       font-size: var(--text-2xs);
       line-height: 13px;
     }
     .sv-content {
-      padding: 16px 14px;
+      padding: var(--space-4) var(--space-4);
     }
     .sv-dash-head {
-      gap: 16px;
+      gap: var(--space-4);
     }
     .sv-score {
       width: 110px;
@@ -94,7 +94,7 @@
   }
   @container (max-width: 420px) {
     .sv-content {
-      padding: 12px 10px;
+      padding: var(--space-3) var(--space-3);
     }
     .sv-dash-head {
       justify-content: center;

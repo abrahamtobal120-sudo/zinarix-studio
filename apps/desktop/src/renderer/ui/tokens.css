@@ -27,7 +27,7 @@
     --bg-3: #2e2e2e;
     --bg-4: #3a3a3a;
     --activity: #2b2b2b;
-    --border: #3c3c3c;
+    --border: #696969;
     --fg: #d4d4d4;
     /* >= 4.5:1 on every surface (--bg … --bg-4, --sel, --hover); #8c8c96 fell to 4.17 on --bg-4. */
     --fg-dim: #a6a6a6;
@@ -42,9 +42,29 @@
     --hover: #323232;
     --status: #2b2b2b;
     --status-fg: #b0b0b0;
-    --danger: #f1595b;
+    --danger: #f48284;
     --ok: #83d6a0;
     --warn: #e0b341;
+    --info: #6cb6ff; /* informative state */
+    --scrim: rgb(0 0 0 / 0.5); /* veil behind modals */
+    --scrim-soft: rgb(0 0 0 / 0.25); /* veil over a drop zone */
+    /* Diff tints: added and removed lines. */
+    --diff-add: color-mix(in srgb, var(--ok) 18%, transparent);
+    --diff-del: color-mix(in srgb, var(--danger) 18%, transparent);
+    /* Color vision modes (F6.3.3, styles/25-color-vision.css). pd = protan and deutan
+     (blue / orange), t = tritan (teal / magenta). Each pair is 4.5:1 or more on the --bg of every
+     dark theme and its two colors differ by 0.15 or more in relative luminance. */
+    --cv-pd-ok: #8ac4ff;
+    --cv-pd-danger: #e88a1a;
+    --cv-pd-warn: #f0d35a;
+    --cv-t-ok: #4fe0d0;
+    --cv-t-danger: #ff6fd8;
+    --cv-t-warn: #ff8f7a;
+    /* Hues for the diff tints (the text colors above are too dark in light themes). */
+    --cv-pd-tint-ok: #3d8fff;
+    --cv-pd-tint-danger: #e88a1a;
+    --cv-t-tint-ok: #19b3a3;
+    --cv-t-tint-danger: #e04cbd;
     --code-bg: #181818;
     /* Code colours in the chat (the editor takes its own from the Monaco theme). */
     --syn-comment: #7f8c98;
@@ -55,16 +75,41 @@
     --syn-tag: #7aa8f0;
     --syn-attr: #a8d4f5;
     --syn-regexp: #e08a8a;
-    --shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    /* Terminal (xterm) ANSI colors, read by components/Terminal.tsx (F4.4.1). xterm's own set is
+     made for black: on our grays its blue is hard to read. */
+    --term-black: #3b3d45;
+    --term-red: #f47174;
+    --term-green: #7fd48a;
+    --term-yellow: #e8c36a;
+    --term-blue: #6cb6ff;
+    --term-magenta: #d197f5;
+    --term-cyan: #5fd4dd;
+    --term-white: #d6d6dc;
+    --term-bright-black: #8a8c96;
+    --term-bright-red: #ff9496;
+    --term-bright-green: #a2e8aa;
+    --term-bright-yellow: #f5d98e;
+    --term-bright-blue: #96caff;
+    --term-bright-magenta: #e2b8ff;
+    --term-bright-cyan: #8ee6ec;
+    --term-bright-white: #ffffff;
+    /* --sel is too faint under terminal text: a clearly visible blue instead. */
+    --term-selection: #3a5f9a;
+    --term-selection-inactive: #2f4366;
+    --term-selection-fg: #ffffff;
+    --term-scrollbar: rgb(255 255 255 / 0.18);
+    --term-scrollbar-hover: rgb(255 255 255 / 0.3);
+    --term-scrollbar-active: rgb(255 255 255 / 0.4);
+    --shadow: var(--elevation-4); /* deprecated: remove in F8.5.1 */
     --brand-1: #2f6fdb;
     --brand-2: #2563eb;
     --brand: #5b9bff;
     --brand-grad: linear-gradient(135deg, #2f6fdb, #2563eb);
-    --radius: 3px;
-    --radius-sm: 2px;
+    --radius: var(--radius-md); /* deprecated: remove in F8.5.1 */
+    --radius-sm: var(--radius-xs); /* deprecated: remove in F8.5.1 */
     --ring: 0 0 0 2px color-mix(in srgb, var(--focus) 38%, transparent);
     --sel-soft: color-mix(in srgb, var(--brand) 18%, transparent);
-    --elev: 0 2px 8px rgba(0, 0, 0, 0.35);
+    --elev: var(--elevation-2); /* deprecated: remove in F8.5.1 */
     /* WhatsApp green, with dark text on it (white on #25d366 is 1.98:1). */
     --wa: #25d366;
     --wa-fg: #0b1a10;
@@ -76,7 +121,7 @@
     --bg-3: #ebebeb;
     --bg-4: #e0e0e0;
     --activity: #e8e8e8;
-    --border: #d0d0d0;
+    --border: #949494;
     --fg: #262626;
     /* >= 4.5:1 on every surface; #6e6e78 fell to 4.16 on --bg-4. */
     --fg-dim: #5e5e5e;
@@ -87,9 +132,27 @@
     --hover: #e6e6e6;
     --status: #e8e8e8;
     --status-fg: #505050;
-    --danger: #c72e2e;
-    --ok: #2e7d32;
-    --warn: #8a6d00;
+    --danger: #bc2b2b;
+    --ok: #2a712d;
+    --warn: #796000;
+    --info: #0b5cad;
+    --scrim: rgb(0 0 0 / 0.35);
+    --scrim-soft: rgb(0 0 0 / 0.15);
+    /* Diff tints: added and removed lines. */
+    --diff-add: color-mix(in srgb, var(--ok) 18%, transparent);
+    --diff-del: color-mix(in srgb, var(--danger) 18%, transparent);
+    /* Color vision modes: the light pairs must sit far apart in luminance and still reach 4.5:1
+     on white, so the "ok" side is nearly black (blue or teal black). */
+    --cv-pd-ok: #00103a;
+    --cv-pd-danger: #b65400;
+    --cv-pd-warn: #6b5600;
+    --cv-t-ok: #001616;
+    --cv-t-danger: #ca2a95;
+    --cv-t-warn: #8f3a10;
+    --cv-pd-tint-ok: #1f6fe0;
+    --cv-pd-tint-danger: #d26a00;
+    --cv-t-tint-ok: #0f9a8a;
+    --cv-t-tint-danger: #ca2a95;
     --code-bg: #f6f8fa;
     --syn-comment: #5f6b76;
     --syn-string: #0a3069;
@@ -99,16 +162,39 @@
     --syn-tag: #116329;
     --syn-attr: #0550ae;
     --syn-regexp: #7a3e9d;
-    --shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    /* Terminal ANSI colors: xterm's yellow and white vanish on white, so darker ones. */
+    --term-black: #2b2b31;
+    --term-red: #c4262e;
+    --term-green: #1d7a33;
+    --term-yellow: #8a6100;
+    --term-blue: #1a5fc8;
+    --term-magenta: #9133b8;
+    --term-cyan: #0e7686;
+    --term-white: #6b6d76;
+    --term-bright-black: #5c5e66;
+    --term-bright-red: #d9363e;
+    --term-bright-green: #25883d;
+    --term-bright-yellow: #9c6e00;
+    --term-bright-blue: #2a6fd8;
+    --term-bright-magenta: #a043c8;
+    --term-bright-cyan: #13808f;
+    --term-bright-white: #2b2b31;
+    --term-selection: #b4d3ff;
+    --term-selection-inactive: #d6e6ff;
+    --term-selection-fg: #000000;
+    --term-scrollbar: rgb(0 0 0 / 0.2);
+    --term-scrollbar-hover: rgb(0 0 0 / 0.32);
+    --term-scrollbar-active: rgb(0 0 0 / 0.42);
+    --shadow: var(--elevation-4); /* deprecated: remove in F8.5.1 */
     --brand-1: #1f5fd0;
     --brand-2: #2563eb;
     --brand: #1f5fd0;
     --brand-grad: linear-gradient(135deg, #1f5fd0, #2563eb);
-    --radius: 3px;
-    --radius-sm: 2px;
+    --radius: var(--radius-md); /* deprecated: remove in F8.5.1 */
+    --radius-sm: var(--radius-xs); /* deprecated: remove in F8.5.1 */
     --ring: 0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent);
     --sel-soft: color-mix(in srgb, var(--brand) 14%, transparent);
-    --elev: 0 2px 8px rgba(0, 0, 0, 0.1);
+    --elev: var(--elevation-2); /* deprecated: remove in F8.5.1 */
     --focus: #1f5fd0;
     --sel: #dde8ff;
     /* WhatsApp green: darker in light themes so text and white-on-green pass AA. */
@@ -117,6 +203,13 @@
   }
 
   :root {
+    /* The contrast xterm keeps between a program's colors and the background (WCAG 1.4.3);
+     * the high contrast themes raise it to 7 (1.4.6). */
+    --term-min-contrast: 4.5;
+    /* How much of a provider's own color stays behind white initials (the rest is black):
+     * the high contrast themes darken it to reach 7:1. */
+    --id-fill-keep: 100%;
+
     /* ---- Spacing: 4 px base ---- */
     --space-0-5: 2px;
     --space-1: 4px;
@@ -127,28 +220,49 @@
     --space-6: 24px;
     --space-8: 32px;
 
-    /* ---- Type: 8 sizes for the interface + 2 display sizes (big numbers, empty-state icons) ---- */
-    --text-2xs: 10px; /* badges and counters */
-    --text-xs: 11px; /* secondary labels, status bar */
-    --text-sm: 12px; /* lists, inputs, most panels */
-    --text-base: 13px; /* body text */
-    --text-md: 14px; /* emphasis, small headings */
-    --text-lg: 16px; /* panel headings */
-    --text-xl: 20px; /* dialog headings */
-    --text-2xl: 24px; /* page headings */
-    --text-display: 32px;
-    --text-hero: 40px;
+    /* ---- Type: 8 sizes for the interface + 2 display sizes (big numbers, empty-state icons).
+     Every size is multiplied by --font-scale (the fontScale preference / 100). ---- */
+    --font-scale: 1;
+    --text-2xs: calc(10px * var(--font-scale)); /* badges and counters */
+    --text-xs: calc(11px * var(--font-scale)); /* secondary labels, status bar */
+    --text-sm: calc(12px * var(--font-scale)); /* lists, inputs, most panels */
+    --text-base: calc(13px * var(--font-scale)); /* body text */
+    --text-md: calc(14px * var(--font-scale)); /* emphasis, small headings */
+    --text-lg: calc(16px * var(--font-scale)); /* panel headings */
+    --text-xl: calc(20px * var(--font-scale)); /* dialog headings */
+    --text-2xl: calc(24px * var(--font-scale)); /* page headings */
+    --text-display: calc(32px * var(--font-scale));
+    --text-hero: calc(40px * var(--font-scale));
     --leading-tight: 1.25;
     --leading-normal: 1.45;
     --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Inter, sans-serif;
     --font-mono:
       ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
+    /* ---- Control and row heights: they grow with the text. Compact density (layout/layout.css)
+     lowers --control-h and --row-h. F6.3.4: never under --target-min (a small text size or the
+     compact density do not make targets smaller; "large targets" lifts them all to 32 px). ---- */
+    --control-h: max(var(--target-min), calc(28px * var(--font-scale)));
+    --control-h-sm: max(var(--target-min), calc(24px * var(--font-scale)));
+    --row-h: max(var(--target-min), calc(26px * var(--font-scale)));
+
     /* ---- Radii ---- */
     --radius-xs: 2px;
     --radius-md: 3px;
     --radius-lg: 4px;
     --radius-full: 9999px;
+
+    /* ---- Focus ring, pointer targets and the edge floating UI must stay below ---- */
+    --focus-width: 2px; /* 3px with the thick focus ring preference */
+    --target-min: 24px; /* 32px with the large targets preference */
+    --safe-top: var(--titlebar-h); /* top edge for everything that floats (layout/titlebar.css) */
+
+    /* ---- Finding severity (security center). Built from the state colors, so every theme, the
+     high contrast ones and the color vision modes included, get a matching set. ---- */
+    --sev-critical: var(--danger);
+    --sev-high: color-mix(in srgb, var(--danger) 50%, var(--warn));
+    --sev-medium: var(--warn);
+    --sev-low: var(--info);
 
     /* ---- Elevation 0–4 (shadows take the theme's shadow color through --shadow-color) ---- */
     --shadow-color: rgb(0 0 0 / 0.35);
@@ -159,13 +273,21 @@
     --elevation-4: 0 6px 18px var(--shadow-color);
 
     /* ---- Motion ---- */
-    --duration-instant: 60ms;
-    --duration-fast: 120ms;
-    --duration-normal: 200ms;
-    --duration-slow: 320ms;
-    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-    --ease-enter: cubic-bezier(0, 0, 0, 1);
-    --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+    --motion-micro: 80ms; /* hover, press, focus */
+    --motion-short: 140ms; /* menus, tooltips, toasts, tabs */
+    --motion-medium: 220ms; /* modals, panels, switching chats */
+    --motion-long: 360ms; /* full-window studios, developer mode unlock */
+    /* Old names, kept as aliases of the four above. */
+    --duration-instant: var(--motion-micro);
+    --duration-fast: var(--motion-short);
+    --duration-normal: var(--motion-medium);
+    --duration-slow: var(--motion-long);
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* changes in place */
+    --ease-enter: cubic-bezier(0, 0, 0, 1); /* what appears */
+    --ease-exit: cubic-bezier(0.3, 0, 1, 1); /* what leaves (70 % of the enter duration) */
+    --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1); /* success, drop, unlock */
+    --motion-distance: 8px; /* how far an entering element travels */
+    --press-scale: 0.97; /* pressed controls */
 
     /* ---- Layers. Local stacking inside a component may use 1–10; anything above uses a name.
      The values keep the order the app already had, so nothing moves in front of something else. */
@@ -188,6 +310,15 @@
     --z-vs-pill: 75;
     --z-vs-dialog: 88;
     --z-vs-menu: 90;
+    /* Inside the timeline (local stacking, 1–8): clips under their handles, the ruler over the
+     lanes, the playhead over everything. */
+    --z-vs-clip: 1; /* clip label, fade handles */
+    --z-vs-clip-raised: 2; /* selected clip, markers, keyframes */
+    --z-vs-handle: 3; /* trim handles, the timeline separator */
+    --z-vs-track-head: 4; /* track names, fixed on the left */
+    --z-vs-ruler: 6; /* ruler row, in/out shade */
+    --z-vs-ruler-corner: 7; /* ruler corner, snap line */
+    --z-vs-playhead: 8;
 
     /* ---- 12-step scales derived from the theme (OKLCH mixes, so they follow every theme) ---- */
     --gray-1: var(--bg);
@@ -215,8 +346,9 @@
     --accent-11: color-mix(in oklch, var(--accent) 70%, var(--fg-strong));
     --accent-12: color-mix(in oklch, var(--accent) 35%, var(--fg-strong));
     /* Accent used as TEXT. --accent itself is a fill (white text on it), and as text it falls to
-     3:1 on the dark surfaces; step 11 leans toward --fg-strong, so it reads in every theme. */
-    --accent-text: var(--accent-11);
+     3:1 on the dark surfaces; this mix leans toward --fg-strong and keeps 4.5:1 on every surface
+     of every theme (test/themes.test.ts). Step 11 (70%) fell to 3.9:1 on --bg-4 in Dark. */
+    --accent-text: color-mix(in oklch, var(--accent) 60%, var(--fg-strong));
 
     /* ---- Fixed colors (the same in every theme) ---- */
     --white: #ffffff;
@@ -226,6 +358,9 @@
     /* A white "paper" surface: email bodies, design frames, logo plates. */
     --paper: var(--white);
     --success-solid: #16825d; /* "local model" fills, white text passes AA */
+    /* Destructive buttons (ui/Button danger): white text passes AA. --danger itself is a light red
+       in the dark themes, where white text on it fell to 2.5:1. */
+    --danger-solid: #b42323;
     --star: #f5b301; /* favorites */
     --teal: #0d9488; /* AI plan */
     --teal-2: #14b8a6;
@@ -250,6 +385,15 @@
     --vs-clip-missing: repeating-linear-gradient(135deg, #6b3a3a 0 8px, #522c2c 8px 16px);
     --vs-playhead: #ff4d5e;
     --vs-keyframe: #e5b33a;
+    /* Waveform drawn over the clips (their hues do not change with the theme). */
+    --vs-wave: rgb(255 255 255 / 0.75);
+    --vs-wave-muted: rgb(160 160 160 / 0.45);
+    /* Audio clips in the color vision modes: amber beside the purple and blue clips (protan,
+     deutan), rose beside the blue ones (tritan). */
+    --cv-pd-vs-audio: #d9a030;
+    --cv-pd-vs-clip-audio: linear-gradient(180deg, #a8701a, #87590f);
+    --cv-t-vs-audio: #e0609a;
+    --cv-t-vs-clip-audio: linear-gradient(180deg, #a8406e, #87325a);
   }
 
   :root[data-theme='light'] {

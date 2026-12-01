@@ -9,7 +9,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir, release as osRelease, tmpdir } from 'node:os';
+import { homedir, tmpdir, version as osVersion } from 'node:os';
 import { mkdtemp, readFile, rm, stat as statAsync, writeFile } from 'node:fs/promises';
 import {
   basename,
@@ -35,12 +35,20 @@ import {
   nativeImage,
   protocol,
   safeStorage,
+  screen,
   session,
   shell,
+  utilityProcess,
 } from 'electron';
-import type { BaseWindow, IpcMainInvokeEvent, MenuItemConstructorOptions } from 'electron';
+import type {
+  BaseWindow,
+  IpcMainInvokeEvent,
+  MenuItemConstructorOptions,
+  Rectangle,
+} from 'electron';
 import { z } from 'zod';
 import type {
+  AboutInfo,
   AppEvent,
   BotKind,
   Channel,
@@ -56,12 +64,16 @@ import type {
 import { UI_ZOOM_STEPS } from '../shared/api.js';
 import {
   DEFAULT_PREFS,
+  DEV_BUNDLE_SECTIONS,
+  DEV_RESET_KINDS,
+  DEV_SIMULATE_KINDS,
   EVENT_CHANNEL,
   GCLOUD_KINDS,
   PHONE_PREF_KEYS,
   THEME_IDS,
 } from '../shared/api.js';
 import { AiService, describeError } from './ai.js';
+import { DevTools, assertDevMode } from './devTools.js';
 import type { Scope } from './ai.js';
 import {
   Git,
@@ -73,29 +85,31 @@ import {
   run as runGit,
   runUntrustedGit,
 } from './git.js';
-import { BrowserController, browserData } from './browser.js';
-import { clearCookies, cookieInfo, importCookieFile } from './browserCookies.js';
-import { importFromBrowser, listBrowserSources } from './browserCookiesDirect.js';
-import { Mail } from './mail.js';
-import { Supabase, linkedSupabase } from './supabase.js';
-import { CloudSync } from './cloudSync.js';
-import { Vercel, linkedProject } from './vercel.js';
-import { CLOUD_SCOPE, GCloud } from './gcloud.js';
-import { GOOGLE_ALL_SCOPE } from './googleMail.js';
-import { licenseStatus, normalizeKey, parseLicense } from './license.js';
-import type { StoredLicense } from './license.js';
-import { LicenseIssuer } from './licenseIssuer.js';
+import { BrowserController, browserData } from './browser/browser.js';
+import { clearCookies, cookieInfo, importCookieFile } from './browser/browserCookies.js';
+import { importFromBrowser, listBrowserSources } from './browser/browserCookiesDirect.js';
+import { Mail } from './mail/mail.js';
+import { Supabase, linkedSupabase } from './cloud/supabase.js';
+import { CloudSync } from './cloud/cloudSync.js';
+import { Vercel, linkedProject } from './cloud/vercel.js';
+import { CLOUD_SCOPE, GCloud } from './cloud/gcloud.js';
+import { GOOGLE_ALL_SCOPE } from './mail/googleMail.js';
+import { licenseStatus, normalizeKey, parseLicense } from './license/license.js';
+import type { StoredLicense } from './license/license.js';
+import { LicenseIssuer } from './license/licenseIssuer.js';
 import { ZinarixAccount } from './zinarixAccount.js';
 import type { AccountStatus } from '../shared/account.js';
 import { startUpdates } from './updates.js';
 import { diagnosticReport, initLog, logError, logInfo, logWarn } from './log.js';
+import { simulatedScope } from '../shared/devSimulate.js';
 import { editionOf } from '../shared/edition.js';
+import { buildInfo, channelOf, osLabel } from '../shared/buildInfo.js';
 import { fetchRemote, latestRelease, newer } from './remote.js';
-import { PhoneRemote } from './phone.js';
-import { githubBeacon } from './phoneBeacon.js';
-import type { PairRequest, PhoneRepos, PhoneTerm, PhoneTools } from './phone.js';
-import { ChatBots } from './bots.js';
-import { WhatsApp } from './whatsapp.js';
+import { PhoneRemote } from './phone/phone.js';
+import { githubBeacon } from './phone/phoneBeacon.js';
+import type { PairRequest, PhoneRepos, PhoneTerm, PhoneTools } from './phone/phone.js';
+import { ChatBots } from './messaging/bots.js';
+import { WhatsApp } from './messaging/whatsapp.js';
 import { Watcher } from './watch.js';
 import { Automations } from './automations.js';
 import {
@@ -109,7 +123,7 @@ import {
   widgetUrlIssue,
   type WidgetTarget,
 } from '../shared/automations.js';
-import { LspHost } from './lsp.js';
+import { LspHost, type LspLaunch } from './lsp/lsp.js';
 import { Knowledge } from './knowledge.js';
 import type { RemoteNotice } from '../shared/plans.js';
 import { DOWNLOAD_URL, isActivated } from '../shared/plans.js';
@@ -122,26 +136,27 @@ import {
   runScan,
   scanProject,
 } from './security.js';
-import { shellProfiles, Terminals } from './terminal.js';
+import { shellProfiles, Terminals } from './terminal/terminal.js';
 import { Workspace } from './workspace.js';
 import { applyChrome, chromeOptions } from './windowChrome.js';
 import { isInside } from '../shared/tasks.js';
 import { SETUP_SCRIPT, TaskManager } from './tasks.js';
 import { ReviewManager } from './review.js';
 import { PlaygroundService } from './playground.js';
-import { MediaService } from './media.js';
-import { ImageService } from './imageTools.js';
-import { rasterSvg } from './svgRaster.js';
-import { NotebookKernels } from './jupyter.js';
-import { DockerService } from './docker.js';
-import { PlatformioService } from './platformio.js';
-import { GodotService, LSP_TCP_BRIDGE } from './godot.js';
-import { CadService, builtinViaProcess } from './cad.js';
-import { BgRemoveService, bgViaProcess } from './bgRemove.js';
+import { MediaService } from './media/media.js';
+import { ImageService } from './media/imageTools.js';
+import { rasterSvg } from './media/svgRaster.js';
+import { NotebookKernels } from './notebook/jupyter.js';
+import { DockerService } from './docker/docker.js';
+import { PlatformioService } from './hardware/platformio.js';
+import { GodotService } from './games/godot.js';
+import { CadService, builtinViaProcess } from './cad/cad.js';
+import { BgRemoveService, bgViaProcess } from './media/bgRemove.js';
+import type { ForkUtility } from './worker/run.js';
 import { BG_MODELS, type BgStatusView } from '../shared/bgRemove.js';
-import { BlenderModelService } from './blenderModel.js';
-import { SketchupService } from './sketchup.js';
-import { readSkpHead } from './sketchupTools.js';
+import { BlenderModelService } from './studio3d/blenderModel.js';
+import { SketchupService } from './sketchup/sketchup.js';
+import { readSkpHead } from './sketchup/sketchupTools.js';
 import {
   SKETCHUP_PREVIEWABLE,
   SKETCHUP_UNITS,
@@ -151,9 +166,16 @@ import {
   type SketchupStatusView,
   type SkpInfoView,
 } from '../shared/sketchup.js';
-import { SlicerService } from './slicer.js';
-import { PrinterClient, PrinterStore, normalizePrinterUrl, printerFileName } from './printers.js';
+import { SlicerService } from './cad/slicer.js';
+import {
+  PrinterClient,
+  PrinterStore,
+  normalizePrinterUrl,
+  printerFileName,
+} from './cad/printers.js';
 import { TokenStore } from './token-store.js';
+import { IntegrationService } from './integrations/service.js';
+import { INTEGRATION_IDS, type IntegrationId } from '../shared/integrations.js';
 import {
   PRINTER_KINDS,
   SLICEABLE,
@@ -171,14 +193,14 @@ import {
   type CadRenderView,
   type ScadLog,
 } from '../shared/cad.js';
-import { WebGameServers } from './webGame.js';
+import { WebGameServers } from './games/webGame.js';
 import { setGodotLocator } from './debug/manager.js';
 import { isGameTemplate } from '../shared/games.js';
-import { MobileService } from './mobile.js';
+import { MobileService } from './mobile/mobile.js';
 import { projectCommand, type MobileInput } from '../shared/mobile.js';
 import type { PioEvent, PioResult } from '../shared/platformio.js';
-import { Computer } from './computer.js';
-import { barLabelsFor, ComputerControlRun } from './computerMode.js';
+import { Computer } from './computer/computer.js';
+import { barAppearance, barLabelsFor, ComputerControlRun } from './computer/computerMode.js';
 import { BuildService } from './build.js';
 import { rulesPrompt } from '../shared/rules.js';
 import { redact } from '@omni/security';
@@ -201,23 +223,26 @@ import {
 } from './testing.js';
 import { ExtensionStore } from './extensions/store.js';
 import { HelperService, MODEL_NAME } from './helper.js';
+import { navAction } from './browser/navGuard.js';
+import { uiPrefsShape } from './prefsSchema.js';
 import { gitMention, webMention } from './mentions.js';
-import { VideoService, fromStored, readLut, toStored } from './video.js';
+import { VideoService, fromStored, readLut, toStored } from './video/video.js';
 import { CURSOR_MAX_BYTES, cursorFile } from '../shared/videoZoom.js';
-import { PROXY_HEIGHTS, ProxyMaker } from './videoProxy.js';
-import { Recorder, recordingName } from './recorder.js';
-import { Transcriber } from './transcribe.js';
-import { Scene3DService } from './scene3d.js';
-import { BlenderBridge, newBridgeToken, type BridgeDeps } from './blenderBridge.js';
-import { BridgeStore, MAX_ORIGINS, cleanOrigins } from './blenderBridgeStore.js';
-import { BridgeJobQueue } from './bridgeJobs.js';
+import { PROXY_HEIGHTS, ProxyMaker } from './video/videoProxy.js';
+import { Recorder, recordingName } from './video/recorder.js';
+import { Transcriber } from './video/transcribe.js';
+import { Scene3DService } from './studio3d/scene3d.js';
+import { BlenderBridge, newBridgeToken, type BridgeDeps } from './studio3d/blenderBridge.js';
+import { BridgeStore, MAX_ORIGINS, cleanOrigins } from './studio3d/blenderBridgeStore.js';
+import { BridgeJobQueue } from './studio3d/bridgeJobs.js';
 import { withProtocol } from './textTools.js';
-import { Gen3DService } from './gen3d.js';
+import { Gen3DService } from './studio3d/gen3d.js';
 import { GEN3D_MODELS, isGen3dImage } from '../shared/gen3d.js';
 import { isModelPath, sanitizeScene, type Scene3D } from '../shared/scene3d.js';
 import type { VideoProject } from '../shared/video.js';
 import type { VideoAgentResult } from '../shared/videoAgent.js';
-import { communityTransitions } from './communityTransitions.js';
+import { communityTransitions } from './video/communityTransitions.js';
+import { windowMinSize } from './windowMin.js';
 import { MEDIA_EXTENSIONS, PROJECT_EXT, mediaKindOf, validProject } from '../shared/video.js';
 
 let mcp: McpManager | undefined;
@@ -268,11 +293,18 @@ if (process.env.OMNI_HOME) app.setPath('userData', join(process.env.OMNI_HOME, '
 // crash leaves a trace the user can export. With these handlers a stray error in the main
 // process no longer opens Electron's raw error dialog: it is logged and the app keeps going.
 initLog(join(app.getPath('userData'), 'logs'));
-process.on('uncaughtException', (err) => logError('main:uncaughtException', err));
-process.on('unhandledRejection', (reason) => logError('main:unhandledRejection', reason));
-app.on('render-process-gone', (_e, wc, d) =>
-  logError('renderer:gone', `${d.reason} (exit ${d.exitCode})`, { url: wc.getURL().slice(0, 200) }),
+// F7.4.8: an error simulated from the developer panel is logged as `…:simulated`.
+process.on('uncaughtException', (err) =>
+  logError(simulatedScope('main:uncaughtException', err), err),
 );
+process.on('unhandledRejection', (reason) =>
+  logError(simulatedScope('main:unhandledRejection', reason), reason),
+);
+app.on('render-process-gone', (_e, wc, d) => {
+  // The app's own windows log theirs with more detail and ask what to do (watchRenderer).
+  if (wins.has(wc.id)) return;
+  logError('renderer:gone', `${d.reason} (exit ${d.exitCode})`, { url: wc.getURL().slice(0, 200) });
+});
 app.on('child-process-gone', (_e, d) => {
   if (d.reason !== 'clean-exit')
     logWarn('child:gone', `${d.type} ${d.name ?? ''}: ${d.reason} (exit ${d.exitCode})`);
@@ -1051,8 +1083,34 @@ function setPrefs(patch: Partial<Prefs>): Prefs {
     for (const h of lspHosts.values()) void h.restart();
   ai.useRules = next.projectRules;
   if (patch.taskParallel !== undefined) tasks?.setMaxParallel(patch.taskParallel);
+  if (patch.devMode === false) dev.disabled();
+  // F7.4.7: "Herramientas de desarrollo" follows the mode in the installed app.
+  if (patch.devMode !== undefined && app.isPackaged) {
+    buildMenu();
+    if (!patch.devMode) for (const w of wins.values()) w.win.webContents.closeDevTools();
+  }
   applyZoom();
+  if (patch.fontScale !== undefined) applyMinSize();
   return next;
+}
+
+/** Rediseño F6.3.1: the minimum size of a window for the saved text size, on its screen. */
+function minSizeFor(bounds?: Rectangle): { width: number; height: number } {
+  const display = bounds ? screen.getDisplayMatching(bounds) : screen.getPrimaryDisplay();
+  return windowMinSize(prefs().fontScale, display.workAreaSize);
+}
+
+/** A change of the text size resizes every window's minimum right away (and grows a smaller one). */
+function applyMinSize(): void {
+  for (const w of wins.values()) {
+    if (w.win.isDestroyed()) continue;
+    const min = minSizeFor(w.win.getBounds());
+    w.win.setMinimumSize(min.width, min.height);
+    if (w.win.isMaximized() || w.win.isFullScreen()) continue;
+    const [width, height] = w.win.getSize() as [number, number];
+    if (width < min.width || height < min.height)
+      w.win.setSize(Math.max(width, min.width), Math.max(height, min.height));
+  }
 }
 
 /** Sizes every window's interface to the saved zoom (a percentage). */
@@ -1313,6 +1371,47 @@ function handle<A extends z.ZodTuple>(
 /** Cloud sync with the user's own Supabase (set up in registerIpc). */
 let cloud: CloudSync | undefined;
 
+/** Developer mode (`dev:*` channels): the work is in devTools.ts. */
+const dev = new DevTools<Win>({
+  devMode: () => prefs().devMode === true,
+  prefs,
+  about: () => aboutInfo(),
+  send,
+  openFolder: (path) => shell.openPath(path),
+  appMetrics: () => app.getAppMetrics(),
+  dataDir: () => app.getPath('userData'),
+  openDevTools: (w) => w.win.webContents.openDevTools({ mode: 'detach' }),
+  clearCache: async (w) => {
+    // The window's own session (the app's); the built-in browser lives in another partition.
+    const s = w.win.webContents.session;
+    await s.clearCache();
+    await s.clearCodeCaches({});
+  },
+  reload: (w) => w.win.webContents.reload(),
+  resetUi: (patch, theme) => {
+    setPrefs(patch);
+    saveState({ theme });
+    for (const w of wins.values()) send(w, { type: 'settings:changed' });
+  },
+  // F7.4.9: the diagnostic bundle.
+  displays: () => screen.getAllDisplays().map((d) => ({ scale: d.scaleFactor })),
+  workspaceRoots: () =>
+    [...wins.values()].flatMap((w) => {
+      // The added folders of a multi-root window too, when the workspace has them.
+      const ws = w.workspace as { root: string; folders?: () => { path: string }[] } | undefined;
+      return ws ? [ws.root, ...(ws.folders?.() ?? []).map((f) => f.path)] : [];
+    }),
+  saveBundle: async (w, name) => {
+    const r = await dialog.showSaveDialog(w.win, {
+      defaultPath: join(app.getPath('documents'), name),
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    });
+    return r.canceled || !r.filePath ? null : r.filePath;
+  },
+});
+/** First line of every `dev:*` handler: the mode is checked here, in main, on every call. */
+const devGuard = () => assertDevMode(prefs().devMode);
+
 function registerIpc(): void {
   handle('workspace:current', z.tuple([]), (w) => w.workspace?.info() ?? null);
   handle('workspace:openDialog', z.tuple([]), async (w) => {
@@ -1546,6 +1645,8 @@ function registerIpc(): void {
     start: z.number().min(0),
     end: z.number().min(0),
     loudness: z.number().min(-40).max(-5).nullable().optional(),
+    captions: z.enum(['burn', 'track', 'file', 'none']).optional(),
+    descriptions: z.boolean().optional(),
   });
   const mediaFilters = [
     {
@@ -2136,6 +2237,51 @@ function registerIpc(): void {
     z.tuple([z.string().trim().min(10).max(300), z.string().trim().max(300)]),
     (_w, clientId, clientSecret) => mail.google.setClient({ clientId, clientSecret }),
   );
+  // Integraciones (Sentry, Linear, Jira, Cloudflare, Netlify, Stripe…): keys in the keychain.
+  const integrations = new IntegrationService(app.getPath('userData'), mail.google);
+  ai.agent.integrations = {
+    keys: integrations.keys,
+    google: { accessToken: (scope) => integrations.accessToken(scope) },
+    // Optional services (AWS, Slack…): the agent sees their tools only while on and connected.
+    active: (id) => integrations.active(id),
+    notify: (kind, text) => integrations.notifyAgent(kind, text),
+  };
+  const integrationId = z.enum(INTEGRATION_IDS as [IntegrationId, ...IntegrationId[]]);
+  handle('integrations:status', z.tuple([]), () => integrations.status());
+  handle(
+    'integrations:set',
+    z.tuple([integrationId, z.record(z.string().max(80), z.string().max(4000))]),
+    (_w, id, values) => integrations.set(id, values),
+  );
+  handle('integrations:clear', z.tuple([integrationId]), (_w, id) => integrations.clear(id));
+  handle('integrations:youtubeLogin', z.tuple([]), () =>
+    integrations.youtubeLogin((url) => void shell.openExternal(url)),
+  );
+  // The switch of each service and its options live in the user's settings, not the keychain.
+  handle('integrations:setEnabled', z.tuple([integrationId, z.boolean()]), (_w, id, on) =>
+    integrations.setEnabled(id, on),
+  );
+  handle(
+    'integrations:setOption',
+    z.tuple([integrationId, z.string().max(40), z.boolean()]),
+    (_w, id, key, on) => integrations.setOption(id, key, on),
+  );
+  handle('integrations:test', z.tuple([integrationId]), (_w, id) => integrations.test(id));
+  handle('integrations:sheetsLogin', z.tuple([]), async () => {
+    await integrations.optional.sheetsLogin((url) => void shell.openExternal(url));
+    return integrations.status();
+  });
+  handle('integrations:oauthStart', z.tuple([integrationId]), (_w, id) => {
+    void shell.openExternal(integrations.optional.oauthStart(id));
+  });
+  handle(
+    'integrations:oauthFinish',
+    z.tuple([integrationId, z.string().max(4000)]),
+    async (_w, id, back) => {
+      await integrations.optional.oauthFinish(id, back);
+      return integrations.status();
+    },
+  );
   // Google Cloud: the same OAuth client as Gmail, asking for the cloud-platform scope.
   const gcloud = new GCloud(app.getPath('userData'), mail.google);
   ai.agent.gcloud = gcloud;
@@ -2419,6 +2565,7 @@ function registerIpc(): void {
       helperModel: z.string().regex(MODEL_NAME),
       windowEffects: z.boolean(),
       taskParallel: z.number().int().min(1).max(8),
+      ...uiPrefsShape,
     })
     .partial();
   handle('app:prefs', z.tuple([]), () => prefs());
@@ -2460,6 +2607,7 @@ function registerIpc(): void {
         computer: z.boolean().optional(),
         uiLang: z.enum(['es', 'en']).optional(),
         bot: z.string().uuid().optional(),
+        saver: z.boolean().optional(),
       }),
     ]),
     (w, requestId, { folder, noFolder, ...req }) => {
@@ -2502,7 +2650,13 @@ function registerIpc(): void {
             // The bar speaks the language of Zinarix (the window's), else the system's.
             // "Zinarix Studio AI navegando…": the name of this edition of the app.
             barLabelsFor(req.uiLang ?? (app.getLocale().startsWith('en') ? 'en' : 'es'), APP_NAME),
-            pc instanceof Computer ? { cursor: () => pc.rawCursor() } : {},
+            {
+              ...(pc instanceof Computer ? { cursor: () => pc.rawCursor() } : {}),
+              // The bar wears the app's theme.
+              ...barAppearance(loadState().theme, prefs()),
+              // F6.2.3: the chat's window says each step (the bar cannot take the focus).
+              speak: (text) => send(w, { type: 'announce', text }),
+            },
           );
         };
       w.requests.add(id);
@@ -2763,6 +2917,7 @@ function registerIpc(): void {
   handle('browser:forward', z.tuple([tabId]), (w, t) => w.browser.forward(t));
   handle('browser:reload', z.tuple([tabId]), (w, t) => w.browser.reload(t));
   handle('browser:stop', z.tuple([tabId]), (w, t) => w.browser.stop(t));
+  handle('browser:openExternal', z.tuple([tabId]), (w, t) => w.browser.openExternal(t));
   // History and bookmarks are shared by every window (one file in userData).
   const withIcons = (entries: { url: string }[]) => ({
     entries,
@@ -2911,30 +3066,66 @@ function registerIpc(): void {
     logError(`renderer:${scope}`, text),
   );
   // "Exportar diagnóstico": versions and the end of the log, in a file the user chooses.
-  handle('app:exportDiagnostics', z.tuple([]), async (w) => {
-    const r = await dialog.showSaveDialog(w.win, {
-      defaultPath: join(
-        app.getPath('documents'),
-        `zinarix-diagnostico-${new Date().toISOString().slice(0, 10)}.txt`,
-      ),
-      filters: [{ name: 'Text', extensions: ['txt'] }],
-    });
-    if (r.canceled || !r.filePath) return null;
-    await writeFile(
-      r.filePath,
-      diagnosticReport({
-        app: `${APP_NAME} ${app.getVersion()}`,
-        edition: edition.channel,
-        packaged: String(app.isPackaged),
-        platform: `${process.platform} ${process.arch} ${osRelease()}`,
-        electron: process.versions.electron ?? '',
-        chrome: process.versions.chrome ?? '',
-        node: process.versions.node,
-        date: new Date().toISOString(),
-      }),
-      'utf8',
-    );
-    return r.filePath;
+  handle('app:exportDiagnostics', z.tuple([]), (w) => exportDiagnostics(w.win));
+  handle('app:about', z.tuple([]), () => aboutInfo());
+  // Settings → About: "Buscar actualizaciones". A new version arrives as the 'update' event.
+  handle('app:checkUpdates', z.tuple([]), () => findUpdate());
+
+  // Developer mode. Each handler checks the mode first; DevTools checks it again.
+  handle('dev:logTail', z.tuple([z.number().int().min(1).max(2000)]), (w, n) => {
+    devGuard();
+    return dev.logTail(w, n);
+  });
+  handle('dev:logFollow', z.tuple([z.boolean()]), (w, on) => {
+    devGuard();
+    return dev.logFollow(w, on);
+  });
+  handle('dev:openLogFolder', z.tuple([]), (w) => {
+    devGuard();
+    return dev.openLogFolder(w);
+  });
+  handle('dev:metrics', z.tuple([]), (w) => {
+    devGuard();
+    return dev.metrics(w);
+  });
+  handle('dev:requests', z.tuple([]), (w) => {
+    devGuard();
+    return dev.requests(w);
+  });
+  handle('dev:requestsClear', z.tuple([]), (w) => {
+    devGuard();
+    return dev.requestsClear(w);
+  });
+  handle('dev:openDevTools', z.tuple([]), (w) => {
+    devGuard();
+    return dev.openDevTools(w);
+  });
+  handle('dev:openDataFolder', z.tuple([]), (w) => {
+    devGuard();
+    return dev.openDataFolder(w);
+  });
+  handle('dev:reset', z.tuple([z.enum(DEV_RESET_KINDS)]), (w, what) => {
+    devGuard();
+    return dev.reset(w, what);
+  });
+  handle('dev:simulate', z.tuple([z.enum(DEV_SIMULATE_KINDS)]), (w, kind) => {
+    devGuard();
+    return dev.simulate(w, kind);
+  });
+  const bundleOpts = z.object({
+    sections: z.array(z.enum(DEV_BUNDLE_SECTIONS)).max(DEV_BUNDLE_SECTIONS.length),
+    keybindings: z.boolean(),
+    preview: z.boolean().optional(),
+    layout: z.json().optional(),
+    perf: z.json().optional(),
+  });
+  handle('dev:exportBundle', z.tuple([bundleOpts]), (w, opts) => {
+    devGuard();
+    return dev.exportBundle(w, opts);
+  });
+  handle('dev:redact', z.tuple([z.json()]), (w, value) => {
+    devGuard();
+    return dev.redact(w, value);
   });
 
   handle('phone:status', z.tuple([]), (w) => {
@@ -3068,6 +3259,15 @@ function registerIpc(): void {
       return phoneOwner === w ? status : { running: false, phones: 0, allow: status.allow };
     },
   );
+  handle('phone:lanBrowser', z.tuple([z.boolean()]), (w, on) => {
+    const status = phone.setLanBrowser(on);
+    return phoneOwner === w || !phoneOwner ? status : { running: false, phones: 0 };
+  });
+  // D1: a new certificate for the phone server; every phone pairs again.
+  handle('phone:regenerateCert', z.tuple([]), (w) => {
+    const status = phone.regenerateCert();
+    return phoneOwner === w || !phoneOwner ? status : { running: false, phones: 0 };
+  });
   handle('phone:push', z.tuple([PhoneSnapshot]), (w, snapshot) => {
     if (!phoneOwner || phoneWin() !== w) return;
     phoneSnap = snapshot;
@@ -3787,7 +3987,7 @@ function godot(): GodotService {
 async function godotLspServer(
   command: string,
   root: string,
-): Promise<{ exe: string; args: string[]; env?: Record<string, string> } | { missing: string }> {
+): Promise<LspLaunch | { missing: string }> {
   if (command !== '@godot') return { missing: '' };
   const g = godot();
   const st = await g.status();
@@ -3795,13 +3995,13 @@ async function godotLspServer(
     return { missing: 'Instala Godot 4 (godotengine.org) y elígelo en Más → Juegos' };
   const project = existsSync(join(root, 'project.godot')) ? '' : (await g.scan(root)).godot[0]?.dir;
   if (project === undefined) return { missing: 'No hay un project.godot en la carpeta abierta' };
-  const port = await g.lspPort(project ? join(root, project) : root);
-  return {
-    exe: process.execPath,
-    args: ['-e', LSP_TCP_BRIDGE, String(port)],
-    env: { ELECTRON_RUN_AS_NODE: '1' },
-  };
+  // The editor serves GDScript's language server on a local port: the client joins it directly.
+  return { tcp: await g.lspPort(project ? join(root, project) : root) };
 }
+
+/** Helper programs run as Electron utility processes (Fase 3.3: the RunAsNode fuse is off). */
+const forkUtility: ForkUtility = (modulePath, args, options) =>
+  utilityProcess.fork(modulePath, args, options);
 
 /** Fase 1B (plan de funciones): background removal on this PC (resources/bgremove). */
 let bgService: BgRemoveService | undefined;
@@ -3813,9 +4013,7 @@ function bgRemove(): BgRemoveService {
   return (bgService ??= new BgRemoveService(
     dir,
     join(app.getPath('userData'), 'models'),
-    existsSync(worker)
-      ? bgViaProcess(process.execPath, worker, { ELECTRON_RUN_AS_NODE: '1' })
-      : null,
+    existsSync(worker) ? bgViaProcess(worker, forkUtility) : null,
   ));
 }
 
@@ -3862,9 +4060,7 @@ function cad(): CadService {
     : join(appRoot, 'dist', 'openscad', 'cadWorker.mjs');
   return (cadService ??= new CadService(
     join(app.getPath('userData'), 'openscad.json'),
-    existsSync(worker)
-      ? builtinViaProcess(process.execPath, worker, { ELECTRON_RUN_AS_NODE: '1' })
-      : null,
+    existsSync(worker) ? builtinViaProcess(worker, forkUtility) : null,
   ));
 }
 
@@ -5466,6 +5662,8 @@ function registerDesignIpc(): void {
   const op = z.union([
     z.object({ kind: z.literal('setText'), src, html: z.string().max(200_000) }),
     z.object({ kind: z.literal('setStyle'), src, styles: css }),
+    // F6.4.4: the text alternative of an image (htmlSource caps it at MAX_ALT).
+    z.object({ kind: z.literal('setAlt'), src, alt: z.string().max(4000) }),
   ]);
   handle('design:open', z.tuple([]), async (w) => {
     const session = new DesignSession(ws(w), `zxp://w${w.id}`);
@@ -5721,7 +5919,9 @@ function buildMenu(): void {
         },
         { label: 'Tamaño real', accelerator: 'CmdOrCtrl+0', click: () => stepZoom(0) },
         { role: 'togglefullscreen', label: 'Pantalla completa' },
-        ...(app.isPackaged
+        // F7.4.7: also in the installed app while developer mode is on (the menu is rebuilt
+        // when the mode changes).
+        ...(app.isPackaged && prefs().devMode !== true
           ? []
           : [{ role: 'toggleDevTools' as const, label: 'Herramientas de desarrollo' }]),
       ],
@@ -5769,17 +5969,20 @@ function buildMenu(): void {
         },
         {
           label: `Acerca de ${APP_NAME}`,
+          // Rediseño F7.2.2: Settings → About in the window it was used from. With no window
+          // (macOS keeps the menu with every window closed) the native dialog is still there.
           click: async (_item, bw) => {
-            const w = (winOf(bw) ?? focused())!;
-            const { response } = await dialog.showMessageBox(w.win, {
-              title: APP_NAME,
-              message: `${APP_NAME} ${app.getVersion()} · ${planName()}`,
-              detail: `Electron ${process.versions.electron} · Node ${process.versions.node}\nEditor multi-IA · GPL-3.0-or-later`,
-              buttons: ['Aceptar', 'Licencias'],
+            const w = winOf(bw) ?? focused();
+            if (w) return send(w, { type: 'command', command: 'help.about' });
+            const about = aboutInfo();
+            await dialog.showMessageBox({
+              title: about.name,
+              message: `${about.name} ${about.version} · ${planName()}`,
+              detail: `Electron ${about.electron} · Node ${about.node}\nEditor multi-IA · GPL-3.0-or-later`,
+              buttons: ['Aceptar'],
               defaultId: 0,
               cancelId: 0,
             });
-            if (response === 1) send(w, { type: 'command', command: 'help.licenses' });
           },
         },
       ],
@@ -5820,6 +6023,183 @@ function openLink(w: Win, url: string): void {
   send(w, { type: 'browser:focus' });
 }
 
+/**
+ * What this build is (`app:about`). The one place that puts it together: the native "About"
+ * dialog and the diagnostic report read it too.
+ */
+function aboutInfo(): AboutInfo {
+  const build = buildInfo();
+  const version = app.getVersion();
+  return {
+    name: APP_NAME,
+    version,
+    channel: channelOf(version, app.isPackaged),
+    edition: edition.channel,
+    commit: build.commit,
+    commitShort: build.commitShort,
+    dirty: build.dirty,
+    builtAt: build.builtAt,
+    electron: process.versions.electron ?? '',
+    chromium: process.versions.chrome ?? '',
+    node: process.versions.node,
+    v8: process.versions.v8,
+    os: osLabel(process.platform, osVersion(), process.getSystemVersion()),
+    arch: process.arch,
+    locale: app.getLocale(),
+    packaged: app.isPackaged,
+  };
+}
+
+/** "Exportar diagnóstico": versions and the end of the log, in a file the user chooses. */
+async function exportDiagnostics(win: BrowserWindow): Promise<string | null> {
+  const r = await dialog.showSaveDialog(win, {
+    defaultPath: join(
+      app.getPath('documents'),
+      `zinarix-diagnostico-${new Date().toISOString().slice(0, 10)}.txt`,
+    ),
+    filters: [{ name: 'Text', extensions: ['txt'] }],
+  });
+  if (r.canceled || !r.filePath) return null;
+  const about = aboutInfo();
+  await writeFile(
+    r.filePath,
+    diagnosticReport({
+      app: `${about.name} ${about.version}`,
+      channel: about.channel,
+      edition: about.edition,
+      commit: `${about.commit}${about.dirty ? ' (dirty)' : ''}`,
+      built: about.builtAt || 'unknown',
+      packaged: String(about.packaged),
+      platform: `${about.os} · ${about.arch}`,
+      locale: about.locale,
+      electron: about.electron,
+      chrome: about.chromium,
+      node: about.node,
+      v8: about.v8,
+      date: new Date().toISOString(),
+    }),
+    'utf8',
+  );
+  return r.filePath;
+}
+
+/** A window that dies this many times inside this time is in a loop: it is not reloaded again. */
+const CRASH_LOOP_MAX = 3;
+const CRASH_LOOP_MS = 60_000;
+/** After we kill a hung renderer to reload it, its "gone" event is ours, not a crash. */
+const FORCED_RELOAD_MS = 5000;
+
+/**
+ * Rediseño F2.1.4: a window whose renderer died or hangs says so in a native dialog (the
+ * interface cannot: it is the part that failed) and offers to reload, instead of staying blank.
+ */
+function watchRenderer(w: Win): void {
+  const { win } = w;
+  // Main has no saved language: the system's, like the other native texts that need one.
+  const en = app.getLocale().startsWith('en');
+  const crashes: number[] = [];
+  /** The "stopped working" dialog is open. */
+  let asking = false;
+  let forcedAt = 0;
+  /** Closes the "not responding" dialog. */
+  let hung: AbortController | undefined;
+  // The renderer cannot answer app.requestClose any more: close without asking it.
+  const closeNow = () => {
+    w.allowClose = true;
+    if (!win.isDestroyed()) win.close();
+  };
+
+  win.webContents.on('render-process-gone', (_e, d) => {
+    if (d.reason === 'clean-exit' || win.isDestroyed()) return;
+    hung?.abort();
+    const now = Date.now();
+    if (now - forcedAt < FORCED_RELOAD_MS) {
+      forcedAt = 0;
+      logWarn('renderer:gone', `window ${w.id}: reloaded after it stopped responding`);
+      return;
+    }
+    crashes.push(now);
+    while (now - crashes[0]! > CRASH_LOOP_MS) crashes.shift();
+    const loop = crashes.length >= CRASH_LOOP_MAX;
+    logError('renderer:gone', `window ${w.id}: ${d.reason} (exit ${d.exitCode})`, {
+      url: win.webContents.getURL().slice(0, 200),
+      crashes: crashes.length,
+      loop,
+    });
+    if (asking) return;
+    asking = true;
+    void (async () => {
+      try {
+        if (!win.isVisible()) win.show();
+        // Asked again after exporting: the window is still down and needs an answer.
+        for (;;) {
+          if (win.isDestroyed()) return;
+          const again = crashes.length >= CRASH_LOOP_MAX;
+          const { response } = await dialog.showMessageBox(win, {
+            type: 'error',
+            title: APP_NAME,
+            message: en ? 'The window stopped working' : 'La ventana dejó de funcionar',
+            detail: again
+              ? en
+                ? 'It failed several times in a row, so it will not be reloaded again. Export the diagnostics to report the problem, then close the window and open the app again.'
+                : 'Falló varias veces seguidas, así que no se recargará otra vez. Exporta el diagnóstico para reportar el problema; después cierra la ventana y abre la app de nuevo.'
+              : en
+                ? 'Reload it to keep working. Changes that were not saved may be lost.'
+                : 'Recárgala para seguir trabajando. Los cambios sin guardar pueden perderse.',
+            buttons: again
+              ? [en ? 'Export diagnostics' : 'Exportar diagnóstico', en ? 'Close' : 'Cerrar']
+              : [en ? 'Reload' : 'Recargar', en ? 'Close' : 'Cerrar'],
+            defaultId: 0,
+            cancelId: 1,
+            noLink: true,
+          });
+          if (win.isDestroyed()) return;
+          if (response !== 0) return closeNow();
+          if (!again) return win.webContents.reload();
+          await exportDiagnostics(win);
+        }
+      } catch (err) {
+        logError('renderer:gone', err);
+      } finally {
+        asking = false;
+      }
+    })();
+  });
+
+  win.on('unresponsive', () => {
+    if (hung || asking || win.isDestroyed()) return;
+    logWarn('renderer:unresponsive', `window ${w.id}`);
+    const ac = (hung = new AbortController());
+    void dialog
+      .showMessageBox(win, {
+        type: 'warning',
+        title: APP_NAME,
+        message: en ? 'The window is not responding' : 'La ventana no responde',
+        detail: en
+          ? 'You can wait for it or reload it. Changes that were not saved may be lost when reloading.'
+          : 'Puedes esperar o recargarla. Al recargar pueden perderse los cambios sin guardar.',
+        buttons: [en ? 'Wait' : 'Esperar', en ? 'Reload' : 'Recargar'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true,
+        signal: ac.signal,
+      })
+      .then(({ response }) => {
+        if (response !== 1 || ac.signal.aborted || win.isDestroyed()) return;
+        // A hung renderer does not obey reload(): its process is ended first.
+        forcedAt = Date.now();
+        win.webContents.forcefullyCrashRenderer();
+        win.webContents.reload();
+      })
+      .catch((err: unknown) => logError('renderer:unresponsive', err))
+      .finally(() => {
+        if (hung === ac) hung = undefined;
+      });
+  });
+  // It answers again: the question is no longer needed.
+  win.on('responsive', () => hung?.abort());
+}
+
 async function createWindow(
   opts: {
     folder?: string;
@@ -5832,12 +6212,15 @@ async function createWindow(
   const light = theme === 'light' || theme.endsWith('-light');
   // A new window opens a little below and to the right of the one it came from.
   const pos = opts.near && !opts.near.win.isDestroyed() ? opts.near.win.getPosition() : null;
+  const min = minSizeFor(
+    opts.near && !opts.near.win.isDestroyed() ? opts.near.win.getBounds() : undefined,
+  );
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
     ...(pos ? { x: pos[0]! + 32, y: pos[1]! + 32 } : {}),
-    minWidth: 800,
-    minHeight: 500,
+    minWidth: min.width,
+    minHeight: min.height,
     title: APP_NAME,
     icon: iconPath(),
     show: false,
@@ -5877,13 +6260,20 @@ async function createWindow(
     openLink(w, url);
     return { action: 'deny' };
   });
+  // The interface never leaves its page: only a reload of what is loaded goes through (change
+  // of language, "Recargar"). Another app:// document would replace the interface.
   win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('app://')) e.preventDefault();
+    const action = navAction(url, win.webContents.getURL());
+    if (action === 'reload') return;
+    e.preventDefault();
+    logWarn('nav:blocked', url.slice(0, 200));
+    if (action === 'open') openLink(w, url);
   });
   // Frames inside the window (the Panel de Edición preview) stay on the project's pages.
   win.webContents.on('will-frame-navigate', (e) => {
     if (!e.isMainFrame && !/^(zxp:|about:|data:)/.test(e.url)) e.preventDefault();
   });
+  watchRenderer(w);
   win.on('close', (e) => {
     if (w.allowClose) return;
     e.preventDefault();
@@ -5910,6 +6300,7 @@ async function createWindow(
     }
     w.workspace?.dispose();
     for (const f of w.chatFolders.values()) f.dispose();
+    dev.forget(w);
     wins.delete(w.id);
     if (phoneOwner === w) {
       // Another window stays open: the phone keeps working, now through that one.
@@ -6044,9 +6435,17 @@ async function refreshRemote(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Looks for a newer version now (menu Ayuda and Settings → About). true: there is one, and the
+ * windows hear it as the 'update' event.
+ */
+async function findUpdate(): Promise<boolean> {
+  return (await refreshRemote()) || Boolean(await updates?.check());
+}
+
 /** Ayuda → Buscar actualizaciones. */
 async function checkForUpdatesNow(w: Win | undefined): Promise<void> {
-  const found = (await refreshRemote()) || Boolean(await updates?.check());
+  const found = await findUpdate();
   if (!found && w)
     void dialog.showMessageBox(w.win, {
       title: APP_NAME,

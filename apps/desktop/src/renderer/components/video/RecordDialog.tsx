@@ -2,10 +2,12 @@
  * Fase 4A: the "Record screen" dialog (pick a screen or window, sound, microphone, camera) and
  * the floating bar shown while recording (time, mic level, pause, stop, discard).
  */
-import { useEffect, useState } from 'react';
+import { useRovingGroup } from '../../a11y';
+import { useEffect, useId, useState } from 'react';
 import type { CaptureSourceView } from '../../../shared/api';
 import { confirmDialog } from '../../confirm';
 import { api } from '../../store';
+import { Button, Modal, PanelState, Tabs } from '../../ui';
 import { Icon } from '../Icon';
 import { t4 } from './fase4Strings';
 import {
@@ -53,8 +55,10 @@ export function clock(ms: number): string {
 }
 
 export function RecordDialog({ onClose }: { onClose: () => void }) {
+  const sourceKeys = useRovingGroup('radio');
   const [sources, setSources] = useState<CaptureSourceView[] | null>(null);
   const [tab, setTab] = useState<'screen' | 'window'>('screen');
+  const sourcesId = useId();
   const [opts, setOpts] = useState<Saved>(loadOpts);
   const [mics, setMics] = useState<MediaDeviceInfo[]>([]);
   const [cams, setCams] = useState<MediaDeviceInfo[]>([]);
@@ -84,15 +88,6 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
         setCams(d.filter((x) => x.kind === 'videoinput'));
       })
       .catch(() => undefined);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const patch = (p: Partial<Saved>) => setOpts((o) => ({ ...o, ...p }));
   const shown = (sources ?? []).filter((s) => s.kind === tab);
@@ -108,66 +103,88 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
   };
   const devLabel = (d: MediaDeviceInfo, i: number, base: string) => d.label || `${base} ${i + 1}`;
   return (
-    <div className="vs-dialog-bg" onMouseDown={onClose}>
-      <div
-        className="vs-dialog vs-rec-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-label={t4('recTitle')}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        <div className="vs-dialog-head">
-          <h2>{t4('recTitle')}</h2>
-          <button className="vs-icon-btn" aria-label="✕" onClick={onClose}>
-            <Icon name="x" size={16} />
-          </button>
+    <Modal
+      layer="studio"
+      size="lg"
+      className="vs-rec-dialog"
+      title={t4('recTitle')}
+      onClose={onClose}
+      footer={
+        <>
+          <Button onClick={onClose}>{t4('recCancel')}</Button>
+          <Button
+            variant="primary"
+            className="vs-rec-go"
+            disabled={!opts.sourceId}
+            start={<span className="vs-rec-dot" aria-hidden="true" />}
+            onClick={start}
+          >
+            {t4('recStart')}
+          </Button>
+        </>
+      }
+    >
+      <div className="vs-modal-body">
+        <div className="vs-rec-tabs">
+          <Tabs
+            label={t4('recTitle')}
+            value={tab}
+            onValueChange={(v) => setTab(v as 'screen' | 'window')}
+            panelId={sourcesId}
+            items={(['screen', 'window'] as const).map((k) => ({
+              value: k,
+              id: `${sourcesId}-${k}`,
+              label: t4(k === 'screen' ? 'recScreens' : 'recWindows'),
+            }))}
+          />
+          <Button
+            size="sm"
+            variant="ghost"
+            className="vs-rec-refresh"
+            start={<Icon name="refresh" size={13} />}
+            onClick={load}
+          >
+            {t4('recRefresh')}
+          </Button>
         </div>
-        <div className="vs-rec-tabs" role="tablist">
-          {(['screen', 'window'] as const).map((k) => (
-            <button
-              key={k}
-              role="tab"
-              aria-selected={tab === k}
-              className={tab === k ? 'on' : ''}
-              onClick={() => setTab(k)}
+        <div id={sourcesId} role="tabpanel" aria-labelledby={`${sourcesId}-${tab}`}>
+          {sources === null ? (
+            <PanelState kind="loading" rows={2} label={t4('recLoading')} />
+          ) : err ? (
+            <PanelState kind="error" message={t4('recLoadFailed')} detail={err} onRetry={load} />
+          ) : !shown.length ? (
+            <PanelState kind="empty" title={t4('recNoSources')} hint={t4('recNoSourcesHint')} />
+          ) : (
+            <div
+              className="vs-rec-sources"
+              role="radiogroup"
+              {...sourceKeys}
+              aria-label={t4('recTitle')}
             >
-              {t4(k === 'screen' ? 'recScreens' : 'recWindows')}
-            </button>
-          ))}
-          <button className="vs-rec-refresh" onClick={load} title={t4('recRefresh')}>
-            <Icon name="refresh" size={13} /> {t4('recRefresh')}
-          </button>
+              {shown.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={opts.sourceId === s.id}
+                  className={`vs-rec-source ${opts.sourceId === s.id ? 'on' : ''}`}
+                  onClick={() => patch({ sourceId: s.id })}
+                  onDoubleClick={() => {
+                    patch({ sourceId: s.id });
+                    setTimeout(start, 0);
+                  }}
+                  title={s.name}
+                >
+                  {s.thumb ? <img src={s.thumb} alt="" /> : <span className="vs-rec-nothumb" />}
+                  <span className="vs-rec-name">
+                    {s.icon && <img src={s.icon} alt="" className="vs-rec-icon" />}
+                    {s.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        {sources === null ? (
-          <p className="vs-dim vs-pad">
-            <span className="vs-spinner" /> {t4('recLoading')}
-          </p>
-        ) : !shown.length ? (
-          <p className="vs-dim vs-pad">{err || t4('recNoSources')}</p>
-        ) : (
-          <div className="vs-rec-sources" role="radiogroup" aria-label={t4('recTitle')}>
-            {shown.map((s) => (
-              <button
-                key={s.id}
-                role="radio"
-                aria-checked={opts.sourceId === s.id}
-                className={`vs-rec-source ${opts.sourceId === s.id ? 'on' : ''}`}
-                onClick={() => patch({ sourceId: s.id })}
-                onDoubleClick={() => {
-                  patch({ sourceId: s.id });
-                  setTimeout(start, 0);
-                }}
-                title={s.name}
-              >
-                {s.thumb ? <img src={s.thumb} alt="" /> : <span className="vs-rec-nothumb" />}
-                <span className="vs-rec-name">
-                  {s.icon && <img src={s.icon} alt="" className="vs-rec-icon" />}
-                  {s.name}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
         <div className="vs-rec-grid">
           <fieldset>
             <legend>{t4('recAudio')}</legend>
@@ -260,14 +277,8 @@ export function RecordDialog({ onClose }: { onClose: () => void }) {
             </label>
           </fieldset>
         </div>
-        <div className="vs-dialog-foot">
-          <button onClick={onClose}>{t4('recCancel')}</button>
-          <button className="primary vs-rec-go" disabled={!opts.sourceId} onClick={start}>
-            <span className="vs-rec-dot" /> {t4('recStart')}
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -304,7 +315,7 @@ export function RecordBar() {
           <code className="vs-rec-time">{clock(elapsed())}</code>
           {phase === 'paused' && <span className="vs-rec-paused">{t4('recPausedTag')}</span>}
           <span className="vs-rec-level" aria-hidden="true">
-            <span style={{ width: `${Math.round(Math.min(1, level * 1.6) * 100)}%` }} />
+            <span style={{ transform: `scaleX(${Math.min(1, level * 1.6)})` }} />
           </span>
         </>
       )}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Prefs } from '../../shared/api';
-import { tabKeyDown } from '../a11y';
+import { scaledFontSize } from '../a11yPrefs';
 import { attachDebugToEditor } from '../debug';
 import { attachGitGutter } from '../gitGutter';
 import { type EditorSplit, SPLIT_DEFAULT, ratioAt } from '../editorSplit';
@@ -21,10 +21,15 @@ import {
 } from '../store';
 import { monacoTheme } from '../themes';
 import { Icon } from './Icon';
+import { IconButton, Tabs } from '../ui';
+
+/** The area the side group's tabs control: its own Monaco editor. */
+const SIDE_PANEL = 'editor-side-tabpanel';
 
 export function prefOptions(p: Prefs): monaco.editor.IEditorOptions {
   return {
-    fontSize: p.fontSize,
+    // Rediseño F6.3.1: the editor's size times the text size of Accessibility.
+    fontSize: scaledFontSize(p.fontSize, p),
     fontFamily: p.fontFamily,
     wordWrap: p.wordWrap ? 'on' : 'off',
     minimap: { enabled: p.minimap },
@@ -160,59 +165,45 @@ export function SideEditor({ split }: { split: EditorSplit }) {
           e.preventDefault();
         }}
       />
-      <div className="tabs" role="tablist" aria-label={t('editorSplitRight')}>
-        {split.paths.map((path) => {
-          const tab = tabs.find((x) => x.path === path);
-          const on = path === split.active;
-          return (
-            <div
-              key={path}
-              role="tab"
-              aria-selected={on}
-              tabIndex={on ? 0 : -1}
-              className={`tab ${on ? 'active' : ''}`}
-              title={path}
-              onClick={() => activateSide(path)}
-              onKeyDown={(e) =>
-                tabKeyDown(
-                  e,
-                  () => activateSide(path),
-                  () => closeSideTab(path),
-                )
-              }
-              onMouseDown={(e) => {
-                if (e.button === 1) {
-                  e.preventDefault();
-                  closeSideTab(path);
-                }
-              }}
-            >
-              <span className="tab-name">{tab?.name ?? path.split('/').pop()}</span>
-              <button
-                className={`tab-close ${tab?.dirty ? 'dirty' : ''}`}
-                aria-label={t('close')}
-                tabIndex={-1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  closeSideTab(path);
-                }}
-              >
-                {tab?.dirty ? '●' : <Icon name="x" size={13} />}
-              </button>
-            </div>
-          );
-        })}
-        <div className="spacer" />
-        <button
-          className="max-btn"
-          title={t('editorCloseSide')}
+      <div className="editor-tabbar">
+        <div className="editor-tabs">
+          <Tabs
+            label={t('editorSplitRight')}
+            items={split.paths.map((path) => {
+              const tab = tabs.find((x) => x.path === path);
+              return {
+                value: path,
+                label: tab?.name ?? path.split('/').pop() ?? path,
+                title: path,
+                dirty: tab?.dirty,
+                closable: true,
+              };
+            })}
+            value={split.active}
+            onValueChange={activateSide}
+            onClose={closeSideTab}
+            overflow="menu"
+            activationMode="manual"
+            panelId={SIDE_PANEL}
+            closeLabel={t('close')}
+            moreLabel={t('edTabsMore')}
+            dirtyLabel={t('edTabUnsaved')}
+          />
+        </div>
+        <IconButton
+          size="sm"
           aria-label={t('editorCloseSide')}
+          icon={<Icon name="x" size={14} />}
           onClick={() => closeSide()}
-        >
-          <Icon name="x" size={14} />
-        </button>
+        />
       </div>
-      <div className="editor-host" ref={host} />
+      <div
+        className="editor-host"
+        ref={host}
+        id={SIDE_PANEL}
+        role="tabpanel"
+        aria-label={tabs.find((x) => x.path === split.active)?.name}
+      />
     </div>
   );
 }

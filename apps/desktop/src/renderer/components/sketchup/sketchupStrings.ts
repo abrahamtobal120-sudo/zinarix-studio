@@ -61,6 +61,21 @@ const es = {
   noSketchupOpen: 'Sin SketchUp no se puede abrir; aquí ves la miniatura guardada en el archivo.',
   checkAi: 'Revisar con la IA',
   checkAiPrompt: 'Revisa el modelo de SketchUp {file} (sketchup_inspect) y dime qué contiene.',
+  // Rediseño F4.13.6e
+  thumbAlt: 'Miniatura de {f}',
+  openFile: 'Abrir el archivo',
+  boxW: 'Ancho (mm)',
+  boxD: 'Fondo (mm)',
+  boxH: 'Alto (mm)',
+  // Rediseño F4.13.6f (estados)
+  viewIso: 'Iso',
+  viewFront: 'Frente',
+  viewTop: 'Arriba',
+  viewsLabel: 'Vistas de la malla',
+  loadingMesh: 'Cargando la malla…',
+  loadingFiles: 'Buscando modelos…',
+  filesFail: 'No se pudieron leer los archivos de la carpeta',
+  noModelsHint: 'Guarda un modelo .skp en la carpeta o pídeselo a la IA.',
 };
 
 const en: typeof es = {
@@ -125,6 +140,21 @@ const en: typeof es = {
   checkAi: 'Check with the AI',
   checkAiPrompt:
     'Look at the SketchUp model {file} (sketchup_inspect) and tell me what it contains.',
+  // Rediseño F4.13.6e
+  thumbAlt: 'Thumbnail of {f}',
+  openFile: 'Open the file',
+  boxW: 'Width (mm)',
+  boxD: 'Depth (mm)',
+  boxH: 'Height (mm)',
+  // Rediseño F4.13.6f (states)
+  viewIso: 'Iso',
+  viewFront: 'Front',
+  viewTop: 'Top',
+  viewsLabel: 'Mesh views',
+  loadingMesh: 'Loading the mesh…',
+  loadingFiles: 'Looking for models…',
+  filesFail: 'Could not read the files of the folder',
+  noModelsHint: 'Save a .skp model in the folder or ask the AI for one.',
 };
 
 export type KeySketchup = keyof typeof es;

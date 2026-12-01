@@ -24,7 +24,14 @@ import { toggle3d } from './components/three/store3d';
 import { t3 } from './components/three/strings3d';
 import { ta } from './components/automations/automationsStrings';
 import { layoutCommands } from './layout/layoutCommands';
+import { a11yCommands } from './a11yCommands';
+import { tab as aboutText } from './components/settings/aboutStrings';
+import { goToSetting } from './components/settings/settingsNav';
+import { disableDevMode } from './components/dev/devMode';
+import { tdev } from './components/dev/devStrings';
+import { focusRegion } from './layout/regions';
 import { comboFromEvent } from './keys';
+import { localShortcuts, runLocal, type KeyZone } from './localShortcuts';
 import {
   api,
   askText,
@@ -45,6 +52,8 @@ import {
   openBrowserTab,
   openFile,
   openSecurityTab,
+  openDevTab,
+  openGalleryTab,
   openPlaygroundTab,
   refreshSettings,
   updatePrefs,
@@ -61,6 +70,11 @@ export interface Command {
   keys?: string;
   /** A second built-in shortcut (not a menu accelerator: listened for in this file). */
   altKeys?: string;
+  /**
+   * F6.1.4: the area where the shortcut acts (the chat box, Video Studio); that area listens for
+   * it (localShortcuts.ts). Without `when` the shortcut works in the whole window.
+   */
+  when?: KeyZone;
   run: () => unknown;
 }
 
@@ -75,6 +89,16 @@ export function defaultKeys(): Record<string, string> {
 export function commands(): Command[] {
   const custom = getState().prefs.keybindings;
   return baseCommands().map((c) => (custom[c.id] ? { ...c, keys: custom[c.id] } : c));
+}
+
+/**
+ * Redesign F3.2.2: the shortcut of each command right now (the user's own one, else the built-in
+ * one), so labels and tooltips never write a key by hand.
+ */
+export function shortcutMap(custom = getState().prefs.keybindings): Record<string, string> {
+  const out = defaultKeys();
+  for (const [id, keys] of Object.entries(custom)) if (keys) out[id] = keys;
+  return out;
 }
 
 /** Opens (or creates from a template) the project rules file. */
@@ -343,6 +367,19 @@ function baseCommands(): Command[] {
       run: () => restartDebug(),
     },
     { id: 'debug.pause', label: td('dbgPause'), keys: 'F6', run: () => pause() },
+    // Rediseño F3.1.1: F6 moves between areas; during a debug session it still pauses.
+    {
+      id: 'view.focusNextRegion',
+      label: t('rgNext'),
+      keys: 'F6',
+      run: () => focusRegion(1),
+    },
+    {
+      id: 'view.focusPrevRegion',
+      label: t('rgPrev'),
+      keys: 'Shift+F6',
+      run: () => focusRegion(-1),
+    },
     { id: 'debug.stepOver', label: td('dbgStepOver'), keys: 'F10', run: () => stepOver() },
     { id: 'debug.stepInto', label: td('dbgStepInto'), keys: 'F11', run: () => stepInto() },
     { id: 'debug.stepOut', label: td('dbgStepOut'), keys: 'Shift+F11', run: () => stepOut() },
@@ -520,6 +557,8 @@ function baseCommands(): Command[] {
       run: () => toggleTheme(),
     },
     ...layoutCommands(),
+    // Rediseño F6.5.1: open Accessibility, text size, high contrast and reduce motion.
+    ...a11yCommands(),
     {
       id: 'ai.edit',
       label: t('aiEdit'),
@@ -620,6 +659,12 @@ function baseCommands(): Command[] {
       run: () => setState({ modal: { kind: 'shortcuts' } }),
     },
     {
+      // F7.2.2: Help → About, the palette and the version in the status bar open Settings → About.
+      id: 'help.about',
+      label: aboutText('cmdOpen'),
+      run: () => goToSetting('about'),
+    },
+    {
       id: 'help.licenses',
       label: t('licensesTitle'),
       run: () => setState({ modal: { kind: 'licenses' } }),
@@ -640,7 +685,47 @@ function baseCommands(): Command[] {
       },
     },
     ...videoCommands(mod),
+    // F6.1.4: shortcuts of one area, listed here so Settings can change them.
+    ...localShortcuts().map((s) => ({ ...s, run: () => runLocal(s.id) })),
+    ...devCommands(),
   ];
+}
+
+/** Redesign F1.4.11: the app runs from the sources (not installed). Asked once at load. */
+let fromSources = false;
+try {
+  void api()
+    .app.about()
+    .then(
+      (a) => (fromSources = !a.packaged),
+      () => {},
+    );
+} catch {
+  // no bridge (tests): treated as installed
+}
+
+/**
+ * Developer commands. The gallery: when the app is not packaged or with prefs.devMode. The
+ * developer panel (F7.4.1): only with prefs.devMode, so with the mode off they do not exist.
+ */
+function devCommands(): Command[] {
+  const devMode = getState().prefs.devMode;
+  const out: Command[] = [];
+  if (fromSources || devMode)
+    out.push({ id: 'dev.gallery', label: t('galTitle'), run: () => openGalleryTab() });
+  if (devMode)
+    out.push(
+      {
+        id: 'dev.open',
+        label: tdev('cmdOpen'),
+        keys: `${mod}+Alt+Shift+D`,
+        // Not in the app menu (it would show with the mode off): listened for here.
+        altKeys: `${mod}+Alt+Shift+D`,
+        run: () => openDevTab(),
+      },
+      { id: 'dev.disable', label: tdev('cmdDisable'), run: () => disableDevMode() },
+    );
+  return out;
 }
 
 /**
@@ -667,7 +752,7 @@ function onAltKey(e: KeyboardEvent): void {
   if ((e.target as Element | null)?.closest?.('.key-recorder')) return;
   const custom = getState().prefs.keybindings;
   if (Object.values(custom).includes(combo)) return;
-  const c = baseCommands().find((x) => x.altKeys === combo);
+  const c = baseCommands().find((x) => !x.when && x.altKeys === combo);
   if (!c) return;
   e.preventDefault();
   e.stopPropagation();
@@ -707,10 +792,24 @@ function onDebugKey(e: KeyboardEvent): void {
   e.stopPropagation();
   void runCommand(id);
 }
+/** F6 / Shift+F6 between areas (F3.1.1), unless a debug session takes F6 or the user moved it. */
+function onRegionKey(e: KeyboardEvent): void {
+  const combo = comboFromEvent(e);
+  if (combo !== 'F6' && combo !== 'Shift+F6') return;
+  if ((e.target as Element | null)?.closest?.('.key-recorder')) return;
+  const custom = getState().prefs.keybindings;
+  const id = combo === 'F6' ? 'view.focusNextRegion' : 'view.focusPrevRegion';
+  if (custom[id] || Object.values(custom).includes(combo)) return; // App.tsx runs custom ones
+  if (combo === 'F6' && getDebug().state !== 'idle') return;
+  e.preventDefault();
+  e.stopPropagation();
+  void runCommand(id);
+}
 const DEBUG_KEYS_FLAG = '__zxDebugKeys';
 if (!w0()[DEBUG_KEYS_FLAG]) {
   w0()[DEBUG_KEYS_FLAG] = true;
   window.addEventListener('keydown', onDebugKey, true);
+  window.addEventListener('keydown', onRegionKey, true);
 }
 function w0(): Record<string, unknown> {
   return window as unknown as Record<string, unknown>;

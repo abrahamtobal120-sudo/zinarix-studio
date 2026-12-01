@@ -3,7 +3,10 @@
  * square: drag a point, click on empty space to add one, double-click (or right-click) a point
  * to remove it. The ends only move up and down. Same maths as the export (shared/videoColor.ts).
  */
-import { useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { arrowStep } from '../../a11y';
+import { Tabs } from '../../ui';
 import type { ColorGrade, CurveKey, CurvePoint } from '../../../shared/videoColor';
 import {
   CURVE_KEYS,
@@ -52,6 +55,10 @@ export function CurvesBlock({
   onChange: (k: CurveKey, pts: CurvePoint[] | undefined, merged: boolean) => void;
 }) {
   const [key, setKey] = useState<CurveKey>('m');
+  // One drawing for every curve: the tabs point at it.
+  const ids = useId();
+  const panelId = `${ids}-panel`;
+  const tabId = (k: CurveKey) => `${ids}-${k}`;
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ i: number; pts: CurvePoint[] } | null>(null);
   const pts = pointsOf(grade, key);
@@ -116,6 +123,58 @@ export function CurvesBlock({
     );
   };
 
+  // The keyboard twin of dragging (WCAG 2.5.7): every point is a slider. ←/→ move its input and
+  // ↑/↓ its output one level of 255 (Shift: 10), Home/End take the output to 0/255, + adds a
+  // point halfway to the next one and Delete removes it. After + or Delete the focus goes to the
+  // new point or the one before, which only exist after the next render.
+  const refocus = useRef<number | null>(null);
+  useEffect(() => {
+    const i = refocus.current;
+    if (i === null) return;
+    refocus.current = null;
+    svg.current?.querySelectorAll<SVGElement>('.vs-curve-pt')[i]?.focus();
+  });
+  const onPointKey = (e: KeyboardEvent<SVGCircleElement>, i: number) => {
+    const last = pts.length - 1;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (i <= 0 || i >= last) return;
+      e.preventDefault();
+      refocus.current = i - 1;
+      remove(i);
+      return;
+    }
+    if (e.key === '+' || e.key === 'Insert') {
+      e.preventDefault();
+      const j = i < last ? i : i - 1;
+      const x = (pts[j]![0] + pts[j + 1]![0]) / 2;
+      if (pts.length >= CURVE_MAX_POINTS || pts[j + 1]![0] - pts[j]![0] < GAP * 2) return;
+      const y = splineAt(curveSegments(pts), x);
+      refocus.current = j + 1;
+      set([...pts.slice(0, j + 1), [x, y] as CurvePoint, ...pts.slice(j + 1)], false);
+      return;
+    }
+    const step = arrowStep(e);
+    if (!step) return;
+    e.preventDefault();
+    const [x0, y0] = pts[i]!;
+    const y = step.edge
+      ? step.edge === 'min'
+        ? 0
+        : 1
+      : Math.min(1, Math.max(0, y0 + step.y / 255));
+    const x =
+      i === 0
+        ? 0
+        : i === last
+          ? 1
+          : Math.min(pts[i + 1]![0] - GAP, Math.max(pts[i - 1]![0] + GAP, x0 + step.x / 255));
+    if (x === x0 && y === y0) return;
+    set(
+      pts.map((p, j) => (j === i ? ([x, y] as CurvePoint) : p)),
+      true,
+    );
+  };
+
   return (
     <div className="vs-color-wheel">
       <div className="vs-color-head">
@@ -128,73 +187,86 @@ export function CurvesBlock({
           {tp('reset')}
         </button>
       </div>
-      <div className="vs-curve-tabs" role="tablist" aria-label={tp('curves')}>
-        {CURVE_KEYS.map((k) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={k === key}
-            className={`vs-chip ${k === key ? 'active' : ''}`}
-            onClick={() => setKey(k)}
-          >
-            <span className="vs-curve-dot" style={{ background: STROKE[k] }} />
-            {tp(LABEL[k])}
-            {grade?.curves?.[k] ? ' •' : ''}
-          </button>
-        ))}
-      </div>
-      <svg
-        ref={svg}
-        className="vs-curve"
-        viewBox={`0 0 ${S} ${S}`}
-        role="img"
-        aria-label={`${tp('curves')} · ${tp(LABEL[key])}`}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={() => (drag.current = null)}
-        onPointerCancel={() => (drag.current = null)}
-        // On the svg, not the circles: pointer capture sends the clicks to the svg.
-        onDoubleClick={(e) => remove(hit(e))}
-        onContextMenu={(e) => {
-          e.preventDefault();
-          remove(hit(e));
-        }}
-      >
-        {[1, 2, 3].map((q) => (
-          <g key={q} className="vs-curve-grid">
-            <line x1={(q * S) / 4} y1={0} x2={(q * S) / 4} y2={S} />
-            <line x1={0} y1={(q * S) / 4} x2={S} y2={(q * S) / 4} />
-          </g>
-        ))}
-        <line className="vs-curve-diag" x1={0} y1={S} x2={S} y2={0} />
-        {any &&
-          CURVE_KEYS.filter((k) => k !== key && grade?.curves?.[k]).map((k) => (
-            <path
-              key={k}
-              d={pathOf(pointsOf(grade, k))}
-              fill="none"
-              stroke={STROKE[k]}
-              strokeOpacity={0.35}
-              strokeWidth={1.5}
-            />
+      <Tabs
+        className="vs-curve-tabs"
+        label={tp('curves')}
+        value={key}
+        onValueChange={(v) => setKey(v as CurveKey)}
+        panelId={panelId}
+        items={CURVE_KEYS.map((k) => ({
+          value: k,
+          id: tabId(k),
+          label: tp(LABEL[k]),
+          icon: <span className="vs-curve-dot" style={{ background: STROKE[k] }} />,
+          badge: grade?.curves?.[k] ? '•' : undefined,
+        }))}
+      />
+      <div id={panelId} className="vs-curve-panel" role="tabpanel" aria-labelledby={tabId(key)}>
+        <svg
+          ref={svg}
+          className="vs-curve"
+          viewBox={`0 0 ${S} ${S}`}
+          role="group"
+          aria-label={`${tp('curves')} · ${tp(LABEL[key])}`}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={() => (drag.current = null)}
+          onPointerCancel={() => (drag.current = null)}
+          // On the svg, not the circles: pointer capture sends the clicks to the svg.
+          onDoubleClick={(e) => remove(hit(e))}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            remove(hit(e));
+          }}
+        >
+          {[1, 2, 3].map((q) => (
+            <g key={q} className="vs-curve-grid">
+              <line x1={(q * S) / 4} y1={0} x2={(q * S) / 4} y2={S} />
+              <line x1={0} y1={(q * S) / 4} x2={S} y2={(q * S) / 4} />
+            </g>
           ))}
-        <path d={pathOf(pts)} fill="none" stroke={STROKE[key]} strokeWidth={2.2} />
-        {pts.map((p, i) => (
-          <circle
-            key={i}
-            className="vs-curve-pt"
-            cx={p[0] * S}
-            cy={(1 - p[1]) * S}
-            r={6}
-            stroke={STROKE[key]}
-          >
-            <title>
-              {Math.round(p[0] * 255)} → {Math.round(p[1] * 255)}
-            </title>
-          </circle>
-        ))}
-      </svg>
+          <line className="vs-curve-diag" x1={0} y1={S} x2={S} y2={0} />
+          {any &&
+            CURVE_KEYS.filter((k) => k !== key && grade?.curves?.[k]).map((k) => (
+              <path
+                key={k}
+                d={pathOf(pointsOf(grade, k))}
+                fill="none"
+                stroke={STROKE[k]}
+                strokeOpacity={0.35}
+                strokeWidth={1.5}
+              />
+            ))}
+          <path d={pathOf(pts)} fill="none" stroke={STROKE[key]} strokeWidth={2.2} />
+          {pts.map((p, i) => (
+            <circle
+              key={i}
+              className="vs-curve-pt"
+              cx={p[0] * S}
+              cy={(1 - p[1]) * S}
+              r={6}
+              stroke={STROKE[key]}
+              tabIndex={0}
+              role="slider"
+              aria-label={tp('curvePoint', { n: i + 1, of: pts.length })}
+              aria-valuemin={0}
+              aria-valuemax={255}
+              aria-valuenow={Math.round(p[1] * 255)}
+              aria-valuetext={tp('curvePointValue', {
+                x: Math.round(p[0] * 255),
+                y: Math.round(p[1] * 255),
+              })}
+              onKeyDown={(e) => onPointKey(e, i)}
+            >
+              <title>
+                {Math.round(p[0] * 255)} → {Math.round(p[1] * 255)}
+              </title>
+            </circle>
+          ))}
+        </svg>
+      </div>
       <p className="vs-dim vs-note">{tp('curvesHint')}</p>
+      <p className="vs-dim vs-note">{tp('curvesKeys')}</p>
       <div className="vs-color-presets">
         {CURVE_PRESETS.map((pr) => (
           <button key={pr.id} onClick={() => onChange('m', cleanCurve(pr.pts), false)}>

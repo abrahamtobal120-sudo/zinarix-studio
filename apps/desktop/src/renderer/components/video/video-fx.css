@@ -61,7 +61,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 54px;
+    height: calc(54px * var(--font-scale));
     border-radius: var(--radius-xs);
     overflow: hidden;
     background: var(--vs-stage);
@@ -95,7 +95,7 @@
   }
   .vs-tr-slide i {
     left: 40%;
-    box-shadow: -2px 0 6px rgb(0 0 0 / 0.5);
+    box-shadow: -2px 0 6px color-mix(in srgb, var(--black) 50%, transparent);
   }
   .vs-tr-zoomIn i {
     inset: 12px 22px;
@@ -208,7 +208,8 @@
     bottom: 0;
     width: 100%;
     background: var(--bg-4);
-    transition: width 40ms linear;
+    /* MixerMeters.tsx scales it from the right every frame; no transition needed. */
+    transform-origin: right;
   }
   .vs-meter-ch.vs-meter-over {
     background: var(--danger);
@@ -277,7 +278,11 @@
     top: 0;
     bottom: 0;
     width: 10px;
-    background: linear-gradient(90deg, rgb(255 255 255 / 0.55), transparent);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--white) 55%, transparent),
+      transparent
+    );
     pointer-events: none;
   }
 
@@ -288,8 +293,9 @@
     padding: 0 12px 8px;
   }
   .vs-sticker-color {
-    width: 22px;
-    height: 22px;
+    /* F6.3.4: 24 px targets. */
+    width: var(--target-min);
+    height: var(--target-min);
     border-radius: 50%;
     border: 2px solid var(--border);
     cursor: pointer;
@@ -315,17 +321,16 @@
     line-height: 1;
     border-radius: var(--radius-md);
     border: 1px solid transparent;
-    background: transparent;
+    /* The shapes take the chosen sticker colour (white by default) on a black or white plate
+       that it reads on (--sticker-plate, set by the panel; F6.3.5). Emojis have none. */
+    background: var(--sticker-plate, transparent);
     color: inherit;
     cursor: pointer;
     font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
-    /* The shapes take the chosen sticker colour (white by default): a thin outline keeps
-       them visible on the light theme too. */
-    filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6));
   }
   .vs-sticker:hover,
   .vs-sticker:focus-visible {
-    background: var(--hover);
+    background: var(--sticker-plate, var(--hover));
     border-color: var(--border);
   }
 }

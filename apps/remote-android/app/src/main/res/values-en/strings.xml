@@ -28,6 +28,9 @@
     <string name="forget_text">It leaves this list. So that this phone has no access any more, remove it on the computer too (Settings → Phone).</string>
     <string name="forget">Forget</string>
     <string name="cancel">Cancel</string>
+    <string name="cert_title">Pair again</string>
+    <string name="cert_changed">The computer showed a certificate other than the one it had when you paired it, so the app did not connect. You may have regenerated the certificate in Zinarix, or someone on the network may be pretending to be it. Pair again: copy the link from Settings → Phone → Same Wi-Fi once more.</string>
+    <string name="cert_pair_again">Pair again</string>
     <string name="failed_auto">It connects again by itself as soon as the computer answers.</string>
     <string name="share_first">Connect a computer first. Then you can share text with the AI from other apps.</string>
     <string name="work_channel">AI working</string>

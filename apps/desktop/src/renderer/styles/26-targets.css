@@ -1,0 +1,67 @@
+/* "Objetivos grandes" (F6.3.4). a11yPrefs.ts writes data-targets="large" on <html> from the
+ * largeTargets preference. Every pointer target is then at least 32 px (WCAG 2.5.5, AAA, where it
+ * fits). --target-min goes to 32 px; --control-h, --control-h-sm, --row-h and the tree rows never
+ * go under it (ui/tokens.css, layout/layout.css, 03-layout.css), whatever the density or the text
+ * size, so the ui/ primitives and the rows follow. The rules below are for everything with a size
+ * of its own.
+ *
+ * This token only beats ui/tokens.css because index.html fixes the layer order (tokens first). */
+@layer features {
+  :root[data-targets='large'] {
+    --target-min: 32px;
+  }
+
+  /* Everything a pointer acts on is 32 px tall, and buttons and tabs 32 px wide too. min-height
+     and min-width win over a fixed height or width, so the many controls with a size of their own
+     (Video Studio, the title bar menus, panel headers) follow without a rule each. Monaco and
+     xterm draw their own widgets; separators keep their line (README F6.3.4). */
+  :root[data-targets='large']
+    :is(
+      button,
+      select,
+      summary,
+      a[href],
+      input:not([type='checkbox'], [type='radio'], [type='hidden']),
+      [role='button'],
+      [role='tab'],
+      [role='link'],
+      [role='menuitem'],
+      [role='menuitemcheckbox'],
+      [role='menuitemradio'],
+      [role='option'],
+      [role='treeitem'],
+      [tabindex='0']
+    ):not(.monaco-editor *, .xterm *, [role='separator'], .ui-sr-only) {
+    min-height: 32px;
+  }
+  :root[data-targets='large']
+    :is(button, [role='button'], [role='tab']):not(.monaco-editor *, .xterm *, .ui-sr-only) {
+    min-width: 32px;
+  }
+  /* <summary> stays a list item (its triangle is the ::marker); its text sits in the middle. */
+  :root[data-targets='large'] summary {
+    align-content: center;
+  }
+  /* A checkbox or a switch keeps its drawing: an invisible 32 px square on its centre takes the
+     click (::after is the tick and the thumb). One inside a <label> is also reached through the
+     label's text, which grows to 32 px. */
+  :root[data-targets='large'] :is(.ui-checkbox, .ui-switch)::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 32px);
+    height: max(100%, 32px);
+    transform: translate(-50%, -50%);
+  }
+  :root[data-targets='large'] label:has(> input:is([type='checkbox'], [type='radio'])) {
+    min-height: 32px;
+  }
+
+  /* The bars with a height of their own grow to hold 32 px items. */
+  :root[data-targets='large'] .status-bar,
+  :root[data-targets='large'][data-density] .status-bar {
+    /* + the 1 px top border, which the items reach over (03-layout.css). */
+    height: calc(max(32px, 24px * var(--font-scale)) + 1px);
+  }
+}

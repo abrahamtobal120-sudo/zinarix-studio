@@ -1,6 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
-import { api, syncChrome, useStore } from '../store';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { defaultKeys } from '../commands';
+import { Icon } from '../components/Icon';
+import { api, setState, syncChrome, useStore } from '../store';
+import { Button, Kbd } from '../ui';
 import { tl } from './i18nLayout';
+
+/** Rediseño F3.1.4: the command center pill, at most this wide. */
+export const PILL_MAX = 420;
+/** Narrower than this it hides (the title stays as the bar's tooltip). */
+export const PILL_MIN = 140;
+/** Narrower than this it drops the shortcut. */
+export const PILL_COMPACT = 260;
+/** Room kept between the pill and the menus, or − □ ×. */
+const PILL_GAP = 8;
+
+/**
+ * Where the pill goes in a bar `barW` wide whose free stretch runs from `left` to `right`
+ * (after the menus, before − □ ×): centered on the window when it fits, pushed aside when not,
+ * narrower when the stretch is short and null (hidden) when it is shorter than PILL_MIN.
+ */
+export function pillPlace(
+  barW: number,
+  left: number,
+  right: number,
+): { x: number; w: number } | null {
+  const w = Math.min(PILL_MAX, right - left);
+  if (w < PILL_MIN) return null;
+  const x = Math.min(right - w, Math.max(left, Math.round(barW / 2 - w / 2)));
+  return { x, w };
+}
 
 /**
  * Fase 18: the window's own title bar. The system draws − □ × at the right (Windows, Linux)
@@ -11,7 +39,33 @@ export function TitleBar() {
   const mac = api().app.platform === 'darwin';
   const workspace = useStore((s) => s.workspace);
   const [menus, setMenus] = useState<string[]>([]);
-  const bar = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  const [place, setPlace] = useState<{ x: number; w: number } | null>(null);
+  const customKeys = useStore((s) => s.prefs.keybindings.palette);
+  const paletteKeys = useMemo(() => customKeys ?? defaultKeys().palette ?? '', [customKeys]);
+
+  // The free stretch of the bar changes with the window, the menus and − □ × (env() padding).
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const measure = () => {
+      const cs = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const before = el.querySelector('.titlebar-menus') ?? el.querySelector('.titlebar-logo');
+      const end = before ? before.getBoundingClientRect().right - box.left : 0;
+      const left = Math.max(parseFloat(cs.paddingLeft) || 0, end) + PILL_GAP;
+      const right = el.clientWidth - (parseFloat(cs.paddingRight) || 0) - PILL_GAP;
+      const next = pillPlace(el.clientWidth, left, right);
+      setPlace((p) => (p?.x === next?.x && p?.w === next?.w ? p : next));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    const m = el.querySelector('.titlebar-menus');
+    if (m) ro.observe(m);
+    return () => ro.disconnect();
+  }, [menus.length]);
 
   useEffect(() => {
     if (mac) return;
@@ -80,7 +134,12 @@ export function TitleBar() {
     : 'Zinarix Studio';
 
   return (
-    <div className={mac ? 'titlebar mac' : 'titlebar'} ref={bar}>
+    <header
+      className={mac ? 'titlebar mac' : 'titlebar'}
+      ref={bar}
+      aria-label={tl('lyTitleBar')}
+      title={place ? undefined : title}
+    >
       {!mac && <img className="titlebar-logo" src="./logo.svg" alt="" />}
       {menus.length > 0 && (
         <div className="titlebar-menus" role="menubar" aria-label={tl('lyMenuBar')}>
@@ -100,9 +159,24 @@ export function TitleBar() {
           ))}
         </div>
       )}
-      <div className="titlebar-title" title={workspace?.root}>
-        {title}
-      </div>
-    </div>
+      {place && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className={place.w < PILL_COMPACT ? 'titlebar-pill compact' : 'titlebar-pill'}
+          style={{ left: place.x, width: place.w }}
+          aria-label={`${title} · ${tl('lyCommandCenter')}`}
+          aria-keyshortcuts={paletteKeys ? paletteKeys.replace(/⌘/g, 'Meta') : undefined}
+          title={workspace?.root}
+          start={<Icon name="search" size={14} />}
+          onClick={() => setState({ modal: { kind: 'palette' } })}
+        >
+          <span className="titlebar-pill-text">{title}</span>
+          {paletteKeys && place.w >= PILL_COMPACT && (
+            <Kbd keys={paletteKeys} className="titlebar-pill-kbd" />
+          )}
+        </Button>
+      )}
+    </header>
   );
 }

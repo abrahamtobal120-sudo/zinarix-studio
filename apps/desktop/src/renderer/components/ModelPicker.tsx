@@ -1,11 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
 import type { AiRole, ProviderView } from '../../shared/api';
 import { t } from '../i18n';
 import { formatUsd } from '../format';
 import { api, refreshModels, refreshSettings, setState, toast, useStore } from '../store';
 import { Icon, type IconName } from './Icon';
 import { ProviderLogo } from './ProviderLogo';
-import { ModalShell } from './ModalShell';
+import {
+  Button,
+  IconButton,
+  Input,
+  Modal,
+  PanelState,
+  SegmentedControl,
+  Select,
+  Tooltip,
+} from '../ui';
 import './modal-shell.css';
 import { fuzzy } from './QuickPick';
 import { isLegacyModel, siblingIds } from '../legacyModels';
@@ -106,14 +116,18 @@ export function ModelPicker({
   const [index, setIndex] = useState(0);
   const [showOld, setShowOld] = useState(false);
   const list = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const close = () => setState({ modal: null });
 
+  const failed = (err: unknown) => setLoadError(err instanceof Error ? err.message : String(err));
   useEffect(() => {
-    void api().ai.providers().then(setProviders);
+    api().ai.providers().then(setProviders, failed);
     setLoading(true);
     void refreshModels()
       .then(() => api().ai.providers().then(setProviders))
+      .then(() => setLoadError(null), failed)
       .finally(() => setLoading(false));
   }, []);
 
@@ -319,66 +333,103 @@ export function ModelPicker({
     try {
       await refreshModels(true);
       setProviders(await api().ai.providers());
+      setLoadError(null);
+    } catch (err) {
+      failed(err);
     } finally {
       setLoading(false);
     }
   };
 
   const chip = (f: Filter, icon: IconName, label: string) => (
-    <button
-      className={`mp-chip ${filters.has(f) ? 'on' : ''}`}
-      aria-pressed={filters.has(f)}
+    <Button
+      size="sm"
+      className="mp-chip"
+      pressed={filters.has(f)}
+      start={<Icon name={icon} size={13} />}
       onClick={() => toggleFilter(f)}
     >
-      <Icon name={icon} size={13} />
       {label}
-    </button>
+    </Button>
   );
 
+  /** The rows of the list (options): ↑/↓/Home/End move between them, Enter chooses. */
+  const onRowKey = (e: KeyboardEvent<HTMLDivElement>, i: number) => {
+    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
+    const last = visible.length - 1;
+    let to: number;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      void choose(visible[i]!);
+      return;
+    } else if (e.key === 'ArrowDown') to = Math.min(last, i + 1);
+    else if (e.key === 'ArrowUp') to = Math.max(0, i - 1);
+    else if (e.key === 'Home') to = 0;
+    else if (e.key === 'End') to = last;
+    else return;
+    e.preventDefault();
+    setIndex(to);
+    list.current?.querySelectorAll<HTMLElement>('[role="option"]')[to]?.focus();
+  };
+
+  const caps = (r: Row) =>
+    [r.tools && t('fTools'), r.vision && t('fVision'), r.reasoning && t('fReasoning')]
+      .filter(Boolean)
+      .join(', ');
+  const optionId = (i: number) => `${listId}-o${i}`;
+  const cardId = (i: number) => `${listId}-c${i}`;
+  const activeId = gridMode ? ordered[index] && cardId(index) : visible[index] && optionId(index);
+
   return (
-    <ModalShell
+    <Modal
       // Esc (wherever the focus is): back from a provider to the grid, then close.
-      onClose={() => (provider ? setProvider(null) : close())}
-      onBackdrop={close}
+      onEscape={() => (provider ? setProvider(null) : close())}
+      onClose={close}
+      size="lg"
       className="model-picker"
-      labelledBy="mp-title"
-    >
-      <div className="mp-head">
-        <div className="mp-title" id="mp-title">
+      title={
+        <span className="mp-title">
           <img src="./logo.svg" alt="" />
           {pick ? pick.title : t('pickModel')}
-        </div>
+        </span>
+      }
+    >
+      <div className="mp-head">
         {pick ? (
           <div className="mp-pick-hint dim">{t('mpPickHint')}</div>
         ) : (
-          <div className="mp-roles" role="tablist">
-            {(['chat', 'agent', 'inline'] as AiRole[]).map((r) => (
-              <button
-                key={r}
-                role="tab"
-                aria-selected={role === r}
-                className={`mp-role ${role === r ? 'on' : ''}`}
-                onClick={() => setRole(r)}
-              >
-                {ROLE_LABEL[r]()}
-                <span className="mp-role-model">
-                  {r === 'chat'
-                    ? (settings.defaultModel ?? t('noModel'))
-                    : (settings.roles[r] ?? t('sameAsChat'))}
-                </span>
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            className="mp-roles"
+            label={t('mpRoles')}
+            value={role}
+            onValueChange={setRole}
+            options={(['chat', 'agent', 'inline'] as AiRole[]).map((r) => ({
+              value: r,
+              label: (
+                <>
+                  <span className="mp-role-name">{ROLE_LABEL[r]()}</span>
+                  <span className="mp-role-model">
+                    {r === 'chat'
+                      ? (settings.defaultModel ?? t('noModel'))
+                      : (settings.roles[r] ?? t('sameAsChat'))}
+                  </span>
+                </>
+              ),
+            }))}
+          />
         )}
-        <button className="modal-x" onClick={close} aria-label={t('close')} title={t('close')}>
-          <Icon name="close" size={16} />
-        </button>
       </div>
 
       <div className="mp-toolbar">
-        <input
+        <Input
           autoFocus
           className="mp-search"
+          type="search"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls={listId}
+          aria-activedescendant={activeId || undefined}
           value={query}
           aria-label={t('searchModels', { n: rows.length - hiddenCount })}
           placeholder={t('searchModels', { n: rows.length - hiddenCount })}
@@ -397,29 +448,27 @@ export function ModelPicker({
             }
           }}
         />
-        <select
+        <Select
           className="mp-sort"
           value={sort}
           onChange={(e) => setSort(e.target.value as Sort)}
-          title={t('sortBy')}
           aria-label={t('sortBy')}
-        >
-          <option value="recommended">{t('sortRecommended')}</option>
-          <option value="price">{t('sortPrice')}</option>
-          <option value="context">{t('sortContext')}</option>
-          <option value="name">{t('sortName')}</option>
-        </select>
-        <button
+          options={[
+            { value: 'recommended', label: t('sortRecommended') },
+            { value: 'price', label: t('sortPrice') },
+            { value: 'context', label: t('sortContext') },
+            { value: 'name', label: t('sortName') },
+          ]}
+        />
+        <IconButton
+          variant="secondary"
+          label={t('refreshModels')}
+          loading={loading}
+          icon={<Icon name="refresh" size={14} />}
           onClick={() => void refresh()}
-          disabled={loading}
-          title={t('refreshModels')}
-          aria-label={t('refreshModels')}
-          aria-busy={loading}
-        >
-          {loading ? '…' : <Icon name="refresh" size={14} />}
-        </button>
+        />
       </div>
-      <div className="mp-chips">
+      <div className="mp-chips" role="group" aria-label={t('mpFilters')}>
         {chip('connected', 'check', t('fConnected'))}
         {chip('fav', 'star', t('fFavorites'))}
         {chip('tools', 'wrench', t('fTools'))}
@@ -429,43 +478,56 @@ export function ModelPicker({
         {chip('cheap', 'dollar', t('fCheap'))}
         {chip('local', 'home', t('fLocal'))}
         {(hiddenCount > 0 || showOld) && (
-          <button
-            className={`mp-chip ${showOld ? 'on' : ''}`}
-            aria-pressed={showOld}
-            onClick={() => setShowOld((v) => !v)}
-            title={t('mpOldHint')}
-          >
-            <Icon name="clock" size={13} />
-            {showOld ? t('mpHideOld') : t('mpShowOld', { n: hiddenCount })}
-          </button>
+          <Tooltip content={t('mpOldHint')}>
+            <Button
+              size="sm"
+              className="mp-chip"
+              pressed={showOld}
+              start={<Icon name="clock" size={13} />}
+              onClick={() => setShowOld((v) => !v)}
+            >
+              {showOld ? t('mpHideOld') : t('mpShowOld', { n: hiddenCount })}
+            </Button>
+          </Tooltip>
         )}
         {pick?.current && (
-          <button
+          <Button
+            size="sm"
             className="mp-chip reset"
+            start={<Icon name="undo" size={13} />}
             onClick={() => {
               close();
               pick.onPick(null);
             }}
           >
-            <Icon name="undo" size={13} /> {t('chatModelDefault')}
-          </button>
+            {t('chatModelDefault')}
+          </Button>
         )}
         {!pick && role !== 'chat' && settings.roles[role] && (
-          <button
+          <Button
+            size="sm"
             className="mp-chip reset"
+            start={<Icon name="undo" size={13} />}
             onClick={async () => {
               await api().ai.setRole(role, null);
               await refreshSettings();
             }}
           >
-            <Icon name="undo" size={13} /> {t('sameAsChat')}
-          </button>
+            {t('sameAsChat')}
+          </Button>
         )}
       </div>
 
       <div className="mp-body">
-        {gridMode ? (
-          <div className="mp-grid" ref={list}>
+        {loadError && !rows.length ? (
+          <PanelState
+            kind="error"
+            message={t('mpLoadError')}
+            detail={loadError}
+            onRetry={() => void refresh()}
+          />
+        ) : gridMode ? (
+          <div className="mp-grid" ref={list} id={listId}>
             {sections.map((g) => (
               <div key={g.key} className="mp-section">
                 <div className="mp-section-title">
@@ -474,8 +536,10 @@ export function ModelPicker({
                 {g.cards.map((p) => {
                   const i = ordered.indexOf(p);
                   return (
-                    <button
+                    <Button
                       key={p.id}
+                      id={cardId(i)}
+                      variant="ghost"
                       className={`mp-card ${i === index ? 'active' : ''} ${p.connected ? 'connected' : ''} ${p.inUse ? 'in-use' : ''}`}
                       onMouseEnter={() => setIndex(i)}
                       onClick={() => setProvider(p.id)}
@@ -502,52 +566,63 @@ export function ModelPicker({
                           )}
                         </span>
                       </span>
-                      <span className="mp-card-go">›</span>
-                    </button>
+                      <span className="mp-card-go" aria-hidden="true">
+                        ›
+                      </span>
+                    </Button>
                   );
                 })}
               </div>
             ))}
-            <button
+            {providerCards.length === 0 &&
+              (loading ? (
+                <PanelState kind="loading" rows={4} label={t('mpLoading')} />
+              ) : (
+                <PanelState kind="empty" title={t('noMatches')} />
+              ))}
+            <Button
+              variant="ghost"
               className="mp-card add"
               onClick={() => setState({ modal: { kind: 'providers' } })}
             >
-              <span className="mp-avatar add">
+              <span className="mp-avatar add" aria-hidden="true">
                 <Icon name="plus" size={20} />
               </span>
               <span className="mp-card-body">
                 <span className="mp-card-name">{t('connectProvider')}</span>
                 <span className="mp-card-meta">{t('allProvidersHint')}</span>
               </span>
-            </button>
-            {providerCards.length === 0 && (
-              <div className="mp-empty">{loading ? '…' : t('noMatches')}</div>
-            )}
+            </Button>
           </div>
         ) : (
-          <div className="mp-list" ref={list}>
+          <div className="mp-list">
             {provider && (
               <div className="mp-crumb">
-                <button onClick={() => setProvider(null)}>
-                  <Icon name="back" size={13} /> {t('providersTitle')}
-                </button>
+                <Button
+                  size="sm"
+                  start={<Icon name="back" size={13} />}
+                  onClick={() => setProvider(null)}
+                >
+                  {t('providersTitle')}
+                </Button>
                 <ProviderLogo id={provider} name={openProvider?.name} size={30} />
                 <span className="mp-crumb-name">{openProvider?.name ?? provider}</span>
                 <span className="dim">{t('nModels', { n: visible.length })}</span>
                 <span className="spacer" />
                 {openProvider && !openProvider.connected && (
-                  <button
-                    className="primary"
+                  <Button
+                    variant="primary"
+                    start={<Icon name="key" size={13} />}
                     onClick={() =>
                       setState({ modal: { kind: 'providers', focus: openProvider.id } })
                     }
                   >
-                    <Icon name="key" size={13} /> {t('connect')} {openProvider.name}
-                  </button>
+                    {t('connect')} {openProvider.name}
+                  </Button>
                 )}
               </div>
             )}
-            <div className="mp-row mp-header">
+            <div className="mp-row mp-header" aria-hidden="true">
               <span />
               <span>{t('model')}</span>
               <span className="num">{t('context')}</span>
@@ -556,66 +631,109 @@ export function ModelPicker({
               <span>{t('capabilities')}</span>
               <span />
             </div>
-            {visible.map((r, i) => (
-              <div
-                key={r.ref}
-                className={`mp-row ${i === index ? 'active' : ''} ${r.ref === effective ? 'current' : ''} ${r.connected ? '' : 'locked'}`}
-                onMouseEnter={() => setIndex(i)}
-                onDoubleClick={() => void choose(r)}
-              >
-                <button
-                  className={`mp-star ${favs.has(r.ref) ? 'on' : ''}`}
-                  onClick={() => toggleFav(r.ref)}
-                  title={t('fFavorites')}
-                  aria-label={`${t('fFavorites')}: ${r.label}`}
-                  aria-pressed={favs.has(r.ref)}
-                >
-                  <Icon name="star" size={14} />
-                </button>
-                <span className="mp-name-row">
-                  <ProviderLogo id={r.provider} name={r.providerName} size={26} />
-                  <span className="mp-name">
-                    <span className="mp-label">
-                      {r.label}
-                      {r.ref === effective && <span className="mp-badge cur">{t('inUse')}</span>}
-                      {r.local && <span className="mp-badge local">{t('fLocal')}</span>}
+            <div ref={list} id={listId} role="listbox" aria-label={t('mpModels')}>
+              {visible.map((r, i) => {
+                const on = i === index;
+                return (
+                  <div
+                    key={r.ref}
+                    id={optionId(i)}
+                    role="option"
+                    aria-selected={on}
+                    // A short name, the numbers as its description: read whole, the row was one
+                    // long sentence ("MO demo en uso Local Mock · demo Gratis Gratis Usar").
+                    aria-label={[
+                      r.label,
+                      r.providerName,
+                      r.ref === effective && t('inUse'),
+                      r.local && t('fLocal'),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                    aria-description={[
+                      `${t('context')} ${fmtCtx(r.context)}`,
+                      r.local
+                        ? t('free')
+                        : `${t('priceIn')} ${fmtPrice(r.inputPrice)}, ${t('priceOut')} ${fmtPrice(r.outputPrice)}`,
+                      caps(r),
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                    tabIndex={on ? 0 : -1}
+                    className={`mp-row ${on ? 'active' : ''} ${r.ref === effective ? 'current' : ''} ${r.connected ? '' : 'locked'}`}
+                    onMouseEnter={() => setIndex(i)}
+                    onClick={() => setIndex(i)}
+                    onDoubleClick={() => void choose(r)}
+                    onKeyDown={(e) => onRowKey(e, i)}
+                  >
+                    <IconButton
+                      size="sm"
+                      className={`mp-star ${favs.has(r.ref) ? 'on' : ''}`}
+                      tabIndex={on ? 0 : -1}
+                      label={`${t('fFavorites')}: ${r.label}`}
+                      tooltip={t('fFavorites')}
+                      pressed={favs.has(r.ref)}
+                      icon={<Icon name="star" size={14} />}
+                      onClick={() => toggleFav(r.ref)}
+                    />
+                    <span className="mp-name-row">
+                      <ProviderLogo id={r.provider} name={r.providerName} size={26} />
+                      <span className="mp-name">
+                        <span className="mp-label">
+                          {r.label}
+                          {r.ref === effective && (
+                            <span className="mp-badge cur">{t('inUse')}</span>
+                          )}
+                          {r.local && <span className="mp-badge local">{t('fLocal')}</span>}
+                        </span>
+                        <span className="mp-id">
+                          {r.providerName} · {r.id}
+                        </span>
+                      </span>
                     </span>
-                    <span className="mp-id">
-                      {r.providerName} · {r.id}
+                    <span className="num">{fmtCtx(r.context)}</span>
+                    <span className="num">{r.local ? t('free') : fmtPrice(r.inputPrice)}</span>
+                    <span className="num">{r.local ? t('free') : fmtPrice(r.outputPrice)}</span>
+                    <span className="mp-caps">
+                      <span className={r.tools ? '' : 'off'} title={t('fTools')} aria-hidden="true">
+                        <Icon name="wrench" size={14} />
+                      </span>
+                      <span
+                        className={r.vision ? '' : 'off'}
+                        title={t('fVision')}
+                        aria-hidden="true"
+                      >
+                        <Icon name="eye" size={14} />
+                      </span>
+                      <span
+                        className={r.reasoning ? '' : 'off'}
+                        title={t('fReasoning')}
+                        aria-hidden="true"
+                      >
+                        <Icon name="thinking" size={14} />
+                      </span>
+                      {caps(r) && <span className="ui-sr-only">{caps(r)}</span>}
                     </span>
-                  </span>
-                </span>
-                <span className="num">{fmtCtx(r.context)}</span>
-                <span className="num">{r.local ? t('free') : fmtPrice(r.inputPrice)}</span>
-                <span className="num">{r.local ? t('free') : fmtPrice(r.outputPrice)}</span>
-                <span className="mp-caps">
-                  <span className={r.tools ? '' : 'off'} title={t('fTools')}>
-                    <Icon name="wrench" size={14} />
-                  </span>
-                  <span className={r.vision ? '' : 'off'} title={t('fVision')}>
-                    <Icon name="eye" size={14} />
-                  </span>
-                  <span className={r.reasoning ? '' : 'off'} title={t('fReasoning')}>
-                    <Icon name="thinking" size={14} />
-                  </span>
-                </span>
-                <button
-                  className={r.connected ? 'primary mp-use' : 'mp-use'}
-                  onClick={() => void choose(r)}
-                >
-                  {r.connected ? (
-                    t('use')
-                  ) : (
-                    <>
-                      <Icon name="key" size={12} /> {t('connect')}
-                    </>
-                  )}
-                </button>
-              </div>
-            ))}
-            {visible.length === 0 && (
-              <div className="mp-empty">{loading ? '…' : t('noMatches')}</div>
-            )}
+                    <Button
+                      size="sm"
+                      tabIndex={on ? 0 : -1}
+                      variant={r.connected ? 'primary' : 'secondary'}
+                      className="mp-use"
+                      start={r.connected ? undefined : <Icon name="key" size={12} />}
+                      onClick={(e) => (e.stopPropagation(), void choose(r))}
+                    >
+                      {r.connected ? t('use') : t('connect')}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+            {visible.length === 0 &&
+              (loading ? (
+                <PanelState kind="loading" rows={6} label={t('mpLoading')} />
+              ) : (
+                <PanelState kind="empty" title={t('noMatches')} />
+              ))}
           </div>
         )}
       </div>
@@ -626,7 +744,7 @@ export function ModelPicker({
           {errors.length > 0 && ' · '}
         </span>
         {errors.map((e) => (
-          <span key={e.provider} className="err" title={e.error}>
+          <span key={e.provider} className="err">
             <Icon name="warning" size={12} />{' '}
             {providers.find((p) => p.id === e.provider)?.name ?? e.provider}: {e.error}
           </span>
@@ -634,6 +752,6 @@ export function ModelPicker({
         <span className="spacer" />
         <span className="dim">↑↓ Enter · {t('doubleClick')}</span>
       </div>
-    </ModalShell>
+    </Modal>
   );
 }

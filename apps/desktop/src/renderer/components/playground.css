@@ -12,38 +12,28 @@
   .pg .spacer {
     flex: 1;
   }
-  .pg button {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .pg button.link {
-    background: none;
-    border: none;
-    padding: 0 2px;
+  /* A link-like ui/Button (a deploy URL): keeps the accent and lets a long URL wrap. */
+  .pg-link {
     color: var(--accent-text);
-    cursor: pointer;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: left;
   }
-  .pg button.link:disabled {
-    color: var(--fg-dim);
-    cursor: default;
-  }
-  .pg button.icon {
-    background: none;
-    border: none;
-    padding: 2px;
-    color: var(--fg-dim);
-    cursor: pointer;
-  }
-  .pg button.icon:hover {
-    color: var(--fg-strong);
-  }
-  .pg button.danger {
+  .pg-danger {
     color: var(--danger);
   }
-  .pg :focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 1px;
+  .pg-view {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pg-inline-error {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--danger);
+    font-size: var(--text-sm);
   }
   .pg .mono,
   .pg pre,
@@ -55,53 +45,34 @@
   .pg-top {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
   }
+  /* The mode tabs are ui/Tabs; they only must not stretch across the bar. */
   .pg-modes {
-    display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-  }
-  .pg-modes button {
-    background: var(--bg-2);
-    border: none;
-    border-right: 1px solid var(--border);
-    padding: 5px 10px;
-    color: var(--fg-dim);
-    cursor: pointer;
-  }
-  .pg-modes button:last-child {
-    border-right: none;
-  }
-  .pg-modes button.on {
-    background: var(--sel-soft);
-    color: var(--fg-strong);
+    flex: none;
+    min-width: 0;
   }
   .pg-templates {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     margin-left: auto;
     flex-wrap: wrap;
   }
-  .pg-templates label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+  .pg-templates-label {
     color: var(--fg-dim);
   }
-  .pg-templates select {
+  .pg-template-select {
     max-width: 220px;
   }
 
   .pg-versions {
     list-style: none;
     margin: 0;
-    padding: 6px 12px;
+    padding: var(--space-1-5) var(--space-3);
     border-bottom: 1px solid var(--border);
     background: var(--bg-2);
     max-height: 180px;
@@ -110,8 +81,8 @@
   .pg-versions li {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 3px 0;
+    gap: calc(var(--space-2) + var(--space-0-5));
+    padding: var(--space-1) 0;
     color: var(--fg-dim);
   }
   .pg-versions strong {
@@ -123,7 +94,7 @@
   }
   .pg-tag {
     font-size: var(--text-xs);
-    padding: 1px 6px;
+    padding: var(--space-0-5) var(--space-1-5);
     border-radius: var(--radius-md);
     background: var(--sel-soft);
     color: var(--fg-strong);
@@ -138,79 +109,57 @@
     width: 320px;
     flex-shrink: 0;
     overflow: auto;
-    padding: 10px 12px;
+    padding: calc(var(--space-2) + var(--space-0-5)) var(--space-3);
     border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: var(--space-3);
     background: var(--bg-2);
   }
   .pg-main {
     flex: 1;
     min-width: 0;
     overflow: auto;
-    padding: 10px 14px;
+    padding: calc(var(--space-2) + var(--space-0-5)) calc(var(--space-3) + var(--space-0-5));
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: calc(var(--space-2) + var(--space-0-5));
   }
   .pg-field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
-  .pg-field > span,
-  .pg-label-row > span {
-    color: var(--fg-strong);
-    font-weight: 600;
-    font-size: var(--text-sm);
-  }
-  .pg-label-row {
+  .pg-field-actions {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    justify-content: flex-end;
   }
-  .pg textarea,
-  .pg input:not([type='checkbox']):not([type='range']),
-  .pg select {
-    background: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    padding: 5px 7px;
-  }
-  .pg textarea {
-    resize: vertical;
-    font: inherit;
-  }
-  .pg textarea.mono {
+  .pg .ui-textarea.mono {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-  }
-  .pg [aria-invalid='true'] {
-    border-color: var(--danger);
   }
   .pg-params,
   .pg-vars {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
-    padding: 6px 10px 10px;
+    padding: var(--space-1-5) calc(var(--space-2) + var(--space-0-5))
+      calc(var(--space-2) + var(--space-0-5));
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .pg-params legend,
   .pg-vars legend {
     color: var(--fg-strong);
     font-weight: 600;
     font-size: var(--text-sm);
-    padding: 0 4px;
+    padding: 0 var(--space-1);
   }
   .pg-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
   }
   .pg-row.end {
@@ -220,26 +169,26 @@
     min-width: 110px;
     color: var(--fg-dim);
   }
-  .pg-row input,
-  .pg-row select {
-    flex: 1;
-    min-width: 120px;
-  }
+
   .pg-knob {
     display: grid;
     grid-template-columns: 1fr 1fr auto;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
+  }
+  /* The native range keeps its own look, without the box of a text field. */
+  .pg .ui-input.pg-range {
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    accent-color: var(--accent);
   }
   .pg-knob output {
     min-width: 36px;
     text-align: right;
     font-variant-numeric: tabular-nums;
-  }
-  .pg-check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
   .pg-hint {
     margin: 0;
@@ -248,47 +197,45 @@
   }
   .pg-hint.err {
     color: var(--danger);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
   }
   .pg-hint.warn {
     color: var(--warn);
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: var(--space-1);
   }
   .pg-muted {
     color: var(--fg-dim);
   }
-  .pg-empty {
-    padding: 30px;
-    color: var(--fg-dim);
-    text-align: center;
-  }
 
   .pg-models {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     flex-wrap: wrap;
     align-items: center;
   }
   .pg-model {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
-  .pg-model select {
+  .pg-model-select {
     max-width: 320px;
   }
   .pg-attach {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     flex-wrap: wrap;
   }
   .pg-chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 4px 2px 8px;
+    gap: var(--space-1);
+    padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-2);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--bg-3);
@@ -300,7 +247,7 @@
 
   .pg-results {
     display: grid;
-    gap: 10px;
+    gap: calc(var(--space-2) + var(--space-0-5));
     grid-template-columns: 1fr;
   }
   .pg-results.n2 {
@@ -323,8 +270,8 @@
   .pg-card > header {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
+    gap: var(--space-1-5);
+    padding: var(--space-1-5) calc(var(--space-2) + var(--space-0-5));
     border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
   }
@@ -335,25 +282,8 @@
     white-space: nowrap;
     max-width: 100%;
   }
-  .pg-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: var(--text-xs);
-    padding: 1px 7px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
-  }
-  .pg-badge.good {
-    color: var(--ok);
-    border-color: var(--ok);
-  }
-  .pg-badge.bad {
-    color: var(--danger);
-    border-color: var(--danger);
-  }
   .pg-output {
-    padding: 8px 10px;
+    padding: var(--space-2) calc(var(--space-2) + var(--space-0-5));
     min-height: 80px;
     max-height: 60vh;
     overflow: auto;
@@ -366,7 +296,7 @@
     margin: 0;
   }
   .pg-reasoning {
-    padding: 4px 10px;
+    padding: var(--space-1) calc(var(--space-2) + var(--space-0-5));
     border-bottom: 1px solid var(--border);
     color: var(--fg-dim);
   }
@@ -375,59 +305,42 @@
   }
   .pg-errors {
     margin: 0;
-    padding: 4px 10px 6px 28px;
+    padding: var(--space-1) calc(var(--space-2) + var(--space-0-5)) var(--space-1-5)
+      calc(var(--space-6) + var(--space-1));
     color: var(--danger);
     font-size: var(--text-sm);
   }
   .pg-tools {
-    padding: 6px 10px;
+    padding: var(--space-1-5) calc(var(--space-2) + var(--space-0-5));
     border-top: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .pg-tools pre {
     background: var(--code-bg);
-    padding: 4px 6px;
+    padding: var(--space-1) var(--space-1-5);
     border-radius: var(--radius-xs);
   }
   .pg-stats {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 14px;
-    padding: 6px 10px;
+    gap: var(--space-1) calc(var(--space-3) + var(--space-0-5));
+    padding: var(--space-1-5) calc(var(--space-2) + var(--space-0-5));
     border-top: 1px solid var(--border);
     color: var(--fg-dim);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }
 
-  .pg-dialog {
-    width: min(460px, 92vw);
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow);
-    padding: 14px 16px;
+  /* Dialogs are ui/Modal (portal): their content is styled without the .pg ancestor. */
+  .pg-dialog-body {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    color: var(--fg);
+    gap: var(--space-3);
   }
-  .pg-dialog.wide {
-    width: min(860px, 94vw);
-  }
-  .pg-dialog h3 {
-    margin: 0;
-    font-size: var(--text-md);
-    color: var(--fg-strong);
-  }
-  .pg-dialog input {
-    background: var(--bg);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-xs);
-    padding: 5px 7px;
+  .pg-code-tabs .ui-tabs-content {
+    padding-top: var(--space-2);
   }
   .pg-code {
     margin: 0;
@@ -436,34 +349,29 @@
     background: var(--code-bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
-    padding: 10px;
+    padding: calc(var(--space-2) + var(--space-0-5));
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     white-space: pre;
-  }
-  .pg-dialog-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
   }
 
   .pg-build {
     flex: 1;
     overflow: auto;
-    padding: 14px;
+    padding: calc(var(--space-3) + var(--space-0-5));
     display: grid;
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 14px;
+    gap: calc(var(--space-3) + var(--space-0-5));
     align-content: start;
   }
   .pg-build section {
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-2);
-    padding: 12px 14px;
+    padding: var(--space-3) calc(var(--space-3) + var(--space-0-5));
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: calc(var(--space-2) + var(--space-0-5));
   }
   .pg-build h3,
   .pg-build h4 {
@@ -471,14 +379,14 @@
     color: var(--fg-strong);
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
   .pg-build h3 {
     font-size: var(--text-md);
   }
   .pg-build h4 {
     font-size: var(--text-sm);
-    margin-top: 4px;
+    margin-top: var(--space-1);
   }
   .pg-path {
     color: var(--fg-dim);
@@ -498,12 +406,12 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .pg-recent li {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .pg-recent li span {
     flex: 1;

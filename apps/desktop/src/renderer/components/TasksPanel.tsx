@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { tabKeyDown } from '../a11y';
 import type { TaskView, TasksStatusView, TasksUsageView } from '../../shared/api';
 import {
   clampParallel,
@@ -8,7 +9,6 @@ import {
   splitDiff,
   taskModel,
   USAGE_WARN_BYTES,
-  type TaskApprovalView,
 } from '../../shared/tasks';
 import { sandboxComplete, sandboxConfines, type SandboxCaps } from '../../shared/sandbox';
 import { confirmDialog } from '../confirm';
@@ -16,6 +16,9 @@ import { errText } from '../errText';
 import { t, type Key } from '../i18n';
 import { api, focusedChat, refreshModels, setState, toast, updatePrefs, useStore } from '../store';
 import { Icon } from './Icon';
+import { QuestionCard } from './AgentPlan';
+import { ApprovalRow } from './chat/ApprovalRow';
+import { watchTasks } from './chat/agentA11y';
 import { ModalShell } from './ModalShell';
 import './tasks-panel.css';
 
@@ -75,10 +78,18 @@ export function useTasks(): TasksStatusView | null {
     let live = true;
     void api()
       .tasks.status()
-      .then((s) => live && setStatus(s))
+      .then((s) => {
+        if (!live) return;
+        // F6.2.3: what was there before is not news.
+        watchTasks(s, true);
+        setStatus(s);
+      })
       .catch(() => undefined);
     const off = api().on((ev) => {
-      if (ev.type === 'tasks') setStatus(ev.status);
+      if (ev.type !== 'tasks') return;
+      // F6.2.3: a new approval (urgent), a question, a task that ended are said.
+      watchTasks(ev.status);
+      setStatus(ev.status);
     });
     return () => {
       live = false;
@@ -410,10 +421,11 @@ export function TasksPanel({
         <section className="tasks-approvals" aria-label={t('taskQuestions')}>
           <div className="tasks-section-title">{t('taskQuestions')}</div>
           {questions.map(({ task: x, p }) => (
-            <TaskQuestion
+            <QuestionCard
               key={`${x.id}:${p.id}`}
-              task={x}
-              p={p}
+              q={p.question!}
+              context={x.title}
+              autoFocus={false}
               onAnswer={(a) => void act(() => api().tasks.answer(x.id, p.id, a))}
             />
           ))}
@@ -432,18 +444,11 @@ export function TasksPanel({
               <span className="tasks-approval-detail" title={p.detail}>
                 {p.detail}
               </span>
-              <button
-                className="primary"
-                onClick={() => void act(() => api().tasks.decide(x.id, p.id, 'approve'))}
-              >
-                {t('approve')}
-              </button>
-              <button onClick={() => void act(() => api().tasks.decide(x.id, p.id, 'always'))}>
-                {t('taskAlways')}
-              </button>
-              <button onClick={() => void act(() => api().tasks.decide(x.id, p.id, 'deny'))}>
-                {t('reject')}
-              </button>
+              <ApprovalRow
+                label={`${x.title}: ${p.name}`}
+                always={{ label: t('taskAlways') }}
+                onDecide={(d) => void act(() => api().tasks.decide(x.id, p.id, d))}
+              />
             </div>
           ))}
         </section>
@@ -588,6 +593,17 @@ const diffClass = (l: string) =>
 /** Opening a task: its terminal (commands and output) and its diff against the base commit. */
 function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
   const [tab, setTab] = useState<'terminal' | 'diff'>('terminal');
+  const tabsId = useId();
+  // The two views are tabs: one Tab stop, ←/→ (Home/End) between them, Enter or Space opens one.
+  // role="tab" is written on each button, where the role checks of a11yStatic can see it.
+  const tabProps = (v: 'terminal' | 'diff') => ({
+    id: `${tabsId}-${v}`,
+    'aria-selected': tab === v,
+    'aria-controls': `${tabsId}-panel`,
+    tabIndex: tab === v ? 0 : -1,
+    onClick: () => setTab(v),
+    onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => tabKeyDown(e, () => setTab(v)),
+  });
   const [output, setOutput] = useState('');
   const [diff, setDiff] = useState<string | null>(null);
   const [n, setN] = useState(0);
@@ -624,14 +640,16 @@ function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
   const files = diff ? splitDiff(diff) : [];
   return (
     <div className="task-detail">
-      <div className="task-detail-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'terminal'} onClick={() => setTab('terminal')}>
-          {t('taskTerminal')}
-        </button>
-        <button role="tab" aria-selected={tab === 'diff'} onClick={() => setTab('diff')}>
-          {t('taskDiff')}
-          {files.length > 0 && ` (${files.length})`}
-        </button>
+      <div className="task-detail-tabs">
+        <div className="task-detail-tablist" role="tablist">
+          <button role="tab" {...tabProps('terminal')}>
+            {t('taskTerminal')}
+          </button>
+          <button role="tab" {...tabProps('diff')}>
+            {t('taskDiff')}
+            {files.length > 0 && ` (${files.length})`}
+          </button>
+        </div>
         <span className="spacer" />
         <button
           aria-label={t('taskRefresh')}
@@ -642,11 +660,23 @@ function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
         </button>
       </div>
       {tab === 'terminal' ? (
-        <pre ref={pre} className="task-terminal" aria-label={t('taskTerminal')}>
+        <pre
+          ref={pre}
+          className="task-terminal"
+          role="tabpanel"
+          id={`${tabsId}-panel`}
+          aria-labelledby={`${tabsId}-terminal`}
+          tabIndex={0}
+        >
           {output.trim() ? output : t('taskNoOutput')}
         </pre>
       ) : (
-        <div className="task-diff" aria-label={t('taskDiff')}>
+        <div
+          className="task-diff"
+          role="tabpanel"
+          id={`${tabsId}-panel`}
+          aria-labelledby={`${tabsId}-diff`}
+        >
           {diff === null ? (
             <p className="tasks-hint">…</p>
           ) : !files.length ? (
@@ -671,65 +701,6 @@ function TaskDetail({ task, live }: { task: TaskView; live: boolean }) {
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-function TaskQuestion({
-  task,
-  p,
-  onAnswer,
-}: {
-  task: TaskView;
-  p: TaskApprovalView;
-  onAnswer: (answer: string[] | null) => void;
-}) {
-  const q = p.question!;
-  const [picked, setPicked] = useState<string[]>([]);
-  const [own, setOwn] = useState('');
-  const toggle = (o: string) =>
-    setPicked((s) => (s.includes(o) ? s.filter((x) => x !== o) : [...s, o]));
-  return (
-    <div className="tasks-question">
-      <div className="tasks-question-head">
-        <span className="tasks-approval-task">{task.title}</span>
-        <span className="tasks-question-text">{q.question}</span>
-      </div>
-      <div className="tasks-question-options" role="group" aria-label={q.question}>
-        {q.options.map((o) =>
-          q.multiple ? (
-            <label key={o} className="check">
-              <input type="checkbox" checked={picked.includes(o)} onChange={() => toggle(o)} />
-              {o}
-            </label>
-          ) : (
-            <button key={o} onClick={() => onAnswer([o])}>
-              {o}
-            </button>
-          ),
-        )}
-      </div>
-      <div className="task-follow">
-        <input
-          value={own}
-          placeholder={t('askOther')}
-          aria-label={t('askOther')}
-          onChange={(e) => setOwn(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && own.trim()) onAnswer([...picked, own.trim()]);
-          }}
-        />
-        {(q.multiple || own.trim()) && (
-          <button
-            className="primary"
-            disabled={!picked.length && !own.trim()}
-            onClick={() => onAnswer([...picked, ...(own.trim() ? [own.trim()] : [])])}
-          >
-            {t('askSend')}
-          </button>
-        )}
-        <button onClick={() => onAnswer(null)}>{t('askSkip')}</button>
-      </div>
     </div>
   );
 }

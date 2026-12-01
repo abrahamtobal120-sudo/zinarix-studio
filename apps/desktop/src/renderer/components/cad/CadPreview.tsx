@@ -3,6 +3,8 @@ import { api, getDoc, openFile, save, toast } from '../../store';
 import { errText } from '../../errText';
 import { askAgent } from '../Chat';
 import { Icon } from '../Icon';
+import { Button, Checkbox, Field, IconButton, Input, Select, Spinner, Tooltip } from '../../ui';
+import { Sash } from '../../layout/Sash';
 import {
   coerceParam,
   parseScadParams,
@@ -18,6 +20,7 @@ import { BEDS, PrintCheck } from './PrintCheck';
 import { SliceBox } from './SliceBox';
 import { ViewTools } from './ViewTools';
 import { tc } from './cadStrings';
+import { t as ti } from '../../i18n';
 import './cad.css';
 
 const WIDTH_KEY = 'zs.cad.width';
@@ -86,7 +89,8 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
       const r = await api().cad.render(key, path, code, valuesRef.current);
       if (n !== seq.current) return;
       if (!r.ok) {
-        if (r.cancelled) return;
+        // Cancelled by the user ("Cancelar"): stop showing "Generando…", keep the last model.
+        if (r.cancelled) return setSt((s) => ({ ...s, busy: false }));
         setSt({ busy: false, error: r.error, messages: r.messages });
         return;
       }
@@ -200,23 +204,19 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
     }
   };
 
-  const startDrag = (e: React.PointerEvent) => {
-    const pane = (e.currentTarget as HTMLElement).parentElement!;
-    const area = pane.parentElement!;
-    const startX = e.clientX;
-    const startW = pane.getBoundingClientRect().width;
-    const move = (ev: PointerEvent) => {
-      const w = Math.min(area.clientWidth - 200, Math.max(260, startW - (ev.clientX - startX)));
-      setWidth(w);
-    };
-    const up = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      setWidth((w) => (localStorage.setItem(WIDTH_KEY, String(Math.round(w))), w));
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
+  // The separator (mouse or arrows): the pane is on the right, so moving it right narrows it.
+  const pane = useRef<HTMLElement>(null);
+  const syncWidth = () => {
+    const w = pane.current?.getBoundingClientRect().width;
+    if (w) setWidth(w);
   };
+  const dragWidth = (delta: number) => {
+    const area = pane.current?.parentElement?.clientWidth ?? Infinity;
+    setWidth((w) => Math.min(area - 200, Math.max(260, w - delta)));
+  };
+  useEffect(() => {
+    if (width) localStorage.setItem(WIDTH_KEY, String(Math.round(width)));
+  }, [width]);
 
   const errors = st.messages.filter((m) => m.severity === 'error');
   const listed = st.messages.filter((m) => m.severity !== 'trace').slice(0, 60);
@@ -243,15 +243,17 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
 
   return (
     <aside
+      ref={pane}
       className="cad-pane"
       style={width ? ({ '--cad-w': `${width}px` } as React.CSSProperties) : undefined}
       aria-label={tc('preview')}
     >
-      <div
+      <Sash
+        dir="x"
         className="cad-split"
-        onPointerDown={startDrag}
-        role="separator"
-        aria-orientation="vertical"
+        label={tc('resize')}
+        onStart={syncWidth}
+        onDrag={dragWidth}
       />
       <div className="cad-toolbar">
         <strong className="cad-title">{tc('preview')}</strong>
@@ -267,64 +269,72 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
         </span>
         <span className="cad-grow" />
         {st.busy ? (
-          <button className="btn ghost cad-small" onClick={() => void api().cad.cancel(key)}>
+          <Button size="sm" onClick={() => void api().cad.cancel(key)}>
             {tc('cancel')}
-          </button>
+          </Button>
         ) : (
-          <button
-            className="btn ghost cad-small"
-            title={tc('renderHint')}
-            onClick={() => void render()}
-          >
-            <Icon name="refresh" /> {tc('render')}
-          </button>
+          <Tooltip content={tc('renderHint')}>
+            <Button size="sm" start={<Icon name="refresh" />} onClick={() => void render()}>
+              {tc('render')}
+            </Button>
+          </Tooltip>
         )}
-        <label className="cad-check" title={tc('autoHint')}>
-          <input
-            type="checkbox"
+        <Tooltip content={tc('autoHint')}>
+          <Checkbox
+            className="cad-check"
+            label={tc('auto')}
             checked={auto}
             onChange={(e) => {
               setAuto(e.target.checked);
               localStorage.setItem(AUTO_KEY, e.target.checked ? '1' : '0');
             }}
           />
-          {tc('auto')}
-        </label>
-        <button className="icon-btn" title={tc('hide')} aria-label={tc('hide')} onClick={onHide}>
-          <Icon name="x" />
-        </button>
+        </Tooltip>
+        <IconButton size="sm" aria-label={tc('hide')} icon={<Icon name="x" />} onClick={onHide} />
       </div>
       <div className="cad-view-wrap">
         <div className="cad-view" ref={host} />
+        {st.busy && shown === 0 && !st.error && (
+          // The toolbar status already says it aloud; this is the picture of it.
+          <div className="cad-overlay" aria-hidden>
+            <Spinner size="sm" /> {tc('rendering')}
+          </div>
+        )}
         <div className="cad-view-btns">
           {views.map(([v, label]) => (
-            <button key={v} className="btn ghost cad-small" onClick={() => viewer.current?.view(v)}>
+            <Button key={v} size="sm" onClick={() => viewer.current?.view(v)}>
               {label}
-            </button>
+            </Button>
           ))}
-          <label className="cad-check">
-            <input type="checkbox" checked={wire} onChange={(e) => setWire(e.target.checked)} />
-            {tc('wire')}
-          </label>
+          <Checkbox
+            className="cad-check"
+            label={tc('wire')}
+            checked={wire}
+            onChange={(e) => setWire(e.target.checked)}
+          />
           <ViewTools viewer={viewer} version={shown} />
         </div>
         {st.error && (
           <div className="cad-error" role="alert">
             <strong>{tc('error')}</strong>
             <span>{st.error}</span>
+            <Button size="sm" className="cad-retry" onClick={() => void render()}>
+              {ti('panelRetry')}
+            </Button>
           </div>
         )}
       </div>
       <div className="cad-side">
         <section className="cad-sec">
-          <button
+          <Button
+            variant="ghost"
             className="cad-sec-head"
             aria-expanded={open.params}
+            start={<Icon name={open.params ? 'chevronDown' : 'chevron'} />}
             onClick={() => setOpen((o) => ({ ...o, params: !o.params }))}
           >
-            <Icon name={open.params ? 'chevronDown' : 'chevron'} /> {tc('params')}{' '}
-            {params.length ? `(${params.length})` : ''}
-          </button>
+            {tc('params')} {params.length ? `(${params.length})` : ''}
+          </Button>
           {open.params &&
             (params.length ? (
               <div className="cad-params">
@@ -345,12 +355,12 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
                 {changed && (
                   <div className="cad-params-actions">
                     <span className="cad-hint">{tc('paramsChanged')}</span>
-                    <button className="btn cad-small" onClick={saveParams}>
+                    <Button variant="primary" size="sm" onClick={saveParams}>
                       {tc('saveParams')}
-                    </button>
-                    <button className="btn ghost cad-small" onClick={() => setValues({})}>
+                    </Button>
+                    <Button size="sm" onClick={() => setValues({})}>
                       {tc('resetParams')}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
@@ -360,27 +370,30 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
         </section>
         {listed.length > 0 && (
           <section className="cad-sec">
-            <button
+            <Button
+              variant="ghost"
               className="cad-sec-head"
               aria-expanded={open.msgs}
+              start={<Icon name={open.msgs ? 'chevronDown' : 'chevron'} />}
               onClick={() => setOpen((o) => ({ ...o, msgs: !o.msgs }))}
             >
-              <Icon name={open.msgs ? 'chevronDown' : 'chevron'} /> {tc('problems')} (
-              {listed.length})
-            </button>
+              {tc('problems')} ({listed.length})
+            </Button>
             {open.msgs && (
               <>
                 <ul className="cad-msgs">
                   {listed.map((m, i) => (
                     <li key={i}>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="sm"
                         className={`cad-msg ${m.severity}`}
                         onClick={() => goTo(m)}
                         disabled={!m.line}
                       >
                         <span className="cad-msg-kind">
                           {m.severity === 'echo' ? (
-                            'ECHO'
+                            tc('echo')
                           ) : (
                             <Icon name={m.severity === 'error' ? 'close' : 'warning'} size={14} />
                           )}
@@ -389,13 +402,14 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
                         {m.line ? (
                           <span className="cad-msg-line">{tc('line', { n: m.line })}</span>
                         ) : null}
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
                 {errors.length > 0 && (
-                  <button
-                    className="btn ghost cad-small"
+                  <Button
+                    size="sm"
+                    start={<Icon name="message" size={13} />}
                     onClick={() =>
                       askAgent(
                         tc('fixAiPrompt', {
@@ -410,8 +424,8 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
                       )
                     }
                   >
-                    <Icon name="message" size={13} /> {tc('fixAi')}
-                  </button>
+                    {tc('fixAi')}
+                  </Button>
                 )}
               </>
             )}
@@ -419,40 +433,36 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
         )}
         {st.report !== undefined && !st.error && (
           <section className="cad-sec">
-            <button
+            <Button
+              variant="ghost"
               className="cad-sec-head"
               aria-expanded={open.print}
+              start={<Icon name={open.print ? 'chevronDown' : 'chevron'} />}
               onClick={() => setOpen((o) => ({ ...o, print: !o.print }))}
             >
-              <Icon name={open.print ? 'chevronDown' : 'chevron'} /> {tc('print')}
-            </button>
+              {tc('print')}
+            </Button>
             {open.print && (
               <>
                 <PrintCheck report={st.report ?? null} units="mm" bed={bed.size} />
-                <label className="cad-field">
-                  <span>{tc('bed')}</span>
-                  <select
+                <Field label={tc('bed')} className="cad-field">
+                  <Select
                     value={bed.id}
                     onChange={(e) => setBed(BEDS.find((b) => b.id === e.target.value) ?? BEDS[0]!)}
-                  >
-                    {BEDS.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.label} mm
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={BEDS.map((b) => ({ value: b.id, label: `${b.label} mm` }))}
+                  />
+                </Field>
                 <div className="cad-export">
                   <span>{exporting ? tc('exporting') : tc('export')}</span>
                   {(['stl', '3mf', 'obj'] as CadFormat[]).map((f) => (
-                    <button
+                    <Button
                       key={f}
-                      className="btn ghost cad-small"
+                      size="sm"
                       disabled={exporting || !!st.error}
                       onClick={() => void exportAs(f)}
                     >
                       {f.toUpperCase()}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </>
@@ -461,13 +471,15 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
         )}
         {st.report !== undefined && !st.error && (
           <section className="cad-sec">
-            <button
+            <Button
+              variant="ghost"
               className="cad-sec-head"
               aria-expanded={open.slice}
+              start={<Icon name={open.slice ? 'chevronDown' : 'chevron'} />}
               onClick={() => setOpen((o) => ({ ...o, slice: !o.slice }))}
             >
-              <Icon name={open.slice ? 'chevronDown' : 'chevron'} /> {tc('slice')}
-            </button>
+              {tc('slice')}
+            </Button>
             {open.slice && (
               <SliceBox
                 path={path}
@@ -495,7 +507,7 @@ function ParamRow({
 }) {
   const id = `cadp-${p.name}`;
   const label = (
-    <label htmlFor={id} className="cad-param-name" title={p.description ?? p.name}>
+    <label htmlFor={id} className="cad-param-name">
       {p.description ?? p.name}
       {changed ? ' •' : ''}
     </label>
@@ -504,29 +516,19 @@ function ParamRow({
     return (
       <div className="cad-param">
         {label}
-        <select
+        <Select
           id={id}
           value={String(value)}
           onChange={(e) => onChange(p.type === 'number' ? Number(e.target.value) : e.target.value)}
-        >
-          {p.options.map((o) => (
-            <option key={String(o.value)} value={String(o.value)}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          options={p.options.map((o) => ({ value: String(o.value), label: o.label }))}
+        />
       </div>
     );
   if (p.type === 'boolean')
     return (
       <div className="cad-param">
         {label}
-        <input
-          id={id}
-          type="checkbox"
-          checked={value === true}
-          onChange={(e) => onChange(e.target.checked)}
-        />
+        <Checkbox id={id} checked={value === true} onChange={(e) => onChange(e.target.checked)} />
       </div>
     );
   if (p.type === 'number') {
@@ -536,7 +538,7 @@ function ParamRow({
         {label}
         <div className="cad-num">
           {ranged && (
-            <input
+            <Input
               type="range"
               aria-label={p.name}
               min={p.min}
@@ -546,7 +548,7 @@ function ParamRow({
               onChange={(e) => onChange(Number(e.target.value))}
             />
           )}
-          <input
+          <Input
             id={id}
             type="number"
             min={p.min}
@@ -563,7 +565,7 @@ function ParamRow({
     return (
       <div className="cad-param">
         {label}
-        <input
+        <Input
           id={id}
           defaultValue={(value as number[]).join(', ')}
           onBlur={(e) => {
@@ -576,7 +578,7 @@ function ParamRow({
   return (
     <div className="cad-param">
       {label}
-      <input
+      <Input
         id={id}
         value={value as string}
         maxLength={p.maxLength}

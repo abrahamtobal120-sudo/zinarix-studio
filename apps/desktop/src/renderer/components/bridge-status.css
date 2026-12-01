@@ -22,20 +22,12 @@
     outline: 1px solid var(--focus);
     outline-offset: -1px;
   }
+  /* The window is a ui/Popover (F6.1.5): it brings its surface, layer and position. */
   .bridge-pop {
-    position: absolute;
-    bottom: calc(100% + var(--space-1));
-    right: 0;
-    z-index: var(--z-dropdown);
     width: 320px;
     padding: var(--space-1);
     display: flex;
     flex-direction: column;
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    box-shadow: var(--elevation-3);
-    color: var(--fg);
   }
   .bridge-hint {
     margin: 4px var(--space-2) 6px;
@@ -61,7 +53,6 @@
   .bridge-opt:hover,
   .bridge-opt:focus-visible {
     background: var(--hover);
-    outline: none;
   }
   .bridge-opt:disabled {
     opacity: 0.5;

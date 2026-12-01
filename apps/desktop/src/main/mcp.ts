@@ -19,7 +19,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ToolDefinition } from '@omni/shared';
 import { registerSecret } from '@omni/security';
-import { childEnv } from './env.js';
+import { childEnv } from './terminal/env.js';
 import { NO_CWD_EXE_SEARCH } from './bin.js';
 
 export const MCP_PROTOCOL = '2025-06-18';

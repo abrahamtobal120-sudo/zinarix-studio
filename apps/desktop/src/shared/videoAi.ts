@@ -9,7 +9,7 @@
  * - Captions: words mapped to timeline time, grouped into cues, written as SRT / WebVTT or
  *   placed on a "Subtítulos" track as ordinary title clips (editable, same preview / export).
  *
- * No Electron, no I/O: main/transcribe.ts runs FFmpeg and the engines, the renderer edits.
+ * No Electron, no I/O: main/video/transcribe.ts runs FFmpeg and the engines, the renderer edits.
  */
 import type { Clip, Transcript, TranscriptWord, VideoProject } from './video.js';
 import {
@@ -629,6 +629,8 @@ export const CAPTION_STYLES: readonly CaptionStyle[] = [
       bold: false,
       italic: false,
       align: 'center',
+      // F6.4.2: a thin outline keeps 4.5:1 over any picture (the shadow alone did not).
+      stroke: { color: '#000000', width: 0.1 },
       shadow: true,
     },
     y: 0.42,

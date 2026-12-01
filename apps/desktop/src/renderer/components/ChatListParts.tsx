@@ -3,7 +3,8 @@ import type { ConversationView } from '../../shared/api';
 import { confirmDialog } from '../confirm';
 import { errText } from '../errText';
 import { t } from '../i18n';
-import { api, toast } from '../store';
+import { api, toastError } from '../store';
+import { PanelState } from '../ui';
 import { Icon } from './Icon';
 import './chat-list.css';
 
@@ -15,7 +16,10 @@ import './chat-list.css';
 /** Rows shown per section before "Ver más". */
 export const CHAT_LIST_LIMIT = 8;
 
-/** Date group of a saved chat: today, yesterday, last 7 days, last 30 days, older. */
+/**
+ * Date group of a saved chat: today, yesterday, last 7 days, last 30 days, older. The one used
+ * by the side list and the history.
+ */
 export function chatBucket(ts: number): string {
   const day = 86_400_000;
   const start = new Date();
@@ -133,12 +137,24 @@ export function DeleteSavedChat({
             await api().ai.deleteConversation(conv.id);
             onDeleted(conv.id);
           } catch (err) {
-            toast(errText(err));
+            toastError(t('histDeleteFailed', { err: errText(err) }));
           }
         })();
       }}
     >
       <Icon name="trash" size={12} />
     </button>
+  );
+}
+
+/** The saved chats of a section could not be read: says so, with "Retry" (never as empty). */
+export function SavedLoadError({ onRetry }: { onRetry: () => void }) {
+  return (
+    <PanelState
+      kind="error"
+      className="chat-list-error"
+      message={t('chatSavedLoadFailed')}
+      onRetry={onRetry}
+    />
   );
 }

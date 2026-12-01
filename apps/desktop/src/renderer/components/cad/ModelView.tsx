@@ -7,6 +7,8 @@ import { api } from '../../store';
 import { errText } from '../../errText';
 import { askAgent } from '../Chat';
 import { Icon } from '../Icon';
+import { Button, Checkbox, Field, Select, Spinner, Tooltip } from '../../ui';
+import { t as ti } from '../../i18n';
 import { analyzeMesh, parseObj, parseOff, parseStl, type MeshReport } from '../../../shared/mesh3d';
 import { MeshViewer, type ViewName } from './meshViewer';
 import { BEDS, PrintCheck } from './PrintCheck';
@@ -138,22 +140,29 @@ export function ModelView({ path }: { path: string }) {
         <strong className="cad-title">{name}</strong>
         <span className="cad-grow" />
         {views.map(([v, label]) => (
-          <button key={v} className="btn ghost cad-small" onClick={() => viewer.current?.view(v)}>
+          <Button key={v} size="sm" onClick={() => viewer.current?.view(v)}>
             {label}
-          </button>
+          </Button>
         ))}
-        <label className="cad-check">
-          <input type="checkbox" checked={wire} onChange={(ev) => setWire(ev.target.checked)} />
-          {tc('wire')}
-        </label>
+        <Checkbox
+          className="cad-check"
+          label={tc('wire')}
+          checked={wire}
+          onChange={(ev) => setWire(ev.target.checked)}
+        />
         {e !== 'stl' && e !== 'off' && (
-          <label className="cad-check" title="Y up / Z up">
-            <input type="checkbox" checked={yUp} onChange={(ev) => setYUp(ev.target.checked)} />Y ↑
-          </label>
+          <Tooltip content={tc('yUpHint')}>
+            <Checkbox
+              className="cad-check"
+              label={tc('yUp')}
+              checked={yUp}
+              onChange={(ev) => setYUp(ev.target.checked)}
+            />
+          </Tooltip>
         )}
-        <button className="btn ghost cad-small" onClick={() => setReload((n) => n + 1)}>
+        <Button size="sm" onClick={() => setReload((n) => n + 1)}>
           {tc('render')}
-        </button>
+        </Button>
       </div>
       <div className="cad-model-body">
         <div className="cad-view-wrap">
@@ -161,10 +170,17 @@ export function ModelView({ path }: { path: string }) {
           <div className="cad-view-btns">
             <ViewTools viewer={viewer} version={shown} units={units} />
           </div>
-          {state.loading && <div className="cad-overlay">{tc('loadingModel')}</div>}
+          {state.loading && (
+            <div className="cad-overlay" role="status">
+              <Spinner size="sm" /> {tc('loadingModel')}
+            </div>
+          )}
           {state.error && (
             <div className="cad-error" role="alert">
-              {tc('loadFail', { err: state.error })}
+              <span>{tc('loadFail', { err: state.error })}</span>
+              <Button size="sm" className="cad-retry" onClick={() => setReload((n) => n + 1)}>
+                {ti('panelRetry')}
+              </Button>
             </div>
           )}
         </div>
@@ -172,36 +188,34 @@ export function ModelView({ path }: { path: string }) {
           <section className="cad-sec">
             <div className="cad-sec-head static">{tc('print')}</div>
             <PrintCheck report={state.report ?? null} units={units} bed={bed.size} />
-            <label className="cad-field">
-              <span>{tc('units')}</span>
-              <select value={units} onChange={(ev) => setUnits(ev.target.value as 'mm' | 'm')}>
-                <option value="mm">{tc('mm')}</option>
-                <option value="m">{tc('m')}</option>
-              </select>
-            </label>
-            <label className="cad-field">
-              <span>{tc('bed')}</span>
-              <select
+            <Field label={tc('units')} className="cad-field">
+              <Select
+                value={units}
+                onChange={(ev) => setUnits(ev.target.value as 'mm' | 'm')}
+                options={[
+                  { value: 'mm', label: tc('mm') },
+                  { value: 'm', label: tc('m') },
+                ]}
+              />
+            </Field>
+            <Field label={tc('bed')} className="cad-field">
+              <Select
                 value={bed.id}
                 onChange={(ev) => setBed(BEDS.find((b) => b.id === ev.target.value) ?? BEDS[0]!)}
-              >
-                {BEDS.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.label} mm
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="btn ghost cad-small"
+                options={BEDS.map((b) => ({ value: b.id, label: `${b.label} mm` }))}
+              />
+            </Field>
+            <Button
+              size="sm"
+              start={<Icon name="message" size={13} />}
               onClick={() =>
                 askAgent(
                   tc('checkAiPrompt', { file: path, units: units === 'm' ? ' (units "m")' : '' }),
                 )
               }
             >
-              <Icon name="message" size={13} /> {tc('askAi')}
-            </button>
+              {tc('askAi')}
+            </Button>
           </section>
           {SLICEABLE.test(path) && (
             <section className="cad-sec">

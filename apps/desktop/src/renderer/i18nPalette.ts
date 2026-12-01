@@ -28,6 +28,24 @@ const es = {
   palScopeSymbols: 'símbolos',
   palScopeChats: 'chats',
   palScopeLine: 'línea',
+  // Rediseño F3.2.1
+  palSuggested: 'Sugeridos',
+  palPageTheme: 'Elige un tema (se ve al recorrerlos)',
+  palPageModel: 'Elige el modelo predeterminado',
+  palPageLanguage: 'Elige el idioma',
+  palBack: 'Retroceso con el campo vacío vuelve a los comandos',
+  palCurrent: 'actual',
+  palNoModels: 'No hay modelos de chat conectados',
+  palLangEs: 'Español',
+  palLangEn: 'English',
+  palReload: 'reinicia la ventana',
+  palKeyMove: 'moverse',
+  palKeyOpen: 'abrir',
+  palKeySide: 'abrir al lado',
+  palKeyClose: 'cerrar',
+  palKeysLabel: 'Teclas',
+  palScopesLabel: 'Buscar en',
+  palEmptyHint: 'Prueba otro prefijo: > comandos, @ símbolos, # chats, : línea',
 };
 
 type PalKey = keyof typeof es;
@@ -59,6 +77,24 @@ const en: Record<PalKey, string> = {
   palScopeSymbols: 'symbols',
   palScopeChats: 'chats',
   palScopeLine: 'line',
+  // Rediseño F3.2.1
+  palSuggested: 'Suggested',
+  palPageTheme: 'Pick a theme (previewed as you move)',
+  palPageModel: 'Pick the default model',
+  palPageLanguage: 'Pick the language',
+  palBack: 'Backspace with the field empty goes back to the commands',
+  palCurrent: 'current',
+  palNoModels: 'No chat models connected',
+  palLangEs: 'Español',
+  palLangEn: 'English',
+  palReload: 'reloads the window',
+  palKeyMove: 'move',
+  palKeyOpen: 'open',
+  palKeySide: 'open to the side',
+  palKeyClose: 'close',
+  palKeysLabel: 'Keys',
+  palScopesLabel: 'Search in',
+  palEmptyHint: 'Try another prefix: > commands, @ symbols, # chats, : line',
 };
 
 export function tpal(key: PalKey, vars: Record<string, string | number> = {}): string {

@@ -3,6 +3,21 @@ import { confirmDialog } from '../../confirm';
 import { openLink } from '../../links';
 import { api, toast, useStore } from '../../store';
 import { Icon } from '../Icon';
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  PanelState,
+  Select,
+  Spinner,
+  Tabs,
+  Textarea,
+  Tooltip,
+  type BadgeTone,
+} from '../../ui';
 import { runInTerminal } from '../Terminal';
 import { AnsiText } from '../notebook/Ansi';
 import type {
@@ -49,6 +64,8 @@ const errText = (e: unknown) =>
 
 export function DockerPanel() {
   const [status, setStatus] = useState<DockerStatus | null>(null);
+  // A failed query (not "Docker is missing"): shown as an error with a retry, never as empty.
+  const [queryErr, setQueryErr] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('containers');
   const [containers, setContainers] = useState<DockerContainer[]>([]);
   const [images, setImages] = useState<DockerImage[]>([]);
@@ -61,30 +78,37 @@ export function DockerPanel() {
   const [query, setQuery] = useState('');
 
   const refresh = useCallback(async () => {
-    const st = await api()
-      .docker.status()
-      .catch((): DockerStatus => ({ state: 'missing' }));
+    let st: DockerStatus;
+    try {
+      st = await api().docker.status();
+    } catch (e) {
+      setQueryErr(errText(e));
+      return;
+    }
     setStatus(st);
-    if (st.state !== 'running') return;
+    if (st.state !== 'running') {
+      setQueryErr(null);
+      return;
+    }
     setStarting(false);
+    let failure: string | null = null;
+    const list = <T,>(p: Promise<T[]>): Promise<T[] | null> =>
+      p.catch((e: unknown) => {
+        failure ??= errText(e);
+        return null;
+      });
     const [c, i, v, n] = await Promise.all([
-      api()
-        .docker.containers()
-        .catch(() => []),
-      api()
-        .docker.images()
-        .catch(() => []),
-      api()
-        .docker.volumes()
-        .catch(() => []),
-      api()
-        .docker.networks()
-        .catch(() => []),
+      list(api().docker.containers()),
+      list(api().docker.images()),
+      list(api().docker.volumes()),
+      list(api().docker.networks()),
     ]);
-    setContainers(c);
-    setImages(i);
-    setVolumes(v);
-    setNetworks(n);
+    setQueryErr(failure);
+    // A list that failed keeps its last good value.
+    if (c) setContainers(c);
+    if (i) setImages(i);
+    if (v) setVolumes(v);
+    if (n) setNetworks(n);
   }, []);
 
   // Every 5 s while running (state changes from outside: compose, the terminal, the AI);
@@ -171,66 +195,99 @@ export function DockerPanel() {
           )}
         </span>
         <span className="sidebar-actions">
-          <button title={tk('refresh')} aria-label={tk('refresh')} onClick={() => void refresh()}>
-            <Icon name="refresh" size={15} />
-          </button>
+          <IconButton
+            label={tk('refresh')}
+            icon={<Icon name="refresh" size={15} />}
+            onClick={() => void refresh()}
+          />
         </span>
       </div>
-      {!status ? (
-        <div className="dk-empty">{tk('loading')}</div>
+      {queryErr !== null && (!status || status.state === 'running') ? (
+        <PanelState
+          kind="error"
+          message={tk('queryFailed')}
+          detail={queryErr}
+          onRetry={() => void refresh()}
+        />
+      ) : !status ? (
+        <PanelState kind="loading" label={tk('loading')} />
       ) : status.state === 'missing' ? (
-        <div className="dk-empty">
-          <p>{tk('missing')}</p>
-          <button
-            className="btn"
-            onClick={() => openLink('https://www.docker.com/products/docker-desktop/')}
-          >
-            {tk('getDocker')}
-          </button>
+        // Without Docker the panel cannot work: an error with what to do, never "nothing here".
+        <PanelState
+          kind="error"
+          message={tk('missing')}
+          onRetry={() => void refresh()}
+          action={
+            <Button
+              variant="primary"
+              start={<Icon name="external" size={13} />}
+              onClick={() => openLink('https://www.docker.com/products/docker-desktop/')}
+            >
+              {tk('getDocker')}
+            </Button>
+          }
+        />
+      ) : status.state === 'stopped' && starting ? (
+        <div className="dk-starting" role="status">
+          <Spinner size="sm" /> {tk('starting')}
         </div>
       ) : status.state === 'stopped' ? (
-        <div className="dk-empty">
-          <p>{tk(starting ? 'starting' : 'stopped')}</p>
-          {status.canStart && !starting && (
-            <button
-              className="btn"
-              onClick={() =>
-                void api()
-                  .docker.startDesktop()
-                  .then(() => setStarting(true))
-                  .catch((e) => toast(errText(e)))
-              }
-            >
-              {tk('startDesktop')}
-            </button>
-          )}
-        </div>
+        <PanelState
+          kind="error"
+          message={tk('stopped')}
+          onRetry={() => void refresh()}
+          action={
+            status.canStart && (
+              <Button
+                variant="primary"
+                onClick={() =>
+                  void api()
+                    .docker.startDesktop()
+                    .then(() => setStarting(true))
+                    .catch((e) => toast(errText(e)))
+                }
+              >
+                {tk('startDesktop')}
+              </Button>
+            )
+          }
+        />
       ) : (
         <>
-          <div className="dk-tabs" role="tablist">
-            {(['containers', 'images', 'volumes', 'networks', 'compose', 'disk'] as Tab[]).map(
-              (k) => (
-                <button
-                  key={k}
-                  role="tab"
-                  aria-selected={tab === k}
-                  className={`dk-tab ${tab === k ? 'on' : ''}`}
-                  onClick={() => setTab(k)}
-                >
-                  {tk(k)}
-                  {k === 'containers' && containers.length ? (
-                    <span className="dk-count">
-                      {containers.filter((c) => c.state === 'running').length}/{containers.length}
-                    </span>
-                  ) : null}
-                </button>
-              ),
-            )}
-          </div>
+          <Tabs
+            className="dk-tabs"
+            label={tk('title')}
+            value={tab}
+            onValueChange={(v) => setTab(v as Tab)}
+            panelId="dk-body"
+            items={(
+              ['containers', 'images', 'volumes', 'networks', 'compose', 'disk'] as Tab[]
+            ).map((k) => ({
+              value: k,
+              id: `dk-tab-${k}`,
+              label: tk(k),
+              ...(k === 'containers' && containers.length
+                ? {
+                    badge: (
+                      <span
+                        className="dk-count"
+                        aria-label={tk('runningOf', {
+                          n: containers.filter((c) => c.state === 'running').length,
+                          total: containers.length,
+                        })}
+                      >
+                        {containers.filter((c) => c.state === 'running').length}/{containers.length}
+                      </span>
+                    ),
+                  }
+                : {}),
+            }))}
+          />
           {searchable && (
             <div className="dk-search">
               <Icon name="search" size={13} />
-              <input
+              <Input
+                type="search"
                 value={query}
                 placeholder={tk('search')}
                 aria-label={tk('search')}
@@ -240,14 +297,14 @@ export function DockerPanel() {
             </div>
           )}
           {busy && (
-            <div className="dk-busy">
-              {tk('working')} {busy}
+            <div className="dk-busy" role="status">
+              <Spinner size="sm" /> {tk('working')} {busy}
             </div>
           )}
-          <div className="dk-body">
+          <div className="dk-body" id="dk-body" role="tabpanel" aria-labelledby={`dk-tab-${tab}`}>
             {tab === 'containers' &&
               (containers.length && !cs.length ? (
-                <div className="dk-empty">{tk('noMatch')}</div>
+                <NoMatch onClear={() => setQuery('')} />
               ) : (
                 <Containers
                   list={cs}
@@ -266,6 +323,7 @@ export function DockerPanel() {
                 disabled={!!busy}
                 onRun={(image) => setView({ kind: 'run', image })}
                 onJob={(title, job) => setView({ kind: 'job', title, job })}
+                onClearSearch={() => setQuery('')}
               />
             )}
             {tab === 'volumes' &&
@@ -296,9 +354,22 @@ export function DockerPanel() {
                     />
                   </div>
                 ))
+              ) : volumes.length ? (
+                <NoMatch onClear={() => setQuery('')} />
               ) : (
-                <div className="dk-empty">{tk(volumes.length ? 'noMatch' : 'noVolumes')}</div>
+                <PanelState
+                  kind="empty"
+                  icon={<Icon name="database" size={20} />}
+                  title={tk('noVolumes')}
+                />
               ))}
+            {tab === 'networks' && !networks.length && (
+              <PanelState
+                kind="empty"
+                icon={<Icon name="link" size={20} />}
+                title={tk('noNetworks')}
+              />
+            )}
             {tab === 'networks' &&
               networks.map((n) => (
                 <div className="dk-row" key={n.id}>
@@ -332,17 +403,68 @@ function RowBtn({
   disabled?: boolean;
 }) {
   return (
-    <button
-      className="icon-btn dk-btn"
-      title={label}
-      aria-label={label}
+    <IconButton
+      size="sm"
+      className="dk-btn"
+      label={label}
+      icon={<Icon name={icon} size={14} />}
       disabled={disabled}
       onClick={onClick}
-    >
-      <Icon name={icon} size={14} />
-    </button>
+    />
   );
 }
+
+function NoMatch({ onClear }: { onClear: () => void }) {
+  return (
+    <PanelState
+      kind="empty"
+      icon={<Icon name="search" size={20} />}
+      title={tk('noMatch')}
+      action={<Button onClick={onClear}>{tk('clearSearch')}</Button>}
+    />
+  );
+}
+
+/** State of a container as a word with an icon and a tone: never color alone. */
+const STATE_LOOK: Record<string, { tone: BadgeTone; icon: Parameters<typeof Icon>[0]['name'] }> = {
+  running: { tone: 'ok', icon: 'play' },
+  paused: { tone: 'warn', icon: 'pause' },
+  restarting: { tone: 'warn', icon: 'refresh' },
+  dead: { tone: 'danger', icon: 'warning' },
+  exited: { tone: 'neutral', icon: 'stop' },
+  created: { tone: 'neutral', icon: 'plus' },
+  removing: { tone: 'warn', icon: 'trash' },
+};
+const STATE_KEY: Record<string, KeyDk> = {
+  running: 'stRunning',
+  paused: 'stPaused',
+  restarting: 'stRestarting',
+  dead: 'stDead',
+  exited: 'stExited',
+  created: 'stCreated',
+  removing: 'stRemoving',
+};
+
+function StateBadge({ state }: { state: string }) {
+  const look = STATE_LOOK[state] ?? { tone: 'neutral' as const, icon: 'info' as const };
+  const key = STATE_KEY[state];
+  return (
+    <Badge tone={look.tone} icon={<Icon name={look.icon} size={10} />} className="dk-state">
+      {key ? tk(key) : state}
+    </Badge>
+  );
+}
+
+const HEALTH_LOOK: Record<string, { tone: BadgeTone; icon: Parameters<typeof Icon>[0]['name'] }> = {
+  healthy: { tone: 'ok', icon: 'check' },
+  unhealthy: { tone: 'danger', icon: 'warning' },
+  starting: { tone: 'warn', icon: 'clock' },
+};
+const HEALTH_KEY: Record<string, KeyDk> = {
+  healthy: 'hHealthy',
+  unhealthy: 'hUnhealthy',
+  starting: 'hStarting',
+};
 
 /** "0.0.0.0:8080->80/tcp, [::]:8080->80/tcp" → [8080]. */
 function hostPorts(ports: string): number[] {
@@ -369,7 +491,14 @@ function Containers({
   onDetails: (name: string) => void;
   disabled: boolean;
 }) {
-  if (!list.length) return <div className="dk-empty">{tk('noContainers')}</div>;
+  if (!list.length)
+    return (
+      <PanelState
+        kind="empty"
+        icon={<Icon name="package" size={20} />}
+        title={tk('noContainers')}
+      />
+    );
   const groups = new Map<string, DockerContainer[]>();
   for (const c of list) {
     const k = c.project ?? '';
@@ -397,15 +526,20 @@ function Containers({
             const cpu = st ? Number.parseFloat(st.cpu) : NaN;
             return (
               <div className="dk-row" key={c.id}>
-                <span className={`dk-dot dk-${c.state}`} title={c.state} />
                 <div className="dk-main">
-                  <button
-                    className="dk-name dk-link"
-                    title={`${tk('details')}: ${c.name} (${c.id})`}
-                    onClick={() => onDetails(c.name)}
-                  >
-                    {c.name}
-                  </button>
+                  <div className="dk-name-row">
+                    <Tooltip content={`${tk('details')}: ${c.name} (${c.id})`}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="dk-name dk-link"
+                        onClick={() => onDetails(c.name)}
+                      >
+                        {c.name}
+                      </Button>
+                    </Tooltip>
+                    <StateBadge state={c.state} />
+                  </div>
                   <div className="dk-sub" title={c.command}>
                     {c.image} · {c.status}
                   </div>
@@ -425,14 +559,17 @@ function Containers({
                   {hostPorts(c.ports).length > 0 && (
                     <div className="dk-ports">
                       {hostPorts(c.ports).map((p) => (
-                        <button
-                          key={p}
-                          className="dk-port"
-                          title={tk('openPort')}
-                          onClick={() => openLink(`http://localhost:${p}`)}
-                        >
-                          :{p}
-                        </button>
+                        <Tooltip key={p} content={tk('openPort')}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="dk-port"
+                            aria-label={tk('openPortN', { port: p })}
+                            onClick={() => openLink(`http://localhost:${p}`)}
+                          >
+                            :{p}
+                          </Button>
+                        </Tooltip>
                       ))}
                     </div>
                   )}
@@ -504,6 +641,7 @@ function Images({
   disabled,
   onRun,
   onJob,
+  onClearSearch,
 }: {
   list: DockerImage[];
   total: number;
@@ -511,6 +649,7 @@ function Images({
   disabled: boolean;
   onRun: (image: string) => void;
   onJob: (title: string, job: DockerJob) => void;
+  onClearSearch: () => void;
 }) {
   const [pull, setPull] = useState('');
   const root = useStore((s) => s.workspace?.root);
@@ -549,37 +688,36 @@ function Images({
   return (
     <>
       <div className="dk-form-row">
-        <input
+        <Input
           value={pull}
           placeholder={tk('pullPlaceholder')}
           aria-label={tk('pullImage')}
           onChange={(e) => setPull(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && doPull()}
         />
-        <button className="btn" disabled={!pull.trim()} onClick={doPull}>
-          <Icon name="download" size={12} /> {tk('pull1')}
-        </button>
+        <Button disabled={!pull.trim()} start={<Icon name="download" size={12} />} onClick={doPull}>
+          {tk('pull1')}
+        </Button>
       </div>
       {root && files.length > 0 && (
         <details className="dk-build">
           <summary>{tk('build')}</summary>
           <div className="dk-build-body">
-            <select value={file} aria-label="Dockerfile" onChange={(e) => setFile(e.target.value)}>
-              {files.map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </select>
-            <input
-              value={tag}
-              aria-label={tk('buildTag')}
-              title={tk('buildTag')}
-              onChange={(e) => setTag(e.target.value)}
-            />
-            <button
-              className="btn"
+            <Field label="Dockerfile">
+              <Select value={file} onChange={(e) => setFile(e.target.value)}>
+                {files.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label={tk('buildTag')}>
+              <Input value={tag} onChange={(e) => setTag(e.target.value)} spellCheck={false} />
+            </Field>
+            <Button
               disabled={!file || !tag.trim()}
+              start={<Icon name="package" size={12} />}
               onClick={() =>
                 onJob(`${tk('build1')} ${tag.trim()}`, {
                   kind: 'build',
@@ -588,13 +726,21 @@ function Images({
                 })
               }
             >
-              <Icon name="package" size={12} /> {tk('build1')}
-            </button>
+              {tk('build1')}
+            </Button>
           </div>
         </details>
       )}
       {!list.length ? (
-        <div className="dk-empty">{tk(total ? 'noMatch' : 'noImages')}</div>
+        total ? (
+          <NoMatch onClear={onClearSearch} />
+        ) : (
+          <PanelState
+            kind="empty"
+            icon={<Icon name="package" size={20} />}
+            title={tk('noImages')}
+          />
+        )
       ) : (
         list.map((i) => {
           const ref = i.repository === '<none>' ? i.id : `${i.repository}:${i.tag}`;
@@ -671,66 +817,71 @@ function RunView({ image, onBack }: { image: string; onBack: () => void }) {
   return (
     <SubView title={tk('runTitle', { image })} onBack={onBack}>
       <div className="dk-form">
-        <label>
-          {tk('rName')}
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="mi-servicio" />
-        </label>
-        <label>
-          {tk('rPorts')}
-          <input
+        <Field label={tk('rName')}>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="mi-servicio" />
+        </Field>
+        <Field label={tk('rPorts')}>
+          <Input
             value={ports}
             onChange={(e) => setPorts(e.target.value)}
             placeholder={tk('rPortsPh')}
           />
-        </label>
-        <label>
-          {tk('rEnv')}
-          <textarea
+        </Field>
+        <Field label={tk('rEnv')}>
+          <Textarea
+            className="dk-mono"
             rows={3}
             value={env}
             onChange={(e) => setEnv(e.target.value)}
             placeholder="POSTGRES_PASSWORD=dev"
             spellCheck={false}
           />
-        </label>
-        <label>
-          {tk('rVolumes')}
-          <textarea
+        </Field>
+        <Field
+          label={tk('rVolumes')}
+          hint={
+            mounts.length > 0 && (
+              <span className="dk-warn">
+                <Icon name="warning" size={12} /> {tk('rHostWarn', { list: mounts.join(', ') })}
+              </span>
+            )
+          }
+        >
+          <Textarea
+            className="dk-mono"
             rows={2}
             value={vols}
             onChange={(e) => setVols(e.target.value)}
             placeholder="datos:/var/lib/data"
             spellCheck={false}
           />
-        </label>
-        {mounts.length > 0 && (
-          <div className="dk-warn">{tk('rHostWarn', { list: mounts.join(', ') })}</div>
-        )}
-        <label>
-          {tk('rCommand')}
-          <input value={command} onChange={(e) => setCommand(e.target.value)} spellCheck={false} />
-        </label>
-        <label className="dk-inline">
-          {tk('rRestart')}
-          <select value={restart} onChange={(e) => setRestart(e.target.value as typeof restart)}>
-            {(['no', 'always', 'unless-stopped', 'on-failure'] as const).map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="dk-inline">
-          <input type="checkbox" checked={rm} onChange={(e) => setRm(e.target.checked)} />{' '}
-          {tk('rRm')}
-        </label>
+        </Field>
+        <Field label={tk('rCommand')}>
+          <Input value={command} onChange={(e) => setCommand(e.target.value)} spellCheck={false} />
+        </Field>
+        <Field label={tk('rRestart')}>
+          <Select
+            value={restart}
+            onChange={(e) => setRestart(e.target.value as typeof restart)}
+            options={(['no', 'always', 'unless-stopped', 'on-failure'] as const).map((r) => ({
+              value: r,
+              label: r,
+            }))}
+          />
+        </Field>
+        <Checkbox label={tk('rRm')} checked={rm} onCheckedChange={setRm} />
         <div className="dk-form-btns">
-          <button className="btn" disabled={working} onClick={() => void start()}>
-            <Icon name="play" size={12} /> {working ? tk('working') : tk('rStart')}
-          </button>
-          <button className="btn ghost" onClick={onBack}>
+          <Button
+            variant="primary"
+            loading={working}
+            start={<Icon name="play" size={12} />}
+            onClick={() => void start()}
+          >
+            {working ? tk('working') : tk('rStart')}
+          </Button>
+          <Button variant="ghost" onClick={onBack}>
             {tk('rCancel')}
-          </button>
+          </Button>
         </div>
       </div>
     </SubView>
@@ -751,6 +902,7 @@ function DetailsView({
   const [d, setD] = useState<DockerDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reveal, setReveal] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let alive = true;
     const load = () =>
@@ -764,7 +916,7 @@ function DetailsView({
       alive = false;
       clearInterval(t);
     };
-  }, [name]);
+  }, [name, attempt]);
   const row = (label: string, value: ReactNode) => (
     <div className="dk-kv">
       <span className="dk-k">{label}</span>
@@ -778,38 +930,46 @@ function DetailsView({
       onBack={onBack}
       extra={
         <>
-          <button className="icon-btn" title={tk('logs')} aria-label={tk('logs')} onClick={onLogs}>
-            <Icon name="scroll" size={15} />
-          </button>
+          <IconButton label={tk('logs')} icon={<Icon name="scroll" size={15} />} onClick={onLogs} />
           {d?.state === 'running' && (
-            <button
-              className="icon-btn"
-              title={tk('terminal')}
-              aria-label={tk('terminal')}
+            <IconButton
+              label={tk('terminal')}
+              icon={<Icon name="terminal" size={15} />}
               onClick={() => void runInTerminal(`docker exec -it ${name} sh`)}
-            >
-              <Icon name="terminal" size={15} />
-            </button>
+            />
           )}
         </>
       }
     >
       {error && !d ? (
-        <div className="dk-empty">{tk('failed', { err: error })}</div>
+        <PanelState
+          kind="error"
+          message={tk('detailsFailed')}
+          detail={error}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
       ) : !d ? (
-        <div className="dk-empty">{tk('loading')}</div>
+        <PanelState kind="loading" label={tk('loading')} rows={6} />
       ) : (
         <div className="dk-details">
           {row(tk('dImage'), d.image)}
           {row(
             tk('dState'),
             <>
-              <span className={`dk-dot dk-${d.state}`} /> {d.state}
+              <StateBadge state={d.state} />
               {d.state !== 'running' && d.exitCode != null ? ` · ${tk('dExit')} ${d.exitCode}` : ''}
             </>,
           )}
           {d.health &&
-            row(tk('dHealth'), <span className={`dk-health dk-h-${d.health}`}>{d.health}</span>)}
+            row(
+              tk('dHealth'),
+              <Badge
+                tone={HEALTH_LOOK[d.health]?.tone ?? 'neutral'}
+                icon={<Icon name={HEALTH_LOOK[d.health]?.icon ?? 'info'} size={10} />}
+              >
+                {HEALTH_KEY[d.health] ? tk(HEALTH_KEY[d.health]!) : d.health}
+              </Badge>,
+            )}
           {d.startedAt &&
             !d.startedAt.startsWith('0001') &&
             row(tk('dStarted'), new Date(d.startedAt).toLocaleString())}
@@ -825,13 +985,17 @@ function DetailsView({
                   <div className="dk-kv" key={p.container + p.host}>
                     <span className="dk-v">
                       {p.host ? (
-                        <button
-                          className="dk-port"
-                          title={tk('openPort')}
-                          onClick={() => openLink(`http://localhost:${host}`)}
-                        >
-                          {p.host}
-                        </button>
+                        <Tooltip content={tk('openPort')}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="dk-port"
+                            aria-label={tk('openPortN', { port: p.host })}
+                            onClick={() => openLink(`http://localhost:${host}`)}
+                          >
+                            {p.host}
+                          </Button>
+                        </Tooltip>
                       ) : (
                         <span className="dk-dim">—</span>
                       )}{' '}
@@ -860,9 +1024,15 @@ function DetailsView({
           <h4>
             {tk('dEnv')}
             {d.env.some((e) => secretKey(e.key)) && (
-              <button className="dk-mini-btn" onClick={() => setReveal((r) => !r)}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="dk-mini-btn"
+                start={<Icon name="eye" size={12} />}
+                onClick={() => setReveal((r) => !r)}
+              >
                 {reveal ? tk('hideValues') : tk('showValues')}
-              </button>
+              </Button>
             )}
           </h4>
           {d.env.length
@@ -922,17 +1092,18 @@ function Disk({ act, disabled }: { act: Act; disabled: boolean }) {
     <div className="dk-disk">
       <div className="dk-section-title">{tk('diskTitle')}</div>
       {error ? (
-        <div className="dk-empty">{tk('failed', { err: error })}</div>
+        <PanelState kind="error" message={tk('diskFailed')} detail={error} onRetry={load} />
       ) : !rows ? (
-        <div className="dk-empty">{tk('loading')}</div>
+        <PanelState kind="loading" label={tk('loading')} rows={4} />
       ) : (
         <table className="dk-table">
+          <caption className="ui-sr-only">{tk('diskTitle')}</caption>
           <thead>
             <tr>
-              <th>{tk('dType')}</th>
-              <th>{tk('dTotal')}</th>
-              <th>{tk('dSize')}</th>
-              <th>{tk('dReclaim')}</th>
+              <th scope="col">{tk('dType')}</th>
+              <th scope="col">{tk('dTotal')}</th>
+              <th scope="col">{tk('dSize')}</th>
+              <th scope="col">{tk('dReclaim')}</th>
             </tr>
           </thead>
           <tbody>
@@ -959,14 +1130,15 @@ function Disk({ act, disabled }: { act: Act; disabled: boolean }) {
             ['volumes', 'pruneVolumes'],
           ] as [DockerPrune, KeyDk][]
         ).map(([kind, key]) => (
-          <button
+          <Button
             key={kind}
-            className={`btn ${kind === 'volumes' ? 'danger' : 'ghost'}`}
+            variant={kind === 'volumes' ? 'danger' : 'secondary'}
             disabled={disabled}
+            start={<Icon name="trash" size={12} />}
             onClick={() => void prune(kind, key)}
           >
-            <Icon name="trash" size={12} /> {tk(key)}
-          </button>
+            {tk(key)}
+          </Button>
         ))}
       </div>
     </div>
@@ -979,17 +1151,36 @@ function Compose({ act, disabled }: { act: Act; disabled: boolean }) {
   const root = useStore((s) => s.workspace?.root);
   const fsVersion = useStore((s) => s.fsVersion);
   const [files, setFiles] = useState<string[] | null>(null);
+  // A failed search for compose files is an error with a retry, never "there are none".
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [output, setOutput] = useState('');
   useEffect(() => {
     if (!root) return setFiles(null);
+    setError(null);
     void api()
       .docker.composeFiles()
       .then(setFiles)
-      .catch(() => setFiles([]));
-  }, [root, fsVersion]);
-  if (!root) return <div className="dk-empty">{tk('noFolder')}</div>;
-  if (!files) return <div className="dk-empty">{tk('loading')}</div>;
-  if (!files.length) return <div className="dk-empty">{tk('noCompose')}</div>;
+      .catch((e) => setError(errText(e)));
+  }, [root, fsVersion, attempt]);
+  if (!root)
+    return (
+      <PanelState kind="empty" icon={<Icon name="folder" size={20} />} title={tk('noFolder')} />
+    );
+  if (error)
+    return (
+      <PanelState
+        kind="error"
+        message={tk('composeFailed')}
+        detail={error}
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
+  if (!files) return <PanelState kind="loading" label={tk('loading')} />;
+  if (!files.length)
+    return (
+      <PanelState kind="empty" icon={<Icon name="file" size={20} />} title={tk('noCompose')} />
+    );
   const run = (file: string, action: 'up' | 'down' | 'restart' | 'pull' | 'ps', key: KeyDk) =>
     act(`${tk(key)} ${file}`, async () => {
       setOutput('');
@@ -1009,33 +1200,32 @@ function Compose({ act, disabled }: { act: Act; disabled: boolean }) {
             <Icon name="file" size={13} /> {f}
           </div>
           <div className="dk-compose-btns">
-            <button className="btn" disabled={disabled} onClick={() => void run(f, 'up', 'up')}>
-              <Icon name="play" size={12} /> {tk('up')}
-            </button>
-            <button
-              className="btn ghost"
+            <Button
+              variant="primary"
+              size="sm"
               disabled={disabled}
+              start={<Icon name="play" size={12} />}
+              onClick={() => void run(f, 'up', 'up')}
+            >
+              {tk('up')}
+            </Button>
+            <Button
+              size="sm"
+              disabled={disabled}
+              start={<Icon name="stop" size={12} />}
               onClick={async () => {
                 if (await confirmDialog(tk('confirmDown', { file: f }), { danger: true }))
                   await run(f, 'down', 'down');
               }}
             >
-              <Icon name="stop" size={12} /> {tk('down')}
-            </button>
-            <button
-              className="btn ghost"
-              disabled={disabled}
-              onClick={() => void run(f, 'restart', 'restart')}
-            >
+              {tk('down')}
+            </Button>
+            <Button size="sm" disabled={disabled} onClick={() => void run(f, 'restart', 'restart')}>
               {tk('restart')}
-            </button>
-            <button
-              className="btn ghost"
-              disabled={disabled}
-              onClick={() => void run(f, 'pull', 'pull')}
-            >
+            </Button>
+            <Button size="sm" disabled={disabled} onClick={() => void run(f, 'pull', 'pull')}>
               {tk('pull')}
-            </button>
+            </Button>
           </div>
         </div>
       ))}
@@ -1064,9 +1254,7 @@ function SubView({
   return (
     <div className="explorer docker-panel">
       <div className="sidebar-title">
-        <button className="icon-btn" title={tk('back')} aria-label={tk('back')} onClick={onBack}>
-          <Icon name="back" size={15} />
-        </button>
+        <IconButton label={tk('back')} icon={<Icon name="back" size={15} />} onClick={onBack} />
         <span className="panel-title dk-logs-title" title={title}>
           {title}
         </span>
@@ -1156,34 +1344,28 @@ function LogsView({ container, onBack }: { container: string; onBack: () => void
   return (
     <div className="explorer docker-panel">
       <div className="sidebar-title">
-        <button className="icon-btn" title={tk('back')} aria-label={tk('back')} onClick={onBack}>
-          <Icon name="back" size={15} />
-        </button>
+        <IconButton label={tk('back')} icon={<Icon name="back" size={15} />} onClick={onBack} />
         <span className="panel-title dk-logs-title" title={container}>
           {tk('logs')} · {container}
         </span>
         <div className="spacer" />
-        <button
-          className="icon-btn"
-          title={tk('logsTerminal')}
-          aria-label={tk('logsTerminal')}
+        <IconButton
+          label={tk('logsTerminal')}
+          icon={<Icon name="terminal" size={15} />}
           onClick={() => void runInTerminal(`docker logs -f --tail 200 ${container}`)}
-        >
-          <Icon name="terminal" size={15} />
-        </button>
-        <button
-          className="icon-btn"
-          title={tk('clear')}
-          aria-label={tk('clear')}
+        />
+        <IconButton
+          label={tk('clear')}
+          icon={<Icon name="trash" size={15} />}
           onClick={() => setText('')}
-        >
-          <Icon name="trash" size={15} />
-        </button>
+        />
       </div>
-      <label className="dk-follow">
-        <input type="checkbox" checked={follow} onChange={(e) => setFollow(e.target.checked)} />{' '}
-        {tk('follow')}
-      </label>
+      <Checkbox
+        className="dk-follow"
+        label={tk('follow')}
+        checked={follow}
+        onCheckedChange={setFollow}
+      />
       <StreamPre
         text={text}
         follow={follow}
@@ -1204,17 +1386,31 @@ function JobView({ title, job, onBack }: { title: string; job: DockerJob; onBack
       onBack={onBack}
       extra={
         !end && (
-          <button
-            className="btn ghost dk-stop"
+          <Button
+            variant="ghost"
+            size="sm"
+            start={<Icon name="stop" size={12} />}
             onClick={() => void api().docker.stopLogs(key.current)}
           >
-            <Icon name="stop" size={12} /> {tk('stopJob')}
-          </button>
+            {tk('stopJob')}
+          </Button>
         )
       }
     >
-      <div className={`dk-job-state ${end ? (end.ok ? 'ok' : 'bad') : ''}`} role="status">
-        {!end ? tk('jobRunning') : end.ok ? tk('jobOk') : tk('jobFailed')}
+      <div className="dk-job-state" role="status">
+        {!end ? (
+          <Badge tone="info" icon={<Spinner size="sm" />}>
+            {tk('jobRunning')}
+          </Badge>
+        ) : end.ok ? (
+          <Badge tone="ok" icon={<Icon name="check" size={10} />}>
+            {tk('jobOk')}
+          </Badge>
+        ) : (
+          <Badge tone="danger" icon={<Icon name="warning" size={10} />}>
+            {tk('jobFailed')}
+          </Badge>
+        )}
       </div>
       <StreamPre text={text} follow={follow} setFollow={setFollow} />
     </SubView>

@@ -4,6 +4,16 @@ import { errText } from '../../errText';
 import { confirmDialog } from '../../confirm';
 import { lang } from '../../i18n';
 import { Icon } from '../Icon';
+import {
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Input,
+  PanelState,
+  ProgressBar,
+  Select,
+} from '../../ui';
 import { formatDuration } from '../../../shared/gcode';
 import type { PrinterConfig, PrinterKind, PrinterStatus } from '../../../shared/slicer';
 import { tc } from './cadStrings';
@@ -16,24 +26,31 @@ const LAST_KEY = 'zs.printer.last';
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
 
-function usePrinters(): [Saved[], () => Promise<void>] {
-  const [list, setList] = useState<Saved[]>([]);
-  const load = useCallback(
-    async () =>
-      setList(
-        await api()
-          .printers.list()
-          .catch(() => []),
-      ),
-    [],
-  );
+interface PrinterList {
+  list: Saved[];
+  /** Still reading the saved printers for the first time. */
+  loading: boolean;
+  /** Reading them failed: never shown as "no printers". */
+  error: string | null;
+}
+
+function usePrinters(): [PrinterList, () => Promise<void>] {
+  const [st, setSt] = useState<PrinterList>({ list: [], loading: true, error: null });
+  const load = useCallback(async () => {
+    try {
+      const list = await api().printers.list();
+      setSt({ list, loading: false, error: null });
+    } catch (e) {
+      setSt({ list: [], loading: false, error: errText(e) });
+    }
+  }, []);
   useEffect(() => {
     void load();
     const l = () => void load();
     listeners.add(l);
     return () => void listeners.delete(l);
   }, [load]);
-  return [list, load];
+  return [st, load];
 }
 
 /** Live status of one printer while it is on screen. */
@@ -80,7 +97,7 @@ function statusText(st: PrinterStatus | null): {
   text: string;
   kind: 'ok' | 'warn' | 'bad' | 'busy';
 } {
-  if (!st) return { text: '…', kind: 'warn' };
+  if (!st) return { text: tc('checking'), kind: 'warn' };
   if (!st.online)
     return { text: st.error ? `${tc('offline')}: ${st.error}` : tc('offline'), kind: 'bad' };
   if (st.paused) return { text: tc('paused'), kind: 'warn' };
@@ -126,45 +143,40 @@ function PrinterRow({ p, onEdit }: { p: Saved; onEdit: () => void }) {
         <strong>{p.name}</strong>
         <span className="cad-hint">{p.kind === 'octoprint' ? 'OctoPrint' : 'Klipper'}</span>
         <span className="cad-grow" />
-        <button
-          className="icon-btn"
-          title={tc('editPrinter')}
+        <IconButton
+          size="sm"
           aria-label={tc('editPrinter')}
+          icon={<Icon name="edit" />}
           onClick={onEdit}
-        >
-          <Icon name="edit" />
-        </button>
+        />
       </div>
       <div className="cad-printer-state" aria-live="polite">
         {s.text}
         {st?.file && (st.printing || st.paused) ? ` · ${st.file}` : ''}
       </div>
       {st?.printing && st.progress !== undefined && (
-        <div
-          className="cad-bar"
-          role="progressbar"
-          aria-valuenow={Math.round(st.progress * 100)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <span style={{ width: `${Math.round(st.progress * 100)}%` }} />
-        </div>
+        <ProgressBar size="sm" value={st.progress} label={tc('printProgress')} />
       )}
       {temps(st) && <div className="cad-hint">{temps(st)}</div>}
       {(st?.printing || st?.paused) && (
         <div className="cad-row-btns">
           {st.paused ? (
-            <button className="btn ghost cad-small" onClick={() => void act('resume')}>
-              <Icon name="play" /> {tc('resume')}
-            </button>
+            <Button size="sm" start={<Icon name="play" />} onClick={() => void act('resume')}>
+              {tc('resume')}
+            </Button>
           ) : (
-            <button className="btn ghost cad-small" onClick={() => void act('pause')}>
-              <Icon name="pause" /> {tc('pause')}
-            </button>
+            <Button size="sm" start={<Icon name="pause" />} onClick={() => void act('pause')}>
+              {tc('pause')}
+            </Button>
           )}
-          <button className="btn ghost cad-small danger" onClick={() => void act('cancel')}>
-            <Icon name="stop" /> {tc('cancelPrint')}
-          </button>
+          <Button
+            variant="danger"
+            size="sm"
+            start={<Icon name="stop" />}
+            onClick={() => void act('cancel')}
+          >
+            {tc('cancelPrint')}
+          </Button>
         </div>
       )}
     </li>
@@ -226,41 +238,41 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
         void save();
       }}
     >
-      <label className="cad-field">
-        <span>{tc('pKind')}</span>
-        <select value={kind} onChange={(e) => setKind(e.target.value as PrinterKind)}>
-          <option value="octoprint">OctoPrint</option>
-          <option value="moonraker">Klipper (Moonraker: Mainsail / Fluidd)</option>
-        </select>
-      </label>
-      <label className="cad-field">
-        <span>{tc('pName')}</span>
-        <input
+      <Field label={tc('pKind')} className="cad-field">
+        <Select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as PrinterKind)}
+          options={[
+            { value: 'octoprint', label: 'OctoPrint' },
+            { value: 'moonraker', label: 'Klipper (Moonraker: Mainsail / Fluidd)' },
+          ]}
+        />
+      </Field>
+      <Field label={tc('pName')} className="cad-field">
+        <Input
           value={name}
           maxLength={60}
           placeholder="Ender 3"
           onChange={(e) => setName(e.target.value)}
         />
-      </label>
-      <label className="cad-field">
-        <span>{tc('pUrl')}</span>
-        <input
+      </Field>
+      <Field label={tc('pUrl')} className="cad-field">
+        <Input
           value={url}
           required
           placeholder={kind === 'octoprint' ? 'http://octopi.local' : 'http://192.168.1.50:7125'}
           onChange={(e) => setUrl(e.target.value)}
         />
-      </label>
-      <label className="cad-field">
-        <span>{tc('pKey')}</span>
-        <input
+      </Field>
+      <Field label={tc('pKey')} className="cad-field">
+        <Input
           type="password"
           autoComplete="off"
           value={key}
           placeholder={p?.hasKey ? tc('pKeySaved') : ''}
           onChange={(e) => setKey(e.target.value)}
         />
-      </label>
+      </Field>
       <p className="cad-hint">{kind === 'octoprint' ? tc('pKeyHintOcto') : tc('pKeyHintMoon')}</p>
       {msg && (
         <p className={`cad-print-line ${msg.ok ? 'note' : 'bad'}`} role="status">
@@ -268,28 +280,24 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
         </p>
       )}
       <div className="cad-row-btns">
-        <button
-          type="button"
-          className="btn ghost cad-small"
-          disabled={busy || !url.trim()}
-          onClick={() => void test()}
-        >
+        <Button size="sm" disabled={busy || !url.trim()} onClick={() => void test()}>
           {tc('test')}
-        </button>
-        <button type="submit" className="btn cad-small" disabled={busy || !url.trim()}>
+        </Button>
+        <Button type="submit" variant="primary" size="sm" disabled={busy || !url.trim()}>
           {tc('save')}
-        </button>
-        <button type="button" className="btn ghost cad-small" onClick={onDone}>
+        </Button>
+        <Button size="sm" onClick={onDone}>
           {tc('cancelForm')}
-        </button>
+        </Button>
         {p && (
-          <button
-            type="button"
-            className="btn ghost cad-small danger"
+          <Button
+            variant="danger"
+            size="sm"
+            start={<Icon name="trash" />}
             onClick={() => void remove()}
           >
-            <Icon name="trash" /> {tc('removePrinter')}
-          </button>
+            {tc('removePrinter')}
+          </Button>
         )}
       </div>
     </form>
@@ -298,12 +306,23 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
 
 /** Fase 7 (mejora): the printers card of the CAD panel. */
 export function PrintersBox() {
-  const [list] = usePrinters();
+  const [{ list, loading, error }, reload] = usePrinters();
   const [editing, setEditing] = useState<Saved | 'new' | null>(null);
   return (
     <section className="cad-card">
       <h3 className="cad-h">{tc('printers')}</h3>
-      {list.length === 0 && !editing && <p className="cad-hint">{tc('noPrinters')}</p>}
+      {error !== null ? (
+        <PanelState
+          kind="error"
+          message={tc('printersFail')}
+          detail={error}
+          onRetry={() => void reload()}
+        />
+      ) : loading ? (
+        <PanelState kind="loading" rows={1} label={tc('checking')} />
+      ) : (
+        list.length === 0 && !editing && <p className="cad-hint">{tc('noPrinters')}</p>
+      )}
       {list.length > 0 && (
         <ul className="cad-printers">
           {list.map((p) =>
@@ -320,9 +339,9 @@ export function PrintersBox() {
       {editing === 'new' ? (
         <PrinterForm p={null} onDone={() => setEditing(null)} />
       ) : (
-        <button className="btn ghost cad-small" onClick={() => setEditing('new')}>
-          <Icon name="plus" /> {tc('addPrinter')}
-        </button>
+        <Button size="sm" start={<Icon name="plus" />} onClick={() => setEditing('new')}>
+          {tc('addPrinter')}
+        </Button>
       )}
     </section>
   );
@@ -330,12 +349,22 @@ export function PrintersBox() {
 
 /** Send a G-code of the project to one of the printers (in the G-code viewer). */
 export function SendBox({ path }: { path: string }) {
-  const [list] = usePrinters();
+  const [{ list, loading, error }, reload] = usePrinters();
   const [id, setId] = useState<string>(() => localStorage.getItem(LAST_KEY) ?? '');
   const [start, setStart] = useState(false);
   const [busy, setBusy] = useState(false);
   const chosen = list.find((p) => p.id === id) ?? list[0] ?? null;
   const [st, refresh] = useStatus(chosen?.id ?? null);
+  if (error !== null)
+    return (
+      <PanelState
+        kind="error"
+        message={tc('printersFail')}
+        detail={error}
+        onRetry={() => void reload()}
+      />
+    );
+  if (loading) return <PanelState kind="loading" rows={1} label={tc('checking')} />;
   if (!list.length) return <p className="cad-hint">{tc('sendNone')}</p>;
   const s = statusText(st);
   const send = async () => {
@@ -361,36 +390,35 @@ export function SendBox({ path }: { path: string }) {
   };
   return (
     <div className="cad-send">
-      <label className="cad-field">
-        <span>{tc('slicePrinter')}</span>
-        <select
+      <Field label={tc('slicePrinter')} className="cad-field">
+        <Select
           value={chosen?.id ?? ''}
           onChange={(e) => {
             setId(e.target.value);
             localStorage.setItem(LAST_KEY, e.target.value);
           }}
-        >
-          {list.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={list.map((p) => ({ value: p.id, label: p.name }))}
+        />
+      </Field>
       <div className={`cad-printer-state ${s.kind}`} aria-live="polite">
         <span className={`cad-dot ${s.kind}`} aria-hidden /> {s.text}
       </div>
-      <label className="cad-check">
-        <input type="checkbox" checked={start} onChange={(e) => setStart(e.target.checked)} />
-        {tc('sendStart')}
-      </label>
-      <button
-        className="btn cad-small"
-        disabled={busy || !st?.online || (start && (st.printing || st.paused))}
+      <Checkbox
+        className="cad-check"
+        label={tc('sendStart')}
+        checked={start}
+        onChange={(e) => setStart(e.target.checked)}
+      />
+      <Button
+        variant="primary"
+        size="sm"
+        start={<Icon name="send" />}
+        loading={busy}
+        disabled={!st?.online || (start && (st.printing || st.paused))}
         onClick={() => void send()}
       >
-        <Icon name="send" /> {tc('sendBtn')}
-      </button>
+        {tc('sendBtn')}
+      </Button>
     </div>
   );
 }

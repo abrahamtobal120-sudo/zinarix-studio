@@ -1,4 +1,5 @@
 import type { ThemeId } from '../shared/api';
+import type { Key } from './i18n';
 import { monaco } from './monaco';
 
 /**
@@ -32,6 +33,7 @@ export const REQUIRED_VARS = [
   '--danger',
   '--ok',
   '--warn',
+  '--info',
   '--code-bg',
   '--brand',
   '--brand-1',
@@ -43,7 +45,11 @@ export type ThemeVars = Record<RequiredVar, string>;
 
 export interface ThemeDef {
   label: string;
+  /** Translated name (i18n key); themes without one show `label` in every language. */
+  labelKey?: Key;
   dark: boolean;
+  /** Monaco theme the editor colors sit on. Default: vs-dark or vs, by `dark`. */
+  monacoBase?: monaco.editor.BuiltinTheme;
   /** Overrides of the CSS variables declared in ui/tokens.css (:root). Empty for the base themes. */
   vars: Readonly<Record<string, string>>;
   /** Editor colors (Monaco), on top of vs / vs-dark. */
@@ -53,7 +59,7 @@ export interface ThemeDef {
 
 /** A custom theme: same shape, but every required variable must be present. */
 export interface CustomThemeDef extends ThemeDef {
-  vars: ThemeVars;
+  vars: ThemeVars & Readonly<Record<string, string>>;
 }
 
 export type CustomThemeId = Exclude<ThemeId, 'dark' | 'light'>;
@@ -62,9 +68,12 @@ const grad = (a: string, b: string): string => `linear-gradient(135deg, ${a}, ${
 
 /**
  * Custom themes. Contrast rules (checked in test/themes.test.ts):
- * text colors (--fg, --fg-dim, --danger, --ok, --warn, --brand) >= 4.5:1 on --bg,
- * --status-fg on --status and --accent-fg on --accent >= 4.5:1, white on --brand-1/--brand-2
- * (primary buttons) >= 4.5:1 and --focus >= 3:1 on --bg.
+ * text colors (--fg, --fg-dim, --status-fg, --accent-text, --danger, --ok, --warn, --info)
+ * >= 4.5:1 on every surface (--bg … --bg-4, --sel, --hover), --brand >= 4.5:1 on --bg,
+ * --status-fg on --status and --accent-fg on --accent >= 4.5:1, --on-color (white unless the
+ * theme says otherwise) on --brand-1/--brand-2 >= 4.5:1, --border and --focus >= 3:1 on --bg.
+ * The two high contrast themes (hc-dark, hc-light) go further: text >= 7:1 on every surface,
+ * --border equal to --fg and no shadows.
  */
 export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
   midnight: {
@@ -76,9 +85,9 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--bg-3': '#1c2230',
       '--bg-4': '#262f3f',
       '--activity': '#0b0f16',
-      '--border': '#30363d',
+      '--border': '#57626e',
       '--fg': '#c9d1d9',
-      '--fg-dim': '#8b949e',
+      '--fg-dim': '#9ca3ac',
       '--fg-strong': '#f0f6fc',
       '--accent': '#238636',
       '--accent-hover': '#1f7a31',
@@ -88,9 +97,10 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--hover': '#1b2230',
       '--status': '#1f6feb',
       '--status-fg': '#ffffff',
-      '--danger': '#f85149',
+      '--danger': '#fa7e78',
       '--ok': '#3fb950',
       '--warn': '#d29922',
+      '--info': '#58a6ff',
       '--code-bg': '#010409',
       '--brand': '#58a6ff',
       '--brand-1': '#1f6feb',
@@ -113,9 +123,9 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--bg-3': '#2f3241',
       '--bg-4': '#44475a',
       '--activity': '#191a21',
-      '--border': '#3b3e51',
+      '--border': '#6d7295',
       '--fg': '#f8f8f2',
-      '--fg-dim': '#9ea3c0',
+      '--fg-dim': '#b1b5cc',
       '--fg-strong': '#ffffff',
       '--accent': '#bd93f9',
       '--accent-hover': '#caa9fa',
@@ -125,9 +135,10 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--hover': '#343746',
       '--status': '#6272a4',
       '--status-fg': '#ffffff',
-      '--danger': '#ff6e6e',
+      '--danger': '#ff9b9b',
       '--ok': '#50fa7b',
       '--warn': '#f1fa8c',
+      '--info': '#8be9fd',
       '--code-bg': '#1e1f29',
       '--brand': '#bd93f9',
       '--brand-1': '#8a4fd6',
@@ -159,9 +170,9 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--bg-3': '#2f302a',
       '--bg-4': '#3e3d32',
       '--activity': '#171814',
-      '--border': '#3e3d32',
+      '--border': '#73715d',
       '--fg': '#f8f8f2',
-      '--fg-dim': '#a59f85',
+      '--fg-dim': '#bab6a2',
       '--fg-strong': '#ffffff',
       '--accent': '#a6e22e',
       '--accent-hover': '#b6f23e',
@@ -171,9 +182,10 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--hover': '#33342c',
       '--status': '#75715e',
       '--status-fg': '#f8f8f2',
-      '--danger': '#ff4f8b',
+      '--danger': '#ff96ba',
       '--ok': '#a6e22e',
       '--warn': '#e6db74',
+      '--info': '#66d9ef',
       '--code-bg': '#1e1f1c',
       '--brand': '#ae81ff',
       '--brand-1': '#8c5ad9',
@@ -203,10 +215,10 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--bg-3': '#343b48',
       '--bg-4': '#3b4252',
       '--activity': '#242933',
-      '--border': '#3b4252',
+      '--border': '#707d98',
       '--fg': '#d8dee9',
-      // #9ba5b8 was 4.46:1 on --hover; one step lighter passes AA on every panel.
-      '--fg-dim': '#a0aabc',
+      // Light enough for 4.5:1 on every surface, --sel included (#a0aabc was 3.69:1 there).
+      '--fg-dim': '#b4bcca',
       '--fg-strong': '#eceff4',
       '--accent': '#4b6c94',
       '--accent-hover': '#56789f',
@@ -216,14 +228,17 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--hover': '#353c4a',
       '--status': '#4c566a',
       '--status-fg': '#ffffff',
-      '--danger': '#e8838b',
-      '--ok': '#a3be8c',
+      '--danger': '#efaaaf',
+      '--ok': '#abc496',
       '--warn': '#ebcb8b',
+      '--info': '#8fc4d3',
       '--code-bg': '#242933',
       '--brand': '#88c0d0',
       '--brand-1': '#4b6c94',
       '--brand-2': '#3f7a8a',
       '--brand-grad': grad('#4b6c94', '#3f7a8a'),
+      // The shared mix of --accent and --fg-strong stays under 4.5:1 on --sel here.
+      '--accent-text': '#b2c0d2',
     },
     editor: {
       'editor.background': '#2e3440',
@@ -248,11 +263,11 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--bg-3': '#e8e1cc',
       '--bg-4': '#ddd6c1',
       '--activity': '#e8e1cc',
-      '--border': '#d3cbb7',
-      '--fg': '#475b62',
-      // #657b83 (the value suggested in the review) is still 4.1:1 on --bg; a step darker passes AA.
-      // #5c7078 was 4.24:1 on --bg-2 (panels); one step darker passes AA there too.
-      '--fg-dim': '#54666d',
+      '--border': '#9f8d62',
+      // Dark enough for 4.5:1 on every surface, hover fills and selected rows included
+      // (#475b62 / #4f6067 gave 4.05–4.49:1 there in the F8 audit; #54666d was 4.13:1 on --bg-4).
+      '--fg': '#3b4d53',
+      '--fg-dim': '#43555c',
       '--fg-strong': '#073642',
       '--accent': '#1f6fa8',
       '--accent-hover': '#1a5f91',
@@ -262,9 +277,10 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--hover': '#efe8d3',
       '--status': '#b58900',
       '--status-fg': '#002b36',
-      '--danger': '#b8231f',
-      '--ok': '#5f7a00',
-      '--warn': '#8a6400',
+      '--danger': '#b4221e',
+      '--ok': '#4e6400',
+      '--warn': '#795800',
+      '--info': '#1a5f91',
       '--code-bg': '#f5efdc',
       '--brand': '#5a5fb5',
       '--brand-1': '#5a5fb5',
@@ -294,7 +310,7 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--bg-3': '#eff2f5',
       '--bg-4': '#e6eaef',
       '--activity': '#f6f8fa',
-      '--border': '#d0d7de',
+      '--border': '#8497a9',
       '--fg': '#24292f',
       '--fg-dim': '#57606a',
       '--fg-strong': '#1f2328',
@@ -304,11 +320,13 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       '--focus': '#0969da',
       '--sel': '#ddf4ff',
       '--hover': '#eaeef2',
-      '--status': '#24292f',
-      '--status-fg': '#ffffff',
-      '--danger': '#cf222e',
-      '--ok': '#1a7f37',
-      '--warn': '#9a6700',
+      // Light bar with dark text: --status-fg is also text on the panels, where white vanished.
+      '--status': '#e8eaed',
+      '--status-fg': '#24292f',
+      '--danger': '#cc212d',
+      '--ok': '#197934',
+      '--warn': '#8f5f00',
+      '--info': '#0965d3',
       '--code-bg': '#f6f8fa',
       '--brand': '#8250df',
       '--brand-1': '#8250df',
@@ -323,6 +341,144 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
       { token: 'number', foreground: '0550ae' },
       { token: 'type', foreground: '953800' },
     ],
+  },
+  'hc-dark': {
+    label: 'Alto contraste oscuro',
+    labelKey: 'themeHcDark',
+    dark: true,
+    monacoBase: 'hc-black',
+    vars: {
+      '--bg': '#000000',
+      '--bg-2': '#000000',
+      '--bg-3': '#0d0d0d',
+      '--bg-4': '#1a1a1a',
+      '--activity': '#000000',
+      '--border': '#ffffff',
+      '--fg': '#ffffff',
+      '--fg-dim': '#e0e0e0',
+      '--fg-strong': '#ffffff',
+      '--accent': '#ffd400',
+      '--accent-hover': '#ffe14d',
+      '--accent-fg': '#000000',
+      '--focus': '#00e5ff',
+      '--sel': '#002b33',
+      '--hover': '#1f1f1f',
+      '--status': '#000000',
+      '--status-fg': '#ffffff',
+      '--danger': '#ffa3a3',
+      '--ok': '#6dff9c',
+      '--warn': '#ffb86b',
+      '--info': '#7cd4ff',
+      '--code-bg': '#000000',
+      '--brand': '#ffd400',
+      // Fills are light in this theme (yellow, pale red and green), so the text on them is black.
+      '--on-color': '#000000',
+      // The solid fills of destructive buttons and "local" badges follow: light, with black text.
+      '--danger-solid': '#ffa3a3',
+      '--success-solid': '#6dff9c',
+      '--brand-1': '#ffd400',
+      '--brand-2': '#ffd400',
+      '--brand-grad': grad('#ffd400', '#ffd400'),
+      // The accent is already a text color here (14.6:1 on black); no mix with --fg-strong.
+      '--accent-text': '#ffd400',
+      '--ring': '0 0 0 2px var(--focus)',
+      // xterm lifts any program color under 7:1 (WCAG 1.4.6).
+      '--term-min-contrast': '7',
+      // Provider colors behind white initials go 30 % darker: 8.4:1 or more (WCAG 1.4.6).
+      '--id-fill-keep': '70%',
+      // No shadows: the borders separate the surfaces.
+      '--shadow-color': 'transparent',
+      '--shadow': 'none',
+      '--elev': 'none',
+    },
+    // Monaco's own hc-black leaves these tokens under 7:1 (its comments: 5.3:1);
+    // the same hues, darker or lighter, reach it (F6.3.5).
+    rules: [
+      { token: 'invalid', foreground: 'ffa3a3' },
+      { token: 'comment', foreground: '7ca668' },
+      { token: 'tag.id.pug', foreground: '8fb3e8' },
+      { token: 'tag.class.pug', foreground: '8fb3e8' },
+      { token: 'string.sql', foreground: 'ff8c8c' },
+      { token: 'operator.sql', foreground: 'a8b8c8' },
+      { token: 'operator.swift', foreground: 'b0b0b0' },
+      { token: 'predefined.sql', foreground: 'ff8cff' },
+    ],
+    editor: {
+      'editor.background': '#000000',
+      'editor.foreground': '#ffffff',
+      'editorGutter.background': '#000000',
+      'minimap.background': '#000000',
+    },
+  },
+  'hc-light': {
+    label: 'Alto contraste claro',
+    labelKey: 'themeHcLight',
+    dark: false,
+    monacoBase: 'hc-light',
+    vars: {
+      '--bg': '#ffffff',
+      '--bg-2': '#ffffff',
+      '--bg-3': '#f5f5f5',
+      '--bg-4': '#ebebeb',
+      '--activity': '#ffffff',
+      '--border': '#000000',
+      '--fg': '#000000',
+      '--fg-dim': '#262626',
+      '--fg-strong': '#000000',
+      '--accent': '#0000c8',
+      '--accent-hover': '#00009e',
+      '--accent-fg': '#ffffff',
+      '--focus': '#b5007f',
+      '--sel': '#d6e4ff',
+      '--hover': '#e8e8e8',
+      '--status': '#ffffff',
+      '--status-fg': '#000000',
+      '--danger': '#8f0000',
+      '--ok': '#004d14',
+      '--warn': '#5c3600',
+      '--info': '#003a80',
+      '--code-bg': '#ffffff',
+      '--brand': '#0000c8',
+      '--brand-1': '#0000c8',
+      '--brand-2': '#0000c8',
+      '--brand-grad': grad('#0000c8', '#0000c8'),
+      '--accent-text': '#0000c8',
+      // Solid fills with white text: the theme's own dark red and green (10:1 and more).
+      '--danger-solid': '#8f0000',
+      '--success-solid': '#004d14',
+      '--ring': '0 0 0 2px var(--focus)',
+      '--term-min-contrast': '7',
+      '--id-fill-keep': '70%',
+      '--shadow-color': 'transparent',
+      '--shadow': 'none',
+      '--elev': 'none',
+    },
+    // Monaco's own hc-light leaves these tokens under 7:1 (its comments: 5.1:1);
+    // the same hues, darker or lighter, reach it (F6.3.5).
+    rules: [
+      { token: 'invalid', foreground: '8f0000' },
+      { token: 'variable.predefined', foreground: '2b3f7a' },
+      { token: 'constant', foreground: '990000' },
+      { token: 'comment', foreground: '005a00' },
+      { token: 'number', foreground: '05603e' },
+      { token: 'annotation', foreground: '4d4d4d' },
+      { token: 'type', foreground: '005555' },
+      { token: 'tag.id.pug', foreground: '2b4a80' },
+      { token: 'tag.class.pug', foreground: '2b4a80' },
+      { token: 'metatag', foreground: 'a00000' },
+      { token: 'metatag.content.html', foreground: '8f0000' },
+      { token: 'metatag.html', foreground: '4d4d4d' },
+      { token: 'metatag.xml', foreground: '4d4d4d' },
+      { token: 'string.sql', foreground: '8f0000' },
+      { token: 'keyword.flow', foreground: '7a0099' },
+      { token: 'operator.sql', foreground: '4a5560' },
+      { token: 'operator.swift', foreground: '4d4d4d' },
+      { token: 'predefined.sql', foreground: '800080' },
+    ],
+    editor: {
+      'editor.background': '#ffffff',
+      'editor.foreground': '#000000',
+    },
   },
 };
 
@@ -403,10 +559,16 @@ function defineMonacoThemes(): void {
   if (defined) return;
   defined = true;
   for (const [id, th] of Object.entries(THEMES)) {
+    const base = th.monacoBase ?? (th.dark ? 'vs-dark' : 'vs');
     monaco.editor.defineTheme(`zs-${id}`, {
-      base: th.dark ? 'vs-dark' : 'vs',
+      base,
       inherit: true,
-      rules: th.rules ?? [],
+      // vs-dark paints predefined variables ($Player in GDScript, `self`…) #4864aa: 2.9:1 on
+      // the dark editors (axe color-contrast, F8.1.2). A lighter blue of the same hue: 7:1.
+      rules: [
+        ...(base === 'vs-dark' ? [{ token: 'variable.predefined', foreground: '7aa8f0' }] : []),
+        ...(th.rules ?? []),
+      ],
       colors: th.editor,
     });
   }
@@ -419,12 +581,21 @@ export function monacoTheme(id: ThemeId): string {
   return `zs-${THEMES[id] ? id : 'dark'}`;
 }
 
+/** The variables the last applyThemeColors() wrote on <html>, to take back on the next one. */
+let appliedVars: string[] = [];
+
 /** Applies the app colors (CSS variables) and the editor theme. */
 export function applyThemeColors(id: ThemeId): void {
   const th = extTheme ?? THEMES[id] ?? THEMES.dark;
   const root = document.documentElement;
   root.dataset.theme = th.dark ? 'dark' : 'light';
-  root.removeAttribute('style');
+  // The high contrast themes draw a line around every control (24-contrast.css, F6.3.5).
+  if (!extTheme && (id === 'hc-dark' || id === 'hc-light')) root.dataset.contrast = 'high';
+  else delete root.dataset.contrast;
+  // Only the previous theme's variables: the style attribute also carries other settings
+  // (--font-scale), which a theme change must not wipe.
+  for (const k of appliedVars) root.style.removeProperty(k);
+  appliedVars = Object.keys(th.vars);
   for (const [k, v] of Object.entries(th.vars)) root.style.setProperty(k, v);
   monaco.editor.setTheme(monacoTheme(id));
   // Canvas views (the 3D viewport) can't read CSS variables live: tell them to repaint.

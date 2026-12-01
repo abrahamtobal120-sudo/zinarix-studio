@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { findFfmpeg } from '../src/main/video.js';
+import { findFfmpeg } from '../src/main/video/video.js';
 import type { ColorGrade } from '../src/shared/videoColor.js';
 import {
   CURVE_PRESETS,
@@ -225,7 +225,7 @@ describe.skipIf(!tools.ffmpeg)('RGB curves with FFmpeg', () => {
 describe('video_color (AI tool)', async () => {
   const { colorGrade } = await import('../src/shared/videoAgent.js');
   const { insertMedia, newProject, validProject } = await import('../src/shared/video.js');
-  const { VIDEO_TOOLS } = await import('../src/main/videoTools.js');
+  const { VIDEO_TOOLS } = await import('../src/main/video/videoTools.js');
   const mk = () => {
     let p = newProject({ name: 'c' });
     const m = {

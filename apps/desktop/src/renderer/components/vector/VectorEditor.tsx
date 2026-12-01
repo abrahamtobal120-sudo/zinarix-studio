@@ -1,11 +1,15 @@
+import { pressable, useRovingGroup } from '../../a11y';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import { Icon } from '../Icon';
+import { Button, Checkbox, Field, IconButton, Input, Menu, Select, Textarea } from '../../ui';
 import { api, getDoc, save, setTabViewer, toast } from '../../store';
+import { singleKeyAllowed } from '../../localShortcuts';
 import { askAgent } from '../Chat';
 import {
   isTypingTarget,
   toHexColor,
+  toolbarKey,
   uniqueName,
   type AlignMode,
   type Handle,
@@ -67,11 +71,12 @@ const KEY_TOOL: Record<string, Tool> = {
 };
 
 export function VectorEditor({ path }: { path: string }) {
+  const toolKeys = useRovingGroup('radio');
   const [, setTick] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const [s, setS] = useState<VectorSession | null>(null);
-  const [menu, setMenu] = useState<'shapes' | 'export' | 'ai' | null>(null);
+  const [menu, setMenu] = useState<'export' | 'ai' | null>(null);
   /** null = not decided yet (open unless the editor is narrow). */
   const [layersOpen, setLayersOpen] = useState<boolean | null>(null);
 
@@ -116,6 +121,7 @@ export function VectorEditor({ path }: { path: string }) {
     const mod = e.ctrlKey || e.metaKey;
     if (isTypingTarget(e.target, mod)) return;
     const k = e.key.toLowerCase();
+    if (toolbarKey(e, mod, k)) return;
     const stop = () => {
       e.preventDefault();
       e.stopPropagation();
@@ -153,6 +159,8 @@ export function VectorEditor({ path }: { path: string }) {
     if (mod && (k === '=' || k === '+')) return (stop(), s.zoomAt(1.25));
     if (mod && k === '-') return (stop(), s.zoomAt(0.8));
     if (mod) return;
+    // F6.1.4 (WCAG 2.1.4): the tool letters and A only with single-key shortcuts on.
+    if (!singleKeyAllowed(e.nativeEvent, e.currentTarget)) return;
     if (e.code === 'Space') {
       stop();
       if (!s.spaceHand) {
@@ -219,12 +227,16 @@ export function VectorEditor({ path }: { path: string }) {
   return (
     <div className="vd" onKeyDown={onKey}>
       <div className="vd-bar">
-        <div className="vd-group">
+        <div className="vd-group" role="radiogroup" {...toolKeys} aria-label={tg('tools')}>
           {TOOLS.map((x) => (
-            <button
+            <IconButton
               key={x.id}
-              className={tool === x.id ? 'on' : ''}
-              title={tg(x.tip)}
+              icon={x.icon}
+              size="sm"
+              variant={tool === x.id ? 'primary' : 'ghost'}
+              role="radio"
+              aria-checked={tool === x.id}
+              aria-label={tg(x.tip)}
               onClick={() => {
                 if (!s) return;
                 if (s.pen) s.penFinish();
@@ -232,87 +244,113 @@ export function VectorEditor({ path }: { path: string }) {
                 s.bump();
                 stage.current?.focus();
               }}
-            >
-              {x.icon}
-            </button>
+            />
           ))}
-          <div className="vd-menu-wrap">
-            <button
-              className={menu === 'shapes' ? 'on' : ''}
-              onClick={() => setMenu(menu === 'shapes' ? null : 'shapes')}
-            >
-              ★ {tg('shapes')} ▾
-            </button>
-            {menu === 'shapes' && (
-              <div className="vd-menu" onMouseLeave={() => setMenu(null)}>
-                {SHAPE_KINDS.map((k) => (
-                  <button
-                    key={k}
-                    onClick={() => {
-                      s?.addShape(k);
-                      setMenu(null);
-                    }}
-                  >
-                    {tg(`shape_${k}` as KeyG)}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        </div>
+        <div className="vd-group">
+          <Menu
+            label={tg('shapes')}
+            trigger={<Button size="sm">★ {tg('shapes')} ▾</Button>}
+            items={SHAPE_KINDS.map((k) => ({
+              label: tg(`shape_${k}` as KeyG),
+              onSelect: () => s?.addShape(k),
+            }))}
+          />
           <ImageButton onPick={(r) => s?.addImage(r.url, r.w, r.h)} />
         </div>
         <div className="vd-group">
-          <button
-            className={layersOpen !== false ? 'on' : ''}
-            title={tg('layers')}
+          <IconButton
+            icon="☰"
+            size="sm"
+            aria-label={tg('layers')}
+            pressed={layersOpen !== false}
             onClick={() => setLayersOpen(layersOpen === false)}
-          >
-            ☰
-          </button>
-          <button disabled={!s?.canUndo()} title={tg('undo')} onClick={() => s?.undo()}>
-            ↶
-          </button>
-          <button disabled={!s?.canRedo()} title={tg('redo')} onClick={() => s?.redo()}>
-            ↷
-          </button>
+          />
+          <IconButton
+            icon="↶"
+            size="sm"
+            aria-label={tg('undo')}
+            disabled={!s?.canUndo()}
+            onClick={() => s?.undo()}
+          />
+          <IconButton
+            icon="↷"
+            size="sm"
+            aria-label={tg('redo')}
+            disabled={!s?.canRedo()}
+            onClick={() => s?.redo()}
+          />
         </div>
         <div className="vd-group">
-          <button onClick={() => s?.zoomAt(0.8)}>−</button>
-          <button className="vd-zoom" onClick={() => s?.setZoom(1)} title="100%">
+          <IconButton
+            icon="−"
+            size="sm"
+            aria-label={tg('zoomOut')}
+            shortcut="Ctrl+-"
+            onClick={() => s?.zoomAt(0.8)}
+          />
+          <Button
+            size="sm"
+            variant="ghost"
+            className="vd-zoom"
+            aria-label={tg('zoom100', { n: Math.round((s?.zoom ?? 1) * 100) })}
+            onClick={() => s?.setZoom(1)}
+          >
             {Math.round((s?.zoom ?? 1) * 100)}%
-          </button>
-          <button onClick={() => s?.zoomAt(1.25)}>+</button>
-          <button onClick={() => s?.fit()}>{tg('zoomFit')}</button>
+          </Button>
+          <IconButton
+            icon="+"
+            size="sm"
+            aria-label={tg('zoomIn')}
+            shortcut="Ctrl+="
+            onClick={() => s?.zoomAt(1.25)}
+          />
+          <Button size="sm" variant="ghost" onClick={() => s?.fit()}>
+            {tg('zoomFit')}
+          </Button>
         </div>
         <div className="spacer" />
         <div className="vd-menu-wrap">
-          <button
-            className={menu === 'ai' ? 'on' : ''}
+          <Button
+            size="sm"
+            pressed={menu === 'ai'}
+            aria-expanded={menu === 'ai'}
             title={tg('aiEditHint')}
             onClick={() => setMenu(menu === 'ai' ? null : 'ai')}
           >
             {tg('aiEdit')}
-          </button>
+          </Button>
           {menu === 'ai' && <AiBox path={path} session={s} onDone={() => setMenu(null)} />}
         </div>
         <div className="vd-menu-wrap">
-          <button
-            className={menu === 'export' ? 'on' : ''}
+          <Button
+            size="sm"
+            pressed={menu === 'export'}
+            aria-expanded={menu === 'export'}
             disabled={!s?.root}
             onClick={() => setMenu(menu === 'export' ? null : 'export')}
           >
             ⤓ PNG / JPG
-          </button>
+          </Button>
           {menu === 'export' && s && (
             <ExportBox path={path} session={s} onDone={() => setMenu(null)} />
           )}
         </div>
-        <button title={tg('codeHint')} onClick={() => (s?.flush(), setTabViewer(path, undefined))}>
+        <Button
+          size="sm"
+          title={tg('codeHint')}
+          onClick={() => (s?.flush(), setTabViewer(path, undefined))}
+        >
           {'</>'} {tg('code')}
-        </button>
-        <button className="on" title={tg('save')} onClick={() => (s?.flush(), void save(path))}>
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          title={tg('save')}
+          onClick={() => (s?.flush(), void save(path))}
+        >
           {tg('save').replace(/ \(.*\)/, '')}
-        </button>
+        </Button>
       </div>
       {s?.removed ? <div className="vd-note">{tg('removedScripts')}</div> : null}
       <div className="vd-body">
@@ -321,6 +359,10 @@ export function VectorEditor({ path }: { path: string }) {
           ref={stage}
           className={`vd-stage tool-${tool}`}
           tabIndex={0}
+          // A drawing surface driven by its own keys: an application, so a name is allowed and
+          // screen readers pass the keys through.
+          role="application"
+          aria-label={tg('canvasLabel')}
           onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
           onDrop={onDrop}
         >
@@ -331,9 +373,9 @@ export function VectorEditor({ path }: { path: string }) {
             <div className="vd-error">
               <p>{tg('broken')}</p>
               <pre>{s.error}</pre>
-              <button onClick={() => setTabViewer(path, undefined)}>
+              <Button onClick={() => setTabViewer(path, undefined)}>
                 {'</>'} {tg('code')}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -590,7 +632,12 @@ function Overlay({ s }: { s: VectorSession }) {
       );
     });
   }
-  return <svg className="vd-overlay">{out}</svg>;
+  // Only draws the page edge and the selection handles: the stage already has the name.
+  return (
+    <svg className="vd-overlay" aria-hidden="true">
+      {out}
+    </svg>
+  );
 }
 
 // ------------------------------------------------------------------ text box
@@ -625,8 +672,9 @@ function TextBox({ s }: { s: VectorSession }) {
   const left =
     anchor === 'middle' ? base.x - width / 2 : anchor === 'end' ? base.x - width : base.x;
   return (
-    <textarea
+    <Textarea
       ref={ref}
+      aria-label={tg('textSec')}
       className="vd-text-edit"
       value={value}
       spellCheck={false}
@@ -668,13 +716,15 @@ function Layers({ s }: { s: VectorSession }) {
   const [dragged, setDragged] = useState<SVGGraphicsElement | null>(null);
   const c = s.container!;
   const items = kidsOf(c).reverse();
+  const openLayer = (el: SVGGraphicsElement) =>
+    el.localName === 'g' && !isLocked(el) ? s.enterGroup(el) : setRenaming(el);
   return (
     <div className="vd-layers">
       <div className="vd-side-title">{tg('layers')}</div>
       {c !== s.root && (
-        <button className="vd-crumb" onClick={() => s.exitGroup()}>
+        <Button size="sm" variant="ghost" className="vd-crumb" onClick={() => s.exitGroup()}>
           ← {tg('inGroup', { name: layerName(c) })}
-        </button>
+        </Button>
       )}
       <div className="vd-layer-list">
         {items.map((el, i) => {
@@ -697,13 +747,18 @@ function Layers({ s }: { s: VectorSession }) {
                 s.reorder(dragged, el, e.clientY < r.top + r.height / 2);
                 setDragged(null);
               }}
-              onClick={(e) => {
-                if (isLocked(el) || isHidden(el)) return;
-                s.select(e.shiftKey ? (on ? s.sel.filter((x) => x !== el) : [...s.sel, el]) : [el]);
-              }}
-              onDoubleClick={() =>
-                el.localName === 'g' && !isLocked(el) ? s.enterGroup(el) : setRenaming(el)
-              }
+              // A button: Enter or Space select it (Shift adds it to the selection, as Shift+click),
+              // F2 does what the double click does (enter the group, or rename).
+              aria-current={on ? 'true' : undefined}
+              {...pressable<HTMLDivElement>(
+                (e) => {
+                  if (isLocked(el) || isHidden(el)) return;
+                  const add = (e as unknown as { shiftKey?: boolean }).shiftKey;
+                  s.select(add ? (on ? s.sel.filter((x) => x !== el) : [...s.sel, el]) : [el]);
+                },
+                { F2: () => openLayer(el) },
+              )}
+              onDoubleClick={() => openLayer(el)}
               onMouseEnter={() => {
                 s.hover = el;
                 s.bump();
@@ -716,8 +771,9 @@ function Layers({ s }: { s: VectorSession }) {
             >
               <span className="vd-layer-kind">{KIND_ICON[el.localName] ?? '◇'}</span>
               {renaming === el ? (
-                <input
+                <Input
                   autoFocus
+                  aria-label={tg('layerRename')}
                   defaultValue={layerName(el)}
                   onBlur={(e) => (s.rename(el, e.target.value), setRenaming(null))}
                   onKeyDown={(e) => {
@@ -730,20 +786,22 @@ function Layers({ s }: { s: VectorSession }) {
                 <span className="vd-layer-name">{layerName(el)}</span>
               )}
               {el.localName === 'g' && <span className="vd-layer-count">{kidsOf(el).length}</span>}
-              <button
+              <IconButton
+                size="sm"
                 className={`vd-ico ${isLocked(el) ? 'set' : ''}`}
-                title={tg('lock')}
+                aria-label={tg('lock')}
+                pressed={isLocked(el)}
+                icon={<Icon name={isLocked(el) ? 'lock' : 'unlock'} size={13} />}
                 onClick={(e) => (e.stopPropagation(), s.toggleLocked(el))}
-              >
-                <Icon name={isLocked(el) ? 'lock' : 'unlock'} size={13} />
-              </button>
-              <button
+              />
+              <IconButton
+                size="sm"
                 className={`vd-ico ${isHidden(el) ? 'set' : ''}`}
-                title={tg('hide')}
+                aria-label={tg('hide')}
+                pressed={isHidden(el)}
+                icon={isHidden(el) ? '◌' : '👁'}
                 onClick={(e) => (e.stopPropagation(), s.toggleHidden(el))}
-              >
-                {isHidden(el) ? '◌' : '👁'}
-              </button>
+              />
             </div>
           );
         })}
@@ -809,28 +867,38 @@ function NodePanel({ s }: { s: VectorSession }) {
         <h4>{tg('nodesTitle')}</h4>
         <p className="vd-hint">{n ? tg('nodesSelected', { n }) : tg('nodesNone')}</p>
         <div className="vd-row vd-wrap">
-          <button disabled={!n} title={tg('nodeCorner')} onClick={() => s.nodeType('corner')}>
-            ◇ {tg('nodeCornerShort')}
-          </button>
-          <button disabled={!n} title={tg('nodeSmooth')} onClick={() => s.nodeType('smooth')}>
-            ◯ {tg('nodeSmoothShort')}
-          </button>
-          <button
+          <Button
+            size="sm"
             disabled={!n}
-            className="danger"
-            title={tg('nodeDelete')}
-            onClick={() => s.nodeDelete()}
+            title={tg('nodeCorner')}
+            onClick={() => s.nodeType('corner')}
           >
-            🗑
-          </button>
+            ◇ {tg('nodeCornerShort')}
+          </Button>
+          <Button
+            size="sm"
+            disabled={!n}
+            title={tg('nodeSmooth')}
+            onClick={() => s.nodeType('smooth')}
+          >
+            ◯ {tg('nodeSmoothShort')}
+          </Button>
+          <IconButton
+            size="sm"
+            variant="danger"
+            icon="🗑"
+            disabled={!n}
+            aria-label={tg('nodeDelete')}
+            onClick={() => s.nodeDelete()}
+          />
         </div>
         <div className="vd-row vd-wrap">
-          <button title={tg('nodeCloseHint')} onClick={() => s.nodeToggleClosed()}>
+          <Button size="sm" title={tg('nodeCloseHint')} onClick={() => s.nodeToggleClosed()}>
             ⟲ {tg('nodeClose')}
-          </button>
-          <button title="Ctrl+A" onClick={() => s.nodeSelectAll()}>
+          </Button>
+          <Button size="sm" title="Ctrl+A" onClick={() => s.nodeSelectAll()}>
             {tg('nodeAll')}
-          </button>
+          </Button>
         </div>
         <ul className="vd-help">
           <li>{tg('nodeHelpDrag')}</li>
@@ -838,9 +906,9 @@ function NodePanel({ s }: { s: VectorSession }) {
           <li>{tg('nodeHelpType')}</li>
           <li>{tg('nodeHelpAlt')}</li>
         </ul>
-        <button className="vd-wide on" onClick={() => s.exitNodes()}>
+        <Button size="sm" variant="primary" className="vd-wide" onClick={() => s.exitNodes()}>
           ✓ {tg('nodeDone')}
-        </button>
+        </Button>
       </section>
     </div>
   );
@@ -884,23 +952,25 @@ function Inspector({ s }: { s: VectorSession }) {
               value={s.angle(one)}
               onSet={(v) => s.setAngle(v)}
             />
-            <button title={tg('flipH')} onClick={() => s.flip('x')}>
-              ⇋
-            </button>
-            <button title={tg('flipV')} onClick={() => s.flip('y')}>
-              ⇵
-            </button>
+            <IconButton size="sm" icon="⇋" aria-label={tg('flipH')} onClick={() => s.flip('x')} />
+            <IconButton size="sm" icon="⇵" aria-label={tg('flipV')} onClick={() => s.flip('y')} />
           </div>
         )}
         {one && NODE_EDITABLE.has(one.localName) && !isLocked(one) && (
-          <button className="vd-wide" title={tg('editNodesHint')} onClick={() => s.editNodes(one)}>
+          <Button
+            size="sm"
+            className="vd-wide"
+            title={tg('editNodesHint')}
+            onClick={() => s.editNodes(one)}
+          >
             ✎ {tg('editNodes')}
-          </button>
+          </Button>
         )}
       </section>
       <section>
         <h4>{tg('fill')}</h4>
         <ColorRow
+          label={tg('fill')}
           value={fill}
           onPick={(v) => {
             setAll('fill', v);
@@ -912,9 +982,10 @@ function Inspector({ s }: { s: VectorSession }) {
           <div className="vd-row vd-wrap">
             <span className="vd-dim-label">{tg('gradient')}</span>
             {[...grad.querySelectorAll('stop')].map((st, i) => (
-              <input
+              <Input
                 key={i}
                 type="color"
+                aria-label={tg('gradientStop', { n: i + 1 })}
                 value={
                   toHexColor(st.getAttribute('stop-color') ?? getComputedStyle(st).stopColor) ??
                   '#000000'
@@ -929,6 +1000,7 @@ function Inspector({ s }: { s: VectorSession }) {
         )}
         <h4>{tg('stroke')}</h4>
         <ColorRow
+          label={tg('stroke')}
           value={stroke}
           onPick={(v) => {
             setAll('stroke', v);
@@ -991,48 +1063,75 @@ function Inspector({ s }: { s: VectorSession }) {
               ['bottom', '⤓', 'aBottom'],
             ] as [AlignMode, string, KeyG][]
           ).map(([m, icon, tip]) => (
-            <button key={m} title={tg(tip)} onClick={() => s.align(m)}>
-              {icon}
-            </button>
+            <IconButton
+              key={m}
+              size="sm"
+              icon={icon}
+              aria-label={tg(tip)}
+              onClick={() => s.align(m)}
+            />
           ))}
-          <button title={tg('distH')} disabled={sel.length < 3} onClick={() => s.distribute('x')}>
-            ⫼
-          </button>
-          <button title={tg('distV')} disabled={sel.length < 3} onClick={() => s.distribute('y')}>
-            ≡
-          </button>
+          <IconButton
+            size="sm"
+            icon="⫼"
+            aria-label={tg('distH')}
+            disabled={sel.length < 3}
+            onClick={() => s.distribute('x')}
+          />
+          <IconButton
+            size="sm"
+            icon="≡"
+            aria-label={tg('distV')}
+            disabled={sel.length < 3}
+            onClick={() => s.distribute('y')}
+          />
         </div>
         <p className="vd-hint">{tg('toPage')}</p>
         <h4>{tg('arrange')}</h4>
         <div className="vd-row vd-wrap">
-          <button title={tg('front')} onClick={() => s.order('front')}>
-            ⇈
-          </button>
-          <button title={tg('forward')} onClick={() => s.order('forward')}>
-            ↑
-          </button>
-          <button title={tg('backward')} onClick={() => s.order('backward')}>
-            ↓
-          </button>
-          <button title={tg('back')} onClick={() => s.order('back')}>
-            ⇊
-          </button>
-          <button title={tg('group')} disabled={sel.length < 2} onClick={() => s.group()}>
-            ▣
-          </button>
-          <button
-            title={tg('ungroup')}
+          {(
+            [
+              ['front', '⇈'],
+              ['forward', '↑'],
+              ['backward', '↓'],
+              ['back', '⇊'],
+            ] as const
+          ).map(([o, icon]) => (
+            <IconButton
+              key={o}
+              size="sm"
+              icon={icon}
+              aria-label={tg(o)}
+              onClick={() => s.order(o)}
+            />
+          ))}
+          <IconButton
+            size="sm"
+            icon="▣"
+            aria-label={tg('group')}
+            disabled={sel.length < 2}
+            onClick={() => s.group()}
+          />
+          <IconButton
+            size="sm"
+            icon="▢"
+            aria-label={tg('ungroup')}
             disabled={!sel.some((x) => x.localName === 'g')}
             onClick={() => s.ungroup()}
-          >
-            ▢
-          </button>
-          <button title={tg('duplicate')} onClick={() => s.duplicate()}>
-            ⧉
-          </button>
-          <button title={tg('delete')} className="danger" onClick={() => s.remove()}>
-            🗑
-          </button>
+          />
+          <IconButton
+            size="sm"
+            icon="⧉"
+            aria-label={tg('duplicate')}
+            onClick={() => s.duplicate()}
+          />
+          <IconButton
+            size="sm"
+            variant="danger"
+            icon="🗑"
+            aria-label={tg('delete')}
+            onClick={() => s.remove()}
+          />
         </div>
       </section>
     </div>
@@ -1040,6 +1139,7 @@ function Inspector({ s }: { s: VectorSession }) {
 }
 
 function TextPanel({ s, texts }: { s: VectorSession; texts: SVGTextElement[] }) {
+  const alignKeys = useRovingGroup('radio');
   const t0 = texts[0]!;
   const cs = getComputedStyle(t0);
   const family = t0.getAttribute('font-family') ?? cs.fontFamily;
@@ -1065,21 +1165,20 @@ function TextPanel({ s, texts }: { s: VectorSession; texts: SVGTextElement[] }) 
     <section>
       <h4>{tg('textSec')}</h4>
       {texts.length === 1 && (
-        <button className="vd-wide" onClick={() => s.editText(t0)}>
+        <Button size="sm" className="vd-wide" onClick={() => s.editText(t0)}>
           ✎ {tg('content')}
-        </button>
+        </Button>
       )}
-      <label className="vd-field">
-        <span>{tg('font')}</span>
-        <select value={known ?? family} onChange={(e) => set('font-family', e.target.value)}>
+      <Field label={tg('font')} className="vd-field">
+        <Select value={known ?? family} onChange={(e) => set('font-family', e.target.value)}>
           {!known && <option value={family}>{fontLabel(family)}</option>}
           {FONTS.map((f) => (
             <option key={f} value={f} style={{ fontFamily: f }}>
               {fontLabel(f)}
             </option>
           ))}
-        </select>
-      </label>
+        </Select>
+      </Field>
       <div className="vd-row">
         <NumField
           label={tg('fontSize')}
@@ -1087,22 +1186,24 @@ function TextPanel({ s, texts }: { s: VectorSession; texts: SVGTextElement[] }) 
           min={1}
           onSet={(v) => set('font-size', String(v))}
         />
-        <button
-          className={bold ? 'on' : ''}
-          title={tg('bold')}
+        <IconButton
+          size="sm"
+          icon={<b>B</b>}
+          aria-label={tg('bold')}
+          pressed={bold}
+          variant={bold ? 'primary' : 'ghost'}
           onClick={() => set('font-weight', bold ? '400' : '700')}
-        >
-          <b>B</b>
-        </button>
-        <button
-          className={italic ? 'on' : ''}
-          title={tg('italic')}
+        />
+        <IconButton
+          size="sm"
+          icon={<i>I</i>}
+          aria-label={tg('italic')}
+          pressed={italic}
+          variant={italic ? 'primary' : 'ghost'}
           onClick={() => set('font-style', italic ? null : 'italic')}
-        >
-          <i>I</i>
-        </button>
+        />
       </div>
-      <div className="vd-row">
+      <div className="vd-row" role="radiogroup" {...alignKeys} aria-label={tg('textAlign')}>
         {(
           [
             ['start', '⯇', 'alignLeft'],
@@ -1110,14 +1211,16 @@ function TextPanel({ s, texts }: { s: VectorSession; texts: SVGTextElement[] }) 
             ['end', '⯈', 'alignRight'],
           ] as [string, string, KeyG][]
         ).map(([a, icon, tip]) => (
-          <button
+          <IconButton
             key={a}
-            className={anchor === a ? 'on' : ''}
-            title={tg(tip)}
+            size="sm"
+            icon={icon}
+            role="radio"
+            aria-checked={anchor === a}
+            aria-label={tg(tip)}
+            variant={anchor === a ? 'primary' : 'ghost'}
             onClick={() => set('text-anchor', a)}
-          >
-            {icon}
-          </button>
+          />
         ))}
       </div>
       <Slider
@@ -1132,12 +1235,13 @@ function TextPanel({ s, texts }: { s: VectorSession; texts: SVGTextElement[] }) 
         (ww > 0 ? (
           <div className="vd-row">
             <NumField label={tg('wrapWidth')} value={ww} min={1} onSet={(v) => s.setWrap(t0, v)} />
-            <button title={tg('wrapOffHint')} onClick={() => s.setWrap(t0, null)}>
+            <Button size="sm" title={tg('wrapOffHint')} onClick={() => s.setWrap(t0, null)}>
               {tg('wrapOff')}
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
+          <Button
+            size="sm"
             className="vd-wide"
             title={tg('wrapOnHint')}
             onClick={() =>
@@ -1145,7 +1249,7 @@ function TextPanel({ s, texts }: { s: VectorSession; texts: SVGTextElement[] }) 
             }
           >
             ↵ {tg('wrapOn')}
-          </button>
+          </Button>
         ))}
     </section>
   );
@@ -1167,6 +1271,7 @@ function PagePanel({ s }: { s: VectorSession }) {
           <>
             <h4>{tg('background')}</h4>
             <ColorRow
+              label={tg('background')}
               value={readPaint(bg, 'fill')}
               onPick={(v) => {
                 writeStyle(bg, 'fill', v);
@@ -1198,23 +1303,28 @@ function isFullPage(s: VectorSession, el: SVGGraphicsElement): boolean {
 // ------------------------------------------------------------------ small controls
 
 function ColorRow({
+  label,
   value,
   onPick,
   onNone,
 }: {
+  /** What the color paints (fill, stroke…): names the three controls. */
+  label: string;
   value: string;
   onPick: (v: string) => void;
   onNone: () => void;
 }) {
   return (
     <div className="vd-row">
-      <input
+      <Input
         type="color"
+        aria-label={label}
         value={value.startsWith('#') ? value : '#000000'}
         onChange={(e) => onPick(e.target.value)}
       />
-      <input
+      <Input
         className="vd-hex"
+        aria-label={tg('hexOf', { what: label })}
         key={value}
         defaultValue={value === 'none' ? '' : value === 'url' ? tg('gradient') : value}
         placeholder={tg('none_')}
@@ -1227,9 +1337,14 @@ function ColorRow({
           if (v && v !== value) onPick(v);
         }}
       />
-      <button className={value === 'none' ? 'on' : ''} title={tg('none_')} onClick={onNone}>
-        ⌀
-      </button>
+      <IconButton
+        size="sm"
+        icon="⌀"
+        aria-label={`${label}: ${tg('none_')}`}
+        pressed={value === 'none'}
+        variant={value === 'none' ? 'primary' : 'ghost'}
+        onClick={onNone}
+      />
     </div>
   );
 }
@@ -1258,7 +1373,7 @@ function Slider({
         {Math.round(value * 10) / 10}
         {suffix}
       </span>
-      <input
+      <Input
         type="range"
         min={min}
         max={Math.max(max, value)}
@@ -1285,7 +1400,7 @@ function NumField({
   return (
     <label className="vd-num">
       <span>{label}</span>
-      <input
+      <Input
         key={shown}
         defaultValue={shown}
         inputMode="decimal"
@@ -1326,10 +1441,10 @@ function ImageButton({ onPick }: { onPick: (r: { url: string; w: number; h: numb
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <button title={tg('insertImageHint')} onClick={() => input.current?.click()}>
+      <Button size="sm" title={tg('insertImageHint')} onClick={() => input.current?.click()}>
         🖼 {tg('insertImage')}
-      </button>
-      <input
+      </Button>
+      <Input
         ref={input}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
@@ -1402,6 +1517,7 @@ function ExportBox({
   session: VectorSession;
   onDone: () => void;
 }) {
+  const scaleKeys = useRovingGroup('radio');
   const [k, setK] = useState(1);
   const [transparent, setTransparent] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -1427,32 +1543,37 @@ function ExportBox({
   };
   return (
     <div className="vd-menu vd-pop right">
-      <div className="vd-row">
+      <div className="vd-row" role="radiogroup" {...scaleKeys} aria-label={tg('scale')}>
         <span className="vd-dim-label">{tg('scale')}</span>
         {[0.5, 1, 2, 3, 4].map((x) => (
-          <button key={x} className={k === x ? 'on' : ''} onClick={() => setK(x)}>
+          <Button
+            key={x}
+            size="sm"
+            role="radio"
+            aria-checked={k === x}
+            variant={k === x ? 'primary' : 'secondary'}
+            onClick={() => setK(x)}
+          >
             {x}×
-          </button>
+          </Button>
         ))}
       </div>
       <p className="vd-hint">
         {Math.round(session.page.w * k)} × {Math.round(session.page.h * k)} px
       </p>
-      <label className="vd-check">
-        <input
-          type="checkbox"
-          checked={transparent}
-          onChange={(e) => setTransparent(e.target.checked)}
-        />{' '}
-        {tg('transparent')}
-      </label>
+      <Checkbox
+        className="vd-check"
+        label={tg('transparent')}
+        checked={transparent}
+        onChange={(e) => setTransparent(e.target.checked)}
+      />
       <div className="vd-row">
-        <button disabled={busy} className="on" onClick={() => void go('png')}>
+        <Button size="sm" variant="primary" loading={busy} onClick={() => void go('png')}>
           {tg('exportPng')}
-        </button>
-        <button disabled={busy} onClick={() => void go('jpg')}>
+        </Button>
+        <Button size="sm" disabled={busy} onClick={() => void go('jpg')}>
           {tg('exportJpg')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1483,9 +1604,8 @@ function AiBox({
   };
   return (
     <div className="vd-menu vd-pop right vd-ai">
-      <label className="vd-field">
-        <span>{tg('aiEditAsk')}</span>
-        <textarea
+      <Field label={tg('aiEditAsk')} className="vd-field">
+        <Textarea
           autoFocus
           rows={3}
           value={text}
@@ -1498,10 +1618,10 @@ function AiBox({
             }
           }}
         />
-      </label>
-      <button className="on" onClick={() => void go()}>
+      </Field>
+      <Button size="sm" variant="primary" onClick={() => void go()}>
         {tg('aiEdit')}
-      </button>
+      </Button>
     </div>
   );
 }

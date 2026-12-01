@@ -4,33 +4,10 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 2px 10px 14px;
+    padding: var(--space-0-5) var(--space-2) var(--space-3);
     display: flex;
     flex-direction: column;
-    gap: 10px;
-  }
-  .rp-detecting {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 6px 2px;
-    color: var(--fg-dim);
-    font-size: var(--text-sm);
-  }
-  .rp-spinner {
-    display: inline-block;
-    width: 12px;
-    height: 12px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
-    border-top-color: currentColor;
-    animation: spin 0.8s linear infinite;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .rp-spinner {
-      animation-duration: 2.4s;
-    }
+    gap: var(--space-2);
   }
   .rp-cmd {
     display: block;
@@ -45,29 +22,22 @@
     padding: 0;
   }
   .rp-cmd.block {
-    padding: 6px 8px;
+    padding: var(--space-1-5) var(--space-2);
     border-radius: var(--radius-xs);
     background: var(--code-bg, var(--bg-3));
     border: 1px solid var(--border);
   }
-  .rp-badge {
-    margin-left: 6px;
-    padding: 0 6px;
-    border-radius: var(--radius-md);
-    font-size: var(--text-2xs, 10px);
-    font-weight: 600;
-    line-height: 16px;
-    background: color-mix(in srgb, var(--brand) 18%, transparent);
-    color: var(--fg-strong);
-    vertical-align: 1px;
+  .rp-hero-kind .ui-badge,
+  .rp-target-name .ui-badge {
+    margin-left: var(--space-1-5);
   }
 
   /* hero: the selected way to run the project */
   .rp-hero {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px;
+    gap: var(--space-2);
+    padding: var(--space-3);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     background: var(--bg-2);
@@ -75,7 +45,7 @@
   .rp-hero-head {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: var(--space-2);
     min-width: 0;
   }
   .rp-hero-icon {
@@ -111,14 +81,19 @@
     color: var(--fg);
   }
   .rp-go {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
     width: 100%;
     min-height: 34px;
     font-size: var(--text-base, 13px);
     font-weight: 600;
+  }
+  /* The target could not start: why, in its own card (the toast goes away). */
+  .rp-start-error {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1-5);
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--danger);
   }
   .rp-hint {
     margin: 0;
@@ -140,8 +115,8 @@
   .rp-status {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    padding: 10px 12px;
+    gap: var(--space-1-5);
+    padding: var(--space-2) var(--space-3);
     border: 1px solid var(--border);
     border-left: 3px solid var(--fg-dim);
     border-radius: var(--radius-md);
@@ -150,7 +125,7 @@
   .rp-status-head {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     font-weight: 600;
     font-size: var(--text-sm);
   }
@@ -191,7 +166,7 @@
   .rp-status-task {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     min-width: 0;
     color: var(--fg);
     font-size: var(--text-sm);
@@ -208,27 +183,9 @@
   .rp-status-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
-  .rp-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 26px;
-    padding: 0 10px;
-    font-size: var(--text-xs);
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    color: var(--fg);
-  }
-  .rp-btn:hover:not(:disabled) {
-    background: var(--hover);
-    color: var(--fg-strong);
-  }
-  .rp-btn.danger {
-    color: var(--danger);
-  }
-  .rp-btn.ai {
+  .rp-ai {
     color: var(--fg-strong);
     border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
   }
@@ -237,18 +194,18 @@
   .rp-section {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .rp-section-title {
     display: flex;
     align-items: center;
-    margin: 4px 0 0;
+    margin: var(--space-1) 0 0;
     font-size: var(--text-xs);
     font-weight: 600;
     color: var(--fg-dim);
   }
   .rp-section-help {
-    margin: 0 0 2px;
+    margin: 0 0 var(--space-0-5);
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
@@ -261,15 +218,15 @@
   .rp-list {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .rp-target,
   .rp-recent {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--space-2);
     min-height: 38px;
-    padding: 4px 6px 4px 8px;
+    padding: var(--space-1) var(--space-1-5) var(--space-1) var(--space-2);
     border: 1px solid transparent;
     border-radius: var(--radius-xs);
   }
@@ -284,9 +241,31 @@
     border-color: color-mix(in srgb, var(--brand) 55%, var(--border));
     background: var(--sel-soft, var(--hover));
   }
-  .rp-target:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
+  /* The row's choose button fills it (F8.1.2: an option may not hold the Run button). */
+  .rp-target-pick {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* The row draws the hover; the old rule for loose buttons (02-app.css) would paint this
+     one grey on top, under its dim text (axe color-contrast). */
+  .rp-target-pick:hover,
+  .rp-target-pick:active {
+    background: none;
+    transform: none;
+  }
+  .rp-target-pick:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
   }
   .rp-target-icon,
   .rp-recent-icon {
@@ -326,20 +305,14 @@
   .rp-live-dot {
     width: 7px;
     height: 7px;
-    margin-left: 6px;
+    margin-left: var(--space-1-5);
     border-radius: 50%;
     background: var(--ok);
     flex-shrink: 0;
   }
   .rp-target-go {
-    display: inline-grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
     flex-shrink: 0;
-    padding: 0;
     border-radius: 50%;
-    background: transparent;
     color: var(--fg-dim);
   }
   .rp-target:hover .rp-target-go,
@@ -351,7 +324,7 @@
   }
   .rp-more {
     align-self: flex-start;
-    margin-left: 6px;
+    margin-left: var(--space-1-5);
   }
 
   /* configs that were read */
@@ -360,14 +333,18 @@
     font-size: var(--text-xs);
     font-weight: 600;
     color: var(--fg-dim);
-    padding: 2px 0;
+    padding: var(--space-0-5) 0;
+    /* F6.3.4: a 24 px target. */
+    min-height: var(--target-min);
+    display: flex;
+    align-items: center;
   }
   .rp-file-row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    min-height: 22px;
-    padding: 0 6px;
+    gap: var(--space-1-5);
+    min-height: var(--target-min);
+    padding: 0 var(--space-1-5);
     border-radius: var(--radius-xs);
     cursor: pointer;
     white-space: nowrap;
@@ -381,59 +358,21 @@
     text-overflow: ellipsis;
   }
 
-  /* empty states */
-  .rp-empty {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 18px 14px;
-    text-align: center;
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-md);
-    margin: 4px 10px;
-  }
-  .rp-body .rp-empty {
-    margin: 0;
-  }
-  .rp-empty h3 {
-    margin: 0;
-    font-size: var(--text-base, 13px);
-    color: var(--fg-strong);
-  }
-  .rp-empty p {
-    margin: 0;
-    font-size: var(--text-sm);
-    color: var(--fg-dim);
-  }
-  .rp-empty-icon {
-    display: inline-grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: var(--bg-3);
-    color: var(--fg-dim);
-  }
+  /* empty state: the steps and the two actions */
   .rp-steps {
-    margin: 2px 0;
-    padding-left: 18px;
+    margin: var(--space-0-5) 0;
+    padding-left: var(--space-4);
     text-align: left;
     font-size: var(--text-sm);
     color: var(--fg);
   }
   .rp-steps li + li {
-    margin-top: 4px;
+    margin-top: var(--space-1);
   }
   .rp-empty-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 6px;
-  }
-  .rp-empty-actions button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
 }

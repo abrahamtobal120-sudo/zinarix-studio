@@ -25,9 +25,6 @@
     background: transparent;
     z-index: 5;
   }
-  .sash:hover {
-    background: var(--focus);
-  }
   .sash-x {
     width: 4px;
     margin: 0 -2px;
@@ -59,35 +56,55 @@
   .center-max-panel > .editor-area {
     display: none;
   }
-  /* Toggle that makes an area fill the window. */
-  .max-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: transparent;
-    border: none;
-    color: var(--fg-dim);
-    padding: 4px 6px;
-    cursor: pointer;
-  }
   .max-btn:hover,
   .max-btn.on {
     color: var(--fg);
   }
 
   /* ---------- sidebar ---------- */
+  /* F3.2.5: every panel header (side bar, bottom panel and ui/Panel) shares one height, one type
+   * and one bottom line. Keep these three in step with .ui-panel-head in ui/panel.css. */
   .sidebar-title,
   .panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 35px;
-    padding: 0 8px 0 14px;
+    min-height: calc(var(--control-h) + var(--space-2));
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
     font-size: var(--text-sm);
     font-weight: 600;
-    color: var(--fg);
+    color: var(--fg-strong);
+    border-bottom: 1px solid var(--border);
     flex-shrink: 0;
+  }
+  /* The bottom panel's view tabs fill the header from top to bottom, so their line sits on the
+   * header's own bottom line. */
+  .panel-header {
+    padding-block: 0;
+    padding-left: var(--space-1);
+  }
+  .panel-views {
+    align-self: stretch;
+    display: flex;
+    flex-shrink: 0;
+  }
+  .panel-views > .ui-tabs-bar {
+    border-bottom: 0;
+  }
+  .panel-views .ui-tabs-trigger {
+    font-weight: 600;
+  }
+  .panel-view-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  /* The explorer is the first side panel drawn with ui/Panel: its tree scrolls on its own. */
+  .explorer-panel > .ui-panel-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
   }
   .panel-title {
     font-weight: 600;
@@ -140,41 +157,6 @@
     width: 100%;
     margin-bottom: 10px;
   }
-  .run-section {
-    margin: 14px 0 4px;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: var(--fg-dim);
-  }
-  .run-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 24px;
-    padding: 1px 4px;
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .run-row:hover {
-    background: var(--hover);
-  }
-  .run-go {
-    background: transparent;
-    padding: 0 4px;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-    flex-shrink: 0;
-  }
-  .run-row:hover .run-go {
-    color: var(--fg-strong);
-  }
-  .run-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    flex-shrink: 0;
-    max-width: 100%;
-  }
   .run-badge {
     margin-left: 6px;
     padding: 1px 6px;
@@ -183,19 +165,6 @@
     background: var(--bg-4);
     color: var(--fg-dim);
   }
-  .run-file {
-    margin-left: auto;
-    max-width: 45%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    direction: rtl;
-    text-align: right;
-    min-width: 0;
-    flex-shrink: 10;
-  }
-  .run-file:hover {
-    text-decoration: underline;
-  }
   .tree {
     overflow: auto;
     flex: 1;
@@ -203,14 +172,15 @@
   .tree-row {
     display: flex;
     align-items: center;
-    height: 24px;
-    margin: 0 6px;
-    padding-right: 4px;
-    border-radius: var(--radius-sm);
+    /* F6.3.2: the same height as Explorer.tsx's ROW (24 px × the text size). F6.3.4: never under
+       --target-min (targetRowHeight in a11yPrefs.ts does the same). */
+    height: max(var(--target-min), calc(24px * var(--font-scale)));
+    margin: 0 var(--space-1-5);
+    padding-right: var(--space-1);
+    border-radius: var(--radius-xs);
     cursor: pointer;
     white-space: nowrap;
-    outline: none;
-    transition: background 0.1s ease;
+    transition: background var(--motion-micro) var(--ease-standard);
   }
   /* Only the rows on screen are mounted (C5): each one is placed by its index. */
   .tree-rows {
@@ -240,51 +210,29 @@
     display: flex;
     align-items: center;
     height: 28px;
-    padding: 0 8px 0 6px;
+    padding: 0 var(--space-2) 0 var(--space-1-5);
     flex-shrink: 0;
   }
+  /* ui/Button: the section title, the whole width of the row. */
   .outline-toggle {
     flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 4px;
+    justify-content: flex-start;
+    gap: var(--space-1);
     height: 100%;
+    min-height: 0;
     padding: 0;
-    background: none;
     border: 0;
+    background: none;
     color: var(--fg);
     font-size: var(--text-xs);
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    text-align: left;
-    cursor: pointer;
-  }
-  .outline-action {
-    display: inline-grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    background: none;
-    border: 0;
-    border-radius: var(--radius-sm);
-    color: var(--fg-dim);
-    cursor: pointer;
-  }
-  .outline-action:hover {
-    color: var(--fg);
-    background: var(--hover);
   }
   .outline-filter {
-    margin: 0 8px 4px;
-    height: 24px;
-    padding: 0 8px;
     flex-shrink: 0;
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--fg);
+    margin: 0 var(--space-2) var(--space-1);
+    width: auto;
     font-size: var(--text-sm);
   }
   .outline-list {
@@ -292,16 +240,13 @@
     min-height: 0;
     overflow: auto;
   }
-  .outline-empty {
-    margin: 0;
-    padding: 8px 14px;
-    color: var(--fg-dim);
-    font-size: var(--text-sm);
+  .outline-state {
+    padding: var(--space-2) var(--space-3);
   }
   .outline-kind {
     flex-shrink: 0;
     width: 16px;
-    margin-right: 6px;
+    margin-right: var(--space-1-5);
     font-family: var(--font-mono, monospace);
     font-size: var(--text-xs);
     font-weight: 700;
@@ -335,7 +280,7 @@
     display: inline-grid;
     place-items: center;
     color: var(--fg-dim);
-    transition: transform 0.12s ease;
+    transition: transform var(--motion-short) var(--ease-standard);
   }
   .twisty.open {
     transform: rotate(90deg);
@@ -362,32 +307,30 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .context-menu {
-    position: fixed;
-    z-index: var(--z-menu);
-    background: var(--bg-2);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow);
-    border-radius: var(--radius-xs);
-    padding: 4px;
-    display: flex;
-    flex-direction: column;
-    min-width: 180px;
+  /* A folder that could not be read, or a create / rename / delete that failed (M-14). */
+  .tree-row.tree-error {
+    gap: var(--space-1);
+    cursor: default;
+    color: var(--danger);
   }
-  .context-menu button {
+  .tree-row.tree-error .tree-label {
+    flex: 1;
+  }
+  .tree-row.tree-error:hover {
     background: transparent;
-    text-align: left;
   }
-  .context-menu button:hover {
-    background: var(--hover);
-    color: var(--fg);
+  /* First read of a folder: placeholder rows instead of a gap (M-13). */
+  .tree-row.tree-skeleton {
+    cursor: default;
   }
-  .context-menu hr {
-    border: 0;
-    border-top: 1px solid var(--border);
-    width: 100%;
+  .tree-row.tree-skeleton:hover {
+    background: transparent;
   }
-
+  .tree-skeleton-bar {
+    flex: 1;
+    min-width: 0;
+    margin-left: var(--space-1);
+  }
   /* ---------- search ---------- */
   .search-view {
     display: flex;
@@ -397,24 +340,24 @@
   }
   /* Search inside the Explorer: tabs and actions share a row; with no query the search box
    sits on top and the file tree stays visible under it. */
+  /* When the three tabs and the actions do not fit side by side (a narrow sidebar, or the
+   "collapse all" button showing), the actions wrap to a row of their own instead of squeezing
+   the tab names together. */
   .sx-head-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
   }
   .sx-head-row .sx-tabs {
-    flex: 1;
-    min-width: 0;
+    flex: 1 0 auto;
   }
   .search-view.embedded {
     flex: 1;
     height: auto;
     border-bottom: 1px solid var(--border);
   }
-  .search-view.embedded .sx-tabs {
-    margin-right: 4px;
-  }
   .search-view.embedded .sx-head-row > .sx-actions {
-    margin: 0 8px 8px 0;
+    margin: 0 var(--space-2) var(--space-1) auto;
   }
   .search-view.embedded.idle {
     flex: none;
@@ -429,66 +372,50 @@
   }
   .sx-actions {
     display: flex;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
-  .sx-actions button {
-    background: transparent;
-    color: var(--fg-dim);
-    width: 24px;
-    height: 22px;
-    padding: 0;
-    border-radius: var(--radius-xs);
-    font-size: var(--text-base);
-  }
-  .sx-actions button:hover {
-    background: var(--hover);
-    color: var(--fg-strong);
-  }
+  /* ui/Tabs for the three modes; the tabs share the width. */
   .sx-tabs {
-    display: flex;
-    margin: 0 10px 8px;
-    padding: 3px;
-    gap: 3px;
-    border-radius: var(--radius-md);
-    background: var(--bg-3);
+    margin: 0 calc(var(--space-2) + var(--space-0-5)) var(--space-2);
   }
-  .sx-tabs button {
-    flex: 1;
+  .sx-tabs .ui-tab {
+    flex: 1 0 auto;
+  }
+  .sx-tabs .ui-tabs-trigger {
+    width: 100%;
+    justify-content: center;
+    padding-inline: var(--space-1-5);
     white-space: nowrap;
-    padding: 4px 0;
-    border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--fg-dim);
-    font-size: var(--text-sm);
   }
-  .sx-tabs button.on {
-    background: var(--bg);
-    color: var(--fg-strong);
-    box-shadow: var(--elevation-1);
-  }
-  .sx-form {
-    padding: 0 10px 4px;
+  /* The form and the results: the panel the mode tabs point at. */
+  .sx-panel {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+  }
+  .search-view.embedded.idle .sx-panel {
+    flex: none;
+  }
+  .sx-form {
+    padding: 0 calc(var(--space-2) + var(--space-0-5)) var(--space-1);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
   }
   .sx-row {
     display: flex;
-    align-items: stretch;
-    gap: 4px;
+    align-items: center;
+    gap: var(--space-1);
   }
   .sx-indent {
-    padding-left: 20px;
+    padding-left: calc(var(--space-4) + var(--space-1));
   }
-  .sx-chevron {
-    width: 16px;
-    padding: 0;
-    background: transparent;
-    color: var(--fg-dim);
+  .sx-chevron > [aria-hidden='true'] {
     font-size: var(--text-lg);
-    transition: transform 0.15s;
+    transition: transform var(--motion-short) var(--ease-standard);
   }
-  .sx-chevron.open {
+  .sx-chevron.open > [aria-hidden='true'] {
     transform: rotate(90deg);
   }
   .sx-field {
@@ -496,127 +423,100 @@
     min-width: 0;
     display: flex;
     align-items: center;
-    gap: 4px;
-    height: 30px;
-    padding: 0 3px 0 8px;
+    gap: var(--space-1);
+    /* F6.3.2: grows with the text size; in a narrow side bar the option buttons (Aa ab .*) go
+       under the text instead of out of the panel. */
+    flex-wrap: wrap;
+    min-height: calc(30px * var(--font-scale));
+    padding: 0 var(--space-0-5) 0 var(--space-2);
     border-radius: var(--radius-md);
     border: 1px solid var(--border);
     background: var(--bg);
     transition:
-      border-color 0.15s,
-      box-shadow 0.15s;
+      border-color var(--motion-short) var(--ease-standard),
+      box-shadow var(--motion-short) var(--ease-standard);
   }
   .sx-field:focus-within {
     border-color: var(--focus);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 25%, transparent);
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -1px;
   }
   .sx-field.error {
     border-color: var(--danger);
   }
-  .sx-icon {
-    color: var(--fg-dim);
-    font-size: var(--text-md);
-  }
-  .sx-field input {
-    flex: 1;
+  /* ui/Input inside the field: the frame is the field's, the input is only the text. */
+  .sx-field .ui-input {
+    flex: 1 1 6em;
     min-width: 0;
+    height: auto;
+    min-height: calc(28px * var(--font-scale));
+    padding: 0;
     border: 0;
+    border-radius: 0;
     background: transparent;
     color: var(--fg-strong);
-    padding: 0;
-    height: 100%;
   }
-  .sx-field input:focus {
+  /* The box draws the ring (:focus-within above); the input inside is bare. */
+  .sx-field .ui-input:focus-visible {
     outline: none;
     box-shadow: none;
   }
   .sx-icon {
     display: inline-grid;
     place-items: center;
+    color: var(--fg-dim);
+    font-size: var(--text-md);
   }
   .sx-toggles {
     display: flex;
     gap: 1px;
+    margin-left: auto;
   }
+  /* The option buttons (Aa, ab, .*) are ui/IconButton with aria-pressed. */
   .sx-toggle {
-    min-width: 24px;
-    height: 22px;
-    padding: 0 4px;
-    border-radius: var(--radius-xs);
-    background: transparent;
-    color: var(--fg-dim);
     font:
-      600 11.5px ui-monospace,
+      600 calc(11.5px * var(--font-scale)) ui-monospace,
       monospace;
-    border: 1px solid transparent;
   }
-  .sx-toggle:hover:not(:disabled) {
-    background: var(--hover);
-    color: var(--fg-strong);
-  }
-  .sx-toggle.on {
+  .sx-toggle[aria-pressed='true'] {
     color: var(--fg-strong);
     background: color-mix(in srgb, var(--focus) 30%, transparent);
     border-color: var(--focus);
   }
-  .sx-toggle:disabled {
-    opacity: 0.35;
-  }
   .sx-error {
     color: var(--danger);
     font-size: var(--text-xs);
-    padding: 0 4px;
+    padding: 0 var(--space-1);
   }
   .sx-filters-btn {
     align-self: flex-start;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    background: transparent;
-    color: var(--fg-dim);
+    gap: var(--space-1);
     font-size: var(--text-xs);
-    padding: 2px 2px;
-  }
-  .sx-filters-btn:hover {
-    color: var(--fg-strong);
+    color: var(--fg-dim);
   }
   .sx-dot {
     width: 6px;
     height: 6px;
+    margin-left: var(--space-1);
+    display: inline-block;
     border-radius: 50%;
     background: var(--focus);
   }
   .sx-filters {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: var(--space-1-5);
   }
-  .sx-filters label {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    font-size: var(--text-xs);
-    color: var(--fg-dim);
-  }
-  .sx-filters input {
-    height: 26px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--border);
-    background: var(--bg);
-    color: var(--fg-strong);
-    padding: 0 8px;
+  .sx-filters .ui-input {
     font-family: var(--font-mono);
     font-size: var(--text-sm);
-  }
-  .sx-filters input:focus {
-    outline: none;
-    border-color: var(--focus);
   }
   .sx-summary {
     display: flex;
     align-items: center;
+    gap: var(--space-1);
     min-height: 24px;
-    padding: 2px 14px 4px;
+    padding: var(--space-0-5) calc(var(--space-3) + var(--space-0-5)) var(--space-1);
     color: var(--fg-dim);
     font-size: var(--text-xs);
     border-bottom: 1px solid var(--border);
@@ -624,45 +524,20 @@
   .sx-warn {
     color: var(--warn);
   }
-  .sx-spinner {
-    width: 12px;
-    height: 12px;
-    border: 2px solid var(--fg-dim);
-    border-top-color: transparent;
-    border-radius: 50%;
-    animation: browser-spin 0.7s linear infinite;
-  }
   .sx-results {
     flex: 1;
     overflow: auto;
-    padding: 4px 0 12px;
+    padding: var(--space-1) 0 var(--space-3);
   }
-  .sx-empty {
-    padding: 28px 18px;
-    text-align: center;
-    color: var(--fg-dim);
-    font-size: var(--text-sm);
-    line-height: 1.5;
-  }
-  .sx-empty-icon {
-    font-size: var(--text-display);
-    opacity: 0.8;
-  }
-  .sx-empty kbd {
-    font:
-      11px ui-monospace,
-      monospace;
-    padding: 1px 5px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--border);
-    background: var(--bg-3);
+  .sx-state {
+    padding: var(--space-3) calc(var(--space-3) + var(--space-0-5));
   }
   .sx-filerow {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-1-5);
     height: 24px;
-    padding: 0 10px 0 8px;
+    padding: 0 calc(var(--space-2) + var(--space-0-5)) 0 var(--space-2);
     cursor: pointer;
     white-space: nowrap;
     border-left: 2px solid transparent;
@@ -685,7 +560,7 @@
   .sx-caret {
     width: 12px;
     color: var(--fg-dim);
-    transition: transform 0.12s;
+    transition: transform var(--motion-short) var(--ease-standard);
     text-align: center;
   }
   .sx-caret.open {
@@ -717,7 +592,7 @@
   .sx-count {
     flex-shrink: 0;
     min-width: 18px;
-    padding: 0 6px;
+    padding: 0 var(--space-1-5);
     border-radius: var(--radius-lg);
     background: var(--bg-4);
     color: var(--fg);
@@ -727,22 +602,17 @@
     line-height: 16px;
   }
   .sx-mini {
-    background: transparent;
-    color: var(--fg-dim);
-    padding: 0 4px;
     visibility: hidden;
   }
   .sx-head:hover .sx-mini {
     visibility: visible;
   }
-  .sx-mini:hover {
-    color: var(--fg-strong);
-  }
   .sx-hit {
     display: flex;
     align-items: baseline;
-    gap: 8px;
-    padding: 2px 10px 2px 30px;
+    gap: var(--space-2);
+    padding: var(--space-0-5) calc(var(--space-2) + var(--space-0-5)) var(--space-0-5)
+      calc(var(--space-6) + var(--space-1-5));
     cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
@@ -765,18 +635,115 @@
     color: var(--fg);
   }
   .search-view mark {
-    background: rgba(234, 179, 8, 0.32);
+    background: color-mix(in srgb, var(--warn-solid) 32%, transparent);
     color: var(--fg-strong);
     border-radius: var(--radius-xs);
-    outline: 1px solid rgba(234, 179, 8, 0.5);
+    outline: 1px solid color-mix(in srgb, var(--warn-solid) 50%, transparent);
   }
   .sx-text del {
-    background: rgba(241, 76, 76, 0.25);
+    background: var(--diff-del);
     color: var(--fg-strong);
   }
   .sx-text ins {
     text-decoration: none;
-    background: rgba(137, 209, 133, 0.25);
+    background: var(--diff-add);
     color: var(--fg-strong);
+  }
+
+  /* ---------- status bar ---------- */
+  .status-bar {
+    /* F6.3.2: one row of text that grows with the text size. */
+    height: calc(24px * var(--font-scale));
+    background: var(--status);
+    color: var(--status-fg);
+    display: flex;
+    align-items: center;
+    font-size: var(--text-sm);
+    flex-shrink: 0;
+    border-top: 1px solid var(--border);
+  }
+  .status-item {
+    padding: 0 8px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background var(--motion-micro) var(--ease-standard);
+    /* As a ui/ Button: the bar's text and color, no frame, and the bar's height (not the
+       button's minimum target: the bar is one row of text). */
+    flex-shrink: 0;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .status-item:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: -2px;
+  }
+  /* F6.3.4: the bar's 1 px top border leaves the items at 23 px; the click area covers it too, so
+     every item is a 24 px target without drawing anything new. */
+  .status-item {
+    position: relative;
+  }
+  .status-item::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0 0;
+  }
+  /* Text with no action (cursor position, file type). */
+  .status-text {
+    padding: 0 8px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  /* "Project" on the left, "Editor and AI" on the right: they never shrink, so the bar can tell
+     when they no longer fit and hide the low-priority items (data-prio, see StatusBar.tsx). */
+  .status-group {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .status-bar > .spacer {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  /* F6.3.2: set by StatusBar.tsx when even the items that never hide do not fit (large text in
+     a narrow window): the groups and their items may shrink, and their names end in "…". */
+  .status-bar[data-tight] .status-group,
+  .status-bar[data-tight] .status-item {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .status-bar[data-tight] .status-item .ui-btn-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-slot {
+    display: contents;
+  }
+  .status-bar:is([data-hide='1'], [data-hide='2'], [data-hide='3'], [data-hide='4'])
+    [data-prio='1'],
+  .status-bar:is([data-hide='2'], [data-hide='3'], [data-hide='4']) [data-prio='2'],
+  .status-bar:is([data-hide='3'], [data-hide='4']) [data-prio='3'],
+  .status-bar[data-hide='4'] [data-prio='4'] {
+    display: none;
+  }
+  .status-item:hover {
+    background: color-mix(in srgb, var(--status-fg) 12%, transparent);
+  }
+  .status-item.local {
+    background: var(--success-solid);
+    color: var(--on-color);
   }
 }

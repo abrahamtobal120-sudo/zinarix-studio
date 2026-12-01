@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { lang } from '../i18n';
 import {
   recommend,
@@ -14,6 +14,8 @@ import {
 import { getState, setState, setTheme, toast, updatePrefs } from '../store';
 import { Icon, type IconName } from './Icon';
 import { ModalShell } from './ModalShell';
+import { Button } from '../ui/Button';
+import { radioKeyDown, StepProgress, useStepTitle } from './onbSteps';
 import './questionnaire.css';
 
 /**
@@ -73,7 +75,7 @@ const es = {
   finish: 'Listo, armar mi app',
   pickOne: 'Elige al menos una opción.',
   done: 'Zinarix quedó listo para ti. Puedes repetir el cuestionario en Configuración.',
-  stepOf: 'Pregunta {n} de 5',
+  stepOf: 'Paso {n} de {total}',
   picked: '{n} elegidas',
   sumTitle: 'Así quedará tu app',
   sumLead: 'Revisa el resumen. Todo se puede cambiar después en Configuración.',
@@ -138,7 +140,7 @@ const en: typeof es = {
   finish: 'Done, build my app',
   pickOne: 'Pick at least one option.',
   done: 'Zinarix is ready for you. You can repeat the questionnaire in Settings.',
-  stepOf: 'Question {n} of 5',
+  stepOf: 'Step {n} of {total}',
   picked: '{n} picked',
   sumTitle: 'This is how your app will look',
   sumLead: 'Check the summary. Everything can be changed later in Settings.',
@@ -229,25 +231,31 @@ function Choice<T extends string>({
   options,
   value,
   onPick,
+  labelledBy,
 }: {
   options: { id: T; icon: IconName; hint?: K }[];
   value: T;
   onPick: (v: T) => void;
+  /** id of the step title, which names the group. */
+  labelledBy: string;
 }) {
   return (
-    <div className="quiz-cards" role="radiogroup">
+    <div className="quiz-cards" role="radiogroup" aria-labelledby={labelledBy}>
       {options.map((o) => (
-        <button
+        <Button
           key={o.id}
           role="radio"
           aria-checked={value === o.id}
+          // One stop in the Tab order: the chosen card; the arrows move between them.
+          tabIndex={value === o.id ? 0 : -1}
           className={`onb-card quiz-card${value === o.id ? ' on' : ''}`}
+          start={<Icon name={o.icon} size={20} />}
           onClick={() => onPick(o.id)}
+          onKeyDown={(e) => radioKeyDown(e, (i) => onPick(options[i]!.id))}
         >
-          <Icon name={o.icon} size={20} />
           <b>{tq(o.id as K)}</b>
           {o.hint && <span>{tq(o.hint)}</span>}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -288,6 +296,12 @@ export function Questionnaire({ onDone }: { onDone: () => void }) {
   const [look, setLook] = useState<Look>('dark');
   const [busy, setBusy] = useState(false);
   const steps = 7;
+  const uid = useId();
+  const titleId = `${uid}-title`;
+  const stepId = `${uid}-step`;
+  const title = useStepTitle(step);
+  /** Props of the title of each step: focus target, names the step's group, says the step. */
+  const head = { ref: title, id: titleId, tabIndex: -1, 'aria-describedby': stepId } as const;
   const skip = () => {
     saveProfile({
       answers: { uses: [], level, ai, help, look },
@@ -320,24 +334,24 @@ export function Questionnaire({ onDone }: { onDone: () => void }) {
       label={tq('label')}
     >
       <div className="quiz-wrap" onKeyDown={onKey}>
-        {step > 0 && step < steps - 1 && (
-          <div className="quiz-step">{tq('stepOf').replace('{n}', String(step))}</div>
-        )}
-        <div className="onb-dots" aria-hidden="true">
-          {Array.from({ length: steps }, (_, i) => (
-            <span key={i} className={i === step ? 'on' : i < step ? 'done' : ''} />
-          ))}
-        </div>
+        <StepProgress
+          id={stepId}
+          step={step}
+          total={steps}
+          text={tq('stepOf')
+            .replace('{n}', String(step + 1))
+            .replace('{total}', String(steps))}
+        />
         {step === 0 && (
           <div className="onb-step center">
             <img className="onb-logo" src="./logo.svg" alt="" />
-            <h1>{tq('hello')}</h1>
+            <h1 {...head}>{tq('hello')}</h1>
             <p className="onb-lead">{tq('helloLead')}</p>
           </div>
         )}
         {step === 1 && (
           <div className="onb-step">
-            <h2>{tq('q1')}</h2>
+            <h2 {...head}>{tq('q1')}</h2>
             <p className="dim">
               {tq('q1Hint')}
               {uses.length > 0 && (
@@ -346,25 +360,27 @@ export function Questionnaire({ onDone }: { onDone: () => void }) {
                 </span>
               )}
             </p>
-            <div className="quiz-uses">
+            <div className="quiz-uses" role="group" aria-labelledby={titleId}>
               {USES.map((u) => (
-                <button
+                <Button
                   key={u}
                   role="checkbox"
                   aria-checked={uses.includes(u)}
                   className={`quiz-use${uses.includes(u) ? ' on' : ''}`}
+                  start={<Icon name={uses.includes(u) ? 'check' : USE_ICON[u]} size={16} />}
                   onClick={() => toggle(u)}
                 >
-                  <Icon name={uses.includes(u) ? 'check' : USE_ICON[u]} size={16} /> {tq(u)}
-                </button>
+                  {tq(u)}
+                </Button>
               ))}
             </div>
           </div>
         )}
         {step === 2 && (
           <div className="onb-step">
-            <h2>{tq('q2')}</h2>
+            <h2 {...head}>{tq('q2')}</h2>
             <Choice
+              labelledBy={titleId}
               value={level}
               onPick={setLevel}
               options={[
@@ -377,8 +393,9 @@ export function Questionnaire({ onDone }: { onDone: () => void }) {
         )}
         {step === 3 && (
           <div className="onb-step">
-            <h2>{tq('q3')}</h2>
+            <h2 {...head}>{tq('q3')}</h2>
             <Choice
+              labelledBy={titleId}
               value={ai}
               onPick={setAi}
               options={[
@@ -392,8 +409,9 @@ export function Questionnaire({ onDone }: { onDone: () => void }) {
         )}
         {step === 4 && (
           <div className="onb-step">
-            <h2>{tq('q4')}</h2>
+            <h2 {...head}>{tq('q4')}</h2>
             <Choice
+              labelledBy={titleId}
               value={help}
               onPick={setHelp}
               options={[
@@ -406,8 +424,9 @@ export function Questionnaire({ onDone }: { onDone: () => void }) {
         )}
         {step === 5 && (
           <div className="onb-step">
-            <h2>{tq('q5')}</h2>
+            <h2 {...head}>{tq('q5')}</h2>
             <Choice
+              labelledBy={titleId}
               value={look}
               onPick={setLook}
               options={[
@@ -419,22 +438,22 @@ export function Questionnaire({ onDone }: { onDone: () => void }) {
         )}
         {step === 6 && (
           <div className="onb-step">
-            <h2>{tq('sumTitle')}</h2>
+            <h2 {...head}>{tq('sumTitle')}</h2>
             <p className="dim">{tq('sumLead')}</p>
             <Summary a={{ uses, level, ai, help, look }} />
           </div>
         )}
         <div className="onb-nav">
           {step > 0 ? (
-            <button onClick={() => setStep(step - 1)}>{tq('back')}</button>
+            <Button onClick={() => setStep(step - 1)}>{tq('back')}</Button>
           ) : (
-            <button className="link" onClick={skip}>
+            <Button variant="ghost" onClick={skip}>
               {tq('skip')}
-            </button>
+            </Button>
           )}
-          <button className="primary" disabled={busy} onClick={next}>
+          <Button variant="primary" loading={busy} onClick={next}>
             {step === 0 ? tq('start') : step === steps - 1 ? tq('finish') : tq('next')}
-          </button>
+          </Button>
         </div>
       </div>
     </ModalShell>

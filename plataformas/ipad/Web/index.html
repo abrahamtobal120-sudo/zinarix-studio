@@ -11,7 +11,16 @@
     <link rel="stylesheet" href="app.css" />
   </head>
   <body>
-    <div id="app">
+    <div id="app" class="no-files">
+      <!-- Desktop layout only (wide screens): the activity bar of Zinarix on the computer. -->
+      <nav id="activity">
+        <button id="actChats" class="act">&#128172;</button>
+        <button id="actFiles" class="act">&#128193;</button>
+        <span class="act-gap"></span>
+        <button id="actComputers" class="act">&#128421;</button>
+        <button id="actWindow" class="act">&#10697;</button>
+        <button id="actSettings" class="act">&#9881;</button>
+      </nav>
       <aside id="side">
         <div class="side-head">
           <button id="newChat" class="btn primary wide"></button>
@@ -65,6 +74,13 @@
           ></textarea>
         </div>
       </section>
+
+      <footer id="status">
+        <span id="stDevice" class="st strong"></span>
+        <span id="stFile" class="st grow"></span>
+        <span id="stAgent" class="st"></span>
+        <span id="stModel" class="st"></span>
+      </footer>
     </div>
 
     <dialog id="settings" class="sheet">

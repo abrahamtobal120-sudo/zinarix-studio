@@ -10,7 +10,7 @@ import {
   toImage,
   toScreen,
   type ComputerService,
-} from '../src/main/computerTools.js';
+} from '../src/main/computer/computerTools.js';
 import { TOOLS, dropOldShots } from '../src/main/agent.js';
 import type { ChatMessage } from '@omni/shared';
 

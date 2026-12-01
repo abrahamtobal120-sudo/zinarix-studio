@@ -38,6 +38,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm catalog:check
+      # One version everywhere: every package.json says what the root one says (E7).
+      - run: node scripts/sync-version.mjs --check
       - run: node scripts/sign-catalog.mjs verify
       # Known-vulnerable dependencies. The desktop app bundles its runtime libraries (electron,
       # nodemailer, imapflow, monaco-editor…) as devDependencies, so `pnpm audit --prod` would
@@ -59,10 +61,22 @@ jobs:
       # reference solution. No model is called here.
       - run: pnpm evals:check
       # End to end: the built app opens on a sample project, shows a file in the editor, writes
-      # its log and quits by itself. Windows only for now (the one platform it was verified on).
+      # its log and quits by itself, on the three systems.
       - name: End-to-end (Windows)
         if: runner.os == 'Windows'
         run: pnpm e2e
+      # E4: the same check on the other two systems (Linux on a virtual screen).
+      - name: End-to-end (Linux, virtual screen)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a pnpm e2e
+      - name: End-to-end (macOS)
+        if: runner.os == 'macOS'
+        run: pnpm e2e
+      # axe-core (wcag2a/aa, 2.1 aa, 2.2 aa) on every screen of the UI audit, dark and light:
+      # fails on a "serious" or "critical" violation (Rediseño F8.1.2).
+      - name: Accessibility with axe (Windows)
+        if: runner.os == 'Windows'
+        run: node apps/desktop/scripts/a11y-axe.mjs "${{ runner.temp }}/axe"
       # The local launcher (pnpm desktop:install) installs and uninstalls cleanly on Windows.
       - name: Local launcher (Windows)
         if: runner.os == 'Windows'
@@ -76,3 +90,16 @@ jobs:
           if (-not ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains "$dir\bin")) { throw 'not on PATH' }
           node apps/desktop/scripts/install-local.mjs --uninstall
           if ((Test-Path $dir) -or (Test-Path $lnk)) { throw 'still installed' }
+
+  # E6: the commits a pull request adds follow CONTRIBUTING.md ("Mensajes de commit").
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: node scripts/check-commits.mjs "origin/${{ github.base_ref }}..HEAD"

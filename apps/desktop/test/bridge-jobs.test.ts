@@ -6,8 +6,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BlenderBridge } from '../src/main/blenderBridge.js';
-import { BridgeJobQueue, type JobRunner } from '../src/main/bridgeJobs.js';
+import { BlenderBridge } from '../src/main/studio3d/blenderBridge.js';
+import { BridgeJobQueue, type JobRunner } from '../src/main/studio3d/bridgeJobs.js';
 
 const dir = () => mkdtempSync(join(tmpdir(), 'zx-jobs-'));
 const req = (text: string) => ({ messages: [{ role: 'user' as const, content: text }] });

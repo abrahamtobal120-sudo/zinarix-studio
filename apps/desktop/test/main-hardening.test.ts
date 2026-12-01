@@ -6,8 +6,9 @@ import type { OmniCore } from '@omni/core';
 import type { ChatMessage } from '@omni/shared';
 import type { ChatEventView, ToolDecision } from '../src/shared/api.js';
 import { Agent, blockedReason, runCommand } from '../src/main/agent.js';
-import { SENSITIVE_FIELD_JS, normalizeUrl } from '../src/main/browser.js';
-import { childEnv, setCredentialEnvNames } from '../src/main/env.js';
+import { SENSITIVE_FIELD_JS, normalizeUrl } from '../src/main/browser/browser.js';
+import { childEnv, setCredentialEnvNames } from '../src/main/terminal/env.js';
+import { navAction } from '../src/main/browser/navGuard.js';
 import { checkSite, linuxFirewallState } from '../src/main/security.js';
 import {
   deniedPath,
@@ -469,5 +470,93 @@ describe('B19/B20: agent sessions', () => {
     const sessions = (agent as unknown as { sessions: Map<string, unknown> }).sessions;
     expect(sessions.size).toBeLessThanOrEqual(20);
     expect(sessions.has('s49')).toBe(true);
+  });
+});
+
+// main.ts needs Electron to run: these read its text, like test/ipc-contract.test.ts.
+const mainSrc = readFileSync(join(__dirname, '..', 'src', 'main', 'main.ts'), 'utf8');
+
+describe('Rediseño F2.2.2: no navigation replaces the interface', () => {
+  const loaded = 'app://zinarix/index.html?restore=1';
+
+  it('lets the loaded page reload itself (change of language, "Recargar")', () => {
+    expect(navAction(loaded, loaded)).toBe('reload');
+    expect(navAction('app://zinarix/index.html', 'app://zinarix/index.html')).toBe('reload');
+    expect(navAction(`${loaded}#x`, loaded)).toBe('reload');
+  });
+
+  it('blocks any other app:// document', () => {
+    expect(navAction('app://x/otra.html', loaded)).toBe('block');
+    expect(navAction('app://zinarix/otra.html', loaded)).toBe('block');
+    expect(navAction('app://zinarix/assets/index.js', loaded)).toBe('block');
+    expect(navAction('app://zinarix/', loaded)).toBe('block');
+    // A form sent without preventDefault goes to the same file with another query.
+    expect(navAction('app://zinarix/index.html?', 'app://zinarix/index.html')).toBe('block');
+    expect(navAction('app://zinarix/index.html?q=1', loaded)).toBe('block');
+    expect(navAction('app://zinarix/index.html', loaded)).toBe('block');
+    // Nothing loaded yet: nothing to reload.
+    expect(navAction(loaded, '')).toBe('block');
+  });
+
+  it('web pages open as links; every other scheme is blocked', () => {
+    expect(navAction('https://example.com/a', loaded)).toBe('open');
+    expect(navAction('http://localhost:3000/', loaded)).toBe('open');
+    expect(navAction('file:///C:/Users/x/page.html', loaded)).toBe('block');
+    expect(navAction('data:text/html,<p>x</p>', loaded)).toBe('block');
+    expect(navAction('javascript:alert(1)', loaded)).toBe('block');
+    expect(navAction('not a url', loaded)).toBe('block');
+  });
+
+  it('main.ts filters will-navigate with it, logs what it blocks and opens web links', () => {
+    const handler =
+      /webContents\.on\('will-navigate', \(e, url\) => \{[\s\S]*?\n {2}\}\);/.exec(mainSrc)?.[0] ??
+      '';
+    expect(handler).toMatch(/navAction\(url, win\.webContents\.getURL\(\)\)/);
+    expect(handler).toMatch(/if \(action === 'reload'\) return;\s*e\.preventDefault\(\);/);
+    expect(handler).toMatch(/logWarn\('nav:blocked', url/);
+    expect(handler).toMatch(/if \(action === 'open'\) openLink\(w, url\);/);
+    // The old filter let every app:// address through.
+    expect(mainSrc).not.toMatch(/if \(!url\.startsWith\('app:\/\/'\)\) e\.preventDefault\(\)/);
+    // The sender check of handle() is untouched.
+    expect(mainSrc).toMatch(
+      /if \(!event\.senderFrame\?\.url\.startsWith\('app:\/\/'\)\) throw new Error\('untrusted sender'\);/,
+    );
+  });
+});
+
+describe('Rediseño F2.1.4: a window that dies or hangs', () => {
+  const watch = /function watchRenderer\(w: Win\): void \{[\s\S]*?\n\}\n/.exec(mainSrc)?.[0] ?? '';
+
+  it('every window is watched', () => {
+    expect(watch).not.toBe('');
+    expect(mainSrc).toMatch(/async function createWindow\([\s\S]*?\n {2}watchRenderer\(w\);/);
+  });
+
+  it('a dead renderer is logged and asks to reload or close (not after a clean exit)', () => {
+    expect(watch).toMatch(/webContents\.on\('render-process-gone'/);
+    expect(watch).toMatch(/d\.reason === 'clean-exit'[^\n]*return/);
+    expect(watch).toMatch(/logError\('renderer:gone'/);
+    expect(watch).toMatch(/'La ventana dejó de funcionar'/);
+    expect(watch).toMatch(/'Recargar'[\s\S]*'Cerrar'/);
+    expect(watch).toMatch(/win\.webContents\.reload\(\)/);
+    // Closing does not wait for an answer of the dead renderer.
+    expect(watch).toMatch(/w\.allowClose = true/);
+  });
+
+  it('three crashes in a minute stop the reloads and offer the diagnostics', () => {
+    expect(mainSrc).toMatch(/const CRASH_LOOP_MAX = 3;/);
+    expect(mainSrc).toMatch(/const CRASH_LOOP_MS = 60_000;/);
+    expect(watch).toMatch(/crashes\.length >= CRASH_LOOP_MAX/);
+    expect(watch).toMatch(/if \(!again\) return win\.webContents\.reload\(\);/);
+    expect(watch).toMatch(/'Exportar diagnóstico'/);
+    expect(watch).toMatch(/exportDiagnostics\(win\)/);
+  });
+
+  it('a hung window asks to wait or reload, and the question closes when it answers again', () => {
+    expect(watch).toMatch(/win\.on\('unresponsive'/);
+    expect(watch).toMatch(/'La ventana no responde'/);
+    expect(watch).toMatch(/'Esperar'[\s\S]*'Recargar'/);
+    expect(watch).toMatch(/signal: ac\.signal/);
+    expect(watch).toMatch(/win\.on\('responsive', \(\) => hung\?\.abort\(\)\)/);
   });
 });

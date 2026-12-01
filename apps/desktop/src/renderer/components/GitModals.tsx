@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GitHubRepoView, GitHubStatus } from '../../shared/api';
-import { pressable } from '../a11y';
 import { t } from '../i18n';
 import { languageFor, monaco } from '../monaco';
 import { api, openFile, setState, toast, useStore } from '../store';
+import { scaledFontSize } from '../a11yPrefs';
 import { openLink } from '../links';
 import { monacoTheme } from '../themes';
+import { Button, Field, IconButton, Input, PanelState, ProgressBar, SegmentedControl } from '../ui';
 import { Icon } from './Icon';
 import { ModalShell } from './ModalShell';
+import { nameDiffSides } from '../readerTexts';
+import { ModalCloseButton } from '../ui/Modal';
 
 const close = () => setState({ modal: null });
 /** Lines of a patch drawn at once; the rest behind "show all" (one <div> per line is slow). */
@@ -15,20 +18,39 @@ const PATCH_LINES = 5000;
 const errText = (e: unknown) =>
   String((e as Error).message ?? e).replace(/^Error invoking[^:]*: (Error: )?/, '');
 
+function CloseButton({ className, disabled }: { className?: string; disabled?: boolean }) {
+  return (
+    <IconButton
+      className={className}
+      aria-label={t('close')}
+      icon={<Icon name="close" size={className ? 16 : 14} />}
+      disabled={disabled}
+      onClick={close}
+    />
+  );
+}
+
 /** Side-by-side diff of one changed file (index vs working tree, or HEAD vs index). */
 export function GitDiff({ path, staged }: { path: string; staged: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const theme = useStore((s) => s.settings.theme);
+  // Rediseño F6.3.1: the editor's size times the text size of Accessibility.
+  const fontSize = useStore((s) => scaledFontSize(s.prefs.fontSize, s.prefs));
   const [data, setData] = useState<{ before: string; after: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    let live = true;
+    setError(null);
     api()
       .git.diff(path, staged)
-      .then(setData)
-      .catch((e) => {
-        toast(errText(e));
-        close();
-      });
-  }, [path, staged]);
+      .then((d) => live && setData(d))
+      // A failure stays inside the dialog, with Retry, instead of closing it.
+      .catch((e) => live && setError(errText(e)));
+    return () => {
+      live = false;
+    };
+  }, [path, staged, attempt]);
   useEffect(() => {
     if (!host.current || !data) return;
     const lang = languageFor(path);
@@ -41,34 +63,45 @@ export function GitDiff({ path, staged }: { path: string; staged: boolean }) {
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
       theme: monacoTheme(theme),
-      fontSize: 13,
+      fontSize,
     });
     diff.setModel({ original: a, modified: b });
+    nameDiffSides(diff, path);
     return () => {
       diff.dispose();
       a.dispose();
       b.dispose();
     };
-  }, [data, path, theme]);
+  }, [data, path, theme, fontSize]);
   return (
     <ModalShell onClose={close} className="git-diff-modal" labelledBy="git-diff-title">
       <div className="git-diff-head">
         <b id="git-diff-title">{path}</b>
         <span className="dim">{staged ? t('gitDiffStaged') : t('gitDiffWorking')}</span>
         <span className="spacer" />
-        <button
+        <Button
+          size="sm"
+          start={<Icon name="file" size={13} />}
           onClick={() => {
             close();
             void openFile(path);
           }}
         >
-          <Icon name="file" size={13} /> {t('gitOpenFile')}
-        </button>
-        <button onClick={close} aria-label={t('close')} title={t('close')}>
-          <Icon name="close" size={14} />
-        </button>
+          {t('gitOpenFile')}
+        </Button>
+        <CloseButton />
       </div>
-      <div className="git-diff-host" ref={host} />
+      {error !== null ? (
+        <PanelState
+          kind="error"
+          message={t('gitDiffFailed')}
+          detail={error}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
+      ) : (
+        !data && <PanelState kind="loading" rows={6} />
+      )}
+      <div className="git-diff-host" ref={host} hidden={!data || error !== null} />
     </ModalShell>
   );
 }
@@ -76,13 +109,20 @@ export function GitDiff({ path, staged }: { path: string; staged: boolean }) {
 /** Patch of a commit from the history. */
 export function CommitView({ hash, subject }: { hash: string; subject: string }) {
   const [text, setText] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [all, setAll] = useState(false);
   useEffect(() => {
+    let live = true;
+    setError(null);
     api()
       .git.show(hash)
-      .then(setText)
-      .catch((e) => setText(errText(e)));
-  }, [hash]);
+      .then((s) => live && setText(s))
+      .catch((e) => live && setError(errText(e)));
+    return () => {
+      live = false;
+    };
+  }, [hash, attempt]);
   const lines = useMemo(() => (text ?? '').split('\n'), [text]);
   const shown = all ? lines : lines.slice(0, PATCH_LINES);
   return (
@@ -91,36 +131,44 @@ export function CommitView({ hash, subject }: { hash: string; subject: string })
         <b id="git-commit-title">{subject}</b>
         <code className="dim">{hash.slice(0, 10)}</code>
         <span className="spacer" />
-        <button onClick={close} aria-label={t('close')} title={t('close')}>
-          <Icon name="close" size={14} />
-        </button>
+        <CloseButton />
       </div>
-      <pre className="git-patch" aria-busy={text === null}>
-        {text === null && <div className="dim">{t('loading')}</div>}
-        {shown.map((l, i) => (
-          <div
-            key={i}
-            className={
-              l.startsWith('+') && !l.startsWith('+++')
-                ? 'add'
-                : l.startsWith('-') && !l.startsWith('---')
-                  ? 'del'
-                  : l.startsWith('@@')
-                    ? 'hunk'
-                    : ''
-            }
-          >
-            {l || ' '}
-          </div>
-        ))}
-        {!all && lines.length > PATCH_LINES && (
-          <div>
-            <button onClick={() => setAll(true)}>
-              {t('gitPatchShowAll', { n: lines.length - PATCH_LINES })}
-            </button>
-          </div>
-        )}
-      </pre>
+      {error !== null ? (
+        <PanelState
+          kind="error"
+          message={t('gitShowFailed')}
+          detail={error}
+          onRetry={() => setAttempt((n) => n + 1)}
+        />
+      ) : text === null ? (
+        <PanelState kind="loading" rows={6} />
+      ) : (
+        <pre className="git-patch">
+          {shown.map((l, i) => (
+            <div
+              key={i}
+              className={
+                l.startsWith('+') && !l.startsWith('+++')
+                  ? 'add'
+                  : l.startsWith('-') && !l.startsWith('---')
+                    ? 'del'
+                    : l.startsWith('@@')
+                      ? 'hunk'
+                      : ''
+              }
+            >
+              {l || ' '}
+            </div>
+          ))}
+          {!all && lines.length > PATCH_LINES && (
+            <div>
+              <Button size="sm" onClick={() => setAll(true)}>
+                {t('gitPatchShowAll', { n: lines.length - PATCH_LINES })}
+              </Button>
+            </div>
+          )}
+        </pre>
+      )}
     </ModalShell>
   );
 }
@@ -175,21 +223,13 @@ export function CloneRepo() {
       className="usage gh-modal"
       labelledBy="gh-clone-title"
     >
-      <button
-        className="modal-x"
-        onClick={close}
-        disabled={busy}
-        aria-label={t('close')}
-        title={t('close')}
-      >
-        <Icon name="close" size={16} />
-      </button>
+      <ModalCloseButton corner disabled={busy} onClick={close} />
       <h2 id="gh-clone-title">
         <Icon name="download" size={16} /> {t('gitClone')}
       </h2>
       <p className="dim">{t('gitCloneIntro')}</p>
       <div className="gh-row">
-        <input
+        <Input
           autoFocus
           value={spec}
           aria-label={t('phGitClone')}
@@ -197,36 +237,26 @@ export function CloneRepo() {
           onChange={(e) => setSpec(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void clone(spec)}
         />
-        <button
-          className="primary"
-          disabled={busy || !spec.trim()}
+        <Button
+          variant="primary"
+          disabled={!busy && !spec.trim()}
+          loading={busy}
           onClick={() => void clone(spec)}
         >
-          {busy ? '…' : t('gitCloneBtn')}
-        </button>
+          {t('gitCloneBtn')}
+        </Button>
       </div>
+      {busy && <ProgressBar label={t('gitCloning')} />}
       <div className="gh-section">
         <div className="gh-section-title">
           <span>GitHub</span>
           {gh?.loggedIn && <span className="dim">@{gh.user}</span>}
         </div>
-        {!gh && <div className="dim">…</div>}
-        {gh && !gh.loggedIn && (
-          <div className="dim">
-            {gh.installed ? t('ghNotLogged') : t('ghNotInstalled')}{' '}
-            {!gh.installed && (
-              <button
-                className="link"
-                onClick={() => void api().app.openExternal('https://cli.github.com/')}
-              >
-                cli.github.com
-              </button>
-            )}
-          </div>
-        )}
+        {!gh && <PanelState kind="loading" rows={2} />}
+        {gh && !gh.loggedIn && <GhMissing installed={gh.installed} />}
         {gh?.loggedIn && (
           <>
-            <input
+            <Input
               className="gh-filter"
               value={filter}
               aria-label={t('ghFilter', { n: repos.length })}
@@ -235,16 +265,18 @@ export function CloneRepo() {
             />
             <div className="gh-repos">
               {shown.map((r) => (
-                <div
+                <Button
                   key={r.name}
+                  variant="ghost"
                   className="gh-repo"
-                  {...pressable(() => !busy && void clone(r.name))}
+                  disabled={busy}
+                  onClick={() => void clone(r.name)}
                 >
-                  <div className="gh-repo-name">
+                  <span className="gh-repo-name">
                     <Icon name={r.private ? 'lock' : 'globe'} size={13} /> {r.name}
-                  </div>
-                  {r.description && <div className="dim gh-repo-desc">{r.description}</div>}
-                </div>
+                  </span>
+                  {r.description && <span className="dim gh-repo-desc">{r.description}</span>}
+                </Button>
               ))}
               {repos.length > 0 && shown.length === 0 && (
                 <div className="dim">{t('noResults')}</div>
@@ -254,6 +286,24 @@ export function CloneRepo() {
         )}
       </div>
     </ModalShell>
+  );
+}
+
+/** `gh` missing or signed out: says so, with the download link when it is not installed. */
+function GhMissing({ installed }: { installed: boolean }) {
+  return (
+    <div className="dim">
+      {installed ? t('ghNotLogged') : t('ghNotInstalled')}{' '}
+      {!installed && (
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => void api().app.openExternal('https://cli.github.com/')}
+        >
+          cli.github.com
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -375,51 +425,31 @@ export function PublishRepo() {
       className="usage gh-modal"
       labelledBy="gh-publish-title"
     >
-      <button
-        className="modal-x"
-        onClick={close}
-        disabled={busy}
-        aria-label={t('close')}
-        title={t('close')}
-      >
-        <Icon name="close" size={16} />
-      </button>
+      <ModalCloseButton corner disabled={busy} onClick={close} />
       <h2 id="gh-publish-title">
         <Icon name="cloud" size={16} /> {t('ghPublish')}
       </h2>
       {gh && !gh.loggedIn ? (
-        <p>
-          {gh.installed ? t('ghNotLogged') : t('ghNotInstalled')}{' '}
-          {!gh.installed && (
-            <button
-              className="link"
-              onClick={() => void api().app.openExternal('https://cli.github.com/')}
-            >
-              cli.github.com
-            </button>
-          )}
-        </p>
+        <GhMissing installed={gh.installed} />
       ) : (
         <>
           <p className="dim">{t('ghPublishIntro')}</p>
-          <label className="settings-field">
-            <span>{t('ghRepoName')}</span>
-            <input value={name} disabled={!!review} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label className="settings-field">
-            <span>{t('ghRepoDesc')}</span>
-            <input value={desc} onChange={(e) => setDesc(e.target.value)} />
-          </label>
-          <div className="gh-vis">
-            <label className="check">
-              <input type="radio" checked={vis === 'private'} onChange={() => setVis('private')} />
-              <Icon name="lock" size={13} /> {t('ghPrivate')}
-            </label>
-            <label className="check">
-              <input type="radio" checked={vis === 'public'} onChange={() => setVis('public')} />
-              <Icon name="globe" size={13} /> {t('ghPublic')}
-            </label>
-          </div>
+          <Field label={t('ghRepoName')} className="gh-field">
+            <Input value={name} disabled={!!review} onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t('ghRepoDesc')} className="gh-field">
+            <Input value={desc} onChange={(e) => setDesc(e.target.value)} />
+          </Field>
+          <SegmentedControl
+            className="gh-vis"
+            label={t('ghVisibility')}
+            value={vis}
+            onValueChange={setVis}
+            options={[
+              { value: 'private', label: t('ghPrivate'), icon: <Icon name="lock" size={13} /> },
+              { value: 'public', label: t('ghPublic'), icon: <Icon name="globe" size={13} /> },
+            ]}
+          />
           {review && (
             <div className="gh-section">
               <div className="gh-section-title">
@@ -439,9 +469,9 @@ export function PublishRepo() {
                       </li>
                     ))}
                   </ul>
-                  <button disabled={busy} onClick={() => void ignoreSensitive()}>
+                  <Button size="sm" disabled={busy} onClick={() => void ignoreSensitive()}>
                     {review.hasGitignore ? t('ghReviewAddIgnore') : t('ghReviewCreateIgnore')}
-                  </button>
+                  </Button>
                 </div>
               )}
               {!review.hasGitignore && review.sensitive.length === 0 && (
@@ -462,28 +492,24 @@ export function PublishRepo() {
               </div>
             </div>
           )}
+          {busy && <ProgressBar label={t('ghWorking')} />}
           <div className="gh-row end">
-            <button onClick={() => (review ? setReview(null) : close())} disabled={busy}>
+            <Button onClick={() => (review ? setReview(null) : close())} disabled={busy}>
               {review ? t('back') : t('cancel')}
-            </button>
-            <button
-              className={review?.sensitive.length ? 'danger' : 'primary'}
-              disabled={busy || !gh?.loggedIn || !name.trim()}
+            </Button>
+            <Button
+              variant={review?.sensitive.length ? 'danger' : 'primary'}
+              disabled={!busy && (!gh?.loggedIn || !name.trim())}
+              loading={busy}
+              start={<Icon name="cloud" size={13} />}
               onClick={() => void (review ? publish() : check())}
             >
-              {busy ? (
-                '…'
-              ) : (
-                <>
-                  <Icon name="cloud" size={13} />{' '}
-                  {!review
-                    ? t('ghReviewBtn')
-                    : review.sensitive.length
-                      ? t('ghPublishAnyway')
-                      : t('ghPublishBtn')}
-                </>
-              )}
-            </button>
+              {!review
+                ? t('ghReviewBtn')
+                : review.sensitive.length
+                  ? t('ghPublishAnyway')
+                  : t('ghPublishBtn')}
+            </Button>
           </div>
         </>
       )}

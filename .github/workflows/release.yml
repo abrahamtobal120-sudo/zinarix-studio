@@ -157,12 +157,32 @@ jobs:
           rm -f "$RUNNER_TEMP/zinarix-remote.jks"
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Zinarix-Remote.apk"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/Zinarix-Remote.apk"
+      # Zinarix Studio for Android tablets (plataformas/android-tablet): same key, its own app.
+      - name: Build Zinarix-Studio-Tablet.apk
+        working-directory: plataformas/android-tablet
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$ANDROID_KEYSTORE_BASE64" ] || exit 0
+          node copiar-web.mjs --check
+          chmod +x gradlew
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/zinarix-remote.jks"
+          ZX_KEYSTORE="$RUNNER_TEMP/zinarix-remote.jks" ZX_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"             ./gradlew --no-daemon assembleRelease lintRelease -PzxVersion="$GITHUB_REF_NAME"
+          rm -f "$RUNNER_TEMP/zinarix-remote.jks"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk"
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           [ -f "$RUNNER_TEMP/Zinarix-Remote.apk" ] || exit 0
           gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/Zinarix-Remote.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          if [ -f "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk" ]; then
+            gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          fi
 
   # Runs only when every build succeeded: a failed platform leaves the release as a draft
   # (fix it and re-run the failed job, then this one).

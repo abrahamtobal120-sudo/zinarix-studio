@@ -1,13 +1,16 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
+import type { ComponentProps, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type {
   ActiveRulesView,
   AgentKitView,
@@ -16,7 +19,7 @@ import type {
   OmniApi,
   ToolDecision,
 } from '../../shared/api';
-import { AgentKitMenu, type KitKind } from './AgentKitMenu';
+import { agentKitItems, type KitKind } from './AgentKitMenu';
 import { NEW_TASK_EVENT, TasksPanel, taskBadge, useTasks, type NewTaskSeed } from './TasksPanel';
 import { confirmDialog } from '../confirm';
 import { errText } from '../errText';
@@ -39,19 +42,23 @@ import {
   saveChatMode,
   selectChat,
   setState,
+  shallow,
   toast,
+  toastError,
   toggleChatList,
   toggleChatSplit,
   updateChat,
   useStore,
 } from '../store';
 import { runCommand } from '../commands';
+import { localCommandFor } from '../localShortcuts';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { useOnline } from './OfflineGames';
 import { openStudio } from './video/videoStore';
 import { ProviderLogo } from './ProviderLogo';
 import { ChatHistory } from './ChatHistory';
-import { SendButton, useDismiss } from './ChatSendMenu';
+import { SendButton } from './ChatSendMenu';
 import { DiffReview, RewindDialog, type RewindMode } from './DiffReview';
 import { latestTodos, ModeMenu, modeHint, modeLabel, PlanEditor, TaskList } from './AgentPlan';
 import type { ChatMode } from '../../shared/agentModes';
@@ -64,11 +71,13 @@ import {
   usesAgent,
 } from '../../shared/agentModes';
 import { listTerminals, sendTerminalToChat, type TerminalSession } from './Terminal';
-import './chat-composer.css';
 import { ChatList, ChatStatus, chatStatusText, folderName } from './chat/ChatList';
+import { passThroughTracker } from './chat/passThrough';
 import { CompactCard, TurnView } from './chat/TurnView';
-import { closeChatFromTab, handles, requestCloseChat, type ChatHandle } from './chat/handles';
-import { EDIT_TOOLS, stepsOf, type Turn, type TurnActions } from './chat/types';
+import { announceAnswerEnd, announceAnswerStart, runTurnCommand } from './chat/chatA11y';
+import { listenMainAnnouncements, runAgentCommand } from './chat/agentA11y';
+import { handles, requestCloseChat, type ChatHandle } from './chat/handles';
+import { EDIT_TOOLS, imageAlt, stepsOf, type Turn, type TurnActions } from './chat/types';
 
 import {
   IMAGE_MIME,
@@ -78,6 +87,8 @@ import {
   compactable,
   compactedHistory,
   loadReasoning,
+  loadSaver,
+  saveSaver,
   mentionedFiles,
   metaLine,
   newTurnId,
@@ -91,19 +102,25 @@ import {
   type Suggest,
 } from './chat/helpers';
 import { phoneTurns, pushToPhone } from './chat/phone';
+import { chatEnters, playChatEnters, type ChatPanes } from './chat/switchMotion';
 import {
   AddMenu,
   ChatEmpty,
   PendingAttachments,
   PendingImages,
+  Pill,
   QueuePanel,
   ReasoningSelect,
-  RulesMenu,
+  rulesMenuItems,
+  saveReasoning,
   SuggestList,
+  suggestOptionId,
 } from './chat/Composer';
+import { Button, IconButton, Menu, PanelState, Tabs, Tooltip, type TabItem } from '../ui';
 import { currentFileContext, mentionContext, suggestFor } from './chat/context';
-import { applyUpdates, batcher, chatHistory, eventUpdate } from './chat/stream';
+import { applyUpdates, batcher, chatHistory, eventUpdate, nearEnd } from './chat/stream';
 import { runSlashCommand } from './chat/slash';
+import { dragHasImage, useDragHover } from './chat/dragHover';
 
 export { closeChatFromTab, focusedChatTab } from './chat/handles';
 export { askAgent, askInChat, runPhoneAction, setPhoneTarget } from './chat/phone';
@@ -112,6 +129,87 @@ import { isAnalyzePrompt } from '../../shared/phases';
 
 const NO_KIT_COMMANDS: AgentKitView['commands'] = [];
 const NO_KIT_SKILLS: AgentKitView['skills'] = [];
+
+/** The queue with the countdown of a waiting retry: its tick redraws this, not the chat. */
+function LiveQueuePanel(props: ComponentProps<typeof QueuePanel>) {
+  const { retry } = props;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!retry) return;
+    const h = setInterval(() => tick((n) => n + 1), 1000);
+    return () => clearInterval(h);
+  }, [retry]);
+  return <QueuePanel {...props} />;
+}
+
+interface TurnListProps {
+  /** The chat is on screen. */
+  visible: boolean;
+  turns: Turn[];
+  /** Turns left out at the start of a long conversation. */
+  hidden: number;
+  showCompacted: boolean;
+  onToggleCompacted: () => void;
+  running: string[];
+  busy: boolean;
+  lastUser: number;
+  plans: ComponentProps<typeof TurnView>['planState'][];
+  defaultModel: string | null;
+  agentMode: boolean;
+  actions: TurnActions;
+}
+
+/**
+ * The messages of a chat. A chat that is not on screen (`display: none`) keeps what it had
+ * drawn: what arrives meanwhile stays in the chat's state and is drawn when it is shown again.
+ */
+const TurnList = memo(
+  function TurnList({
+    turns,
+    hidden,
+    showCompacted,
+    onToggleCompacted,
+    running,
+    busy,
+    lastUser,
+    plans,
+    defaultModel,
+    agentMode,
+    actions,
+  }: TurnListProps) {
+    return (
+      <>
+        {turns.map((turn, i) =>
+          turn.summary && i >= hidden ? (
+            <CompactCard
+              key={turn.id}
+              turn={turn}
+              shown={showCompacted}
+              onToggle={onToggleCompacted}
+            />
+          ) : i < hidden || (turn.compacted && !showCompacted) ? null : (
+            <TurnView
+              key={turn.id}
+              turn={turn}
+              // This answer is still streaming.
+              live={turn.role === 'assistant' && Boolean(turn.rid && running.includes(turn.rid))}
+              // Last exchange with nothing running: regenerate / continue apply to it.
+              last={i === turns.length - 1 && !busy && !turn.compacted}
+              canEdit={!busy && i === lastUser}
+              // Compacted messages are only for reading (no rewind / review on them).
+              idle={!busy && !turn.compacted}
+              planState={plans[i]}
+              defaultModel={defaultModel}
+              agentMode={agentMode}
+              actions={actions}
+            />
+          ),
+        )}
+      </>
+    );
+  },
+  (a, b) => (!a.visible && !b.visible) || shallow(a, b),
+);
 
 /**
  * One chat. Every open chat stays mounted (hidden when not shown), so a chat keeps
@@ -140,6 +238,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   const [compacting, setCompacting] = useState(false);
   const [showCompacted, setShowCompacted] = useState(false);
   const [images, setImages] = useState<PendingImage[]>([]);
+  // A picture dragged over the message box: the box is highlighted as a drop target (F5.4.2).
+  const imageDrag = useDragHover(dragHasImage);
   const imagesNow = useRef<PendingImage[]>([]);
   imagesNow.current = images;
   const imagePicker = useRef<HTMLInputElement>(null);
@@ -166,6 +266,14 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   };
   const [includeFile, setIncludeFile] = useState(true);
   const [reasoning, setReasoning] = useState<ReasoningLevel | ''>(loadReasoning);
+  /** "Ahorrador de tokens" (one switch for every chat; see shared/tokenSaver.ts). */
+  const [saverOn, setSaverOn] = useState(loadSaver);
+  const toggleSaver = () => {
+    const on = !saverOn;
+    setSaverOn(on);
+    saveSaver(on);
+    toast(t(on ? 'saverOnToast' : 'saverOffToast'));
+  };
   const chatMode: ChatMode = meta ? modeFrom(meta.mode, meta.agent) : 'agent';
   const agentMode = usesAgent(chatMode);
   const setChatMode = (m: ChatMode, announce = false) => {
@@ -208,23 +316,24 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     remember(c);
   };
   const [changed, setChanged] = useState<string[]>([]);
+  /**
+   * A saved conversation being opened: `failed` holds the error when it could not be read (shown
+   * with "Retry" instead of the turns). Only the latest opening counts (`openSeq`).
+   */
+  const [opening, setOpening] = useState<{ cid: string; failed?: string } | null>(null);
+  const openSeq = useRef(0);
   const showHistory = useStore((s) => s.chatHistoryFor === id);
   const setShowHistory = (v: boolean | ((cur: boolean) => boolean)) => {
     const next = typeof v === 'function' ? v(getState().chatHistoryFor === id) : v;
     setState({ chatHistoryFor: next ? id : null });
   };
   const attachments = useStore((s) => s.chatAttachments);
+  /** The "+" menu while open, with the terminals it lists (read when it opens). */
   const [termMenu, setTermMenu] = useState<TerminalSession[] | null>(null);
-  const termMenuEl = useRef<HTMLDivElement>(null);
-  const termMenuBtn = useRef<HTMLButtonElement>(null);
-  const closeTermMenu = useCallback(() => setTermMenu(null), []);
-  useDismiss(termMenu !== null, closeTermMenu, [termMenuEl, termMenuBtn], termMenuBtn);
-  useEffect(() => {
-    if (termMenu) termMenuEl.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-  }, [termMenu]);
   /** The requests streaming into their turns, with their event unsubscribe. */
   const runs = useRef(new Map<string, () => void>());
   const [suggest, setSuggest] = useState<Suggest | null>(null);
+  const suggestId = useId();
   /** Fase 8: names of the indexed docs, for the "@docs:" menu (loaded on first use). */
   const docNamesRef = useRef<string[]>([]);
   const loadDocNames = async () => {
@@ -236,10 +345,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   };
   const [files, setFiles] = useState<string[]>([]);
   const [rulesView, setRulesView] = useState<ActiveRulesView | null>(null);
-  const [rulesMenu, setRulesMenu] = useState(false);
-  const rulesMenuEl = useRef<HTMLDivElement>(null);
-  const closeRulesMenu = useCallback(() => setRulesMenu(false), []);
-  useDismiss(rulesMenu, closeRulesMenu, [rulesMenuEl, termMenuBtn], termMenuBtn);
   const projectRules = useStore((s) => s.prefs.projectRules);
   const fsVersion = useStore((s) => s.fsVersion);
   /** Prompts sent in this session, for ↑ / ↓ in an empty box. */
@@ -265,13 +370,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     setRetry(null);
   };
   useEffect(() => () => void (retryTimer.current && clearTimeout(retryTimer.current)), []);
-  // The countdown of a waiting retry moves.
-  const [, retryTick] = useState(0);
-  useEffect(() => {
-    if (!retry) return;
-    const h = setInterval(() => retryTick((n) => n + 1), 1000);
-    return () => clearInterval(h);
-  }, [retry]);
 
   /** This chat works in a folder of its own (not the window's open folder). */
   const ownFolder = meta?.folder && meta.folder !== workspace?.root ? meta.folder : undefined;
@@ -292,11 +390,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   /** Files the next message would carry: the rules that apply depend on them (globs, folders). */
   const ruleSources = useMemo(() => {
     const out = new Set<string>();
-    if (includeFile && active && !ownFolder) out.add(`file:${active}`);
+    if (includeFile && active && !ownFolder && !noFolder) out.add(`file:${active}`);
     for (const a of attachments) if (a.source.startsWith('file:')) out.add(a.source);
     for (const p of mentionedFiles(input, files)) out.add(`file:${p}`);
     return [...out].slice(0, 200);
-  }, [includeFile, active, ownFolder, attachments, input, files]);
+  }, [includeFile, active, ownFolder, noFolder, attachments, input, files]);
   /** "@name" mentions only matter for rules: keep the request key small. */
   const ruleMentions = useMemo(
     () => [...input.matchAll(/(?:^|\s)(@[\w./-]+)/g)].map((m) => m[1]).join(' '),
@@ -334,7 +432,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   }, [root, ownFolder, noFolder, fsVersion, kitTick]);
   const kitCommands = kit?.commands ?? NO_KIT_COMMANDS;
   const kitSkills = kit?.skills ?? NO_KIT_SKILLS;
-  const [kitMenu, setKitMenu] = useState(false);
   // Fase 5: background tasks (worktrees).
   const [tasksOpen, setTasksOpen] = useState(false);
   // "Nueva tarea en segundo plano" (palette, approved plan): this chat opens the form.
@@ -351,12 +448,10 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   }, [id]);
   const tasksStatus = useTasks();
   const tasksNow = taskBadge(tasksStatus);
-  const kitMenuEl = useRef<HTMLDivElement>(null);
-  const closeKitMenu = useCallback(() => setKitMenu(false), []);
-  useDismiss(kitMenu, closeKitMenu, [kitMenuEl, termMenuBtn], termMenuBtn);
+  // F6.2.3: the steps of the computer-control bar, said in this window (once per window).
+  useEffect(listenMainAnnouncements, []);
   /** "Nuevo subagente / skill / comando": the file from a template, open in the editor. */
   const createKit = async (kind: KitKind) => {
-    setKitMenu(false);
     const name = { agent: 'nuevo-subagente', skill: 'nueva-skill', command: 'nuevo-comando' }[kind];
     try {
       const path = await api().ai.createKitFile(kind, name, ownFolder);
@@ -383,13 +478,32 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
 
   /** Shows a saved conversation; resolves with its turns (null when it could not be read). */
   const loadConversation = async (cid: string): Promise<Turn[] | null> => {
+    const seq = ++openSeq.current;
+    // The skeleton only when the read is not instant (no flash on a quick open).
+    const slow = setTimeout(() => {
+      if (openSeq.current === seq) setOpening({ cid });
+    }, 120);
     let data: Awaited<ReturnType<OmniApi['ai']['conversation']>>;
     try {
       data = await api().ai.conversation(cid);
     } catch (err) {
-      toast(errText(err));
+      clearTimeout(slow);
+      if (openSeq.current !== seq) return null;
+      if (turnsNow.current.length) {
+        // Another conversation is on screen: it stays, and the failure is a notice.
+        setOpening(null);
+        toastError(t('chatConvLoadFailed'));
+      } else {
+        setOpening({ cid, failed: errText(err) });
+        // The error is drawn in the chat, so the history (which hides it) closes.
+        setShowHistory(false);
+      }
       return null;
     }
+    clearTimeout(slow);
+    // Another conversation (or a new chat) was asked for meanwhile: that one wins.
+    if (openSeq.current !== seq) return null;
+    setOpening(null);
     if (!data) {
       remember(undefined);
       return null;
@@ -403,16 +517,25 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         // for as long as the conversation is shown.
         const tid = `${data.conversation.id}:${n}:${m.ts}`;
         if (m.role === 'user')
-          return { id: tid, role: 'user', content: m.content, context: d.context, ...rid };
+          return {
+            id: tid,
+            role: 'user',
+            content: m.content,
+            context: d.context,
+            at: m.ts,
+            ...rid,
+          };
         return {
           ...rid,
           id: tid,
+          at: m.ts,
           role: 'assistant',
           content: m.content,
           parts: d.parts?.length ? d.parts : m.content ? [{ kind: 'text', text: m.content }] : [],
           model: d.model ?? m.model ?? undefined,
           meta: d.meta ? metaLine(d.meta) : undefined,
           error: d.error,
+          ...(d.stopped ? { stopped: true } : {}),
           notices: d.notices,
           reasoning: d.reasoning,
           ...(d.mode ? { mode: d.mode } : {}),
@@ -520,30 +643,38 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     growFrom.current = null;
   }, [hidden]);
   // The input grows with its content (up to ~12 lines) instead of scrolling inside 3 rows.
+  /** Width the box had when its height was last fitted. */
+  const fitWidth = useRef(0);
+  const fitInput = useCallback((): void => {
+    const el = textarea.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    // Measured while the chat is hidden (panel closed, another tab) scrollHeight is 0: keep
+    // the natural 3 rows instead of collapsing the box until the next keystroke.
+    const h = el.scrollHeight;
+    if (h > 0) el.style.height = `${Math.min(h, 260)}px`;
+    fitWidth.current = el.clientWidth;
+  }, []);
+  useLayoutEffect(() => {
+    fitInput();
+  }, [input, fitInput]);
+  // The chat moves between the center and the side panel: fit again when its width changes.
+  // One observer for the life of the chat, not one per keystroke.
   useLayoutEffect(() => {
     const el = textarea.current;
     if (!el) return;
-    const fit = (): void => {
-      el.style.height = 'auto';
-      // Measured while the chat is hidden (panel closed, another tab) scrollHeight is 0: keep
-      // the natural 3 rows instead of collapsing the box until the next keystroke.
-      const h = el.scrollHeight;
-      if (h > 0) el.style.height = `${Math.min(h, 260)}px`;
-    };
-    fit();
-    // The chat moves between the center and the side panel: fit again when its width changes.
-    let w = el.clientWidth;
     const ro = new ResizeObserver(() => {
-      if (el.clientWidth === w) return;
-      w = el.clientWidth;
-      fit();
+      if (el.clientWidth !== fitWidth.current) fitInput();
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [input]);
+  }, [fitInput]);
 
-  useEffect(() => {
-    if (stick.current) scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  // F5.3.3: follows the end while the reader is near it (nearEnd, 80 px), with a direct
+  // scrollTop in the same frame the batch of tokens was drawn (no smooth scrolling).
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [turns]);
 
   // A hidden chat cannot scroll: once shown (e.g. opened in the split pane) it catches up.
@@ -551,8 +682,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     if (!visible) return;
     const el = scroller.current;
     if (!el) return;
-    if (stick.current) el.scrollTo({ top: el.scrollHeight });
-    setAtBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 60);
+    if (stick.current) el.scrollTop = el.scrollHeight;
+    setAtBottom(nearEnd(el));
   }, [visible]);
 
   const send = async (
@@ -573,7 +704,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     sentIdx.current = -1;
     const pending = getState().chatAttachments;
     const mentions = await mentionContext(prompt, files);
-    const fileCtx = includeFile ? currentFileContext() : [];
+    // A normal chat (no folder) never carries the open file.
+    const fileCtx = includeFile && !noFolder ? currentFileContext() : [];
     const context = [
       ...extra,
       ...pending,
@@ -611,9 +743,14 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         id: newTurnId(),
         role: 'user',
         content: prompt,
+        at: Date.now(),
         context: context.map((c) => c.source),
         ...(sentImages.length
-          ? { images: sentImages.map((im) => `data:${im.mediaType};base64,${im.data}`) }
+          ? {
+              images: sentImages.map((im) => `data:${im.mediaType};base64,${im.data}`),
+              // F6.4.4: each one named by its file and the user's description.
+              imageAlts: sentImages.map((im) => imageAlt(im.name, im.desc)),
+            }
           : {}),
         rid: requestId,
       },
@@ -623,6 +760,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         content: '',
         parts: [],
         rid: requestId,
+        at: Date.now(),
         ...(useAgent && agentRun === 'plan' ? { mode: 'plan' as const } : {}),
       },
     ]);
@@ -636,11 +774,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     updateChat(id, { resume: chatTab(id)?.resume ?? prompt });
 
     // Each request writes into its own answer (others may be streaming below it); the changes
-    // of one frame go in as a single render.
+    // of one frame go in as a single render, drawn (and scrolled) inside that same frame.
     const { push: update, flush } = batcher((fns) => {
       // Cancelled meanwhile (stop, another conversation): its leftovers are dropped.
       if (!runs.current.has(requestId)) return;
-      setTurns((x) => applyUpdates(x, requestId, fns));
+      flushSync(() => setTurns((x) => applyUpdates(x, requestId, fns)));
     });
 
     const finish = () => {
@@ -648,6 +786,11 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       off();
       // Cancelled (new chat, another conversation): leave the chat alone.
       if (!runs.current.delete(requestId)) return;
+      // F6.2.2: "Respuesta lista" (naming the chat when it is not the one in use), or the error.
+      announceAnswerEnd(
+        turnsNow.current.find((x) => x.rid === requestId && x.role === 'assistant'),
+        focusedChat() === id ? undefined : chatTab(id)?.title || undefined,
+      );
       setRunning((r) => r.filter((x) => x !== requestId));
       if (!runs.current.size) updateChat(id, { resume: undefined });
       void refreshSettings();
@@ -668,6 +811,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
           break;
         case 'start':
           if (e.conversationId) setConversationId(e.conversationId);
+          // F6.2.2: "<model> está respondiendo", only in the chat the user is in.
+          if (focusedChat() === id) announceAnswerStart(`${e.provider}/${e.model}`);
           break;
         case 'file_changed':
           void reloadFromDisk(e.path);
@@ -699,6 +844,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         noFolder: noFolder || undefined,
         ...(meta?.bot ? { bot: meta.bot } : {}),
         ...(reasoning ? { reasoning } : {}),
+        ...(saverOn ? { saver: true } : {}),
         ...(sentImages.length
           ? { images: sentImages.map(({ mediaType, data }) => ({ mediaType, data })) }
           : {}),
@@ -724,6 +870,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
 
   /** Empties this chat (a new conversation in the same tab). */
   const resetChat = () => {
+    openSeq.current++;
+    setOpening(null);
     cancelCurrent();
     setTurns([]);
     setConversationId(undefined);
@@ -745,6 +893,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     stop: () => stop(),
     decide: (toolCallId, d) => decide(toolCallId, d),
     view: () => phoneTurns(turnsNow.current),
+    turns: () => turnsNow.current,
   };
   useEffect(() => {
     const proxy: ChatHandle = {
@@ -758,6 +907,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       stop: () => handle.current!.stop(),
       decide: (...a) => handle.current!.decide(...a),
       view: () => handle.current!.view(),
+      turns: () => handle.current!.turns!(),
     };
     handles.set(id, proxy);
     return () => {
@@ -790,11 +940,12 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         return;
       }
     }
-    if (byUser) {
+    const last = turnsNow.current.at(-1);
+    // Stopped (by the user, or from the computer-control bar): the queue waits.
+    if (byUser || (last?.role === 'assistant' && last.stopped)) {
       cancelRetry();
       return;
     }
-    const last = turnsNow.current.at(-1);
     if (!last?.error) {
       retryTries.current = 0;
       sendQueued();
@@ -826,11 +977,15 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   });
 
   // The tab strip shows what each chat is doing.
-  const waiting = turns.some(
-    (x) =>
-      x.rid &&
-      running.includes(x.rid) &&
-      x.parts?.some((p) => p.kind === 'tool' && p.status === 'approval'),
+  const waiting = useMemo(
+    () =>
+      turns.some(
+        (x) =>
+          x.rid &&
+          running.includes(x.rid) &&
+          x.parts?.some((p) => p.kind === 'tool' && p.status === 'approval'),
+      ),
+    [turns, running],
   );
   const wasBusy = useRef(false);
   useEffect(() => {
@@ -950,11 +1105,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       el?.setSelectionRange(at, at);
       updateSuggest(next, at);
     }, 10);
-  };
-
-  const copyTurn = (turn: Turn) => {
-    void navigator.clipboard.writeText(turn.content);
-    toast(t('copied'));
   };
 
   /** Runs a "/" command; returns true when it was handled without sending text. */
@@ -1113,13 +1263,22 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     for (const rid of running) void api().ai.abort(rid);
   };
 
+  // Shift+Tab leaves the box when the focus came in from Tab / F6 (passThrough.ts).
+  const passThrough = useRef(passThroughTracker());
   const onInputKey = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab' && e.shiftKey && !suggest && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    // F6.1.4: change mode, stop and send in parallel use the keys of Settings → Shortcuts.
+    const local = localCommandFor(e.nativeEvent, 'chat');
+    // F6.2.2: Alt+↑ / Alt+↓ / Alt+End (before ↑ / ↓ walk through the prompts sent before).
+    if (!suggest && runTurnCommand(local, e.currentTarget)) {
+      e.preventDefault();
+      return;
+    }
+    if (local === 'chat.cycleMode' && !suggest && !passThrough.current.passing) {
       e.preventDefault();
       setChatMode(nextMode(chatMode), true);
       return;
     }
-    if (e.key === 'Escape' && busy && !suggest) {
+    if (local === 'chat.stop' && busy && !suggest) {
       e.preventDefault();
       stop();
       return;
@@ -1167,7 +1326,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       }
       return;
     }
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
+    if (local === 'chat.sendParallel') {
       e.preventDefault();
       sendParallel();
       return;
@@ -1357,7 +1516,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     regenerate: () => void regenerate(),
     continueLast,
     agentOff: () => setAgentMode(false),
-    copy: copyTurn,
     quote: quoteTurn,
     handoff,
     decide,
@@ -1374,7 +1532,6 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       regenerate: () => latest.current!.regenerate(),
       continueLast: () => latest.current!.continueLast(),
       agentOff: () => latest.current!.agentOff(),
-      copy: (turn) => latest.current!.copy(turn),
       quote: (turn) => latest.current!.quote(turn),
       handoff: (turn) => latest.current!.handoff(turn),
       decide: (toolCallId, d, rid) => latest.current!.decide(toolCallId, d, rid),
@@ -1400,6 +1557,15 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     [turns],
   );
 
+  /** There is something for "Compactar chat" to sum up. */
+  const canCompact = useMemo(
+    () => compactable(turns, runs.current).length >= 2,
+    // `runs` (a ref) changes together with `running`: that is what makes this fresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [turns, running],
+  );
+  const toggleCompacted = useCallback(() => setShowCompacted((v) => !v), []);
+
   const shownModel =
     chatModel ?? (agentMode ? settings.roles.agent : undefined) ?? settings.defaultModel;
   // Offline with a cloud model: say so above the box (not only in the empty chat).
@@ -1407,6 +1573,10 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     !online &&
     !settings.localOnly &&
     !(shownModel && localProviders?.includes(shownModel.split('/')[0]!));
+
+  const fileOn = includeFile && !noFolder && Boolean(active) && !active!.startsWith('::');
+  const showPills =
+    Boolean(reasoning) || (agentMode && computerOn) || saverOn || fileOn || tasksNow.active > 0;
 
   return (
     <div
@@ -1417,6 +1587,12 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       style={{ display: visible ? 'flex' : 'none', order: pane ?? 0 }}
       onMouseDown={() => {
         if (pane !== null && getState().chatFocus !== pane) setState({ chatFocus: pane });
+      }}
+      onKeyDown={(e) => {
+        // F6.2.3: Alt+A takes the focus to what waits for approval, from anywhere in the chat.
+        if (e.defaultPrevented) return;
+        if (runAgentCommand(localCommandFor(e.nativeEvent, 'chat'), e.target as Element))
+          e.preventDefault();
       }}
     >
       {(split || ownFolder) && (
@@ -1450,24 +1626,46 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       <div
         style={{ display: showHistory ? 'none' : undefined }}
         className="chat-scroll"
+        // F6.2.2: a log without a live region (it would read every token); the start, the end
+        // and the errors of an answer go through the announcer (chat/chatA11y.ts).
         role="log"
-        aria-live="polite"
-        aria-busy={Boolean(busy)}
         aria-label={t('chatMessages')}
         ref={scroller}
+        onKeyDown={(e) => {
+          // Alt+↑ / Alt+↓ / Alt+End from a message (the box handles its own keys).
+          if (e.defaultPrevented) return;
+          if (runTurnCommand(localCommandFor(e.nativeEvent, 'chat'), e.target as Element))
+            e.preventDefault();
+        }}
         onScroll={(e) => {
           const el = e.currentTarget;
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+          stick.current = nearEnd(el);
           if (stick.current !== atBottom) setAtBottom(stick.current);
           if (hidden > 0 && el.scrollTop < 400) earlier();
         }}
       >
         {hidden > 0 && (
-          <button className="link chat-earlier" onClick={earlier}>
+          <Button variant="ghost" size="sm" className="chat-earlier" onClick={earlier}>
             {t('chatShowEarlier', { n: hidden })}
-          </button>
+          </Button>
         )}
-        {turns.length === 0 && (
+        {turns.length > 0 ? null : opening?.failed ? (
+          <PanelState
+            kind="error"
+            className="chat-open-state"
+            message={t('chatConvLoadFailed')}
+            detail={opening.failed}
+            onRetry={() => void loadConversation(opening.cid)}
+          />
+        ) : opening ? (
+          <PanelState
+            kind="loading"
+            className="chat-open-state"
+            rows={4}
+            label={t('chatConvLoading')}
+          />
+        ) : null}
+        {turns.length === 0 && !opening && (
           <ChatEmpty
             noProviders={noProviders}
             online={online}
@@ -1475,38 +1673,26 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             agentMode={agentMode}
           />
         )}
-        {turns.map((turn, i) =>
-          turn.summary && i >= hidden ? (
-            <CompactCard
-              key={turn.id}
-              turn={turn}
-              shown={showCompacted}
-              onToggle={() => setShowCompacted((v) => !v)}
-            />
-          ) : i < hidden || (turn.compacted && !showCompacted) ? null : (
-            <TurnView
-              key={turn.id}
-              turn={turn}
-              // This answer is still streaming.
-              live={turn.role === 'assistant' && Boolean(turn.rid && running.includes(turn.rid))}
-              // Last exchange with nothing running: regenerate / continue apply to it.
-              last={i === turns.length - 1 && !busy && !turn.compacted}
-              canEdit={!busy && i === lastUser}
-              // Compacted messages are only for reading (no rewind / review on them).
-              idle={!busy && !turn.compacted}
-              planState={plans[i]}
-              defaultModel={settings.defaultModel}
-              agentMode={agentMode}
-              actions={turnActions}
-            />
-          ),
-        )}
+        <TurnList
+          visible={visible}
+          turns={turns}
+          hidden={hidden}
+          showCompacted={showCompacted}
+          onToggleCompacted={toggleCompacted}
+          running={running}
+          busy={Boolean(busy)}
+          lastUser={lastUser}
+          plans={plans}
+          defaultModel={settings.defaultModel}
+          agentMode={agentMode}
+          actions={turnActions}
+        />
       </div>
       {!atBottom && turns.length > 0 && !showHistory && (
-        <button
+        <IconButton
           className="chat-to-bottom"
-          title={t('chatScrollBottom')}
-          aria-label={t('chatScrollBottom')}
+          label={t('chatScrollBottom')}
+          icon={<Icon name="arrowDown" size={15} />}
           onClick={() => {
             stick.current = true;
             setAtBottom(true);
@@ -1515,9 +1701,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               behavior: 'smooth',
             });
           }}
-        >
-          <Icon name="arrowDown" size={15} />
-        </button>
+        />
       )}
       {rewindAt !== null && turns[rewindAt] && (
         <RewindDialog
@@ -1550,9 +1734,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       {changed.length > 0 && !busy && (
         <div className="agent-changes">
           <Icon name="edit" size={14} /> {t('agentChanged', { n: changed.length })}
-          <button onClick={() => void revert()}>
-            <Icon name="undo" size={13} /> {t('revert')}
-          </button>
+          <Button size="sm" start={<Icon name="undo" size={13} />} onClick={() => void revert()}>
+            {t('revert')}
+          </Button>
         </div>
       )}
       {offlineBanner && (
@@ -1561,13 +1745,17 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         </div>
       )}
       <div
-        className="chat-input"
+        className={`chat-input${imageDrag.over ? ' is-drop-target' : ''}`}
+        data-drop-label={t('chatDropImage')}
         onDragOver={(e) => {
+          imageDrag.onOver(e);
           if (!e.dataTransfer.types.includes('Files')) return;
           e.preventDefault();
           e.dataTransfer.dropEffect = 'copy';
         }}
+        onDragLeave={imageDrag.onLeave}
         onDrop={(e) => {
+          imageDrag.end();
           const files = [...e.dataTransfer.files];
           if (!files.some((f) => IMAGE_MIME.includes(f.type))) return;
           e.preventDefault();
@@ -1577,6 +1765,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         <PendingImages
           images={images}
           onRemove={(k) => setImages((cur) => cur.filter((_, j) => j !== k))}
+          onDescribe={(k, desc) =>
+            setImages((cur) => cur.map((im, j) => (j === k ? { ...im, desc } : im)))
+          }
         />
         <PendingAttachments attachments={attachments} />
         {tasksOpen && (
@@ -1594,81 +1785,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             }}
           />
         )}
-        {kitMenu && kit && (
-          <AgentKitMenu
-            kit={kit}
-            menuRef={kitMenuEl}
-            canEdit={!noFolder && !ownFolder && Boolean(root)}
-            onOpen={(path) => {
-              setKitMenu(false);
-              void openFile(path).catch((err: unknown) => toast(errText(err)));
-            }}
-            onInsert={(name) => {
-              setKitMenu(false);
-              setInput(`/${name} `);
-              textarea.current?.focus();
-            }}
-            onCreate={(kind) => void createKit(kind)}
-          />
+        {suggest && (
+          <SuggestList id={suggestId} suggest={suggest} onPick={(i) => pickSuggest(suggest, i)} />
         )}
-        {rulesMenu && rulesView && (
-          <RulesMenu
-            view={rulesView}
-            menuRef={rulesMenuEl}
-            readOnly={Boolean(ownFolder)}
-            onOpen={(path) => {
-              setRulesMenu(false);
-              void openFile(path);
-            }}
-            onMention={(name) => {
-              setRulesMenu(false);
-              setInput((v) => `${v}${v && !/\s$/.test(v) ? ' ' : ''}@${name} `);
-              textarea.current?.focus();
-            }}
-            onEdit={() => {
-              setRulesMenu(false);
-              void runCommand('ai.rules');
-            }}
-            onInit={() => {
-              setRulesMenu(false);
-              void runSlash('/init');
-            }}
-          />
-        )}
-        {termMenu && (
-          <AddMenu
-            menuRef={termMenuEl}
-            terminals={termMenu}
-            reasoning={reasoning}
-            agentMode={agentMode}
-            computerOn={computerOn}
-            includeFile={includeFile}
-            tasks={tasksNow}
-            showTasks={Boolean(root) || tasksNow.active > 0}
-            kit={kit}
-            showKit={
-              !noFolder || kitCommands.length + kitSkills.length + (kit?.agents.length ?? 0) > 0
-            }
-            rules={rulesView}
-            onClose={() => setTermMenu(null)}
-            onAttachFile={attachFile}
-            onPhases={() => phases.setPicker(true)}
-            onAttachImage={() => imagePicker.current?.click()}
-            onStudio={() => void openStudio()}
-            onReasoning={setReasoning}
-            onToggleComputer={() => void toggleComputer()}
-            onToggleIncludeFile={() => setIncludeFile(!includeFile)}
-            onTasks={() => setTasksOpen(true)}
-            onKit={() => setKitMenu(true)}
-            onRules={() => setRulesMenu(true)}
-            onOpenTerminal={() => setState({ panelOpen: true })}
-            onTerminal={(tid, what) => {
-              sendTerminalToChat(tid, what);
-              textarea.current?.focus();
-            }}
-          />
-        )}
-        {suggest && <SuggestList suggest={suggest} onPick={(i) => pickSuggest(suggest, i)} />}
         {(phases.plan || phases.analyzing) && <PhasesPanel s={phases} busy={Boolean(busy)} />}
         {phases.picker && (
           <PhasesPicker
@@ -1681,7 +1800,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         {todos && (busy || todos.some((x) => x.status !== 'completed')) && (
           <TaskList todos={todos} live={Boolean(busy)} />
         )}
-        <QueuePanel
+        <LiveQueuePanel
           queued={queued}
           retry={retry}
           busy={Boolean(busy)}
@@ -1696,6 +1815,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         />
         <textarea
           ref={textarea}
+          data-chat-input
           value={input}
           rows={3}
           placeholder={
@@ -1706,10 +1826,16 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
                 : t('askPlaceholder')
           }
           aria-label={t('chatInputLabel')}
+          // The "/" and "@" list: the arrows move its active row while the focus stays here.
+          aria-autocomplete="list"
+          aria-controls={suggest ? suggestId : undefined}
+          aria-activedescendant={suggest ? suggestOptionId(suggestId, suggest.index) : undefined}
           onChange={(e) => {
+            passThrough.current.typed();
             setInput(e.target.value);
             updateSuggest(e.target.value, e.target.selectionStart);
           }}
+          onFocus={() => passThrough.current.focused()}
           onBlur={() => setTimeout(() => setSuggest(null), 150)}
           onKeyDown={onInputKey}
           onPaste={(e) => {
@@ -1720,53 +1846,138 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
           }}
         />
         <div className="chat-input-bar">
-          <button
-            ref={termMenuBtn}
-            className={`term-pick add-menu-btn ${termMenu ? 'on' : ''}`}
-            title={t('chatAddMenu')}
-            aria-label={t('chatAddMenu')}
-            aria-haspopup="menu"
-            aria-expanded={termMenu !== null}
-            onClick={() => {
-              setKitMenu(false);
-              setRulesMenu(false);
-              setTermMenu((m) => (m ? null : listTerminals()));
+          <AddMenu
+            open={termMenu !== null}
+            onOpenChange={(o) => setTermMenu(o ? listTerminals() : null)}
+            terminals={termMenu ?? []}
+            reasoning={reasoning}
+            agentMode={agentMode}
+            computerOn={computerOn}
+            saverOn={saverOn}
+            includeFile={includeFile}
+            tasks={tasksNow}
+            showTasks={Boolean(root) || tasksNow.active > 0}
+            kit={kit}
+            kitItems={
+              kit && (!noFolder || kitCommands.length + kitSkills.length + kit.agents.length > 0)
+                ? agentKitItems({
+                    kit,
+                    canEdit: !noFolder && !ownFolder && Boolean(root),
+                    onOpen: (path) =>
+                      void openFile(path).catch((err: unknown) => toast(errText(err))),
+                    onInsert: (name) => {
+                      setInput(`/${name} `);
+                      textarea.current?.focus();
+                    },
+                    onCreate: (kind) => void createKit(kind),
+                  })
+                : null
+            }
+            rules={rulesView}
+            rulesItems={
+              rulesView?.enabled && rulesView.active.length + rulesView.available.length > 0
+                ? rulesMenuItems({
+                    view: rulesView,
+                    readOnly: Boolean(ownFolder),
+                    onOpen: (path) => void openFile(path),
+                    onMention: (name) => {
+                      setInput((v) => `${v}${v && !/\s$/.test(v) ? ' ' : ''}@${name} `);
+                      textarea.current?.focus();
+                    },
+                    onEdit: () => void runCommand('ai.rules'),
+                    onInit: () => void runSlash('/init'),
+                  })
+                : null
+            }
+            onAttachFile={attachFile}
+            onPhases={() => phases.setPicker(true)}
+            onAttachImage={() => imagePicker.current?.click()}
+            onStudio={() => void openStudio()}
+            onReasoning={setReasoning}
+            onToggleComputer={() => void toggleComputer()}
+            onToggleSaver={toggleSaver}
+            onToggleIncludeFile={() => setIncludeFile(!includeFile)}
+            onTasks={() => setTasksOpen(true)}
+            onOpenTerminal={() => setState({ panelOpen: true })}
+            onTerminal={(tid, what) => {
+              sendTerminalToChat(tid, what);
+              textarea.current?.focus();
             }}
-          >
-            <Icon name="plus" size={15} />
-          </button>
+          />
           <ModeMenu mode={chatMode} onChange={(m) => setChatMode(m)} />
-          {reasoning && (
-            <label className="pill reasoning-pick on" title={t('reasoningTitle')}>
-              <Icon name="thinking" size={14} />
-              <ReasoningSelect value={reasoning} onChange={setReasoning} />
-              <Icon name="chevronDown" size={12} className="reasoning-caret" />
-            </label>
-          )}
-          {agentMode && computerOn && (
-            <button
-              type="button"
-              className={`pill computer-pill ${computerOn ? 'on' : ''}`}
-              title={t('computerPillTitle')}
-              aria-pressed={computerOn}
-              onClick={() => void toggleComputer()}
-            >
-              <Icon name="monitor" size={14} />
-              <span className="pill-label">
-                {computerOn ? t('computerPillOn') : t('computerPill')}
-              </span>
-            </button>
-          )}
-          {includeFile && active && !active.startsWith('::') && (
-            <label className="check pill on" title={t('includeFile')}>
-              <input
-                type="checkbox"
-                checked={includeFile}
-                onChange={(e) => setIncludeFile(e.target.checked)}
-              />
-              <Icon name="file" size={14} />
-              <span className="pill-label">{active.split('/').pop()}</span>
-            </label>
+          {showPills && (
+            <div className="chat-pills" role="group" aria-label={t('chatPills')}>
+              {reasoning && (
+                <Pill
+                  icon={<Icon name="thinking" size={13} />}
+                  className="reasoning-pill"
+                  removeName={t('reasoningLabel')}
+                  hint={t('reasoningTitle')}
+                  onRemove={() => {
+                    setReasoning('');
+                    saveReasoning('');
+                  }}
+                >
+                  <ReasoningSelect value={reasoning} onChange={setReasoning} />
+                </Pill>
+              )}
+              {agentMode && computerOn && (
+                <Pill
+                  tone="warn"
+                  icon={<Icon name="monitor" size={13} />}
+                  className="computer-pill m-pop"
+                  removeName={t('computerPillOn')}
+                  hint={t('computerPillTitle')}
+                  onRemove={() => void toggleComputer()}
+                >
+                  <span className="pill-label">{t('computerPillOn')}</span>
+                </Pill>
+              )}
+              {saverOn && (
+                <Pill
+                  tone="ok"
+                  icon={<Icon name="leaf" size={13} />}
+                  className="saver-pill"
+                  removeName={t('saverMenu')}
+                  hint={t('saverTitle')}
+                  onRemove={toggleSaver}
+                >
+                  <span className="pill-label">{t('saverPill')}</span>
+                </Pill>
+              )}
+              {fileOn && (
+                <Pill
+                  icon={<Icon name="file" size={13} />}
+                  className="file-pill m-pop"
+                  removeName={t('includeFile')}
+                  hint={active!}
+                  onRemove={() => setIncludeFile(false)}
+                >
+                  <span className="pill-label">{active!.split('/').pop()}</span>
+                </Pill>
+              )}
+              {tasksNow.active > 0 && (
+                <Pill
+                  tone={tasksNow.waiting ? 'warn' : 'neutral'}
+                  icon={<Icon name="layers" size={13} />}
+                  className="tasks-pill"
+                >
+                  <Tooltip content={t('tasksChip', tasksNow)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="chat-pill-open"
+                      aria-label={`${t('tasksPanel')}: ${t('tasksChip', tasksNow)}`}
+                      aria-haspopup="dialog"
+                      pressed={tasksOpen}
+                      onClick={() => setTasksOpen(true)}
+                    >
+                      {tasksNow.active}
+                    </Button>
+                  </Tooltip>
+                </Pill>
+              )}
+            </div>
           )}
           <input
             ref={imagePicker}
@@ -1779,65 +1990,51 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               e.target.value = '';
             }}
           />
-          {tasksNow.active > 0 && (
-            <button
-              className={`rules-chip ${tasksOpen ? 'on' : ''} ${tasksNow.waiting ? 'warn' : ''}`}
-              title={t('tasksChip', tasksNow)}
-              aria-label={t('tasksPanel')}
-              aria-haspopup="dialog"
-              onClick={() => setTasksOpen(true)}
-            >
-              <Icon name="layers" size={15} />
-              {tasksNow.active > 0 && <span className="rules-count">{tasksNow.active}</span>}
-            </button>
-          )}
-          {(compacting || compactable(turns, runs.current).length >= 2) && (
-            <button
-              className={`rules-chip compact-btn ${compacting ? 'on' : ''}`}
-              title={compacting ? t('chatCompacting') : t('chatCompact')}
-              aria-label={t('chatCompact')}
-              aria-busy={compacting}
-              disabled={compacting}
+          {(compacting || canCompact) && (
+            <IconButton
+              className="bar-btn compact-btn"
+              label={t('chatCompact')}
+              tooltip={compacting ? t('chatCompacting') : t('chatCompact')}
+              loading={compacting}
+              icon={<Icon name="minimize" size={15} />}
               onClick={() => void compactChat()}
-            >
-              {compacting ? <span className="chat-tab-spin" /> : <Icon name="minimize" size={15} />}
-            </button>
+            />
           )}
           <span className="chat-input-spacer" aria-hidden="true" />
-          <button
-            className={`model-chip ${chatModel ? 'own' : ''}`}
-            onClick={pickModel}
-            title={chatModel ? t('chatModelOwn') : t('chatModelFor')}
-          >
-            {shownModel && <ProviderLogo id={shownModel.split('/')[0]!} size={13} />}
-            <span className="model-chip-label">{shownModel ?? t('noModel')}</span>
-            <Icon name="chevronDown" size={12} />
-          </button>
+          <Tooltip content={chatModel ? t('chatModelOwn') : t('chatModelFor')}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`model-chip ${chatModel ? 'own' : ''}`}
+              aria-haspopup="dialog"
+              start={shownModel && <ProviderLogo id={shownModel.split('/')[0]!} size={13} />}
+              onClick={pickModel}
+            >
+              <span className="model-chip-label">{shownModel ?? t('noModel')}</span>
+              <Icon name="chevronDown" size={12} />
+            </Button>
+          </Tooltip>
           {beforeImprove !== null && (
-            <button
-              className="rules-chip"
-              title={t('chatImproveUndo')}
-              aria-label={t('chatImproveUndo')}
+            <IconButton
+              className="bar-btn"
+              label={t('chatImproveUndo')}
+              icon={<Icon name="undo" size={15} />}
               onClick={() => {
                 setInput(beforeImprove);
                 setBeforeImprove(null);
                 textarea.current?.focus();
               }}
-            >
-              <Icon name="undo" size={15} />
-            </button>
+            />
           )}
           {input.trim() && (
-            <button
-              className={`rules-chip improve-btn ${improving ? 'on' : ''}`}
-              title={improving ? t('chatImproving') : t('chatImprove')}
-              aria-label={t('chatImprove')}
-              aria-busy={improving}
-              disabled={improving}
+            <IconButton
+              className="bar-btn improve-btn"
+              label={t('chatImprove')}
+              tooltip={improving ? t('chatImproving') : t('chatImprove')}
+              loading={improving}
+              icon={<Icon name="edit" size={15} />}
               onClick={() => void improvePrompt()}
-            >
-              {improving ? <span className="chat-tab-spin" /> : <Icon name="edit" size={15} />}
-            </button>
+            />
           )}
           {(!busy || input.trim()) && (
             // One send button; "send now", "queue" and "in parallel" are in its menu.
@@ -1850,9 +2047,17 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             />
           )}
           {busy && (
-            <button className="danger stop-btn" title={t('chatStopHint')} onClick={stop}>
-              <Icon name="stop" size={13} /> {t('stop')}
-            </button>
+            <Tooltip content={t('chatStopHint')}>
+              <Button
+                variant="danger"
+                size="sm"
+                className="stop-btn"
+                start={<Icon name="stop" size={13} />}
+                onClick={stop}
+              >
+                {t('stop')}
+              </Button>
+            </Tooltip>
           )}
         </div>
       </div>
@@ -1872,221 +2077,205 @@ export function ChatPanel() {
   const historyFor = useStore((s) => s.chatHistoryFor);
   const list = useStore((s) => s.chatList);
   const focusedId = focus === 1 && split ? split : activeChat;
-  const strip = useRef<HTMLDivElement>(null);
   const phoneOn = useStore((s) => s.phone.running);
   const appSettings = useStore((s) => s.settings);
   useEffect(() => {
     if (phoneOn) pushToPhone();
   }, [phoneOn, chats, focusedId, appSettings]);
 
-  /** Tab that holds the keyboard focus stop (← / → move it; Enter shows that chat). */
-  const [rove, setRove] = useState<string | null>(null);
-  const roveId = rove && chats.some((c) => c.id === rove) ? rove : focusedId;
-  useEffect(() => setRove(null), [focusedId]);
-  const onTabsKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
-    const tab = (e.target as HTMLElement).closest<HTMLElement>('[role="tab"]');
-    const cid = tab?.dataset.chat;
-    if (!tab || !cid || e.target !== tab) return;
-    const i = chats.findIndex((c) => c.id === cid);
-    let next = -1;
-    if (e.key === 'ArrowRight') next = (i + 1) % chats.length;
-    else if (e.key === 'ArrowLeft') next = (i - 1 + chats.length) % chats.length;
-    else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = chats.length - 1;
-    else if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      selectChat(cid);
-      return;
-    } else if (e.key === 'Delete' && chats.length > 1) {
-      e.preventDefault();
-      void closeChatFromTab(cid);
-      return;
-    }
-    if (next < 0) return;
-    e.preventDefault();
-    const to = chats[next]!.id;
-    setRove(to);
-    strip.current?.querySelector<HTMLElement>(`[data-chat="${CSS.escape(to)}"]`)?.focus();
-  };
-
-  // Keep the focused tab in view when there are many. Only the tab strip scrolls (not
-  // scrollIntoView, which also scrolled the panels around it and moved the whole chat).
+  // The header buttons do not fit next to the tabs in a narrow panel: all but "new chat" and
+  // close go to a "more" menu.
+  const root = useRef<HTMLDivElement>(null);
+  const [narrow, setNarrow] = useState(false);
   useEffect(() => {
-    const el = strip.current;
-    const tab = el?.querySelector<HTMLElement>('.chat-tab.focus');
-    if (!el || !tab) return;
-    const box = el.getBoundingClientRect();
-    const r = tab.getBoundingClientRect();
-    if (r.left < box.left) el.scrollLeft -= box.left - r.left + 8;
-    else if (r.right > box.right) el.scrollLeft += r.right - box.right + 8;
-  }, [focusedId, chats.length]);
-
-  // Tabs that do not fit: the mouse wheel scrolls the strip sideways, and a "+N" button
-  // opens the chat list so no chat is out of reach.
-  const [hiddenTabs, setHiddenTabs] = useState(0);
-  useEffect(() => {
-    const el = strip.current;
-    if (!el) return;
-    const count = () => {
-      const box = el.getBoundingClientRect();
-      let n = 0;
-      for (const tab of el.querySelectorAll<HTMLElement>('.chat-tab')) {
-        const r = tab.getBoundingClientRect();
-        if (r.right > box.right + 1 || r.left < box.left - 1) n++;
-      }
-      setHiddenTabs(n);
-    };
-    const onWheel = (e: WheelEvent) => {
-      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      el.scrollLeft += e.deltaY;
-    };
-    count();
-    const ro = new ResizeObserver(count);
+    const el = root.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setNarrow(el.clientWidth > 0 && el.clientWidth < 360));
     ro.observe(el);
-    el.addEventListener('scroll', count, { passive: true });
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      ro.disconnect();
-      el.removeEventListener('scroll', count);
-      el.removeEventListener('wheel', onWheel);
+    return () => ro.disconnect();
+  }, []);
+
+  const tabs: TabItem[] = chats.map((c, i) => {
+    const label = c.title || t('chatTabN', { n: i + 1 });
+    const partner = Boolean(split) && c.id !== focusedId && (c.id === activeChat || c.id === split);
+    return {
+      value: c.id,
+      id: `chat-tab-${c.id}`,
+      controls: `chat-pane-${c.id}`,
+      label,
+      icon: <ChatStatus c={c} />,
+      status: [chatStatusText(c), partner && t('chatSplitShown')].filter(Boolean).join(', '),
+      badge: partner ? <Icon name="columns" size={10} /> : undefined,
+      title: [label, c.folder && folderName(c.folder)].filter(Boolean).join(' · '),
+      closable: chats.length > 1,
     };
-  }, [chats]);
+  });
+  /** Middle click on a tab closes its chat, as before. */
+  const tabChat = (target: EventTarget) => {
+    const id = (target as Element).closest?.('[role="tab"]')?.id ?? '';
+    return id.startsWith('chat-tab-') ? id.slice('chat-tab-'.length) : null;
+  };
+  // Switching chats (F5.3.2): only the session that comes on screen is animated; all stay mounted.
+  const panesBefore = useRef<ChatPanes | null>(null);
+  useLayoutEffect(() => {
+    const now: ChatPanes = { active: activeChat, split, ids: chats.map((c) => c.id) };
+    const before = panesBefore.current;
+    panesBefore.current = now;
+    if (before) playChatEnters(chatEnters(before, now));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a switch animates, not a new tab
+  }, [activeChat, split]);
+  const historyOn = historyFor === focusedId;
+  const toggleHistory = () => setState({ chatHistoryFor: historyOn ? null : focusedId });
 
   return (
-    <div className="chat chat-multi">
+    <div className="chat chat-multi" ref={root}>
       <div className="panel-header chat-tabs-bar">
         <div
-          className="chat-tabs"
-          role="tablist"
-          aria-label={t('chatListTitle')}
-          ref={strip}
-          onKeyDown={onTabsKey}
+          className="chat-tabs-wrap"
+          onMouseDown={(e) => {
+            const id = e.button === 1 ? tabChat(e.target) : null;
+            if (!id) return;
+            e.preventDefault();
+            void requestCloseChat(id);
+          }}
         >
-          {chats.map((c, i) => {
-            const shown = c.id === activeChat || c.id === split;
-            const label = c.title || t('chatTabN', { n: i + 1 });
-            const status = chatStatusText(c);
-            return (
-              <div
-                key={c.id}
-                id={`chat-tab-${c.id}`}
-                data-chat={c.id}
-                role="tab"
-                tabIndex={c.id === roveId ? 0 : -1}
-                aria-selected={shown}
-                aria-controls={`chat-pane-${c.id}`}
-                className={`chat-tab ${shown ? 'on' : ''} ${c.id === focusedId ? 'focus' : ''} ${c.waiting ? 'waiting' : ''}`}
-                title={[label, c.folder && folderName(c.folder), status]
-                  .filter(Boolean)
-                  .join(' · ')}
-                onClick={() => selectChat(c.id)}
-                onAuxClick={(e) => {
-                  if (e.button === 1) void requestCloseChat(c.id);
-                }}
-              >
-                <ChatStatus c={c} />
-                <span className="chat-tab-label">{label}</span>
-                {chats.length > 1 && (
-                  <button
-                    className="chat-tab-x"
-                    // Closed from the keyboard with Delete / Ctrl+W on the tab: one stop per tab.
-                    tabIndex={-1}
-                    aria-label={t('chatCloseTab')}
-                    title={t('chatCloseTab')}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void requestCloseChat(c.id);
-                    }}
-                  >
-                    <Icon name="x" size={11} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+          <Tabs
+            className="chat-tabs"
+            label={t('chatListTitle')}
+            items={tabs}
+            value={focusedId ?? ''}
+            onValueChange={(id) => selectChat(id)}
+            onClose={(id) => void requestCloseChat(id)}
+            overflow="menu"
+            activationMode="manual"
+            closeLabel={t('close')}
+            moreLabel={t('chatTabsMore')}
+          />
         </div>
-        <span className="sidebar-actions">
-          {hiddenTabs > 0 && !list && (
-            <button
-              className="chat-tabs-more"
-              title={t('chatListToggle')}
+        <span className="chat-head-actions">
+          {!narrow && (
+            <IconButton
+              size="sm"
               aria-label={t('chatListToggle')}
+              icon={<Icon name="menu" size={15} />}
+              pressed={list}
               onClick={toggleChatList}
-            >
-              +{hiddenTabs}
-            </button>
+            />
           )}
-          <button
-            title={t('chatListToggle')}
-            aria-label={t('chatListToggle')}
-            aria-pressed={list}
-            className={list ? 'on' : ''}
-            onClick={toggleChatList}
-          >
-            <Icon name="menu" size={15} />
-          </button>
-          <button
-            title={`${t('chatNewTab')} (${shortcutOf('chat.new')})`}
-            aria-label={`${t('chatNewTab')} (${shortcutOf('chat.new')})`}
+          <IconButton
+            size="sm"
+            aria-label={t('chatNewTab')}
+            shortcut={shortcutOf('chat.new')}
+            icon={<Icon name="plus" size={15} />}
             onClick={() => newChat()}
-          >
-            <Icon name="plus" size={15} />
-          </button>
-          <button
-            title={t('chatNewQuestion')}
-            aria-label={t('chatNewQuestion')}
-            onClick={() => newQuestionChat()}
-          >
-            <Icon name="message" size={15} />
-          </button>
-          <button
-            title={t('chatNewInFolder')}
-            aria-label={t('chatNewInFolder')}
-            onClick={() => void newChatInFolder()}
-          >
-            <Icon name="folderPlus" size={15} />
-          </button>
-          <button
-            title={split ? t('chatUnsplit') : `${t('chatSplit')} (${shortcutOf('chat.split')})`}
-            aria-label={t('chatSplit')}
-            aria-pressed={Boolean(split)}
-            className={split ? 'on' : ''}
-            onClick={toggleChatSplit}
-          >
-            <Icon name="columns" size={15} />
-          </button>
-          <button
-            title={t('histTitle')}
-            aria-label={t('histTitle')}
-            aria-pressed={historyFor === focusedId}
-            className={historyFor === focusedId ? 'on' : ''}
-            onClick={() =>
-              setState({ chatHistoryFor: historyFor === focusedId ? null : focusedId })
-            }
-          >
-            <Icon name="history" size={15} />
-          </button>
-          <button
-            title={t('close')}
+          />
+          {narrow ? (
+            <Menu
+              align="end"
+              label={t('chatHeadMore')}
+              trigger={
+                <IconButton
+                  size="sm"
+                  aria-label={t('chatHeadMore')}
+                  // ⋮, not ⋯: the tabs' own "more chats" button sits right beside it.
+                  icon={<span aria-hidden="true">⋮</span>}
+                />
+              }
+              items={[
+                {
+                  label: t('chatNewQuestionShort'),
+                  title: t('chatNewQuestion'),
+                  icon: <Icon name="message" size={14} />,
+                  onSelect: () => newQuestionChat(),
+                },
+                {
+                  label: t('chatNewInFolder'),
+                  icon: <Icon name="folderPlus" size={14} />,
+                  onSelect: () => void newChatInFolder(),
+                },
+                { type: 'separator' },
+                {
+                  type: 'checkbox',
+                  label: t('chatSplit'),
+                  shortcut: shortcutOf('chat.split'),
+                  icon: <Icon name="columns" size={14} />,
+                  checked: Boolean(split),
+                  onCheckedChange: () => toggleChatSplit(),
+                },
+                {
+                  type: 'checkbox',
+                  label: t('histTitle'),
+                  icon: <Icon name="history" size={14} />,
+                  checked: historyOn,
+                  onCheckedChange: toggleHistory,
+                },
+                {
+                  type: 'checkbox',
+                  label: t('chatListToggle'),
+                  icon: <Icon name="menu" size={14} />,
+                  checked: list,
+                  onCheckedChange: () => toggleChatList(),
+                },
+              ]}
+            />
+          ) : (
+            <>
+              <IconButton
+                size="sm"
+                aria-label={t('chatNewQuestion')}
+                icon={<Icon name="message" size={15} />}
+                onClick={() => newQuestionChat()}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('chatNewInFolder')}
+                icon={<Icon name="folderPlus" size={15} />}
+                onClick={() => void newChatInFolder()}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('chatSplit')}
+                tooltip={split ? t('chatUnsplit') : t('chatSplit')}
+                shortcut={split ? undefined : shortcutOf('chat.split')}
+                icon={<Icon name="columns" size={15} />}
+                pressed={Boolean(split)}
+                onClick={toggleChatSplit}
+              />
+              <IconButton
+                size="sm"
+                aria-label={t('histTitle')}
+                icon={<Icon name="history" size={15} />}
+                pressed={historyOn}
+                onClick={toggleHistory}
+              />
+            </>
+          )}
+          <IconButton
+            size="sm"
             aria-label={t('close')}
+            icon={<Icon name="close" size={15} />}
             onClick={() => setState({ chatOpen: false })}
-          >
-            <Icon name="close" size={15} />
-          </button>
+          />
         </span>
       </div>
       <div className="chat-body">
         {list && <ChatList focusedId={focusedId} />}
         <div className={`chat-panes ${split ? 'split' : ''}`}>
-          {chats.map((c) => (
-            <ChatSession
-              key={c.id}
-              id={c.id}
-              pane={c.id === activeChat ? 0 : c.id === split ? 1 : null}
-              split={Boolean(split)}
-            />
-          ))}
+          {chats.map((c) => {
+            const pane = c.id === activeChat ? 0 : c.id === split ? 1 : null;
+            // One barrier per chat: a broken chat does not take the others down.
+            return (
+              <ErrorBoundary
+                key={c.id}
+                scope={`chat:${c.id}`}
+                className="chat-session"
+                style={{ order: pane ?? 0 }}
+                hidden={pane === null}
+              >
+                <ChatSession id={c.id} pane={pane} split={Boolean(split)} />
+              </ErrorBoundary>
+            );
+          })}
         </div>
       </div>
     </div>

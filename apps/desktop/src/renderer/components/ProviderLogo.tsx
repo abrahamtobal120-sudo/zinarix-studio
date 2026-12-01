@@ -2,7 +2,7 @@ import { PROVIDER_LOGOS } from '../providerLogos';
 
 // White initials sit on these, so every one is >= 4.5:1 against white (the 600 shades of
 // orange, green, cyan, teal and pink were 3.6-4.1:1).
-const COLORS = [
+export const PROVIDER_COLORS = [
   '#2563eb',
   '#7c3aed',
   '#be185d',
@@ -18,7 +18,7 @@ const COLORS = [
 export function providerColor(id: string): string {
   let h = 0;
   for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return COLORS[h % COLORS.length]!;
+  return PROVIDER_COLORS[h % PROVIDER_COLORS.length]!;
 }
 
 /** Provider logo on a light tile; colored initials when the provider has no logo. */
@@ -48,7 +48,7 @@ export function ProviderLogo({
       className="plogo initials"
       style={{
         ...style,
-        background: providerColor(id),
+        ['--plogo-c' as string]: providerColor(id),
         fontSize: Math.max(10, Math.round(size * 0.38)),
       }}
       title={name}

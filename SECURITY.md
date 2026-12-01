@@ -30,5 +30,5 @@ la app abre (Blender, Godot, Docker…), salvo que el fallo esté en cómo Zinar
 
 El modelo de amenazas y las protecciones actuales (aislamiento de ventanas, validación del IPC,
 aprobación de acciones, llavero del sistema, contenido no confiable marcado) están descritos en
-`README-ESTUDIO.md`, sección 4. Un reporte que muestre cómo saltarse cualquiera de ellas es
+`docs/README-ESTUDIO.md`, sección 4. Un reporte que muestre cómo saltarse cualquiera de ellas es
 especialmente útil.

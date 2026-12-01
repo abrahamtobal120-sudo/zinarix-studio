@@ -29,8 +29,8 @@ import {
   parsePlaytestOutput,
   stripPlaytest,
 } from '../src/shared/godotPlaytest.js';
-import { GodotService } from '../src/main/godot.js';
-import { gamePreview, runGameTool } from '../src/main/gameTools.js';
+import { GodotService } from '../src/main/games/godot.js';
+import { gamePreview, runGameTool } from '../src/main/games/gameTools.js';
 
 /** Mejoras de la Fase 6: editing .tscn scenes and play tests (the AI presses keys in the game). */
 

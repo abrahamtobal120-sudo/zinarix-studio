@@ -23,8 +23,35 @@
     top: -3px;
     bottom: -3px;
   }
-  .sash:focus-visible {
+  /* F5.4.2: the line itself is ::after. At rest it is hidden and half wide; on hover or focus
+     it takes the accent colour at full width, and while it is held it widens to 1.5×
+     (transform only: the separator's box never changes). */
+  .sash::after {
+    content: '';
+    position: absolute;
+    inset: 0;
     background: var(--focus);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--motion-micro) var(--ease-standard),
+      transform var(--motion-short) var(--ease-standard);
+  }
+  .sash-x::after {
+    transform: scaleX(0.5);
+  }
+  .sash-y::after {
+    transform: scaleY(0.5);
+  }
+  .sash:is(:hover, :focus-visible, .is-dragging)::after {
+    opacity: 1;
+    transform: none;
+  }
+  .sash-x.is-dragging::after {
+    transform: scaleX(1.5);
+  }
+  .sash-y.is-dragging::after {
+    transform: scaleY(1.5);
   }
   body.dragging-y,
   body.dragging-y * {
@@ -38,8 +65,6 @@
   .ch-item:focus-within .ch-actions {
     display: flex;
   }
-  .turn:focus-within .turn-actions,
-  .chat-tab:focus-within .chat-tab-x,
   .chat-list-item:focus-within .chat-tab-x,
   .chat-list-folder:focus-within button,
   .sv-finding:focus-within .sv-finding-actions button,
@@ -52,10 +77,70 @@
   }
 
   /* Visible focus on controls drawn by a sibling or without a native ring. */
-  .wa-switch input:focus-visible + span,
   .offline-game-canvas:focus-visible {
-    outline: 2px solid var(--focus);
+    outline: var(--focus-width) solid var(--focus);
     outline-offset: 2px;
+  }
+
+  /* F6.1.1: the ring of a row in a list is drawn inside it, so the next row and the edge of the
+     scroller do not cut it. The ring itself comes from the global rule (02-app.css). */
+  :is(
+    .tree-row,
+    .gm-tnode,
+    .dz-layer,
+    .nb-cell,
+    .bridge-opt,
+    .space-opt,
+    .ui-menu-item,
+    [role='treeitem'],
+    [role='option'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox']
+  ):focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+
+  /* F6.1.1, criterion 2.4.11: an element that gets the focus in a list with a fixed header is
+     scrolled clear of that header, not left under it. */
+  .sx-results,
+  .providers-scroll,
+  .mp-list,
+  .diff-review-files,
+  .nb-vars-list,
+  .sb-grid {
+    scroll-padding-top: calc(var(--row-h) + var(--space-1));
+  }
+  /* The timeline: the ruler (28 px) on top and the track names (156 px) on the left. */
+  .vs-tl-scroll {
+    scroll-padding: 32px 0 0 160px;
+  }
+
+  /* F6.1.1, criterion 2.4.11: what floats (toasts, the update and notice banners, the help
+     button) steps aside while the keyboard focus is under it (focusUnobscured.ts). A fade only:
+     nothing moves, and it comes back as soon as the focus leaves that spot. */
+  [data-focus-under] {
+    opacity: 0 !important;
+    transition: opacity var(--motion-short) var(--ease-standard);
+  }
+  [data-focus-under],
+  [data-focus-under] * {
+    pointer-events: none !important;
+  }
+
+  /* Windows contrast themes drop box-shadow and repaint borders: every focus, the fields and the
+     boxes that draw it for a bare input included, gets a ring in the system highlight color. */
+  @media (forced-colors: active) {
+    :focus-visible,
+    :is(
+      .browser-omni,
+      .browser-start-search,
+      .browser-panel-search,
+      .dz-ai,
+      .sx-field
+    ):focus-within {
+      outline: var(--focus-width) solid Highlight !important;
+    }
   }
 
   /* Severity badges: a faint tint of the severity color (set inline) with a border of that
@@ -104,14 +189,33 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+  /* Reduced motion (F5.1.3): a11yPrefs.ts writes data-motion from the preference, and from the
+     system setting when the preference is 'system'. Everything else stops at once; left out are
+     the loading rings, the progress bars and the elements whose reduced form is a short fade
+     (ui/motion.css, ui/menu.css, ui/modal.css, ui/fields.css, the Video and 3D studios). */
+  html[data-motion='reduce']
+    *:not(
+      .m-spin,
+      .ui-spinner,
+      .vs-spinner,
+      .ui-progress-fill,
+      .m-enter,
+      .m-exit,
+      .m-rise,
+      .m-pop,
+      .m-shake,
+      .ui-menu,
+      .ui-modal,
+      .ui-modal-backdrop,
+      .quick-pick,
+      .vs-root,
+      .s3-root
+    ),
+  html[data-motion='reduce'] *::before,
+  html[data-motion='reduce'] *:not(.ui-checkbox)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

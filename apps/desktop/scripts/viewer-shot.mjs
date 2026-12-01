@@ -61,7 +61,7 @@ await win.screenshot({ path: join(out, 'viewer-large.png') });
 await open('big.jsonl');
 await win.waitForTimeout(1500);
 await win.getByRole('button', { name: /Abrir completo|Open whole/ }).click();
-await win.waitForSelector('.editor-host[style*="block"]', { timeout: 30000 });
+await win.waitForSelector('.editor-split[style*="flex"] .editor-host', { timeout: 30000 });
 await win.waitForTimeout(800);
 await win.screenshot({ path: join(out, 'viewer-full.png') });
 console.log('full editor lines visible:', (await win.locator('.view-line').count()) > 0);

@@ -26,6 +26,8 @@ import type { ChatMessage, ModelInfo } from '@omni/shared';
 import type { IssueRequest, IssuerStatus, LicenseStatus } from './plans.js';
 import type { AccountCredentials, AccountStatus } from './account.js';
 import type { ChromeState } from './windowChrome.js';
+import type { IntegrationId, IntegrationStatus } from './integrations.js';
+import type { AboutText } from './buildInfo.js';
 import type { TestDiscovery, TestEvent, TestRunRequest, TestRunSummary } from './testing.js';
 import type {
   JupyterStatus,
@@ -273,6 +275,119 @@ export interface UsageReport {
   budgets: Record<string, { daily?: number; monthly?: number; hardStop: boolean }>;
 }
 
+/**
+ * What the app knows about itself (`app:about`): the "About" section, the native dialog and
+ * the diagnostic report all read it. The fields of `AboutText` (name, version, channel,
+ * edition, commitShort, dirty, builtAt, electron, chromium, node, v8, os, arch) plus these.
+ */
+export interface AboutInfo extends AboutText {
+  /** Full commit hash, or `'unknown'`. */
+  commit: string;
+  /** Language of the system, as Electron reports it ("es-MX"). */
+  locale: string;
+  /** Installed app (true) or run from the sources (false). */
+  packaged: boolean;
+}
+
+/** What `dev:reset` can put back to its defaults (F7.4.7). */
+export const DEV_RESET_KINDS = ['cache', 'layout', 'prefs'] as const;
+export type DevResetKind = (typeof DEV_RESET_KINDS)[number];
+
+/**
+ * Failures of the main process `dev:simulate` can cause on purpose (F7.4.8): an uncaught
+ * exception, an unhandled rejection, a call that answers after 5 s and a call that fails.
+ */
+export const DEV_SIMULATE_KINDS = [
+  'main-error',
+  'main-rejection',
+  'slow-ipc',
+  'ipc-error',
+] as const;
+export type DevSimulateKind = (typeof DEV_SIMULATE_KINDS)[number];
+
+/** Sections of the developer diagnostic bundle (F7.4.9). */
+export const DEV_BUNDLE_SECTIONS = [
+  'about',
+  'prefs',
+  'flags',
+  'layout',
+  'perf',
+  'requests',
+  'errors',
+  'log',
+  'system',
+] as const;
+export type DevBundleSection = (typeof DEV_BUNDLE_SECTIONS)[number];
+
+/** What `dev:exportBundle` writes; `layout` and `perf` live in the renderer, which sends them. */
+export interface DevBundleOptions {
+  sections: DevBundleSection[];
+  /** Include `prefs.keybindings`. */
+  keybindings: boolean;
+  /** Only build it: return its text and size, write nothing. */
+  preview?: boolean;
+  layout?: unknown;
+  perf?: unknown;
+}
+
+export interface DevBundleResult {
+  /** Where it was saved; null when cancelled or previewed. */
+  path: string | null;
+  bytes: number;
+  /** The JSON text, when previewed. */
+  text?: string;
+}
+
+/** Memory and CPU of one process of the app (`app.getAppMetrics()`, summed up). */
+export interface DevProcessMetricView {
+  pid: number;
+  /** Browser (main), Tab (renderer), GPU, Utility… */
+  type: string;
+  name?: string;
+  memoryKb: number;
+  cpuPercent: number;
+}
+
+/** `dev:metrics` (F7.4.4). */
+export interface DevMetricsView {
+  processes: DevProcessMetricView[];
+  /** process.memoryUsage() of the main process, in bytes. */
+  main: {
+    rss: number;
+    heapTotal: number;
+    heapUsed: number;
+    external: number;
+    arrayBuffers: number;
+  };
+}
+
+/**
+ * One request to an AI provider (`dev:requests`, F7.4.5). Exactly these 17 fields: never
+ * headers, bodies, messages, keys or full URLs.
+ */
+export interface DevRequestView {
+  id: string;
+  startedAt: number;
+  provider: string;
+  model: string;
+  role: 'chat' | 'agent' | 'edit';
+  /** Host name only: no path, no query. */
+  host: string;
+  /** HTTP status, or 'error' when there was no response. */
+  status: number | 'error';
+  /** Redacted error class, at most 200 characters. */
+  errorKind: string | null;
+  durationMs: number;
+  firstTokenMs: number | null;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  costUsd: number;
+  streamed: boolean;
+  toolCalls: number;
+  retries: number;
+}
+
 /** Color themes: the two base ones plus extra palettes (see renderer/themes.ts). */
 export const THEME_IDS = [
   'dark',
@@ -283,6 +398,8 @@ export const THEME_IDS = [
   'nord',
   'solarized-light',
   'github-light',
+  'hc-dark',
+  'hc-light',
 ] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
@@ -341,6 +458,29 @@ export interface Prefs {
   windowEffects: boolean;
   /** Fase 5A: background tasks that run at the same time (1–8; the rest wait in the queue). */
   taskParallel: number;
+  // Rediseño F1.5.1: accessibility and interface preferences (docs/rediseno, table 0.7).
+  /** Less movement: follow the system, always or never. */
+  reduceMotion: 'system' | 'on' | 'off';
+  /** Size of the interface text, in percent (80–200 in steps of 10). */
+  fontScale: number;
+  /** Colours of states (ok, danger, diff) for a kind of colour blindness. */
+  colorVision: 'none' | 'protan' | 'deutan' | 'tritan';
+  /** Use the high-contrast theme while the system asks for high contrast. */
+  followSystemContrast: boolean;
+  focusRing: 'normal' | 'thick';
+  /** Bigger click targets (32 px instead of 24 px). */
+  largeTargets: boolean;
+  /** One-key shortcuts in the studios (video, paint, vector, 3D). */
+  singleKeyShortcuts: boolean;
+  /** How much the app tells screen readers. */
+  announce: 'off' | 'brief' | 'full';
+  /** Video Studio: captions on by default when exporting. */
+  captionsDefault: boolean;
+  showVersionInStatusBar: boolean;
+  /** Developer mode. */
+  devMode: boolean;
+  /** Experimental features: flag name -> on. */
+  flags: Record<string, boolean>;
 }
 
 /** Steps of the interface size (Ver > Acercar / Alejar and Settings). */
@@ -367,6 +507,18 @@ export const DEFAULT_PREFS: Prefs = {
   helperModel: 'qwen2.5:1.5b',
   windowEffects: true,
   taskParallel: 3,
+  reduceMotion: 'system',
+  fontScale: 100,
+  colorVision: 'none',
+  followSystemContrast: true,
+  focusRing: 'normal',
+  largeTargets: false,
+  singleKeyShortcuts: true,
+  announce: 'brief',
+  captionsDefault: false,
+  showVersionInStatusBar: false,
+  devMode: false,
+  flags: {},
 };
 
 export interface GitFileView {
@@ -1045,6 +1197,8 @@ export interface BrowserStateView {
   icon?: string;
   /** Something the page tried that the built-in browser sent elsewhere. */
   notice?: 'googleSignIn';
+  /** The last load failed: Chromium's error code and name, and the address it tried. */
+  error?: { code: number; reason: string; url: string };
 }
 
 /** A page of the browser history (its latest visit) or a bookmark. */
@@ -1134,6 +1288,8 @@ export interface ChatRequestView {
   uiLang?: 'es' | 'en';
   /** "Mis bots": the bot this chat talks as (its instructions, knowledge and @Docs ride along). */
   bot?: string;
+  /** "Ahorrador de tokens": shorter history and context, brief answers, earlier summaries. */
+  saver?: boolean;
 }
 
 export interface EditRequestView {
@@ -1281,6 +1437,11 @@ export type AppEvent =
   | { type: 'helper:pull'; event: HelperPullEvent }
   /** Fase 5: the background tasks changed (state, cost, an approval waiting…). */
   | { type: 'tasks'; status: TasksStatusView }
+  /**
+   * F6.2.3: words for the window's screen reader (the computer-control bar cannot take the
+   * focus, so its steps are said by the chat's window).
+   */
+  | { type: 'announce'; text: string; urgent?: boolean; level?: 'brief' | 'full' }
   /** Fase 6: progress of a code review. */
   | { type: 'review:progress'; requestId: string; progress: ReviewProgressView }
   /** Fase 9: stream of a Playground run (one per model when comparing). */
@@ -1301,7 +1462,9 @@ export type AppEvent =
   /** Fase 14: the agent reads / edits / renders the scene open in the 3D editor (agentDone). */
   | { type: 'scene3d:edit'; requestId: string; name: string; args: Record<string, unknown> }
   /** Fase 14: progress of a 3D model generation (Replicate). */
-  | { type: 'gen3d'; requestId: string; event: Gen3DEvent };
+  | { type: 'gen3d'; requestId: string; event: Gen3DEvent }
+  /** Developer mode: a new line of the log, already redacted (while `dev.logFollow(true)`). */
+  | { type: 'dev:log'; line: string };
 
 export interface Render3DResult {
   path: string;
@@ -1434,8 +1597,17 @@ export const REMOTE_APP_APK =
 
 export interface PhoneStatus {
   running: boolean;
-  /** Address to open on the phone (http://<LAN IP>:<port>). */
+  /**
+   * Link for the Android app on the same network: https://<LAN IP>:<port>/#fp=<SHA-256 of the
+   * server's certificate>. The app only accepts that certificate (D1).
+   */
   url?: string;
+  /** SHA-256 of the server's certificate (64 hex), the one `url` carries. */
+  fingerprint?: string;
+  /** Plain http address for a browser on the same network, only when `lanBrowser` is on. */
+  browserUrl?: string;
+  /** The browser on the local network may use plain http (D1 transition; off by default). */
+  lanBrowser?: boolean;
   /** Download of the Android app from this computer (when this Zinarix ships it). */
   apkUrl?: string;
   /** Code the phone asks for once; changes after too many wrong tries. */
@@ -2122,6 +2294,8 @@ export interface OmniApi {
     forward(tabId: string | null): Promise<void>;
     reload(tabId: string | null): Promise<void>;
     stop(tabId: string | null): Promise<void>;
+    /** Opens the tab's page (or the one that failed to load) in the system browser. */
+    openExternal(tabId: string | null): Promise<void>;
     /** History of the user's own tabs, newest first; query filters by title or address. */
     history(query: string, limit?: number): Promise<BrowserHistoryView>;
     /** Address bar suggestions from the bookmarks and the history. */
@@ -2530,6 +2704,13 @@ export interface OmniApi {
      * Returns the path, or null when cancelled.
      */
     exportDiagnostics(): Promise<string | null>;
+    /** What this build is: version, commit, runtime versions and system. */
+    about(): Promise<AboutInfo>;
+    /**
+     * Rediseño F7.2.1: looks for a newer version now. true: there is one (it also comes as the
+     * 'update' event, which says whether it is downloading or ready).
+     */
+    checkUpdates(): Promise<boolean>;
     /** Absolute path of a File from a drag-and-drop event (Electron webUtils). */
     pathForFile(file: File): string;
     platform: string;
@@ -2558,12 +2739,37 @@ export interface OmniApi {
     fixed(tunnel: { host: string; token: string } | null): Promise<PhoneStatus>;
     /** What the phones may use besides the chats (files, terminal, git). */
     allow(allow: PhoneAllow): Promise<PhoneStatus>;
+    /** Lets a browser on the same network use plain http (not recommended; D1 transition). */
+    lanBrowser(on: boolean): Promise<PhoneStatus>;
+    /** New certificate for the server: every phone has to pair again. */
+    regenerateCert(): Promise<PhoneStatus>;
     /** What the phone should show now (sent while the remote runs). */
     push(snapshot: PhoneSnapshot): Promise<void>;
     /** The Android app shipped with this Zinarix (null: this build has none). */
     appInfo(): Promise<{ version: string; bytes: number } | null>;
     /** Saves a copy of the Android app where the user picks (false: cancelled). */
     saveApp(): Promise<boolean>;
+  };
+  /** Settings → Integraciones: service keys (kept in the keychain) and CLI logins. */
+  integrations: {
+    status(): Promise<IntegrationStatus[]>;
+    /** Saves the fields of a service; an empty secret field keeps the saved one. */
+    set(id: IntegrationId, values: Record<string, string>): Promise<IntegrationStatus[]>;
+    clear(id: IntegrationId): Promise<IntegrationStatus[]>;
+    /** Google sign-in that only allows uploading videos to YouTube. */
+    youtubeLogin(): Promise<IntegrationStatus[]>;
+    /** Turns a service on or off (saved in the user's settings; the key stays). */
+    setEnabled(id: IntegrationId, on: boolean): Promise<IntegrationStatus[]>;
+    /** An on / off option of a service (e.g. Slack: notify when the agent finishes). */
+    setOption(id: IntegrationId, key: string, on: boolean): Promise<IntegrationStatus[]>;
+    /** "Probar conexión": one read-only call; the message never has a secret. */
+    test(id: IntegrationId): Promise<{ ok: boolean; message: string }>;
+    /** Google sign-in for Sheets (spreadsheets scope only). */
+    sheetsLogin(): Promise<IntegrationStatus[]>;
+    /** OAuth with PKCE (Mercado Libre): opens the sign-in page in the browser. */
+    oauthStart(id: IntegrationId): Promise<void>;
+    /** OAuth, second step: the address the service sent the user back to. */
+    oauthFinish(id: IntegrationId, back: string): Promise<IntegrationStatus[]>;
   };
   bots: {
     status(): Promise<BotsStatus>;
@@ -2875,6 +3081,35 @@ export interface OmniApi {
     /** The task's unified diff against its base commit (uncommitted work included). */
     diff(id: string): Promise<string>;
   };
+  /**
+   * Developer mode (Fase 7 of the redesign). Every call rejects with "dev mode is off" unless
+   * `prefs.devMode` is true in the main process.
+   */
+  dev: {
+    /** The last `n` lines of the log (1–2000), redacted. */
+    logTail(n: number): Promise<string[]>;
+    /** Starts (true) or stops sending this window `dev:log` events. */
+    logFollow(on: boolean): Promise<void>;
+    /** Opens the folder of the log files in the system's file manager. */
+    openLogFolder(): Promise<void>;
+    metrics(): Promise<DevMetricsView>;
+    /** Requests to AI providers kept in memory (newest last). */
+    requests(): Promise<DevRequestView[]>;
+    requestsClear(): Promise<void>;
+    /** Opens DevTools of this window, detached. */
+    openDevTools(): Promise<void>;
+    /** Opens the app's data folder in the system's file manager (F7.4.7). */
+    openDataFolder(): Promise<void>;
+    reset(what: DevResetKind): Promise<void>;
+    simulate(kind: DevSimulateKind): Promise<void>;
+    exportBundle(opts: DevBundleOptions): Promise<DevBundleResult>;
+    /**
+     * A copy of `value` with every string (and key name) through the redactor of the main
+     * process, which knows the keys of the vault (F7.4.10: the state inspector shows nothing
+     * before this pass, since the renderer's redactor only knows the shapes of keys).
+     */
+    redact(value: unknown): Promise<unknown>;
+  };
   on(listener: (ev: AppEvent) => void): () => void;
 }
 
@@ -2886,6 +3121,10 @@ export interface VideoJobView {
   progress: number;
   eta: number | null;
   error?: string;
+  /** F6.4.2: the video is there, but an optional step failed (e.g. the subtitle stream). */
+  warning?: string;
+  /** F6.4.2: files written next to the video (captions, descriptions). */
+  files?: string[];
 }
 
 export const CHANNELS = [
@@ -3093,6 +3332,7 @@ export const CHANNELS = [
   'browser:forward',
   'browser:reload',
   'browser:stop',
+  'browser:openExternal',
   'browser:history',
   'browser:suggest',
   'browser:forget',
@@ -3127,6 +3367,8 @@ export const CHANNELS = [
   'app:installUpdate',
   'app:logError',
   'app:exportDiagnostics',
+  'app:about',
+  'app:checkUpdates',
   'license:status',
   'license:activate',
   'license:remove',
@@ -3147,9 +3389,21 @@ export const CHANNELS = [
   'phone:forget',
   'phone:fixed',
   'phone:allow',
+  'phone:lanBrowser',
+  'phone:regenerateCert',
   'phone:push',
   'phone:appInfo',
   'phone:saveApp',
+  'integrations:status',
+  'integrations:set',
+  'integrations:clear',
+  'integrations:youtubeLogin',
+  'integrations:setEnabled',
+  'integrations:setOption',
+  'integrations:test',
+  'integrations:sheetsLogin',
+  'integrations:oauthStart',
+  'integrations:oauthFinish',
   'bots:status',
   'bots:connect',
   'bots:disconnect',
@@ -3450,6 +3704,18 @@ export const CHANNELS = [
   'build:recent',
   'build:deploy',
   'build:deployState',
+  'dev:logTail',
+  'dev:logFollow',
+  'dev:openLogFolder',
+  'dev:metrics',
+  'dev:requests',
+  'dev:requestsClear',
+  'dev:openDevTools',
+  'dev:openDataFolder',
+  'dev:reset',
+  'dev:simulate',
+  'dev:exportBundle',
+  'dev:redact',
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 

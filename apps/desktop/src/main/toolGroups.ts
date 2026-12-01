@@ -1,23 +1,25 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ToolDefinition } from '@omni/shared';
-import { CLOUD_PROMPT_PART, CLOUD_TOOLS } from './cloudTools.js';
-import { MEDIA_PROMPT_PART, MEDIA_TOOLS } from './mediaTools.js';
-import { IMAGE_PROMPT_PART, IMAGE_TOOLS } from './imageTools.js';
-import { NOTEBOOK_PROMPT_PART, NOTEBOOK_TOOLS } from './notebookTools.js';
-import { GRAPHICS_PROMPT_PART, GRAPHICS_TOOLS } from './graphicsTools.js';
-import { DOCKER_PROMPT_PART, DOCKER_TOOLS } from './dockerTools.js';
-import { PIO_PROMPT_PART, PIO_TOOLS } from './platformioTools.js';
-import { MOBILE_PROMPT_PART, MOBILE_TOOLS } from './mobileTools.js';
-import { GAME_PROMPT_PART, GAME_TOOLS } from './gameTools.js';
-import { CAD_PROMPT_PART, CAD_TOOLS } from './cadTools.js';
-import { SKETCHUP_PROMPT_PART, SKETCHUP_TOOLS } from './sketchupTools.js';
-import { VIDEO_PROMPT_PART, VIDEO_TOOLS } from './videoTools.js';
-import { SCENE3D_PROMPT_PART, SCENE3D_TOOLS } from './scene3dTools.js';
-import { COMPUTER_PROMPT_PART, COMPUTER_TOOLS } from './computerTools.js';
-import { MAIL_PROMPT_PART, MAIL_TOOLS } from './mailTools.js';
+import { CLOUD_PROMPT_PART, CLOUD_TOOLS } from './cloud/cloudTools.js';
+import { MEDIA_PROMPT_PART, MEDIA_TOOLS } from './media/mediaTools.js';
+import { IMAGE_PROMPT_PART, IMAGE_TOOLS } from './media/imageTools.js';
+import { NOTEBOOK_PROMPT_PART, NOTEBOOK_TOOLS } from './notebook/notebookTools.js';
+import { GRAPHICS_PROMPT_PART, GRAPHICS_TOOLS } from './media/graphicsTools.js';
+import { DOCKER_PROMPT_PART, DOCKER_TOOLS } from './docker/dockerTools.js';
+import { PIO_PROMPT_PART, PIO_TOOLS } from './hardware/platformioTools.js';
+import { MOBILE_PROMPT_PART, MOBILE_TOOLS } from './mobile/mobileTools.js';
+import { GAME_PROMPT_PART, GAME_TOOLS } from './games/gameTools.js';
+import { CAD_PROMPT_PART, CAD_TOOLS } from './cad/cadTools.js';
+import { SKETCHUP_PROMPT_PART, SKETCHUP_TOOLS } from './sketchup/sketchupTools.js';
+import { VIDEO_PROMPT_PART, VIDEO_TOOLS } from './video/videoTools.js';
+import { SCENE3D_PROMPT_PART, SCENE3D_TOOLS } from './studio3d/scene3dTools.js';
+import { COMPUTER_PROMPT_PART, COMPUTER_TOOLS } from './computer/computerTools.js';
+import { MAIL_PROMPT_PART, MAIL_TOOLS } from './mail/mailTools.js';
 import { SYSTEM_PROMPT_PART, SYSTEM_TOOLS } from './system.js';
 import { SECURITY_PROMPT_PART, SECURITY_TOOLS } from './security.js';
+import { INTEGRATION_GROUPS } from './integrations/index.js';
+import { optionalToolService } from '../shared/integrations.js';
 
 /**
  * Tool groups (estudio, punto A2): the agent starts every conversation with the core coding
@@ -240,6 +242,8 @@ export const TOOL_GROUPS: ToolGroup[] = [
     prompt: SECURITY_PROMPT_PART,
     hint: /\b(seguridad|security|vulnerab\w+|auditor[ií]a|audita\w*|audit|escaneo de puertos|port scan|puertos abiertos|firewall|certificado|secretos filtrados|leaked secrets)\b/i,
   },
+  // Integraciones: Sentry, issues, Cloudflare/Netlify, Stripe, HTTP, Firebase, stores…
+  ...INTEGRATION_GROUPS,
 ];
 
 export const GROUP_IDS = TOOL_GROUPS.map((g) => g.id);
@@ -261,26 +265,54 @@ export function toolLoaded(tool: string, loaded: ReadonlySet<string>): boolean {
 
 export const USE_TOOLS = 'use_tools';
 
-export const USE_TOOLS_TOOL: ToolDefinition = {
-  name: USE_TOOLS,
-  description: `Load extra tool groups for this conversation. You start with the core tools only (project files, search, commands, knowledge); everything else Zinarix can do is in the groups below. Call this when the task needs one: its tools are available from your next step on, and the result tells you how to use them. Free, no approval. Groups:\n${TOOL_GROUPS.map(
-    (g) => `- ${g.id}: ${g.summary}`,
-  ).join('\n')}`,
-  parameters: {
-    type: 'object',
-    properties: {
-      groups: {
-        type: 'array',
-        items: { type: 'string', enum: GROUP_IDS },
-        description: 'Ids of the groups to load',
+/**
+ * Whether the agent may be offered a tool now. The optional integrations (AWS, Slack…) the
+ * user has not turned on are hidden: their groups are not listed and their tools never load.
+ */
+export type ToolOffer = (tool: string) => boolean;
+
+/** Groups with at least one tool on offer (every group when there is no filter). */
+function offeredGroups(offer?: ToolOffer): ToolGroup[] {
+  return offer ? TOOL_GROUPS.filter((g) => g.tools.some((t) => offer(t.name))) : TOOL_GROUPS;
+}
+
+/** The group has a tool on offer (groups of optional integrations that are off do not). */
+export function groupOffered(id: string, offer?: ToolOffer): boolean {
+  const g = BY_ID.get(id);
+  return !!g && (!offer || g.tools.some((t) => offer(t.name)));
+}
+
+/** use_tools, listing only the groups on offer. */
+export function useToolsTool(offer?: ToolOffer): ToolDefinition {
+  const groups = offeredGroups(offer);
+  return {
+    name: USE_TOOLS,
+    description: `Load extra tool groups for this conversation. You start with the core tools only (project files, search, commands, knowledge); everything else Zinarix can do is in the groups below. Call this when the task needs one: its tools are available from your next step on, and the result tells you how to use them. Free, no approval. Groups:\n${groups
+      .map((g) => `- ${g.id}: ${g.summary}`)
+      .join('\n')}`,
+    parameters: {
+      type: 'object',
+      properties: {
+        groups: {
+          type: 'array',
+          items: { type: 'string', enum: groups.map((g) => g.id) },
+          description: 'Ids of the groups to load',
+        },
       },
+      required: ['groups'],
     },
-    required: ['groups'],
-  },
-};
+  };
+}
+
+export const USE_TOOLS_TOOL: ToolDefinition = useToolsTool();
 
 /** The line of the system prompt that tells the model the groups exist. */
-export const GROUPS_PROMPT_PART = `- ${USE_TOOLS}: Zinarix can do much more than code (${GROUP_IDS.join(', ')}), with tools kept in groups that are not loaded until needed. When a task needs one, call ${USE_TOOLS} with its id first (its description says what each group does); never tell the user something cannot be done before checking the groups.`;
+export const GROUPS_PROMPT_PART = `- ${USE_TOOLS}: Zinarix can do much more than code (${GROUP_IDS.filter(
+  // Groups of optional integrations are named only by use_tools, and only while they are on.
+  (id) => !BY_ID.get(id)!.tools.every((t) => optionalToolService(t.name)),
+).join(
+  ', ',
+)}), with tools kept in groups that are not loaded until needed. When a task needs one, call ${USE_TOOLS} with its id first (its description says what each group does); never tell the user something cannot be done before checking the groups.`;
 
 /** ZINARIX_AGENT_TOOLS=all: every group loaded from the first step (how it was before). */
 export function allGroupsForced(): boolean {
@@ -320,16 +352,23 @@ export function loadedPrompt(loaded: ReadonlySet<string>): string {
 export function loadGroups(
   loaded: Set<string>,
   asked: unknown,
+  offer?: ToolOffer,
 ): { ok: boolean; content: string; summary: string } {
   const ids = (Array.isArray(asked) ? asked : typeof asked === 'string' ? [asked] : [])
     .map((x) => String(x).trim().toLowerCase())
     .filter(Boolean);
-  const known = ids.filter((id) => BY_ID.has(id));
-  const unknown = ids.filter((id) => !BY_ID.has(id));
+  // A group of optional integrations that are all off does not exist for the agent.
+  const there = (id: string) => {
+    const g = BY_ID.get(id);
+    return !!g && (!offer || g.tools.some((t) => offer(t.name)));
+  };
+  const ALL = offeredGroups(offer).map((g) => g.id);
+  const known = ids.filter(there);
+  const unknown = ids.filter((id) => !there(id));
   if (!known.length)
     return {
       ok: false,
-      content: `${unknown.length ? `Unknown group: ${unknown.join(', ')}. ` : 'Give "groups": a list of group ids. '}Groups: ${GROUP_IDS.join(', ')}.`,
+      content: `${unknown.length ? `Unknown group: ${unknown.join(', ')}. ` : 'Give "groups": a list of group ids. '}Groups: ${ALL.join(', ')}.`,
       summary: 'grupo desconocido',
     };
   const parts: string[] = [];
@@ -337,11 +376,12 @@ export function loadGroups(
     const g = BY_ID.get(id)!;
     const was = loaded.has(id);
     loaded.add(id);
+    const names = g.tools.filter((t) => !offer || offer(t.name)).map((t) => t.name);
     parts.push(
-      `Group "${id}" ${was ? 'was already loaded' : 'is loaded'}. Tools: ${g.tools.map((t) => t.name).join(', ')}.${was ? '' : `\n${g.prompt}`}`,
+      `Group "${id}" ${was ? 'was already loaded' : 'is loaded'}. Tools: ${names.join(', ')}.${was ? '' : `\n${g.prompt}`}`,
     );
   }
   if (unknown.length)
-    parts.push(`Unknown group ignored: ${unknown.join(', ')}. Groups: ${GROUP_IDS.join(', ')}.`);
+    parts.push(`Unknown group ignored: ${unknown.join(', ')}. Groups: ${ALL.join(', ')}.`);
   return { ok: true, content: parts.join('\n\n'), summary: `herramientas: ${known.join(', ')}` };
 }

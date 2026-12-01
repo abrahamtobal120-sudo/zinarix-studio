@@ -21,13 +21,17 @@ import {
   validateSketchupOps,
   type SketchupJob,
 } from '../src/shared/sketchup.js';
-import { SketchupService, findSketchups, pluginsDir } from '../src/main/sketchup.js';
+import { SketchupService, findSketchups, pluginsDir } from '../src/main/sketchup/sketchup.js';
 import {
   SKETCHUP_LOADER_RB,
   SKETCHUP_MAIN_RB,
   SKETCHUP_EXT_VERSION,
-} from '../src/main/sketchupRuby.js';
-import { SKETCHUP_TOOLS, runSketchupTool, sketchupPreview } from '../src/main/sketchupTools.js';
+} from '../src/main/sketchup/sketchupRuby.js';
+import {
+  SKETCHUP_TOOLS,
+  runSketchupTool,
+  sketchupPreview,
+} from '../src/main/sketchup/sketchupTools.js';
 
 const utf16 = (s: string) => Buffer.from(s, 'utf16le');
 

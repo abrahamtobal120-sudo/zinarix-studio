@@ -29,7 +29,7 @@
     font-size: var(--text-xs);
     background: var(--code-bg);
     padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     user-select: all;
   }
   .hw-row-btns {
@@ -47,36 +47,47 @@
     padding: 0 var(--space-2) var(--space-2);
   }
   .hw-fields {
+    /* Width of the labels on the left; the hints under them line up with the fields. */
+    --hw-label-w: calc(var(--space-8) * 2);
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
   }
   .hw-field {
     display: flex;
+    /* .ui-field is a column: here the label sits on the left of its control. */
+    flex-direction: row;
     align-items: center;
     gap: var(--space-2);
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
-  .hw-field > span {
-    min-width: 64px;
+  .hw-field > .ui-field-label {
+    min-width: var(--hw-label-w);
+    font-size: inherit;
+    color: inherit;
   }
   .hw-field.col {
     flex-direction: column;
     align-items: stretch;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
-  .hw-field select,
-  .hw-field input {
+  .hw-field > .ui-select,
+  .hw-field > .ui-input,
+  .hw-portrow {
     flex: 1;
     min-width: 0;
-    font-size: var(--text-xs);
+  }
+  .hw-portrow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
   }
   .hw-envinfo,
   .hw-hint {
     font-size: var(--text-xs);
     color: var(--fg-dim);
-    padding-left: 72px;
+    padding-left: calc(var(--hw-label-w) + var(--space-2));
   }
   .hw-hint {
     padding-left: 0;
@@ -94,16 +105,7 @@
     align-items: center;
     gap: var(--space-1);
   }
-  .hw-actions .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-  }
-  .hw-small {
-    font-size: var(--text-xs);
-    padding: 2px var(--space-2);
-  }
-  .hw-small.on {
+  .hw-on {
     color: var(--ok);
   }
   .hw-status {
@@ -122,7 +124,7 @@
   .hw-mem {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .hw-membar {
     display: flex;
@@ -166,38 +168,33 @@
     color: var(--fg);
   }
   .hw-toggle {
-    border: none;
-    background: none;
     color: inherit;
     font: inherit;
-    display: inline-flex;
-    align-items: center;
     gap: var(--space-1);
-    cursor: pointer;
     padding: 0;
   }
   .hw-problems {
     display: flex;
     flex-direction: column;
-    gap: 1px;
+    gap: var(--space-0-5);
     max-height: 220px;
     overflow: auto;
   }
   .hw-problem {
-    display: flex;
+    justify-content: flex-start;
     align-items: flex-start;
     gap: var(--space-1);
-    border: none;
-    background: none;
+    height: auto;
     color: var(--fg);
     text-align: left;
-    font-size: var(--text-xs);
-    padding: 2px var(--space-1);
-    border-radius: var(--radius-sm);
-    cursor: pointer;
+    white-space: normal;
+    padding: var(--space-0-5) var(--space-1);
   }
-  .hw-problem:hover:not(:disabled) {
-    background: var(--hover);
+  .hw-problem > .ui-btn-label {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    gap: var(--space-1);
   }
   .hw-problem:disabled {
     cursor: default;
@@ -226,7 +223,7 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     background: var(--code-bg);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
     overflow: auto;
     white-space: pre-wrap;
@@ -247,7 +244,7 @@
     font-size: var(--text-xs);
   }
   .hw-baud {
-    font-size: var(--text-xs);
+    width: auto;
     min-width: 88px;
   }
   .hw-monitor > .hw-subtitle {
@@ -261,30 +258,42 @@
     font-size: var(--text-xs);
     color: var(--fg-dim);
   }
-  .hw-montools label {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-  }
   .hw-dim {
     color: var(--fg-dim);
     font-size: var(--text-xs);
+  }
+  .hw-bad {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    color: var(--danger);
+  }
+  .hw-wait,
+  .hw-boards-wait {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    color: var(--fg-dim);
+    font-size: var(--text-xs);
+  }
+  .hw-boards-wait,
+  .hw-boards-none {
+    padding: var(--space-2);
   }
   .hw-send {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
   }
-  .hw-send input {
+  .hw-sendinput {
     flex: 1 1 100%;
     min-width: 0;
     font-family: var(--font-mono);
-    font-size: var(--text-xs);
   }
-  .hw-send select {
+  .hw-ending {
     flex: 1;
     min-width: 0;
-    font-size: var(--text-xs);
   }
   .hw-new {
     padding-top: var(--space-1);
@@ -295,21 +304,21 @@
     max-height: 260px;
     overflow: auto;
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .hw-board {
+    justify-content: flex-start;
+    height: auto;
+    color: var(--fg);
+    text-align: left;
+    white-space: normal;
+    border-radius: 0;
+    padding: var(--space-1) var(--space-2);
+  }
+  .hw-board > .ui-btn-label {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    border: none;
-    background: none;
-    color: var(--fg);
-    text-align: left;
-    padding: var(--space-1) var(--space-2);
-    cursor: pointer;
-  }
-  .hw-board:hover {
-    background: var(--hover);
   }
   .hw-board.on {
     background: var(--sel-soft);
@@ -327,31 +336,6 @@
 
 @layer features {
   /* Serial plotter and libraries (mejoras de la Fase 5A) */
-  .hw-seg {
-    display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    overflow: hidden;
-  }
-  .hw-seg > button {
-    border: none;
-    background: none;
-    color: var(--fg-dim);
-    font: inherit;
-    font-size: var(--text-xs);
-    padding: 1px var(--space-2);
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    cursor: pointer;
-  }
-  .hw-seg > button + button {
-    border-left: 1px solid var(--border);
-  }
-  .hw-seg > button.on {
-    background: var(--sel-soft);
-    color: var(--fg-strong);
-  }
   .hw-plot {
     display: flex;
     flex-direction: column;
@@ -363,8 +347,8 @@
     gap: var(--space-1);
     font-size: var(--text-xs);
   }
-  .hw-plotbar select {
-    font-size: var(--text-xs);
+  .hw-plotwin {
+    width: auto;
   }
   .hw-plotarea {
     position: relative;
@@ -373,7 +357,7 @@
     resize: vertical;
     overflow: hidden;
     background: var(--code-bg);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
   }
   .hw-plotarea canvas {
     display: block;
@@ -395,18 +379,10 @@
     flex-wrap: wrap;
     gap: var(--space-1);
   }
-  .hw-lg {
+  .hw-lg > .ui-btn-label {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: none;
-    color: var(--fg);
-    font: inherit;
-    font-size: var(--text-xs);
-    padding: 1px var(--space-1);
-    cursor: pointer;
+    gap: var(--space-1);
   }
   .hw-lg.off {
     opacity: 0.45;
@@ -421,10 +397,8 @@
     color: var(--fg-strong);
   }
   .hw-fold {
-    border: none;
-    background: none;
+    justify-content: flex-start;
     padding: 0;
-    cursor: pointer;
     width: 100%;
     text-align: left;
   }
@@ -434,7 +408,7 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: var(--space-0-5);
   }
   .hw-liblist li,
   .hw-librow {
@@ -458,10 +432,9 @@
     display: flex;
     gap: var(--space-1);
   }
-  .hw-libsearch input {
+  .hw-libsearch > .ui-input {
     flex: 1;
     min-width: 0;
-    font-size: var(--text-xs);
   }
   .hw-libresults {
     display: flex;
@@ -472,13 +445,13 @@
   }
   .hw-libres {
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-xs);
     padding: var(--space-1) var(--space-2);
   }
   .hw-libdesc {
     font-size: var(--text-xs);
     color: var(--fg-dim);
-    margin-top: 2px;
+    margin-top: var(--space-0-5);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -495,9 +468,6 @@
   .hw-montools {
     flex-wrap: wrap;
     row-gap: var(--space-1);
-  }
-  .hw-seg > button {
-    white-space: nowrap;
   }
   .hw-librow {
     flex-wrap: wrap;

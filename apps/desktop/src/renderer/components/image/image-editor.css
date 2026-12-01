@@ -5,7 +5,11 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    outline: none;
+  }
+  /* The editor takes the keys (crop, undo, save): show where the focus is (M-10). */
+  .image-editor:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
   }
   .ie-body {
     flex: 1;
@@ -49,26 +53,26 @@
   }
   .ie-crop-box {
     position: absolute;
-    border: 1px solid rgb(255 255 255);
-    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+    border: 1px solid var(--white);
+    box-shadow: 0 0 0 9999px var(--scrim);
     cursor: move;
     background-image:
       linear-gradient(
         to right,
         transparent 33.2%,
-        rgba(255, 255, 255, 0.35) 33.3%,
+        color-mix(in srgb, var(--white) 35%, transparent) 33.3%,
         transparent 33.4%,
         transparent 66.5%,
-        rgba(255, 255, 255, 0.35) 66.6%,
+        color-mix(in srgb, var(--white) 35%, transparent) 66.6%,
         transparent 66.7%
       ),
       linear-gradient(
         to bottom,
         transparent 33.2%,
-        rgba(255, 255, 255, 0.35) 33.3%,
+        color-mix(in srgb, var(--white) 35%, transparent) 33.3%,
         transparent 33.4%,
         transparent 66.5%,
-        rgba(255, 255, 255, 0.35) 66.6%,
+        color-mix(in srgb, var(--white) 35%, transparent) 66.6%,
         transparent 66.7%
       );
   }
@@ -78,8 +82,8 @@
     width: 12px;
     height: 12px;
     margin: -6px 0 0 -6px;
-    background: rgb(255 255 255);
-    border: 1px solid rgba(0, 0, 0, 0.5);
+    background: var(--white);
+    border: 1px solid color-mix(in srgb, var(--black) 50%, transparent);
     border-radius: var(--radius-xs);
     touch-action: none;
   }
@@ -132,12 +136,12 @@
   }
   .ie-crop-size {
     position: absolute;
-    left: 4px;
-    top: 4px;
+    left: var(--space-1);
+    top: var(--space-1);
     font-size: var(--text-xs, 11px);
-    color: rgb(255 255 255);
-    background: rgba(0, 0, 0, 0.6);
-    padding: 1px 5px;
+    color: var(--white);
+    background: color-mix(in srgb, var(--black) 60%, transparent);
+    padding: 1px var(--space-1);
     border-radius: var(--radius-xs);
     pointer-events: none;
   }
@@ -147,11 +151,11 @@
     overflow-y: auto;
     border-left: 1px solid var(--border);
     background: var(--bg-1, var(--bg-2));
-    padding: 6px 12px 16px;
+    padding: var(--space-1-5) var(--space-3) var(--space-4);
     font-size: var(--text-sm);
   }
   .ie-side section {
-    padding: 8px 0;
+    padding: var(--space-2) 0;
     border-bottom: 1px solid var(--border);
   }
   .ie-side section:last-child {
@@ -161,47 +165,29 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 0 0 6px;
+    margin: 0 0 var(--space-1-5);
     font-size: var(--text-sm);
     font-weight: 600;
   }
   .ie-row {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin: 4px 0;
+    gap: var(--space-1-5);
+    margin: var(--space-1) 0;
   }
   .ie-wrap {
     flex-wrap: wrap;
   }
-  .ie-side button {
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    color: inherit;
-    padding: 3px 9px;
-    font-size: var(--text-sm);
-    border-radius: var(--radius-xs);
-    cursor: pointer;
-  }
-  .ie-side button.on {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-color);
-  }
-  .ie-side button:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
   .ie-hint {
-    margin: 4px 0;
+    margin: var(--space-1) 0;
     color: var(--fg-dim);
     font-size: var(--text-xs, 11px);
   }
   .ie-slider {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 0 6px;
-    margin: 6px 0;
+    gap: 0 var(--space-1-5);
+    margin: var(--space-1-5) 0;
   }
   .ie-slider-val {
     color: var(--fg-dim);
@@ -210,54 +196,47 @@
   .ie-slider-val.set {
     color: var(--accent);
   }
-  .ie-side button.ie-mini {
-    padding: 0 6px;
-    font-size: var(--text-xs, 11px);
+  .ie-side .ie-mini {
     font-weight: 400;
   }
-  .ie-slider input {
+  /* A range is drawn by the browser: no field box around it. */
+  .ie-slider .ui-input {
     grid-column: 1 / -1;
     width: 100%;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     accent-color: var(--accent);
   }
-  .ie-num {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    color: var(--fg-dim);
+  .ie-loading {
+    width: min(320px, 80%);
   }
-  .ie-num input,
-  .ie-num select {
+  .ie-num {
     width: 90px;
-    background: var(--bg-3);
-    border: 1px solid var(--border);
-    color: var(--fg);
-    padding: 2px 6px;
-    border-radius: var(--radius-xs);
-    font-size: var(--text-sm);
   }
   .ie-check {
-    display: flex;
-    align-items: center;
-    gap: 4px;
     flex: 1;
   }
   .ie-side .ie-swatch {
-    width: 22px;
-    height: 22px;
+    width: var(--target-min);
+    min-width: var(--target-min);
+    height: var(--target-min);
     padding: 0;
-    border-radius: 50%;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-full);
   }
   .ie-side .ie-swatch.clear {
     background: repeating-conic-gradient(var(--bg-3) 0% 25%, var(--bg) 0% 50%) 0 0 / 8px 8px;
   }
   .ie-side .ie-swatch.on {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+    outline: var(--focus-width) solid var(--accent);
+    outline-offset: var(--space-0-5);
   }
-  .ie-swatch-pick input {
+  .ie-swatch-pick .ui-input {
     width: 26px;
-    height: 24px;
+    height: var(--target-min);
     padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius-xs);
@@ -267,6 +246,5 @@
   .ie-progress {
     flex: 1;
     min-width: 80px;
-    accent-color: var(--accent);
   }
 }

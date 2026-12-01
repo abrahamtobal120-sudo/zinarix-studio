@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type {
   BrowserHistoryEntryView,
   BrowserHistoryView,
@@ -6,12 +6,13 @@ import type {
   BrowserTabsView,
 } from '../../shared/api';
 import { BROWSER_TAB, api, setState, toast, useStore } from '../store';
-import { tabKeyDown } from '../a11y';
 import { confirmDialog } from '../confirm';
 import { lang, t } from '../i18n';
 import { Icon as UiIcon } from './Icon';
 import { ProviderLogo } from './ProviderLogo';
 import { importCookies, useCookieInfo } from './BrowserSettings';
+import { Button, IconButton, Input, PanelState, ProgressBar, Spinner, Tabs } from '../ui';
+import type { TabItem } from '../ui';
 import './browser.css';
 
 const EMPTY: BrowserStateView = {
@@ -23,6 +24,18 @@ const EMPTY: BrowserStateView = {
 };
 
 const NO_LIST: BrowserHistoryView = { entries: [], icons: {} };
+
+/** Ids that tie the tabs to the page, and the address bar to its suggestions. */
+const PAGE_ID = 'browser-page';
+const TAB_ID = 'browser-tab-';
+const OMNI_ID = 'browser-omni-input';
+const SUGGEST_ID = 'browser-suggest';
+
+/** The browser tab a pointer event landed on, from the id of its role="tab" element. */
+function tabOf(target: EventTarget): string | null {
+  const id = (target as Element).closest?.('[role="tab"]')?.id ?? '';
+  return id.startsWith(TAB_ID) ? id.slice(TAB_ID.length) : null;
+}
 
 /** Shown for a few seconds after each agent action, so the user sees who is driving. */
 const AI_ACTIVE_MS = 4000;
@@ -116,9 +129,28 @@ function timeLabel(at: number): string {
 
 type Panel = 'history' | 'bookmarks' | null;
 
+/** The message of an IPC error, without Electron's "Error invoking remote method" prefix. */
+function errText(e: unknown): string {
+  return e instanceof Error
+    ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+    : String(e);
+}
+
+/** Plain words for the Chromium net error of a page that did not load. */
+function loadErrorText(code: number): string {
+  if (code === -102) return t('browserErrRefused');
+  if (code === -105 || code === -137) return t('browserErrDns');
+  if (code === -106) return t('browserErrOffline');
+  if (code === -7 || code === -118) return t('browserErrTimeout');
+  if (code <= -200 && code > -300) return t('browserErrCert');
+  if (code === -324) return t('browserErrEmpty');
+  if (code === -312) return t('browserErrUnsafePort');
+  return t('browserErrOther');
+}
+
 /**
  * History or bookmarks, drawn where the page goes (the page is hidden meanwhile: a native
- * view would cover anything drawn over it).
+ * view would cover anything drawn over it). A named region; Esc closes it.
  */
 function ListPanel({
   kind,
@@ -133,21 +165,29 @@ function ListPanel({
 }) {
   const [query, setQuery] = useState('');
   const [list, setList] = useState<BrowserHistoryView>(NO_LIST);
+  /** Until the first answer comes in, the list is a skeleton (not "no history"). */
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const search = useRef<HTMLInputElement>(null);
+  const headId = useId();
 
   const load = useCallback(async () => {
-    const v =
-      kind === 'history'
-        ? await api().browser.history(query, 1000)
-        : await api().browser.bookmarks();
-    if (kind === 'bookmarks' && query.trim()) {
-      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-      v.entries = v.entries.filter((e) =>
-        words.every((w) => `${e.title} ${e.url}`.toLowerCase().includes(w)),
-      );
+    try {
+      const v =
+        kind === 'history'
+          ? await api().browser.history(query, 1000)
+          : await api().browser.bookmarks();
+      if (kind === 'bookmarks' && query.trim()) {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        v.entries = v.entries.filter((e) =>
+          words.every((w) => `${e.title} ${e.url}`.toLowerCase().includes(w)),
+        );
+      }
+      setList(v);
+      setFailed(null);
+    } catch (e) {
+      setFailed(errText(e));
     }
-    setList(v);
     setLoaded(true);
   }, [kind, query]);
 
@@ -160,22 +200,30 @@ function ListPanel({
     search.current?.focus();
   }, [kind]);
 
-  const remove = async (e: BrowserHistoryEntryView) => {
-    if (kind === 'history') await api().browser.forget(e.url);
-    else await api().browser.toggleBookmark(e.url, e.title);
+  /** A change that failed: the toast says why, the list stays as it was. */
+  const change = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e) {
+      toast(t('browserPanelActionError', { msg: errText(e) }));
+    }
     onChanged();
     void load();
   };
+
+  const remove = (e: BrowserHistoryEntryView) =>
+    change(() =>
+      kind === 'history'
+        ? api().browser.forget(e.url)
+        : api().browser.toggleBookmark(e.url, e.title),
+    );
 
   const clearAll = async () => {
     const ok = await confirmDialog(t('browserHistoryClearConfirm'), {
       danger: true,
       okLabel: t('browserHistoryClear'),
     });
-    if (!ok) return;
-    await api().browser.forget(null);
-    onChanged();
-    void load();
+    if (ok) await change(() => api().browser.forget(null));
   };
 
   // Rows grouped by day (history) or a single list (bookmarks).
@@ -187,86 +235,164 @@ function ListPanel({
     else groups.push({ label, rows: [e] });
   }
 
+  const title = kind === 'history' ? t('browserHistory') : t('browserBookmarks');
+  const removeLabel = kind === 'history' ? t('browserForget') : t('browserBookmarkRemove');
   return (
-    <div
+    <section
       className="browser-panel"
+      aria-labelledby={headId}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose();
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
       }}
     >
       <div className="browser-panel-head">
-        <h3>
+        <h3 id={headId}>
           <UiIcon name={kind === 'history' ? 'history' : 'starFilled'} size={16} />
-          {kind === 'history' ? t('browserHistory') : t('browserBookmarks')}
+          {title}
         </h3>
-        <label className="browser-panel-search">
+        <div className="browser-panel-search">
           <Icon d={ICON.search} size={14} />
-          <input
+          <Input
             ref={search}
+            type="search"
             value={query}
+            aria-label={t('browserHistorySearch')}
             placeholder={t('browserHistorySearch')}
             spellCheck={false}
             onChange={(e) => setQuery(e.target.value)}
           />
-        </label>
+        </div>
         {kind === 'history' && list.entries.length > 0 && !query && (
-          <button className="browser-panel-clear" onClick={() => void clearAll()}>
-            <UiIcon name="trash" size={13} /> {t('browserHistoryClear')}
-          </button>
+          <Button
+            variant="ghost"
+            className="browser-panel-clear"
+            start={<UiIcon name="trash" size={13} />}
+            onClick={() => void clearAll()}
+          >
+            {t('browserHistoryClear')}
+          </Button>
         )}
-        <button
-          className="bicon"
-          title={t('browserClosePanel')}
+        <IconButton
           aria-label={t('browserClosePanel')}
+          shortcut="Esc"
+          tooltipSide="bottom"
+          icon={<Icon d={ICON.stop} size={14} />}
           onClick={onClose}
-        >
-          <Icon d={ICON.stop} size={14} />
-        </button>
+        />
       </div>
       <div className="browser-panel-body">
-        {loaded && !list.entries.length && (
-          <p className="browser-panel-empty">
-            {query
-              ? t('browserHistoryNoMatch')
-              : kind === 'history'
-                ? t('browserHistoryEmpty')
-                : t('browserBookmarksEmpty')}
-          </p>
+        {!loaded ? (
+          <PanelState kind="loading" rows={6} label={t('browserPanelLoading')} />
+        ) : failed !== null ? (
+          <PanelState
+            kind="error"
+            message={t('browserPanelError')}
+            detail={failed}
+            onRetry={() => void load()}
+          />
+        ) : !list.entries.length ? (
+          <PanelState
+            kind="empty"
+            icon={<UiIcon name={kind === 'history' ? 'history' : 'star'} size={22} />}
+            title={
+              query
+                ? t('browserHistoryNoMatch')
+                : kind === 'history'
+                  ? t('browserHistoryEmpty')
+                  : t('browserBookmarksEmpty')
+            }
+          />
+        ) : (
+          groups.map((g, gi) => (
+            <section key={`${g.label}-${gi}`} aria-label={g.label || undefined}>
+              {g.label && <h4>{g.label}</h4>}
+              {g.rows.map((e) => {
+                const name = e.title || hostOf(e.url) || e.url;
+                return (
+                  <div key={e.url} className="browser-row">
+                    <Button
+                      variant="ghost"
+                      className="browser-row-main"
+                      title={e.url}
+                      onClick={() => onOpen(e.url)}
+                    >
+                      <span className="browser-row-icon">
+                        <Favicon src={list.icons[hostOf(e.url)]} />
+                      </span>
+                      <span className="browser-row-title">{name}</span>
+                      <span className="browser-row-url">
+                        {e.url.replace(/^https?:\/\/(www\.)?/, '')}
+                      </span>
+                      {kind === 'history' && (
+                        <span className="browser-row-time">{timeLabel(e.at)}</span>
+                      )}
+                    </Button>
+                    <IconButton
+                      size="sm"
+                      className="browser-row-x"
+                      aria-label={`${removeLabel}: ${name}`}
+                      tooltip={removeLabel}
+                      icon={
+                        kind === 'history' ? (
+                          <Icon d={ICON.stop} size={12} />
+                        ) : (
+                          <UiIcon name="trash" size={13} />
+                        )
+                      }
+                      onClick={() => void remove(e)}
+                    />
+                  </div>
+                );
+              })}
+            </section>
+          ))
         )}
-        {groups.map((g, gi) => (
-          <section key={`${g.label}-${gi}`}>
-            {g.label && <h4>{g.label}</h4>}
-            {g.rows.map((e) => (
-              <div key={e.url} className="browser-row">
-                <button className="browser-row-main" title={e.url} onClick={() => onOpen(e.url)}>
-                  <span className="browser-row-icon">
-                    <Favicon src={list.icons[hostOf(e.url)]} />
-                  </span>
-                  <span className="browser-row-title">{e.title || hostOf(e.url) || e.url}</span>
-                  <span className="browser-row-url">
-                    {e.url.replace(/^https?:\/\/(www\.)?/, '')}
-                  </span>
-                  {kind === 'history' && (
-                    <span className="browser-row-time">{timeLabel(e.at)}</span>
-                  )}
-                </button>
-                <button
-                  className="bicon browser-row-x"
-                  title={kind === 'history' ? t('browserForget') : t('browserBookmarkRemove')}
-                  aria-label={kind === 'history' ? t('browserForget') : t('browserBookmarkRemove')}
-                  onClick={() => void remove(e)}
-                >
-                  {kind === 'history' ? (
-                    <Icon d={ICON.stop} size={12} />
-                  ) : (
-                    <UiIcon name="trash" size={13} />
-                  )}
-                </button>
-              </div>
-            ))}
-          </section>
-        ))}
       </div>
+    </section>
+  );
+}
+
+/**
+ * A page that did not load, drawn in the tab where the page goes: what happened, where, and
+ * the ways out (try again, or the system browser). The toast still says it too.
+ */
+function LoadError({
+  error,
+  onRetry,
+  onExternal,
+}: {
+  error: { code: number; reason: string; url: string };
+  onRetry: () => void;
+  onExternal: () => void;
+}) {
+  const web = /^https?:\/\//i.test(error.url);
+  return (
+    <div className="browser-error">
+      <PanelState
+        kind="error"
+        message={
+          <>
+            <strong>{t('browserErrTitle')}</strong>
+            <span className="browser-error-why">{loadErrorText(error.code)}</span>
+            <span className="browser-error-url">{t('browserErrAddress', { url: error.url })}</span>
+          </>
+        }
+        detail={`${error.reason} (${error.code})`}
+        onRetry={onRetry}
+      />
+      {web && (
+        <Button
+          variant="ghost"
+          className="browser-error-external"
+          start={<Icon d={ICON.external} size={14} />}
+          onClick={onExternal}
+        >
+          {t('browserOpenSystem')}
+        </Button>
+      )}
     </div>
   );
 }
@@ -296,7 +422,27 @@ export function BrowserPane({ visible }: { visible: boolean }) {
   const typed = useRef('');
   const covered = useStore((s) => Boolean(s.modal || s.inputBox));
   const suggesting = editing && suggest.entries.length > 0;
-  const show = visible && !covered && Boolean(st.url) && !panel && !suggesting;
+  /** The page did not load: the tab shows why (the native view would hide it). */
+  const failed = !st.loading ? st.error : undefined;
+  const show = visible && !covered && Boolean(st.url) && !panel && !suggesting && !failed;
+  /** The toolbar buttons that open the panels: closing one gives the focus back to its button. */
+  const panelBtn = useRef<Record<'history' | 'bookmarks', HTMLButtonElement | null>>({
+    history: null,
+    bookmarks: null,
+  });
+  /** The panel that was just closed with Esc or ×: its button gets the focus once drawn. */
+  const refocus = useRef<'history' | 'bookmarks' | null>(null);
+  const closePanel = () => {
+    refocus.current = panel;
+    setPanel(null);
+  };
+  // After the render: with the panel gone the page shows again and the toolbar trades its
+  // tooltips for `title`, which draws the buttons anew (the old element is gone).
+  useEffect(() => {
+    if (panel || !refocus.current) return;
+    panelBtn.current[refocus.current]?.focus();
+    refocus.current = null;
+  }, [panel]);
 
   const loadMarks = useCallback(() => {
     void api().browser.bookmarks().then(setMarks);
@@ -380,11 +526,7 @@ export function BrowserPane({ visible }: { visible: boolean }) {
       setSt(await api().browser.navigate(target, tab));
     } catch (e) {
       setSt((s) => ({ ...s, loading: false }));
-      toast(
-        e instanceof Error
-          ? e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-          : String(e),
-      );
+      toast(errText(e));
     }
   };
 
@@ -411,130 +553,121 @@ export function BrowserPane({ visible }: { visible: boolean }) {
 
   const parts = splitUrl(st.url);
   const site = st.url ? parts.host : '';
+  // The page is a native view drawn over everything under the bar: a tooltip that opens
+  // downwards would hide behind it. While the page is on screen the bar uses `title` (the
+  // system draws that over the page); otherwise the tooltips open downwards.
+  const tip = (name: string) =>
+    show ? { tooltip: false as const, title: name } : { tooltipSide: 'bottom' as const };
   // Tabs: one per AI conversation that used the browser (two agents never share a page),
   // plus the user's own. Always shown, so the user can open more tabs with "+".
+  const tabItems: TabItem[] = tabs.tabs.map((x) => {
+    const title = x.title || (x.url ? splitUrl(x.url).host : t('browserNewTab'));
+    const who = x.ai ? x.label : t('browserYou');
+    return {
+      value: x.id,
+      id: `${TAB_ID}${x.id}`,
+      label: title,
+      icon: x.loading ? (
+        <Spinner size="sm" />
+      ) : x.ai ? (
+        <ProviderLogo id={x.label.replace(/^🤝\s*/, '').split('/')[0]!} size={12} />
+      ) : (
+        <Favicon src={x.icon} size={12} />
+      ),
+      badge: x.ai ? who.split('/').pop() : undefined,
+      status: x.loading ? t('browserTabLoading') : undefined,
+      title: `${title}\n${who}${x.url ? `\n${x.url}` : ''}`,
+      controls: PAGE_ID,
+      closable: true,
+    };
+  });
+  const activeTab = tabs.active ?? tabs.tabs[0]?.id ?? '';
   return (
     <div className="browser-pane" style={{ display: visible ? 'flex' : 'none' }}>
-      <div className="browser-tabs" role="tablist">
-        {tabs.tabs.map((x) => {
-          const title = x.title || (x.url ? splitUrl(x.url).host : t('browserNewTab'));
-          const who = x.ai ? x.label : t('browserYou');
-          return (
-            <div
-              key={x.id}
-              role="tab"
-              aria-selected={x.id === tabs.active}
-              tabIndex={x.id === tabs.active || (!tabs.active && x === tabs.tabs[0]) ? 0 : -1}
-              className={`browser-tab ${x.id === tabs.active ? 'on' : ''} ${x.ai ? 'ai' : ''}`}
-              title={`${title}\n${who}${x.url ? `\n${x.url}` : ''}`}
-              onClick={() => {
-                setPanel(null);
-                void api().browser.selectTab(x.id);
-              }}
-              onKeyDown={(e) =>
-                tabKeyDown(
-                  e,
-                  () => void api().browser.selectTab(x.id),
-                  () => void api().browser.closeTab(x.id),
-                )
-              }
-              onAuxClick={(e) => {
-                if (e.button === 1) void api().browser.closeTab(x.id);
-              }}
-            >
-              <span className={`browser-tab-who ${x.loading ? 'loading' : ''}`}>
-                {x.ai ? (
-                  <ProviderLogo id={x.label.replace(/^🤝\s*/, '').split('/')[0]!} size={12} />
-                ) : (
-                  <Favicon src={x.icon} size={12} />
-                )}
-              </span>
-              <span className="browser-tab-title">{title}</span>
-              {x.ai && <span className="browser-tab-owner">{who.split('/').pop()}</span>}
-              <button
-                className="browser-tab-x"
-                title={t('browserCloseTab')}
-                aria-label={t('browserCloseTab')}
-                tabIndex={-1}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void api().browser.closeTab(x.id);
-                }}
-              >
-                <Icon d={ICON.stop} size={10} />
-              </button>
-            </div>
-          );
-        })}
-        <button
-          className="bicon browser-tab-new"
-          title={t('browserNewTab')}
+      {/* eslint-disable-next-line no-restricted-syntax -- the tabs are ui/Tabs with their own keys; this only routes clicks */}
+      <div
+        className="browser-tabs"
+        // Middle click closes a tab; a click on a tab (even the one in front) closes the
+        // history or bookmarks, so the page shows again.
+        onMouseDown={(e) => {
+          const id = e.button === 1 ? tabOf(e.target) : null;
+          if (id === null) return;
+          e.preventDefault();
+          void api().browser.closeTab(id);
+        }}
+        onClick={(e) => {
+          if (tabOf(e.target) !== null) setPanel(null);
+        }}
+      >
+        <Tabs
+          label={t('browserTabs')}
+          items={tabItems}
+          value={activeTab}
+          onValueChange={(id) => {
+            setPanel(null);
+            void api().browser.selectTab(id);
+          }}
+          onClose={(id) => void api().browser.closeTab(id)}
+          overflow="menu"
+          closeLabel={t('browserCloseTab')}
+          moreLabel={t('browserMoreTabs')}
+        />
+        <IconButton
+          size="sm"
+          className="browser-tab-new"
           aria-label={t('browserNewTab')}
+          tooltipSide="bottom"
+          icon={<UiIcon name="plus" size={14} />}
           onClick={() => {
             setPanel(null);
             void api().browser.newTab();
           }}
-        >
-          <UiIcon name="plus" size={14} />
-        </button>
+        />
       </div>
       <div className="browser-bar">
         <div className="browser-nav">
-          <button
-            className="bicon"
-            disabled={!st.canGoBack}
-            onClick={() => void api().browser.back(tabs.active)}
-            title={t('navBack')}
+          <IconButton
             aria-label={t('navBack')}
-          >
-            <Icon d={ICON.back} />
-          </button>
-          <button
-            className="bicon"
-            disabled={!st.canGoForward}
-            onClick={() => void api().browser.forward(tabs.active)}
-            title={t('navForward')}
+            {...tip(t('navBack'))}
+            disabled={!st.canGoBack}
+            icon={<Icon d={ICON.back} />}
+            onClick={() => void api().browser.back(tabs.active)}
+          />
+          <IconButton
             aria-label={t('navForward')}
-          >
-            <Icon d={ICON.forward} />
-          </button>
+            {...tip(t('navForward'))}
+            disabled={!st.canGoForward}
+            icon={<Icon d={ICON.forward} />}
+            onClick={() => void api().browser.forward(tabs.active)}
+          />
           {st.loading ? (
-            <button
-              className="bicon"
-              onClick={() => void api().browser.stop(tabs.active)}
-              title={t('navStop')}
+            <IconButton
               aria-label={t('navStop')}
-            >
-              <Icon d={ICON.stop} />
-            </button>
+              {...tip(t('navStop'))}
+              icon={<Icon d={ICON.stop} />}
+              onClick={() => void api().browser.stop(tabs.active)}
+            />
           ) : (
-            <button
-              className="bicon"
-              disabled={!st.url}
-              onClick={() => void api().browser.reload(tabs.active)}
-              title={t('navReload')}
+            <IconButton
               aria-label={t('navReload')}
-            >
-              <Icon d={ICON.reload} />
-            </button>
+              {...tip(t('navReload'))}
+              disabled={!st.url}
+              icon={<Icon d={ICON.reload} />}
+              onClick={() => void api().browser.reload(tabs.active)}
+            />
           )}
-          <button
-            className="bicon"
+          <IconButton
+            aria-label={t('navHome')}
+            {...tip(t('navHome'))}
+            icon={<Icon d={ICON.home} />}
             onClick={() => {
               setPanel(null);
               void api().browser.home(tabs.active);
             }}
-            title={t('navHome')}
-            aria-label={t('navHome')}
-          >
-            <Icon d={ICON.home} />
-          </button>
+          />
         </div>
         <div className="browser-omni-wrap">
-          <div
-            className={`browser-omni ${editing ? 'editing' : ''} ${suggesting ? 'open' : ''}`}
-            onClick={() => input.current?.focus()}
-          >
+          <div className={`browser-omni ${editing ? 'editing' : ''} ${suggesting ? 'open' : ''}`}>
             <span className={`browser-sec ${st.url && !parts.secure ? 'insecure' : ''}`}>
               <Icon
                 d={!st.url || editing ? ICON.search : parts.secure ? ICON.lock : ICON.warn}
@@ -542,21 +675,26 @@ export function BrowserPane({ visible }: { visible: boolean }) {
               />
             </span>
             {!editing && st.url ? (
-              <span className="browser-url-view" title={st.url}>
+              // A label: a click on the address goes to the input, with no handler of its own.
+              <label className="browser-url-view" htmlFor={OMNI_ID} title={st.url}>
                 <b>{parts.host}</b>
                 <span>{parts.rest}</span>
-              </span>
+              </label>
             ) : null}
-            <input
+            <Input
               ref={input}
+              id={OMNI_ID}
+              className="browser-omni-input"
               value={url}
               placeholder={t('browserUrl')}
+              aria-label={t('browserUrl')}
               spellCheck={false}
+              role="combobox"
               aria-autocomplete="list"
               aria-expanded={suggesting}
-              style={
-                !editing && st.url ? { position: 'absolute', opacity: 0, width: 1 } : undefined
-              }
+              aria-controls={suggesting ? SUGGEST_ID : undefined}
+              aria-activedescendant={suggesting && pick >= 0 ? `${SUGGEST_ID}-${pick}` : undefined}
+              data-hidden={!editing && st.url ? '' : undefined}
               onFocus={(e) => {
                 editTab.current = tabs.active;
                 setEditing(true);
@@ -595,25 +733,28 @@ export function BrowserPane({ visible }: { visible: boolean }) {
               </span>
             )}
             {st.url && !editing && (
-              <button
-                className={`browser-star ${st.bookmarked ? 'on' : ''}`}
-                title={st.bookmarked ? t('browserBookmarkRemove') : t('browserBookmarkAdd')}
+              <IconButton
+                size="sm"
+                className="browser-star"
                 aria-label={st.bookmarked ? t('browserBookmarkRemove') : t('browserBookmarkAdd')}
-                aria-pressed={Boolean(st.bookmarked)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void toggleMark();
-                }}
-              >
-                <UiIcon name={st.bookmarked ? 'starFilled' : 'star'} size={15} />
-              </button>
+                {...tip(st.bookmarked ? t('browserBookmarkRemove') : t('browserBookmarkAdd'))}
+                pressed={Boolean(st.bookmarked)}
+                icon={<UiIcon name={st.bookmarked ? 'starFilled' : 'star'} size={15} />}
+                onClick={() => void toggleMark()}
+              />
             )}
           </div>
           {suggesting && (
-            <ul className="browser-suggest" role="listbox">
+            <ul
+              className="browser-suggest"
+              role="listbox"
+              id={SUGGEST_ID}
+              aria-label={t('browserUrl')}
+            >
               {suggest.entries.map((e, i) => (
                 <li
                   key={e.url}
+                  id={`${SUGGEST_ID}-${i}`}
                   role="option"
                   aria-selected={i === pick}
                   className={i === pick ? 'on' : ''}
@@ -642,55 +783,70 @@ export function BrowserPane({ visible }: { visible: boolean }) {
           )}
         </div>
         <div className="browser-actions">
-          <button
-            className={`bicon ${panel === 'bookmarks' ? 'on' : ''}`}
-            onClick={() => setPanel((p) => (p === 'bookmarks' ? null : 'bookmarks'))}
-            title={t('browserBookmarks')}
+          <IconButton
             aria-label={t('browserBookmarks')}
-            aria-pressed={panel === 'bookmarks'}
-          >
-            <UiIcon name="star" size={16} />
-          </button>
-          <button
-            className={`bicon ${panel === 'history' ? 'on' : ''}`}
-            onClick={() => setPanel((p) => (p === 'history' ? null : 'history'))}
-            title={t('browserHistory')}
+            {...tip(t('browserBookmarks'))}
+            ref={(el) => {
+              panelBtn.current.bookmarks = el;
+            }}
+            pressed={panel === 'bookmarks'}
+            icon={<UiIcon name="star" size={16} />}
+            onClick={() => setPanel((p) => (p === 'bookmarks' ? null : 'bookmarks'))}
+          />
+          <IconButton
             aria-label={t('browserHistory')}
-            aria-pressed={panel === 'history'}
-          >
-            <UiIcon name="history" size={16} />
-          </button>
-          <button
-            className="bicon"
-            disabled={!/^https:/.test(st.url)}
-            onClick={() => void api().app.openExternal(st.url)}
-            title={t('browserExternal')}
+            {...tip(t('browserHistory'))}
+            ref={(el) => {
+              panelBtn.current.history = el;
+            }}
+            pressed={panel === 'history'}
+            icon={<UiIcon name="history" size={16} />}
+            onClick={() => setPanel((p) => (p === 'history' ? null : 'history'))}
+          />
+          <IconButton
             aria-label={t('browserExternal')}
-          >
-            <Icon d={ICON.external} />
-          </button>
+            {...tip(t('browserExternal'))}
+            disabled={!/^https:/.test(st.url)}
+            icon={<Icon d={ICON.external} />}
+            onClick={() => void api().app.openExternal(st.url)}
+          />
         </div>
       </div>
-      <div className={`browser-progress ${st.loading ? 'on' : ''}`} />
+      {/* Always there (empty while idle), so the page below does not jump when it starts. */}
+      <div className="browser-progress">
+        {st.loading && <ProgressBar size="sm" label={t('browserLoadingPage')} />}
+      </div>
       {st.notice === 'googleSignIn' && (
         <div className="browser-notice" role="status">
           {t('browserGoogleSignIn')}
         </div>
       )}
-      <div className={`browser-frame ${aiActive ? 'ai' : ''}`}>
+      <div
+        className={`browser-frame ${aiActive ? 'ai' : ''}`}
+        id={PAGE_ID}
+        role="tabpanel"
+        aria-labelledby={activeTab ? `${TAB_ID}${activeTab}` : undefined}
+      >
         <div className="browser-host" ref={host}>
           {panel && (
             <ListPanel
               kind={panel}
               onOpen={(u) => void open(u)}
-              onClose={() => setPanel(null)}
+              onClose={closePanel}
               onChanged={() => {
                 loadMarks();
                 void api().browser.state().then(setSt);
               }}
             />
           )}
-          {!panel && st.url && suggesting && (
+          {!panel && failed && !suggesting && (
+            <LoadError
+              error={failed}
+              onRetry={() => void open(failed.url)}
+              onExternal={() => void api().browser.openExternal(tabs.active)}
+            />
+          )}
+          {!panel && !failed && st.url && suggesting && (
             <div className="browser-paused" aria-hidden="true">
               <Favicon src={st.icon} size={28} />
               <span>{site}</span>
@@ -707,13 +863,20 @@ export function BrowserPane({ visible }: { visible: boolean }) {
                 }}
               >
                 <Icon d={ICON.search} size={18} />
-                <input name="q" placeholder={t('browserUrl')} spellCheck={false} />
+                <Input
+                  name="q"
+                  type="search"
+                  aria-label={t('browserUrl')}
+                  placeholder={t('browserUrl')}
+                  spellCheck={false}
+                />
               </form>
               {marks.entries.length > 0 && (
                 <div className="browser-quick browser-marks">
                   {marks.entries.slice(0, 8).map((m) => (
-                    <button
+                    <Button
                       key={m.url}
+                      variant="ghost"
                       className="browser-tile"
                       title={m.url}
                       onClick={() => void open(m.url)}
@@ -723,19 +886,24 @@ export function BrowserPane({ visible }: { visible: boolean }) {
                       </span>
                       <span className="browser-tile-label">{m.title || hostOf(m.url)}</span>
                       <span className="browser-tile-hint">{hostOf(m.url)}</span>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
               <div className="browser-quick">
                 {QUICK.map((q) => (
-                  <button key={q.url} className="browser-tile" onClick={() => void open(q.url)}>
+                  <Button
+                    key={q.url}
+                    variant="ghost"
+                    className="browser-tile"
+                    onClick={() => void open(q.url)}
+                  >
                     <span className="browser-tile-icon">
                       <Icon d={q.url.includes('localhost') ? ICON.home : ICON.globe} size={18} />
                     </span>
                     <span className="browser-tile-label">{q.label}</span>
                     <span className="browser-tile-hint">{q.hint}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
               {cookies && cookies.importedAt === null && (
@@ -743,15 +911,15 @@ export function BrowserPane({ visible }: { visible: boolean }) {
                   <span>
                     <UiIcon name="key" size={14} /> {t('browserCookiesCard')}
                   </span>
-                  <button className="browser-chip" onClick={() => void importCookies()}>
+                  <Button variant="secondary" onClick={() => void importCookies()}>
                     {t('browserCookiesImport')}
-                  </button>
-                  <button
-                    className="browser-chip"
+                  </Button>
+                  <Button
+                    variant="ghost"
                     onClick={() => setState({ modal: { kind: 'settings', section: 'browser' } })}
                   >
                     {t('browserCookiesMore')}
-                  </button>
+                  </Button>
                 </div>
               )}
               <p className="browser-safety">

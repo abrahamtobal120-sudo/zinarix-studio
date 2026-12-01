@@ -12,15 +12,15 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 4px 0 12px;
+    padding: var(--space-1) 0 var(--space-3);
   }
 
   .te-tools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    padding: 0 10px 6px;
+    gap: var(--space-1-5);
+    padding: 0 var(--space-2) var(--space-1-5);
   }
 
   .te-filter {
@@ -29,26 +29,22 @@
   }
 
   .te-only {
-    display: flex;
-    align-items: center;
-    gap: 4px;
     font-size: var(--text-sm);
     color: var(--fg-dim);
-    cursor: pointer;
   }
 
   .te-summary {
-    padding: 0 10px 6px;
+    padding: 0 var(--space-2) var(--space-1-5);
   }
 
   .te-project + .te-project {
-    margin-top: 6px;
+    margin-top: var(--space-1-5);
     border-top: 1px solid var(--border);
-    padding-top: 4px;
+    padding-top: var(--space-1);
   }
 
   .te-project-head {
-    padding-left: 8px;
+    padding-left: var(--space-2);
   }
 
   .te-fw {
@@ -58,7 +54,7 @@
   }
 
   .te-problem {
-    margin: 2px 10px 6px;
+    margin: var(--space-0-5) var(--space-2) var(--space-1-5);
     color: var(--warn);
   }
 
@@ -66,9 +62,9 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
-    min-height: 22px;
-    padding-right: 6px;
+    gap: var(--space-1-5);
+    min-height: var(--target-min);
+    padding-right: var(--space-1-5);
     cursor: pointer;
     white-space: nowrap;
   }
@@ -107,9 +103,15 @@
     flex: none;
     margin-left: auto;
     display: flex;
-    gap: 5px;
-    padding-left: 4px;
+    gap: var(--space-1);
+    padding-left: var(--space-1);
     font-variant-numeric: tabular-nums;
+  }
+
+  .te-n-pass,
+  .te-n-fail {
+    display: inline-flex;
+    align-items: center;
   }
 
   .te-n-pass {
@@ -122,7 +124,7 @@
 
   .te-chev {
     flex: none;
-    transition: transform 0.12s;
+    transition: transform var(--motion-short) var(--ease-standard);
   }
 
   .te-chev.open {
@@ -141,19 +143,15 @@
     color: var(--fg-strong);
   }
 
-  .te-fw {
-    flex: none;
-  }
-
   /* Run / debug float over the counts on hover, so they never take room from the names. */
   .te-actions {
     position: absolute;
-    right: 4px;
+    right: var(--space-1);
     top: 50%;
     transform: translateY(-50%);
     display: flex;
-    gap: 2px;
-    padding-left: 6px;
+    gap: var(--space-0-5);
+    padding-left: var(--space-1-5);
     background: linear-gradient(var(--hover), var(--hover)), var(--bg-2);
     opacity: 0;
     pointer-events: none;
@@ -169,25 +167,10 @@
     pointer-events: auto;
   }
 
-  .te-actions button {
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--fg-dim);
-    border-radius: var(--radius);
-  }
-
-  .te-actions button:hover:not(:disabled) {
-    color: var(--fg-strong);
-    background: var(--bg-3);
-  }
-
   .te-status {
     flex: none;
+    display: inline-grid;
+    place-items: center;
     width: 14px;
     text-align: center;
     font-size: var(--text-sm);
@@ -203,32 +186,9 @@
     color: var(--danger);
   }
 
-  .te-status.te-running::before {
-    content: '';
-    display: inline-block;
-    width: 9px;
-    height: 9px;
-    border: 2px solid var(--accent);
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: te-spin 0.8s linear infinite;
-  }
-
-  @keyframes te-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .te-status.te-running::before {
-      animation: none;
-    }
-  }
-
   .te-error {
-    margin: 2px 8px 6px;
-    padding: 6px 8px;
+    margin: var(--space-0-5) var(--space-2) var(--space-1-5);
+    padding: var(--space-1-5) var(--space-2);
     border-left: 2px solid var(--danger);
     background: var(--code-bg);
     font-size: var(--text-sm);
@@ -245,26 +205,26 @@
   }
 
   .te-error pre + pre {
-    margin-top: 6px;
+    margin-top: var(--space-1-5);
   }
 
   .te-output {
-    margin: 10px 10px 0;
+    margin: var(--space-2) var(--space-2) 0;
     border-top: 1px solid var(--border);
-    padding-top: 6px;
+    padding-top: var(--space-1-5);
   }
 
   .te-output pre {
     max-height: 320px;
     overflow: auto;
-    margin-top: 6px;
-    padding: 6px;
+    margin-top: var(--space-1-5);
+    padding: var(--space-1-5);
     background: var(--code-bg);
   }
 
   .te-meta {
     flex: none;
-    margin-left: 6px;
+    margin-left: var(--space-1-5);
   }
 
   .te-slow {
@@ -277,14 +237,10 @@
   }
 
   .te-clear {
-    margin-left: 8px;
+    margin-left: var(--space-2);
   }
 
-  .te-error .link {
-    margin-top: 4px;
+  .te-error .ui-btn {
+    margin-top: var(--space-1);
   }
-
-  /* Editor gutter marks. */
-
-  /* The line where a test failed, and its error at the end of the line. */
 }
