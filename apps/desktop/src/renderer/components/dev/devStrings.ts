@@ -61,6 +61,8 @@ const es = {
   stHiddenText: 'texto oculto ({n} caracteres)',
   stAttachments: '{n} adjuntos',
   stChatsHint: 'Solo mientras este panel siga abierto.',
+  stLoading: 'Leyendo el estado…',
+  stLoadFailed: 'No se pudo leer el estado',
   stCopied: 'Copiada la rama {path}',
   stCopyFailed: 'No se pudo copiar la rama',
   // F7.4.3: live log.
@@ -438,6 +440,8 @@ const en: typeof es = {
   stHiddenText: 'hidden text ({n} characters)',
   stAttachments: '{n} attachments',
   stChatsHint: 'Only while this panel stays open.',
+  stLoading: 'Reading the state…',
+  stLoadFailed: 'Could not read the state',
   stCopied: 'Copied the branch {path}',
   stCopyFailed: 'Could not copy the branch',
   // F7.4.3: live log.

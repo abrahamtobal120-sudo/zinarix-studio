@@ -229,9 +229,26 @@ function fakeChat(turns: unknown[]): ChatHandle {
 }
 
 describe('StateInspector', () => {
-  const setup = () => {
+  // F7.4.10: a key only the main process knows (the vault's), and its redactor standing in.
+  const VAULT_ONLY = 'vault-' + 'only-Xq7Lm2Pz9Rk4';
+  let redactCalls = 0;
+  let redactFails = false;
+  const mainRedact = async (v: unknown) => {
+    redactCalls++;
+    if (redactFails) throw new Error('dev mode is off');
+    return JSON.parse(JSON.stringify(v).split(VAULT_ONLY).join('[REDACTADO]')) as unknown;
+  };
+  (window as unknown as { omni: unknown }).omni = { dev: { redact: mainRedact } };
+  afterEach(() => {
+    redactCalls = 0;
+    redactFails = false;
+  });
+
+  /** Renders it and waits for the main-process pass of the first snapshot. */
+  const setup = async () => {
     const onShowChats = vi.fn();
     const view = render(createElement(StateInspector, { showChats: false, onShowChats }));
+    await act(async () => undefined);
     return { ...view, onShowChats };
   };
 
@@ -252,8 +269,8 @@ describe('StateInspector', () => {
     });
   });
 
-  it('is a role="tree" walked with the arrows, Enter opens a row', () => {
-    setup();
+  it('is a role="tree" walked with the arrows, Enter opens a row', async () => {
+    await setup();
     const tree = screen.getByRole('tree', { name: 'App state, layout and preferences' });
     const first = within(tree).getAllByRole('treeitem')[0]!;
     expect(first?.getAttribute('aria-level')).toBe('1');
@@ -281,7 +298,7 @@ describe('StateInspector', () => {
     setState((s) => ({ prefs: { ...s.prefs, telemetryKey: 'zzz-very-private' } as never }));
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-    setup();
+    await setup();
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search by key name' }), {
       target: { value: 'telemetryKey' },
     });
@@ -303,10 +320,11 @@ describe('StateInspector', () => {
     expect(screen.getByText('No key contains “nothing-like-this”')).toBeTruthy();
   });
 
-  it('refreshes by hand or every 2 s with Live on, not on every setState', () => {
+  it('refreshes by hand or every 2 s with Live on, not on every setState', async () => {
     vi.useFakeTimers();
     setState({ fsVersion: 101 });
-    setup();
+    await setup();
+    const flush = () => act(async () => undefined);
     const value = () =>
       screen.getAllByRole('treeitem').find((r) => r.dataset.path === 'state.fsVersion')!
         .textContent;
@@ -314,18 +332,60 @@ describe('StateInspector', () => {
     act(() => setState({ fsVersion: 202 }));
     expect(value()).toContain('101');
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await flush();
     expect(value()).toContain('202');
 
     fireEvent.click(screen.getByRole('switch', { name: 'Live (every 2 s)' }));
     act(() => setState({ fsVersion: 303 }));
     act(() => void vi.advanceTimersByTime(LIVE_MS - 10));
+    await flush();
     expect(value()).toContain('202');
     act(() => void vi.advanceTimersByTime(20));
+    await flush();
     expect(value()).toContain('303');
   });
 
-  it('"Show chat content" is asked of the panel', () => {
-    const { onShowChats } = setup();
+  it('draws and copies nothing before the main process redacts the snapshot (F7.4.10)', async () => {
+    setState((s) => ({ prefs: { ...s.prefs, fontFamily: `Consolas, ${VAULT_ONLY}` } }));
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    render(createElement(StateInspector, { showChats: false, onShowChats: vi.fn() }));
+    // Before the answer: a loading state, no tree and no key.
+    expect(screen.queryByRole('tree')).toBeNull();
+    expect(screen.getByText('Reading the state…')).toBeTruthy();
+    expect(document.body.textContent).not.toContain(VAULT_ONLY);
+    await act(async () => undefined);
+    expect(redactCalls).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
+    const font = screen
+      .getAllByRole('treeitem')
+      .find((r) => r.dataset.path === 'prefs.fontFamily')!;
+    expect(font.textContent).toContain('Consolas, [REDACTADO]');
+    expect(document.body.textContent).not.toContain(VAULT_ONLY);
+    font.focus();
+    await act(async () => {
+      fireEvent.keyDown(font, { key: 'c', ctrlKey: true });
+    });
+    expect(String(writeText.mock.calls[0]?.[0])).not.toContain(VAULT_ONLY);
+  });
+
+  it('a failed main-process pass is an error with Retry, never the raw snapshot', async () => {
+    setState((s) => ({ prefs: { ...s.prefs, fontFamily: `Consolas, ${VAULT_ONLY}` } }));
+    redactFails = true;
+    render(createElement(StateInspector, { showChats: false, onShowChats: vi.fn() }));
+    await act(async () => undefined);
+    expect(screen.getByText('Could not read the state')).toBeTruthy();
+    expect(screen.queryByRole('tree')).toBeNull();
+    expect(document.body.textContent).not.toContain(VAULT_ONLY);
+    redactFails = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await act(async () => undefined);
+    expect(screen.getByRole('tree')).toBeTruthy();
+    expect(document.body.textContent).not.toContain(VAULT_ONLY);
+  });
+
+  it('"Show chat content" is asked of the panel', async () => {
+    const { onShowChats } = await setup();
     fireEvent.click(screen.getByRole('switch', { name: 'Show chat content' }));
     expect(onShowChats).toHaveBeenCalledWith(true);
   });

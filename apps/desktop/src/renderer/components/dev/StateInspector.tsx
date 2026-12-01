@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { announce } from '../../announce';
 import { getLayout } from '../../layout/layoutStore';
-import { getState } from '../../store';
+import { api, getState } from '../../store';
 import { treeKeyDown } from '../../a11y';
 import { Button, CopyButton, Input, PanelState, Switch } from '../../ui';
 import { handles } from '../chat/handles';
@@ -166,9 +166,14 @@ export interface StateInspectorProps {
  * "Estado" of the developer panel (Rediseño F7.4.2): a read-only tree of the store, the layout
  * and the preferences, always through `sanitize`. Search by key name, open and close, "Copiar
  * rama como JSON" (button or Ctrl+C on a row), refreshed by hand or every 2 s with "En vivo".
+ *
+ * F7.4.10: each snapshot also goes through the redactor of the main process (`dev.redact`),
+ * which knows the keys of the vault; nothing is drawn or copied before that pass comes back.
  */
 export function StateInspector({ showChats, onShowChats }: StateInspectorProps) {
-  const [snap, setSnap] = useState(() => ({ at: new Date(), data: stateSnapshot(showChats) }));
+  const [snap, setSnap] = useState<{ at: Date; data: Record<string, unknown> } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const taken = useRef(0);
   const [open, setOpen] = useState<Set<string>>(() => new Set(['state', 'layout', 'prefs']));
   const [query, setQuery] = useState('');
   const [live, setLive] = useState(false);
@@ -176,23 +181,31 @@ export function StateInspector({ showChats, onShowChats }: StateInspectorProps) 
   const rowEls = useRef(new Map<string, HTMLElement>());
   const wantFocus = useRef<string | null>(null);
 
-  const refresh = useCallback(
-    () => setSnap({ at: new Date(), data: stateSnapshot(showChats) }),
-    [showChats],
-  );
-  // A new snapshot right away when "Mostrar contenido de chats" changes.
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) first.current = false;
-    else refresh();
-  }, [refresh]);
+  const refresh = useCallback(() => {
+    const n = ++taken.current;
+    const at = new Date();
+    api()
+      .dev.redact(stateSnapshot(showChats))
+      .then(
+        (data) => {
+          if (n !== taken.current) return; // a newer snapshot is on its way
+          setSnap({ at, data: data as Record<string, unknown> });
+          setFailed(null);
+        },
+        (e: unknown) => {
+          if (n === taken.current) setFailed(e instanceof Error ? e.message : String(e));
+        },
+      );
+  }, [showChats]);
+  // The first snapshot, and a new one right away when "Mostrar contenido de chats" changes.
+  useEffect(() => refresh(), [refresh]);
   useEffect(() => {
     if (!live) return;
     const t = setInterval(refresh, LIVE_MS);
     return () => clearInterval(t);
   }, [live, refresh]);
 
-  const roots = useMemo(() => buildTree(snap.data), [snap]);
+  const roots = useMemo(() => (snap ? buildTree(snap.data) : []), [snap]);
   const { rows, matches } = useMemo(() => visibleRows(roots, open, query), [roots, open, query]);
   // The focused row, or the first one when it went away (a search, a closed parent).
   let focusIndex = rows.findIndex((r) => r.path === focusPath);
@@ -305,11 +318,17 @@ export function StateInspector({ showChats, onShowChats }: StateInspectorProps) 
           text={() => branchJson(focused)}
         />
       </div>
-      <p className="dev-state-meta">
-        <span>{tdev('stUpdated', { time: clock(snap.at) })}</span>
-        {focused && <code className="dev-state-path">{focused.path}</code>}
-      </p>
-      {rows.length === 0 ? (
+      {snap && (
+        <p className="dev-state-meta">
+          <span>{tdev('stUpdated', { time: clock(snap.at) })}</span>
+          {focused && <code className="dev-state-path">{focused.path}</code>}
+        </p>
+      )}
+      {!snap && failed !== null ? (
+        <PanelState kind="error" message={tdev('stLoadFailed')} detail={failed} onRetry={refresh} />
+      ) : !snap ? (
+        <PanelState kind="loading" rows={6} label={tdev('stLoading')} />
+      ) : rows.length === 0 ? (
         <PanelState
           kind="empty"
           icon={<Icon name="search" size={28} />}

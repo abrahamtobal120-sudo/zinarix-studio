@@ -1,11 +1,13 @@
-import { appendFileSync, mkdtempSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import { registerSecret } from '@omni/security';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
+  CHANNELS,
   DEFAULT_PREFS,
   DEV_BUNDLE_SECTIONS,
+  PHONE_PREF_KEYS,
   type AboutInfo,
   type AppEvent,
   type Prefs,
@@ -24,7 +26,10 @@ import {
   uiResetPatch,
   type DevToolsDeps,
 } from '../src/main/devTools.js';
-import { initLog, logDir, onLogLine } from '../src/main/log.js';
+import { initLog, logDir, logError, onLogLine } from '../src/main/log.js';
+import { MASK, sanitize } from '../src/shared/devSanitize.js';
+import { FLAGS, FLAG_IDS, isFlagOn } from '../src/shared/flags.js';
+import { PhoneConfigPatchSchema } from '../src/main/phone/phone.js';
 import {
   SIMULATED_PREFIX,
   SimulatedError,
@@ -92,6 +97,7 @@ const calls: [string, (d: DevTools<FakeWin>) => Promise<unknown>][] = [
     'exportBundle',
     (d) => d.exportBundle(w, { sections: ['about'], keybindings: false, preview: true }),
   ],
+  ['redact', (d) => d.redact(w, { a: 'b' })],
 ];
 
 describe('developer mode in the main process', () => {
@@ -716,5 +722,291 @@ describe('diagnostic bundle (F7.4.9)', () => {
     const json = JSON.parse(text) as Record<string, unknown>;
     expect(json.about).toEqual({ error: 'no about' });
     expect(json.system).toEqual({ screens: 1, scales: [1], totalMemory: 1, cores: 1 });
+  });
+});
+
+/**
+ * F7.4.10: the security review of developer mode. One block per rule of Fase 7 (README,
+ * "Reglas de seguridad de esta fase"); rules 3 and 4 are also covered in detail above
+ * (requests, F7.4.5) and in devSanitize.test.ts (the inspector, F7.4.2).
+ */
+describe('security review of developer mode (F7.4.10)', () => {
+  const SRC = join(import.meta.dirname, '../src');
+  const REPO = join(import.meta.dirname, '../../..');
+  const slash = (f: string) => f.split(sep).join('/');
+  const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
+  /** Source without comments, so a word in a comment does not count. */
+  const code = (p: string) =>
+    read(p)
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+  const tsFiles = (dir: string) =>
+    readdirSync(join(SRC, dir), { recursive: true, encoding: 'utf8' })
+      .map(slash)
+      .filter((f) => /\.tsx?$/.test(f))
+      .map((f) => (dir ? `${dir}/${f}` : f));
+
+  /** Every file of developer mode: main, shared and the panel. */
+  const DEV_FILES = [
+    'main/devTools.ts',
+    'main/devRequests.ts',
+    'main/log.ts',
+    'shared/devSanitize.ts',
+    'shared/devSimulate.ts',
+    'shared/devUnlock.ts',
+    'shared/flags.ts',
+    ...tsFiles('renderer/components/dev'),
+  ];
+
+  // A secret with no known shape, so only registerSecret can hide it (a key as the keychain
+  // gives it to the app is registered the same way).
+  const PLAIN = 'zs-review-' + 'Hq3Vt8Kd2Wz6Lm4P';
+  beforeAll(() => registerSecret(PLAIN));
+  beforeEach(() => clearRequests());
+
+  describe('rule 1: nothing leaves the PC', () => {
+    it('no file of the mode can reach the network', () => {
+      const NET =
+        /\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|openExternal|net\.request|from '(node:)?(https?|net|tls|dgram|http2)'|from 'electron'|from '(axios|undici)'/;
+      expect(DEV_FILES.filter((f) => NET.test(code(f)))).toEqual([]);
+    });
+
+    it('the panel only talks to the main process through dev:*, app.relaunch and events', () => {
+      const used = new Set<string>();
+      for (const f of DEV_FILES.filter((x) => x.startsWith('renderer/')))
+        for (const m of code(f).matchAll(/api\(\)\.(\w+)(?:\.(\w+))?/g))
+          used.add(m[2] ? `${m[1]}.${m[2]}` : m[1]!);
+      expect([...used].filter((u) => !u.startsWith('dev.')).sort()).toEqual(['app.relaunch', 'on']);
+    });
+
+    it('the bundle is written only where the user chose, and nothing on preview', async () => {
+      const asked: string[] = [];
+      const dev = new DevTools<FakeWin>({
+        devMode: () => true,
+        prefs: () => ({ ...DEFAULT_PREFS, devMode: true }),
+        about: () => ({ name: 'Zinarix Studio', version: '0' }) as unknown as AboutInfo,
+        send: () => undefined,
+        saveBundle: async (_w, name) => {
+          asked.push(name);
+          return null; // the user cancelled
+        },
+      });
+      await dev.exportBundle(w, { sections: ['about'], keybindings: false, preview: true });
+      expect(asked).toEqual([]);
+      const r = await dev.exportBundle(w, { sections: ['about'], keybindings: false });
+      expect(asked).toHaveLength(1);
+      expect(r.path).toBeNull();
+    });
+  });
+
+  describe('rule 2: what is shown or exported goes through redact (0 keys visible)', () => {
+    it('a key planted in the log, a request, the state and the bundle shows up nowhere', async () => {
+      const { dev, sent } = tools({ value: true });
+      await dev.logFollow(w, true);
+      // Planted the way they would arrive: logged by any module, and in a request's model name.
+      logError('test:review', new Error(`provider said no to ${FAKE_KEY} and ${PLAIN}`));
+      record({ provider: 'openai', model: `m ${PLAIN}`, status: 401, durationMs: 3 });
+      await dev.logFollow(w, false);
+      // The state inspector: sanitize in the renderer, then dev:redact in main (F7.4.10).
+      const state = await dev.redact(
+        w,
+        sanitize({
+          prefs: { apiKey: FAKE_KEY, note: `pasted ${PLAIN}` },
+          chats: [{ draft: `use ${FAKE_KEY}` }],
+          [`key named ${PLAIN}`]: 1,
+        }),
+      );
+      const bundle = await dev.exportBundle(w, {
+        sections: [...DEV_BUNDLE_SECTIONS],
+        keybindings: true,
+        preview: true,
+        layout: { k: PLAIN },
+        perf: { k: FAKE_KEY },
+      });
+      const shown = JSON.stringify([
+        await dev.logTail(w, 2000),
+        sent,
+        await dev.requests(w),
+        await dev.metrics(w),
+        state,
+        bundle.text,
+      ]);
+      // The planted line did arrive (live and from the file), hidden.
+      expect(sent.some((e) => e.type === 'dev:log' && e.line.includes('provider said no'))).toBe(
+        true,
+      );
+      expect(shown).toContain('provider said no to [REDACTADO]');
+      expect(shown).not.toContain(FAKE_KEY);
+      expect(shown).not.toContain(PLAIN);
+    });
+
+    it('the text main hands the panel is redacted where it is produced', () => {
+      expect(code('main/log.ts')).toMatch(/return redact\(parts\.join\(''\)\)/);
+      expect(code('main/devTools.ts')).toMatch(/return redact\(JSON\.stringify\(scrubDeep/);
+      // The inspector draws and copies only what sanitize gives back (redact inside), after
+      // the main-process pass that knows the vault's keys (F7.4.10).
+      expect(code('renderer/components/dev/StateInspector.tsx')).toMatch(
+        /\.dev\.redact\(stateSnapshot\(showChats\)\)/,
+      );
+      expect(code('shared/devSanitize.ts')).toMatch(/const clean = redact\(s\)/);
+    });
+  });
+
+  describe('rule 3: requests keep only a closed list of fields', () => {
+    it('no header, body, URL, prompt or message is kept, whatever comes', () => {
+      const banned = /header|body|url|query|prompt|message|content|cookie|auth/i;
+      expect(REQUEST_FIELDS.filter((f) => banned.test(f))).toEqual([]);
+      record({
+        provider: 'openai',
+        model: 'm',
+        status: 200,
+        url: `https://api.example.com/v1?key=${PLAIN}`,
+        headers: { authorization: `Bearer ${FAKE_KEY}` },
+        body: { messages: [{ content: 'hola' }] },
+      } as unknown as Parameters<typeof record>[0]);
+      const json = JSON.stringify(listRequests());
+      expect(listRequests()).toHaveLength(1);
+      expect(json).not.toMatch(/example\.com\/v1|Bearer|hola|messages/);
+      expect(json).not.toContain(PLAIN);
+      expect(json).not.toContain(FAKE_KEY);
+    });
+  });
+
+  describe('rule 4: values under secret-like names stay hidden', () => {
+    it.each(['key', 'token', 'secret', 'password', 'auth', 'cookie', 'credential', 'license'])(
+      '%s, in any case and anywhere in the name',
+      (word) => {
+        const name = `my${word.toUpperCase()}Field`;
+        const out = sanitize({ [name]: 'harmless-looking', [word]: 42 }) as Record<string, unknown>;
+        expect(out[name]).toBe(MASK);
+        expect(out[word]).toBe(MASK);
+      },
+    );
+  });
+
+  describe('rule 5: dev:* answers only with prefs.devMode on, checked in main', () => {
+    const devChannels = CHANNELS.filter((c) => c.startsWith('dev:'));
+
+    it('every dev:* channel is registered once in main.ts and nowhere else', () => {
+      const main = code('main/main.ts');
+      const registered = [...main.matchAll(/handle\('(dev:\w+)'/g)].map((m) => m[1]);
+      expect(registered.sort()).toEqual([...devChannels].sort());
+      const others = tsFiles('main')
+        .filter((f) => f !== 'main/main.ts')
+        .filter((f) => /(handle|ipcMain\.\w+)\(\s*'dev:/.test(code(f)));
+      expect(others).toEqual([]);
+    });
+
+    it('each handler calls devGuard() before anything else, and devGuard reads main prefs', () => {
+      const main = code('main/main.ts');
+      for (const ch of devChannels) {
+        const at = main.indexOf(`handle('${ch}'`);
+        const body = main.slice(main.indexOf('=> {', at) + 4).trimStart();
+        expect(body.startsWith('devGuard();'), ch).toBe(true);
+      }
+      expect(main).toMatch(/const devGuard = \(\) => assertDevMode\(prefs\(\)\.devMode\);/);
+    });
+
+    it('the preload exposes exactly those channels, with no check of its own to skip', () => {
+      const preload = code('preload/preload.ts');
+      const exposed = [...preload.matchAll(/call\('(dev:\w+)'\)/g)].map((m) => m[1]);
+      expect(exposed.sort()).toEqual([...devChannels].sort());
+      expect(preload).not.toMatch(/devMode/);
+    });
+  });
+
+  describe('rule 6: developer mode gives the agent nothing new', () => {
+    /** Files that read prefs.devMode: the mode itself, its panel and its menu entries. */
+    const READERS = [
+      'main/devRequests.ts',
+      'main/devTools.ts',
+      'main/main.ts',
+      'main/prefsSchema.ts',
+      'preload/preload.ts',
+      'renderer/a11yPrefs.ts',
+      'renderer/commands.ts',
+      'renderer/components/Editor.tsx',
+      'renderer/components/ErrorBoundary.tsx',
+      'renderer/components/dev/DevPanel.tsx',
+      'renderer/components/dev/devFaults.ts',
+      'renderer/components/dev/devMode.ts',
+      'renderer/components/settings/AboutSection.tsx',
+      'renderer/layout/useBarItems.ts',
+      'renderer/store.ts',
+      'shared/api.ts',
+      'shared/devUnlock.ts',
+      'shared/flags.ts',
+    ];
+
+    it('only the mode, its panel and its menus read devMode (no agent, tool or approval)', () => {
+      const readers = tsFiles('').filter((f) => /devMode/.test(read(f)));
+      expect(readers.sort()).toEqual([...READERS].sort());
+    });
+
+    it('in main.ts devMode only guards dev:*, feeds DevTools and the DevTools menu', () => {
+      const lines = code('main/main.ts')
+        .split('\n')
+        .filter((l) => /devMode/.test(l));
+      const allowed = [
+        /if \(patch\.devMode === false\) dev\.disabled\(\);/,
+        /if \(patch\.devMode !== undefined && app\.isPackaged\)/,
+        /if \(!patch\.devMode\) for \(.*\) w\.win\.webContents\.closeDevTools\(\);/,
+        /devMode: \(\) => prefs\(\)\.devMode === true,/,
+        /const devGuard = \(\) => assertDevMode\(prefs\(\)\.devMode\);/,
+        /\.\.\.\(app\.isPackaged && prefs\(\)\.devMode !== true/,
+      ];
+      expect(lines.filter((l) => !allowed.some((re) => re.test(l)))).toEqual([]);
+      expect(lines).toHaveLength(allowed.length);
+    });
+
+    it('the packages (core, security, tools) and the CLI never read it', () => {
+      const hits: string[] = [];
+      for (const root of ['packages', 'apps/cli/src'].map((p) => join(REPO, p)))
+        for (const f of readdirSync(root, { recursive: true, encoding: 'utf8' }))
+          if (/\.tsx?$/.test(f) && !/node_modules|(^|[\\/])dist[\\/]/.test(f))
+            if (/devMode/.test(readFileSync(join(root, f), 'utf8'))) hits.push(slash(f));
+      expect(hits).toEqual([]);
+    });
+
+    it('flags only change the interface: three of them, read by no agent code', () => {
+      expect([...FLAG_IDS].sort()).toEqual(['chatBlockFade', 'perfOverlay', 'viewTransitions']);
+      const readers = tsFiles('').filter((f) => /isFlagOn|flagOn\(|useFlag\(/.test(read(f)));
+      expect(readers.filter((f) => /agent|approval|tool|task|main\//i.test(f))).toEqual([]);
+    });
+
+    it('the phone cannot turn the mode or a flag on', () => {
+      for (const prefs of [{ devMode: true }, { flags: { perfOverlay: true } }])
+        expect(PhoneConfigPatchSchema.safeParse({ prefs }).success).toBe(false);
+      expect(PHONE_PREF_KEYS as readonly string[]).not.toContain('devMode');
+    });
+  });
+
+  describe('with the mode off (step 3)', () => {
+    it('no channel answers, no request is kept, nothing is followed', async () => {
+      const { dev, sent } = tools({ value: false });
+      for (const [, call] of calls) await expect(call(dev)).rejects.toThrow(DEV_MODE_OFF);
+      record({ provider: 'openai', model: 'm', status: 200 });
+      expect(listRequests()).toEqual([]);
+      logError('test:review', 'a line nobody follows');
+      expect(sent).toEqual([]);
+    });
+
+    it('every flag is at its default, whatever was saved', () => {
+      for (const id of FLAG_IDS) {
+        const flipped = { devMode: false, flags: { [id]: !FLAGS[id].default } };
+        expect(isFlagOn(id, flipped), id).toBe(FLAGS[id].default);
+      }
+      // So the fps counter (perfOverlay) is off: its frame loop never starts (flagsPanel.test).
+      expect(FLAGS.perfOverlay.default).toBe(false);
+    });
+
+    it('no profiler is mounted: the panel (and its monitor) only renders with devMode', () => {
+      const editor = code('renderer/components/Editor.tsx');
+      expect(editor).toMatch(/isDev && devMode && \(\s*<ErrorBoundary[^>]*>\s*<DevPanel \/>/);
+      expect(editor).toMatch(/isDevBundle && devMode && \(/);
+      expect(DEV_FILES.filter((f) => /<PerfMonitor\b/.test(code(f)))).toEqual([
+        'renderer/components/dev/DevPanel.tsx',
+      ]);
+    });
   });
 });

@@ -3090,6 +3090,12 @@ export interface OmniApi {
     reset(what: DevResetKind): Promise<void>;
     simulate(kind: DevSimulateKind): Promise<void>;
     exportBundle(opts: DevBundleOptions): Promise<DevBundleResult>;
+    /**
+     * A copy of `value` with every string (and key name) through the redactor of the main
+     * process, which knows the keys of the vault (F7.4.10: the state inspector shows nothing
+     * before this pass, since the renderer's redactor only knows the shapes of keys).
+     */
+    redact(value: unknown): Promise<unknown>;
   };
   on(listener: (ev: AppEvent) => void): () => void;
 }
@@ -3694,6 +3700,7 @@ export const CHANNELS = [
   'dev:reset',
   'dev:simulate',
   'dev:exportBundle',
+  'dev:redact',
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 

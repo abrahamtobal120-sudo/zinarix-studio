@@ -3112,6 +3112,10 @@ function registerIpc(): void {
     devGuard();
     return dev.exportBundle(w, opts);
   });
+  handle('dev:redact', z.tuple([z.json()]), (w, value) => {
+    devGuard();
+    return dev.redact(w, value);
+  });
 
   handle('phone:status', z.tuple([]), (w) => {
     // A reloaded window learns again that the phone works on it.

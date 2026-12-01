@@ -38,6 +38,21 @@ import { clear as clearRequests, list as listRequests, setRequestsGate } from '.
 
 export const DEV_MODE_OFF = 'dev mode is off';
 
+/** How deep `redactDeep` goes (sanitize already sums up past its 6th level). */
+const REDACT_DEPTH = 32;
+
+/** A copy of a JSON value with every string and key name through `redact`. */
+function redactDeep(v: unknown, depth: number): unknown {
+  if (typeof v === 'string') return redact(v);
+  if (v === null || typeof v !== 'object') return typeof v === 'function' ? null : (v ?? null);
+  if (depth >= REDACT_DEPTH) return null;
+  if (Array.isArray(v)) return v.map((x) => redactDeep(x, depth + 1));
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v as Record<string, unknown>))
+    out[redact(k)] = redactDeep(x, depth + 1);
+  return out;
+}
+
 /** Throws unless developer mode is on (the guard every `dev:*` handler starts with). */
 export function assertDevMode(on: boolean | undefined): void {
   if (on !== true) throw new Error(DEV_MODE_OFF);
@@ -436,7 +451,13 @@ export class DevTools<W> {
    */
   async requests(_w: W): Promise<DevRequestView[]> {
     this.guard();
-    return listRequests();
+    // Redacted again on the way out (rule 2): a key registered after the request was kept.
+    return listRequests().map((r) => ({
+      ...r,
+      provider: redact(r.provider),
+      model: redact(r.model),
+      host: redact(r.host),
+    }));
   }
 
   async requestsClear(_w: W): Promise<void> {
@@ -510,6 +531,17 @@ export class DevTools<W> {
     } else {
       throw new Error('unknown simulation');
     }
+  }
+
+  /**
+   * `value` with every string and key name through `redact` (F7.4.10, rule 2). The state
+   * inspector builds its tree in the renderer, whose redactor only knows the shapes of keys;
+   * here the keys of the vault (registered with registerSecret) are known too. The value is
+   * already cut by `sanitize`; levels past REDACT_DEPTH become null.
+   */
+  async redact(_w: W, value: unknown): Promise<unknown> {
+    this.guard();
+    return redactDeep(value, 0);
   }
 
   /**

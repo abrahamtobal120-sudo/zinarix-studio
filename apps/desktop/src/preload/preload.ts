@@ -693,6 +693,7 @@ const api: OmniApi = {
     reset: call('dev:reset') as OmniApi['dev']['reset'],
     simulate: call('dev:simulate') as OmniApi['dev']['simulate'],
     exportBundle: call('dev:exportBundle') as OmniApi['dev']['exportBundle'],
+    redact: call('dev:redact') as OmniApi['dev']['redact'],
   },
   on(listener) {
     eventListeners.add(listener);

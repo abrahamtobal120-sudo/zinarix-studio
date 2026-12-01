@@ -123,6 +123,7 @@ beforeEach(() => {
     dev: {
       logFollow: async (on: boolean) => void calls.push(`logFollow:${on}`),
       requestsClear: async () => void calls.push('requestsClear'),
+      redact: async (v: unknown) => v,
     },
     on: () => () => undefined,
   };

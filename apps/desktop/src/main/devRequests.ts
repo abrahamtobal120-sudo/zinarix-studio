@@ -62,7 +62,8 @@ export function hostOf(url: string): string {
 }
 
 const ROLES = ['chat', 'agent', 'edit'] as const;
-const text = (v: unknown, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
+/** A text field, through redact before it is cut (half a key would no longer be found; rule 2). */
+const text = (v: unknown, max = 200) => (typeof v === 'string' ? redact(v).slice(0, max) : '');
 const count = (v: unknown) =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
 const ms = (v: unknown) =>
