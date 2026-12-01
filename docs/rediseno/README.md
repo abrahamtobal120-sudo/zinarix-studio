@@ -423,6 +423,14 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
 
 ## E. Notas de la orquestadora
 
+- **2026-11-30 · Cierre de la Fase 8 y preparación de la 0.7.0** (commits `aa7a43f` a `f518ab7`, PR #6):
+  - **Hecho y verificado:** las tareas de la Fase 8 menos F8.3.2, F9.1.1 y la versión 0.7.0 (F9.1.2). Métricas finales en la tabla D y en `base/medidas-final.json`. Además, fuera del plan del rediseño: secretos fuera del repo, `pnpm audit` sin avisos, FFmpeg con SHA-256 fijo, navegador de la IA con sesión aparte, firma de las actualizaciones, llave propia para la configuración, RunAsNode apagado y servidor del celular con HTTPS fijado.
+  - **El CI del PR:** formato y pruebas en verde en los tres sistemas; el e2e corre ahora también en Linux y macOS (primera vez) y necesitó ajustes por sistema (Cmd+A, WebGL, clic en el editor lateral).
+  - **Flujo nocturno** (primera corrida en GitHub, `46565752547`): falla con los programas reales en las plantillas de Godot en Linux ("Parameter m is null"), el depurador de Godot, dos pruebas de Jupyter (el error del kernel no llega como `NameError`) y dos de la plantilla de Blender (`en_GB` no existe en la versión del runner). Quedan como tareas.
+  - **Pendiente para una persona:** F8.3.2 (36 casillas de `PRUEBAS-LECTORES.md`), probar la 0.7.0 candidata (definición de terminado), y las capturas del sitio (F9.1.5): `site-shots.mjs` ya corre, pero varias pantallas dependen de lo instalado en la PC (Docker apagado, sin PlatformIO) y algunos nombres no corresponden; hay que elegirlas a mano antes de publicarlas.
+  - **No cumple:** `<button>` sueltos fuera de `ui/` (179, meta < 40) y el 10 % de CSS de F8.5.1 (se borraron 5,3 KB, lo demás está en uso).
+  - **Avisos para la otra sesión:** con RunAsNode apagado, el escalado de imágenes (`srViaProcess`), los embeddings locales (`localEmbed.ts`) y `lsp/tsserver.ts`, que aún no están en git, fallarán en la app instalada; `test/runAsNodeGuard.test.ts` los señala. Pasarlos a `worker/run.ts`.
+
 (Apunta aquí pruebas que ya fallaban en `main`, tareas partidas y decisiones tomadas con el usuario.)
 
 - **2026-11-25 · Línea base (F1.1.1):** `pnpm typecheck`, `pnpm lint` y `pnpm format:check` en verde. `npx vitest run apps/desktop/test`: 1 prueba roja de partida, `apps/desktop/test/platformio.test.ts` (Smart App Control bloquea el compilador en esta PC); 1653 pasan y 44 se saltan.

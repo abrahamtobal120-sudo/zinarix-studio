@@ -120,6 +120,9 @@ async function reviewInEditor(run, project, fail) {
 async function splitEditor(run, project, fail) {
   const { win } = run;
   await win.getByRole('button', { name: /^(Dividir el editor|Split editor)/ }).click();
+  // The button's tooltip stays over the new group until the pointer leaves (seen on macOS).
+  await win.keyboard.press('Escape');
+  await win.mouse.move(2, 600);
   const side = win.locator('.editor-side');
   await side.locator('.monaco-editor').first().waitFor({ state: 'visible', timeout: 10_000 });
   const box = await side.boundingBox();
@@ -130,7 +133,7 @@ async function splitEditor(run, project, fail) {
   await side
     .locator('.monaco-editor .view-lines')
     .first()
-    .click({ position: { x: 40, y: 8 } });
+    .click({ position: { x: 40, y: 8 }, force: true });
   await win.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home');
   await win.keyboard.type('LADO ');
   // One document, two views: the main editor shows what was typed in the side one.
@@ -155,7 +158,7 @@ async function splitEditor(run, project, fail) {
   await side
     .locator('.monaco-editor .view-lines')
     .first()
-    .click({ position: { x: 40, y: 8 } });
+    .click({ position: { x: 40, y: 8 }, force: true });
   await menuKey(run, 'CmdOrCtrl+S');
   const file = join(project, 'revisar.txt');
   const deadline = Date.now() + 5_000;
@@ -201,7 +204,7 @@ async function splitEditor(run, project, fail) {
   await side
     .locator('.monaco-editor .view-lines')
     .first()
-    .click({ position: { x: 40, y: 8 } });
+    .click({ position: { x: 40, y: 8 }, force: true });
   // Ctrl+W there closes the side file only; it was the last one, so the group goes away.
   await menuKey(run, 'CmdOrCtrl+W');
   await side
