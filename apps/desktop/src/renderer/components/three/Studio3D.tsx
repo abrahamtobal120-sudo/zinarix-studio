@@ -63,6 +63,7 @@ import {
 import { t3, type Key3D } from './strings3d';
 import { Viewport } from './viewport3d';
 import { Gen3DDialog } from './Gen3DDialog';
+import { Physics3DDialog } from './Physics3DDialog';
 import { QuickTools3D } from './QuickTools3D';
 import './studio3d.css';
 
@@ -81,6 +82,7 @@ export function Studio3D() {
   const playing = use3((s) => s.playing);
   const dialog = use3((s) => s.dialog);
   const genOpen = use3((s) => s.genOpen);
+  const physOpen = use3((s) => s.physOpen);
   const rendering = use3((s) => s.render);
 
   // The viewport lives as long as the editor is open.
@@ -167,6 +169,7 @@ export function Studio3D() {
       if (e.key === 'Escape' && inField) {
         handled();
         if (s.genOpen) set3({ genOpen: false });
+        else if (s.physOpen) set3({ physOpen: false });
         else if (s.dialog) set3({ dialog: false });
         else el.blur();
         return;
@@ -205,6 +208,7 @@ export function Studio3D() {
       if (e.key === 'Escape') {
         handled();
         if (s.genOpen) set3({ genOpen: false });
+        else if (s.physOpen) set3({ physOpen: false });
         else if (s.dialog) set3({ dialog: false });
         else if (s.selected) set3({ selected: null });
         else close3d();
@@ -271,6 +275,7 @@ export function Studio3D() {
       </div>
       {dialog && <RenderDialog />}
       {genOpen && <Gen3DDialog />}
+      {physOpen && <Physics3DDialog />}
       {rendering && (
         <div className="s3-progress" role="status">
           <ProgressBar className="s3-bar" value={rendering.progress} label={rendering.label} />
@@ -559,6 +564,15 @@ function TopBar() {
       <span className="s3-flip">
         <ToolBtn icon="undo" title={`${t3('redo')} (Ctrl+Y)`} disabled={!future} onClick={redo3} />
       </span>
+      <span className="s3-sep" />
+      <Button
+        size="sm"
+        start={<Icon name="cube" />}
+        title={t3('physTip')}
+        onClick={() => set3({ physOpen: true, playing: false })}
+      >
+        {t3('physics')}
+      </Button>
       <span className="s3-grow" />
       <Button
         size="sm"

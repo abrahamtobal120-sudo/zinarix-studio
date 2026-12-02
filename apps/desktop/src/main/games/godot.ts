@@ -37,6 +37,7 @@ import {
   type PlayOutput,
   type PlayPlan,
 } from '../../shared/godotPlaytest.js';
+import { FISICA_JS } from '../../shared/physics3dSource.js';
 
 export type { GamesScan, GodotProject, GodotStatus, WebGameProject };
 
@@ -770,7 +771,8 @@ export class GodotService {
           'https://cdn.jsdelivr.net/npm/phaser@4.2.1/dist/phaser.min.js',
         );
     }
-    if (template === 'web-three') {
+    if (template === 'web-physics') files['lib/fisica.js'] = FISICA_JS;
+    if (template === 'web-three' || template === 'web-physics') {
       const lib = await threeModule();
       if (lib) files['lib/three.module.min.js'] = lib.module;
       if (lib?.core) files['lib/three.core.min.js'] = lib.core;

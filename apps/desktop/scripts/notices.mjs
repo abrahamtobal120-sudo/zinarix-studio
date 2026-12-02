@@ -292,6 +292,15 @@ export function bundledExtras() {
       text: MIT_TEXT('Copyright (c) LobeHub <i@lobehub.com>'),
     },
     {
+      name: 'Fable 5 Physics Sandbox (Zinarix Física)',
+      kind: 'code',
+      license: 'MIT',
+      homepage: 'https://github.com/l2icks0r/Fable5PhysicsSandbox',
+      // The rigid-body engine of src/shared/physics3d.ts (template web-physics, Torre game,
+      // "Simular física" of the 3D studio) is adapted from it.
+      text: MIT_TEXT('Copyright (c) 2026 l2icks0r!'),
+    },
+    {
       name: 'FFmpeg / FFprobe',
       kind: 'program',
       license: 'GPL-3.0-or-later',

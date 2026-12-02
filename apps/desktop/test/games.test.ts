@@ -291,6 +291,30 @@ describe('projects and web preview (no Godot needed)', () => {
     expect(sc.content).toContain('L (Node2D)');
   });
 
+  it('creates the web-physics template with three.js, the physics engine and escena.json', async () => {
+    const root = tmp();
+    const g = new GodotService(tmp());
+    const files = await g.create(root, 'fisica', 'web-physics', 'Mi <física>');
+    for (const f of [
+      'index.html',
+      'game.js',
+      'escena.json',
+      'README.md',
+      'lib/fisica.js',
+      'lib/three.module.min.js',
+    ])
+      expect(files).toContain(`fisica/${f}`);
+    const html = readFileSync(join(root, 'fisica/index.html'), 'utf8');
+    expect(html).toContain('<title>Mi &lt;física&gt;</title>');
+    expect(html).toContain('./lib/three.module.min.js');
+    const game = readFileSync(join(root, 'fisica/game.js'), 'utf8');
+    expect(game).toContain("import { World } from './lib/fisica.js';");
+    expect(game).not.toContain('${');
+    const scene = JSON.parse(readFileSync(join(root, 'fisica/escena.json'), 'utf8'));
+    expect(scene.cuerpos.length).toBeGreaterThan(3);
+    expect(readFileSync(join(root, 'fisica/lib/fisica.js'), 'utf8')).toContain('class World');
+  });
+
   it('creates web templates (three.js copied for offline use) and serves them only with the token', async () => {
     const root = tmp();
     const g = new GodotService(tmp());

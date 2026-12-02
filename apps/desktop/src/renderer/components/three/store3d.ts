@@ -41,6 +41,8 @@ export interface S3 {
   dialog: boolean;
   /** The "Generar con IA" dialog is open. */
   genOpen: boolean;
+  /** The "Simular física" dialog is open. */
+  physOpen: boolean;
 }
 
 const SAVE_KEY = 'zinarix.scene3d.autosave';
@@ -72,6 +74,7 @@ let state: S3 = {
   render: null,
   dialog: false,
   genOpen: false,
+  physOpen: false,
 };
 const subs = new Set<() => void>();
 

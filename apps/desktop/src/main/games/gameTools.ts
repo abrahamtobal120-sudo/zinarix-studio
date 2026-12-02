@@ -181,7 +181,7 @@ export const GAME_TOOLS: ToolDefinition[] = [
   {
     name: 'game_new',
     description:
-      'Create a new game project in a new folder of the open folder from a template: "godot-platformer" (2D platformer with a player, jump, a coin and a score), "godot-topdown" (2D top-down movement), "godot-3d" (3D character with a camera, sky and light), "godot-empty", "web-canvas" (2D canvas game, no libraries), "web-phaser" (2D platformer with Phaser 4 and arcade physics, works offline) or "web-three" (3D with three.js, works offline). Then edit it to the user\'s idea. The user approves it.',
+      'Create a new game project in a new folder of the open folder from a template: "godot-platformer" (2D platformer with a player, jump, a coin and a score), "godot-topdown" (2D top-down movement), "godot-3d" (3D character with a camera, sky and light), "godot-empty", "web-canvas" (2D canvas game, no libraries), "web-phaser" (2D platformer with Phaser 4 and arcade physics, works offline) "web-three" (3D with three.js, works offline) or "web-physics" (3D physics sandbox: three.js plus the Zinarix physics engine in lib/fisica.js; boxes, spheres, cylinders, cones fall, roll and stack; the starting scene is escena.json, edit it to change the bodies). Then edit it to the user\'s idea. The user approves it.',
     parameters: {
       type: 'object',
       properties: {
@@ -195,6 +195,7 @@ export const GAME_TOOLS: ToolDefinition[] = [
             'web-canvas',
             'web-phaser',
             'web-three',
+            'web-physics',
           ],
         },
         folder: { type: 'string', description: 'New folder name (letters, numbers, - _ .)' },

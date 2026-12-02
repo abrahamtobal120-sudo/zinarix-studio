@@ -40,6 +40,9 @@ const es = {
     'Plataformas 2D con física, monedas y marcador, hecho con Phaser 4 (incluido, funciona sin internet).',
   'tpl.web-three': 'Web · three.js 3D',
   'tpl.web-three.d': 'Escena 3D con three.js (incluido, funciona sin internet).',
+  'tpl.web-physics': 'Web · Física 3D',
+  'tpl.web-physics.d':
+    'Arenero de física: cajas, esferas y cilindros que caen, ruedan y se apilan (three.js + Zinarix Física, sin internet).',
   godot: 'Godot',
   project: 'Proyecto',
   mainScene: 'Escena principal',
@@ -212,6 +215,9 @@ const en: typeof es = {
     'A 2D platformer with physics, coins and a score, made with Phaser 4 (included, works offline).',
   'tpl.web-three': 'Web · three.js 3D',
   'tpl.web-three.d': 'A 3D scene with three.js (included, works offline).',
+  'tpl.web-physics': 'Web · 3D physics',
+  'tpl.web-physics.d':
+    'A physics sandbox: boxes, spheres and cylinders that fall, roll and stack (three.js + Zinarix Física, works offline).',
   godot: 'Godot',
   project: 'Project',
   mainScene: 'Main scene',
