@@ -11,6 +11,16 @@ Lo nuevo de cada versión, para quien usa la app. El detalle técnico está en e
 - **Estudio 3D → Física**: los objetos de la escena caen desde donde están, chocan, rebotan y se apilan, y el movimiento queda guardado como animación. Se ve en el editor, se renderiza con el visor o con Blender y se deshace con Ctrl+Z. La IA también puede hacerlo ("deja caer estas cajas sobre la mesa").
 - **Nuevo juego sin conexión, "Torre de bloques"**: apila bloques que caen de una grúa sin que se te caiga la torre, con física real.
 
+### Ver qué hace la IA
+
+- **Avance**: mientras la IA trabaja, un recuadro en la respuesta cuenta cada tanto, en una frase sencilla, lo que lleva hecho y lo que hace ahora (se apaga en el menú "+" del chat o en **Ajustes → IA**).
+- **Ver detalles de lo que hizo la IA**: al abrir un paso del agente ves los argumentos exactos que mandó, cuánto tardó, qué modelo lo hizo y el resultado completo, con botones para copiarlo todo.
+
+### Respaldo
+
+- **Ajustes → Respaldo**: exporta en un solo archivo cifrado tus chats, ajustes, cuentas y claves, e impórtalo en otra PC o después de reinstalar.
+- **Reiniciar** cierra de verdad la app aunque esté en la bandeja, así abre la versión nueva.
+
 ## 0.7.0 — 2026-11-30
 
 ### Interfaz nueva
