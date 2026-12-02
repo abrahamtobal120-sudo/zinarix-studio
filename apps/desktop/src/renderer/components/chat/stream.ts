@@ -46,6 +46,7 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
             args: e.args,
             ...(e.agent ? { agent: e.agent } : {}),
             status: 'running',
+            startedAt: Date.now(),
           },
         ],
       });
@@ -58,6 +59,7 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
         ...s,
         status: e.ok ? 'ok' : 'error',
         summary: e.summary,
+        endedAt: Date.now(),
       }));
     case 'tool_app':
       return stepUpdate(e.id, (s) => ({ ...s, app: e.app }));

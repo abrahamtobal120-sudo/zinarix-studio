@@ -14,6 +14,7 @@ import { QuestionCard } from '../AgentPlan';
 import type { ToolStep } from './types';
 import { ApprovalRow } from './ApprovalRow';
 import { GeneratedImages } from './GeneratedImages';
+import { SHOWN_OUTPUT, ToolDetails } from './ToolDetails';
 import { McpAppFrame } from '../mcpApps/McpAppFrame';
 import { announceApproval, announceQuestion, announceToolEnd, approvalText } from './agentA11y';
 import { nameDiffSides } from '../../readerTexts';
@@ -438,11 +439,16 @@ export const ToolCard = memo(function ToolCard({
             step.name === 'critic_review' ||
             step.name === 'goal_check' ? (
               <div className="tool-output tool-helper-answer">
-                <Markdown text={step.output.slice(-20000)} streaming={step.status === 'running'} />
+                <Markdown
+                  text={step.output.slice(-SHOWN_OUTPUT)}
+                  streaming={step.status === 'running'}
+                />
               </div>
             ) : (
-              <pre className="tool-output">{step.output.slice(-20000)}</pre>
+              <pre className="tool-output">{step.output.slice(-SHOWN_OUTPUT)}</pre>
             ))}
+          {/* Dig deeper: exact arguments, time, the whole result, to copy. */}
+          <ToolDetails step={step} />
         </div>
       )}
       {/* F6.4.4: the pictures generate_image made, named by what was asked for. */}

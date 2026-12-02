@@ -272,6 +272,58 @@
   .tool-diff {
     height: 240px;
   }
+  /* "Ver detalles de lo que hizo la IA": arguments, time and the whole result of a step. */
+  .tool-details {
+    border-top: 1px solid var(--border);
+    font-size: var(--text-sm);
+  }
+  .tool-details > summary {
+    cursor: pointer;
+    padding: var(--space-1) var(--space-2);
+    color: var(--fg-dim);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .tool-details > summary:hover {
+    color: var(--fg);
+  }
+  .tool-details-body {
+    padding: 0 var(--space-2) var(--space-1-5);
+    display: grid;
+    gap: var(--space-1);
+  }
+  .tool-details-meta {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 2px var(--space-2);
+    margin: 0;
+  }
+  .tool-details-meta dt {
+    color: var(--fg-dim);
+  }
+  .tool-details-meta dd {
+    margin: 0;
+    word-break: break-all;
+  }
+  .tool-details-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    flex-wrap: wrap;
+  }
+  .tool-details-size,
+  .tool-details-none {
+    color: var(--fg-dim);
+    margin: 0;
+  }
+  .tool-details-full {
+    max-height: 480px;
+  }
+  .tool-details-foot {
+    display: flex;
+    justify-content: flex-end;
+  }
   /* ApprovalRow: risk, Approve / Always / Deny and the keys that answer. */
   .approval-row {
     display: flex;

@@ -36,6 +36,9 @@ export interface ToolStep {
   summary?: string;
   output?: string;
   preview?: ToolPreview;
+  /** When the call started and ended (ms): the "Detalles" of the card show how long it took. */
+  startedAt?: number;
+  endedAt?: number;
   /** 4.1d: the MCP App the tool returned (drawn under the card while the app runs). */
   app?: McpAppView;
 }
