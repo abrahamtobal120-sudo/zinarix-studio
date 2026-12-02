@@ -22,6 +22,7 @@ import { taskEnv } from '../../shared/sandbox.js';
 import { downloadChecked } from './bgRemove.js';
 import type { SrRequest, SrResponse } from './bgWorker.js';
 import { readPth, srvggToOnnx } from './esrgan.js';
+import type { ForkUtility } from '../worker/run.js';
 
 export type SrRunner = (
   req: SrRequest,
@@ -29,7 +30,7 @@ export type SrRunner = (
   signal?: AbortSignal,
 ) => Promise<SrResponse>;
 
-/** Runs dist/bgremove/bgWorker.mjs as a Node process (Electron with ELECTRON_RUN_AS_NODE). */
+/** Runs dist/bgremove/bgWorker.mjs as a Node child process (tests, plain Node). */
 export function srViaProcess(
   exe: string,
   script: string,
@@ -79,6 +80,72 @@ export function srViaProcess(
         }
       });
       p.stdin.end(JSON.stringify(req));
+    });
+}
+
+/**
+ * The app's runner: bgWorker.mjs as an Electron utility process (the RunAsNode fuse is off in the
+ * installers, so the app's binary cannot run it as Node). The request goes in as a message, the
+ * answer comes back as one; progress still arrives as "@progress" lines on stderr.
+ */
+export function srViaUtility(script: string, fork: ForkUtility): SrRunner {
+  return (req, progress, signal) =>
+    new Promise((done, fail) => {
+      const env = taskEnv(process.env);
+      delete env.ELECTRON_RUN_AS_NODE;
+      let child: ReturnType<ForkUtility>;
+      try {
+        child = fork(script, [], {
+          serviceName: 'Zinarix upscale',
+          stdio: ['ignore', 'ignore', 'pipe'],
+          env,
+        });
+      } catch (e) {
+        return fail(e instanceof Error ? e : new Error(String(e)));
+      }
+      let err = '';
+      let line = '';
+      let settled = false;
+      const finish = (f: () => void) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', kill);
+        f();
+      };
+      const kill = () => child.kill();
+      let timedOut = false;
+      const timer = setTimeout(() => ((timedOut = true), kill()), 30 * 60_000);
+      signal?.addEventListener('abort', kill, { once: true });
+      child.stderr?.on('data', (d: Buffer) => {
+        line += d.toString();
+        const parts = line.split('\n');
+        line = parts.pop() ?? '';
+        for (const l of parts) {
+          const m = /^@progress (\d+) (\d+)$/.exec(l.trim());
+          if (m) progress(Number(m[1]), Number(m[2]));
+          else err = (err + l + '\n').slice(-4000);
+        }
+      });
+      child.on('message', (m) => {
+        kill();
+        finish(() => (signal?.aborted ? fail(new Error('Cancelado.')) : done(m as SrResponse)));
+      });
+      child.on('exit', (code) =>
+        finish(() =>
+          fail(
+            signal?.aborted
+              ? new Error('Cancelado.')
+              : new Error(
+                  timedOut
+                    ? 'Mejorar la resolución tardó demasiado y se detuvo.'
+                    : `El modelo falló (código ${code}): ${err.trim().slice(-400)}`,
+                ),
+          ),
+        ),
+      );
+      if (signal?.aborted) kill();
+      else child.postMessage(req);
     });
 }
 

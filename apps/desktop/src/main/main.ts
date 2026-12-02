@@ -187,7 +187,7 @@ import { VoiceSessions } from './voiceSession.js';
 import { VOICE_CHUNK_MAX_BYTES } from '../shared/voiceSession.js';
 import { ImageService, decodeBytes, projectPath } from './media/imageTools.js';
 import { ImageCloudService } from './media/imageCloud.js';
-import { UpscaleService, srViaProcess } from './media/upscale.js';
+import { UpscaleService, srViaUtility } from './media/upscale.js';
 import { SR_MODEL, isUpscaleFactor } from '../shared/upscale.js';
 import { rasterSvg } from './media/svgRaster.js';
 import { NotebookKernels } from './notebook/jupyter.js';
@@ -4206,7 +4206,7 @@ function registerIpc(): void {
   handle('watch:dismiss', z.tuple([z.string().uuid()]), (_w, id) => watcher.dismiss(id));
 
   // Knowledge: memories, indexed docs (@Docs) and the project's search-by-meaning index.
-  const localEmbed = new ProcessEmbedder(embedDir());
+  const localEmbed = new ProcessEmbedder(embedDir(), process.execPath, {}, forkUtility);
   const knowledge = new Knowledge(join(app.getPath('userData'), 'knowledge'), ai.core, localEmbed);
   knowledgeRef = knowledge;
   app.on('will-quit', () => localEmbed.dispose());
@@ -4340,7 +4340,7 @@ function registerIpc(): void {
   // 0A.4: go_to_definition, find_references, rename_symbol and get_diagnostics on TS/JS.
   const tsservers = new TsServerPool(() => {
     const path = tsserverPath();
-    return path ? { tsserverPath: path } : null;
+    return path ? { tsserverPath: path, fork: forkUtility } : null;
   });
   ai.agent.tsservers = tsservers;
   app.on('will-quit', () => void tsservers.dispose());
@@ -5785,9 +5785,7 @@ function upscaler(): UpscaleService {
   return (srService ??= new UpscaleService(
     dir,
     join(app.getPath('userData'), 'models'),
-    existsSync(worker)
-      ? srViaProcess(process.execPath, worker, { ELECTRON_RUN_AS_NODE: '1' })
-      : null,
+    existsSync(worker) ? srViaUtility(worker, forkUtility) : null,
   ));
 }
 let cloudImages: ImageCloudService | undefined;

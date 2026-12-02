@@ -17,7 +17,13 @@ import {
   type Tensor,
 } from '../src/main/media/esrgan.js';
 import { runSr } from '../src/main/media/bgWorker.js';
-import { UpscaleService, srViaProcess, type SrRunner } from '../src/main/media/upscale.js';
+import {
+  UpscaleService,
+  srViaProcess,
+  srViaUtility,
+  type SrRunner,
+} from '../src/main/media/upscale.js';
+import { nodeForkUtility } from './helpers/nodeForkUtility.js';
 import { ImageService, imagePreview, runImageTool } from '../src/main/media/imageTools.js';
 import { findFfmpeg } from '../src/main/video/video.js';
 import {
@@ -242,6 +248,22 @@ describe.skipIf(!modelDir)('upscale with the real Real-ESRGAN weights', () => {
       const out = await svc.upscale(picture(220, 200), 2, (d, t) => seen.push([d, t]));
       expect([out.width, out.height]).toEqual([440, 400]);
       expect(seen.length).toBeGreaterThanOrEqual(2);
+      expect(seen.at(-1)).toEqual([4, 4]);
+      const ac = new AbortController();
+      const p = svc.upscale(picture(600, 400), 4, () => ac.abort(), ac.signal);
+      await expect(p).rejects.toThrow(/Cancelado/);
+    },
+    120_000,
+  );
+
+  it.skipIf(!existsSync(join(appRoot, 'dist/bgremove/bgWorker.mjs')))(
+    'runs as a utility process too (the app: RunAsNode is off), with progress and cancel',
+    async () => {
+      const runner = srViaUtility(join(appRoot, 'dist/bgremove/bgWorker.mjs'), nodeForkUtility);
+      const svc = new UpscaleService(modelDir!, join(root, 'util'), runner);
+      const seen: [number, number][] = [];
+      const out = await svc.upscale(picture(220, 200), 2, (d, t) => seen.push([d, t]));
+      expect([out.width, out.height]).toEqual([440, 400]);
       expect(seen.at(-1)).toEqual([4, 4]);
       const ac = new AbortController();
       const p = svc.upscale(picture(600, 400), 4, () => ac.abort(), ac.signal);

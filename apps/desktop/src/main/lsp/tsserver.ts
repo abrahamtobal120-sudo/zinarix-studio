@@ -8,11 +8,20 @@
  * project's node_modules: running that would run the repository's code without asking. Its
  * plugins are only looked up next to the bundled copy, and automatic type downloads are off.
  *
- * Protocol: requests are one JSON per line on stdin; answers come on stdout with a
- * Content-Length header (the same framing as LSP).
+ * In the app tsserver runs in an Electron utility process (the RunAsNode fuse is off, so the
+ * app's binary cannot run it as Node): a small host script bridges process.parentPort to the
+ * Node IPC that tsserver speaks with --useNodeIpc, one message object per request or answer.
+ * Run with a Node program (the tests), requests are one JSON per line on stdin and answers come
+ * on stdout with a Content-Length header (the same framing as LSP).
  */
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { taskEnv } from '../../shared/sandbox.js';
+import type { ForkUtility } from '../worker/run.js';
 import { MessageReader } from './lspProtocol.js';
 
 /** File extensions tsserver understands. */
@@ -76,17 +85,53 @@ const IDLE_MS = 5 * 60_000;
 export interface TsServerOptions {
   /** tsserver.js of the bundled TypeScript. */
   tsserverPath: string;
-  /** Program that runs it as Node (process.execPath: Electron with ELECTRON_RUN_AS_NODE). */
+  /** A Node program that runs it (the tests; default process.execPath). */
   node?: string;
+  /** Electron's utilityProcess.fork: how the app runs it. Takes precedence over `node`. */
+  fork?: ForkUtility;
   idleMs?: number;
+}
+
+/** A running tsserver, whichever way it was started. */
+interface TsProc {
+  /** False when the message could not be sent (the process is gone). */
+  write(msg: unknown): boolean;
+  kill(): void;
+  onceExit(cb: () => void): void;
+}
+
+/**
+ * The utility-process host: makes tsserver's Node IPC (process.send / process.on('message'))
+ * talk over process.parentPort, then loads tsserver.js (argv[2]) with the rest of the args.
+ */
+export const TSSERVER_HOST = [
+  "'use strict';",
+  "// Zinarix: runs TypeScript's tsserver in an Electron utility process (--useNodeIpc).",
+  'const port = process.parentPort;',
+  'if (port) {',
+  '  process.send = (m) => (port.postMessage(m), true);',
+  "  port.on('message', (e) => process.emit('message', e.data));",
+  '}',
+  'const target = process.argv.splice(2, 1)[0];',
+  'require(target);',
+  '',
+].join('\n');
+
+let hostFile: string | undefined;
+/** Writes the host script once per content (to the temp folder) and returns its path. */
+function tsserverHost(): string {
+  if (hostFile && existsSync(hostFile)) return hostFile;
+  const hash = createHash('sha256').update(TSSERVER_HOST).digest('hex').slice(0, 12);
+  const file = join(tmpdir(), `zinarix-tsserver-host-${hash}.cjs`);
+  if (!existsSync(file)) writeFileSync(file, TSSERVER_HOST);
+  return (hostFile = file);
 }
 
 /** One tsserver process for one project folder. */
 export class TsServer {
-  private proc?: ChildProcess;
+  private proc?: TsProc;
   private seq = 0;
   private readonly pending = new Map<number, Pending>();
-  private reader = new MessageReader();
   private idle?: ReturnType<typeof setTimeout>;
   private starting?: Promise<void>;
   private stderr = '';
@@ -102,39 +147,16 @@ export class TsServer {
     if (this.proc) return Promise.resolve();
     if (this.starting) return this.starting;
     this.starting = (async () => {
-      const proc = spawn(
-        this.opts.node ?? process.execPath,
-        [
-          this.opts.tsserverPath,
-          '--disableAutomaticTypingAcquisition',
-          '--suppressDiagnosticEvents',
-          '--locale',
-          'en',
-        ],
-        {
-          cwd: this.root,
-          env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', NODE_OPTIONS: '' },
-          stdio: ['pipe', 'pipe', 'pipe'],
-          windowsHide: true,
-        },
-      );
-      this.proc = proc;
-      this.reader = new MessageReader();
+      const args = [
+        '--disableAutomaticTypingAcquisition',
+        '--suppressDiagnosticEvents',
+        '--locale',
+        'en',
+      ];
       this.stderr = '';
-      proc.stdout!.on('data', (chunk: Buffer) => {
-        let msgs: unknown[] = [];
-        try {
-          msgs = this.reader.push(chunk);
-        } catch {
-          // A message too large: dropped, its request times out.
-        }
-        for (const m of msgs) this.onMessage(m as TsResponse);
-      });
-      proc.stderr!.on('data', (c: Buffer) => {
-        this.stderr = (this.stderr + c.toString('utf8')).slice(-4000);
-      });
-      proc.on('error', (e) => this.gone(proc, e.message));
-      proc.on('exit', (code) => this.gone(proc, `tsserver exited (code ${code ?? '?'})`));
+      const proc = this.opts.fork ? this.viaUtility(this.opts.fork, args) : this.viaNode(args);
+      this.proc = proc;
+      proc.onceExit(() => this.gone(proc, 'tsserver exited'));
       await this.send('configure', {
         preferences: {
           providePrefixAndSuffixTextForRename: true,
@@ -148,7 +170,78 @@ export class TsServer {
     return this.starting;
   }
 
-  private gone(proc: ChildProcess, why: string): void {
+  private viaUtility(fork: ForkUtility, args: string[]): TsProc {
+    const env = taskEnv(process.env);
+    delete env.ELECTRON_RUN_AS_NODE;
+    env.NODE_OPTIONS = '';
+    const child = fork(tsserverHost(), [this.opts.tsserverPath, ...args, '--useNodeIpc'], {
+      serviceName: 'Zinarix tsserver',
+      stdio: ['ignore', 'ignore', 'pipe'],
+      env,
+    });
+    let alive = true;
+    const exits: (() => void)[] = [];
+    child.stderr?.on('data', (c: Buffer) => {
+      this.stderr = (this.stderr + c.toString('utf8')).slice(-4000);
+    });
+    child.on('message', (m) => this.onMessage(m as TsResponse));
+    child.on('exit', () => {
+      alive = false;
+      for (const cb of exits.splice(0)) cb();
+    });
+    return {
+      write: (msg) => {
+        if (!alive) return false;
+        child.postMessage(msg);
+        return true;
+      },
+      kill: () => void child.kill(),
+      onceExit: (cb) => (alive ? exits.push(cb) : cb()),
+    };
+  }
+
+  private viaNode(args: string[]): TsProc {
+    const proc = spawn(this.opts.node ?? process.execPath, [this.opts.tsserverPath, ...args], {
+      cwd: this.root,
+      env: { ...process.env, NODE_OPTIONS: '' },
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+    const reader = new MessageReader();
+    proc.stdout!.on('data', (chunk: Buffer) => {
+      let msgs: unknown[] = [];
+      try {
+        msgs = reader.push(chunk);
+      } catch {
+        // A message too large: dropped, its request times out.
+      }
+      for (const m of msgs) this.onMessage(m as TsResponse);
+    });
+    proc.stderr!.on('data', (c: Buffer) => {
+      this.stderr = (this.stderr + c.toString('utf8')).slice(-4000);
+    });
+    proc.stdin!.on('error', () => {});
+    let alive = true;
+    const exits: (() => void)[] = [];
+    const end = () => {
+      if (!alive) return;
+      alive = false;
+      for (const cb of exits.splice(0)) cb();
+    };
+    proc.on('error', end);
+    proc.on('exit', end);
+    return {
+      write: (msg) => {
+        if (!alive || !proc.stdin?.writable) return false;
+        proc.stdin.write(JSON.stringify(msg) + '\n', 'utf8');
+        return true;
+      },
+      kill: () => void proc.kill(),
+      onceExit: (cb) => (alive ? exits.push(cb) : cb()),
+    };
+  }
+
+  private gone(proc: TsProc, why: string): void {
     // An old process that ends after a new one started (idle close, then a request).
     if (this.proc !== proc && this.proc !== undefined) return;
     this.proc = undefined;
@@ -172,7 +265,7 @@ export class TsServer {
 
   private send(command: string, args: unknown): Promise<unknown> {
     const proc = this.proc;
-    if (!proc?.stdin?.writable) return Promise.reject(new Error('tsserver is not running'));
+    if (!proc) return Promise.reject(new Error('tsserver is not running'));
     const seq = ++this.seq;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -180,10 +273,11 @@ export class TsServer {
         reject(new Error(`tsserver: ${command} took too long`));
       }, REQUEST_TIMEOUT);
       this.pending.set(seq, { resolve, reject, timer });
-      proc.stdin!.write(
-        JSON.stringify({ seq, type: 'request', command, arguments: args }) + '\n',
-        'utf8',
-      );
+      if (!proc.write({ seq, type: 'request', command, arguments: args })) {
+        clearTimeout(timer);
+        this.pending.delete(seq);
+        reject(new Error('tsserver is not running'));
+      }
     });
   }
 
@@ -309,14 +403,8 @@ export class TsServer {
     const proc = this.proc;
     this.proc = undefined;
     if (!proc) return;
-    try {
-      proc.stdin?.write(
-        JSON.stringify({ seq: ++this.seq, type: 'request', command: 'exit' }) + '\n',
-      );
-    } catch {
-      // already closed
-    }
-    const exited = new Promise<void>((r) => proc.once('exit', () => r()));
+    proc.write({ seq: ++this.seq, type: 'request', command: 'exit' });
+    const exited = new Promise<void>((r) => proc.onceExit(r));
     const timer = setTimeout(() => proc.kill(), 2000);
     await Promise.race([exited, new Promise((r) => setTimeout(r, 2500))]);
     clearTimeout(timer);

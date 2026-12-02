@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { LOCK_MS, MAX_LOCK_MS, MAX_TRIES, PairingGuard, sameSecret } from '../src/main/phone/pairing.js';
+import {
+  LOCK_MS,
+  MAX_LOCK_MS,
+  MAX_TRIES,
+  PairingGuard,
+  sameSecret,
+} from '../src/main/phone/pairing.js';
 
 function guard() {
   let t = 1_000_000;

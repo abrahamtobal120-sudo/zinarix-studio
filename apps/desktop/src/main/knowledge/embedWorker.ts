@@ -2,10 +2,11 @@
  * 0A.2: the embedding model that ships with the app (all-MiniLM-L6-v2, int8, Apache-2.0) run
  * with ONNX Runtime Web (WebAssembly, MIT). build.mjs bundles it into dist/bgremove/embedWorker.mjs
  * next to ORT's WebAssembly files (shared with background removal) and the model; it runs as its
- * own Node process (Electron with ELECTRON_RUN_AS_NODE) at low priority, so indexing a big
- * project never freezes the app. It stays up between batches: one JSON request per line on
- * stdin ({id, texts}), one JSON answer per line on stdout ({id, vectors: base64 float32, dim}).
- * No network.
+ * own process at low priority, so indexing a big project never freezes the app. It stays up
+ * between batches. In the app it is an Electron utility process (the RunAsNode fuse is off):
+ * requests ({id, texts}) arrive on process.parentPort and the answers ({id, vectors: base64
+ * float32, dim}) go back the same way. As a plain Node program (the tests) it reads one JSON
+ * request per line on stdin and writes one answer per line on stdout. No network.
  */
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -98,26 +99,51 @@ export function packRows(rows: Float32Array[]): { vectors: string; dim: number }
   return { vectors: Buffer.from(all.buffer).toString('base64'), dim };
 }
 
+interface PortLike {
+  on(event: 'message', listener: (e: { data: unknown }) => void): void;
+  postMessage(message: unknown): void;
+}
+
+const parentPort = (): PortLike | undefined =>
+  (process as unknown as { parentPort?: PortLike }).parentPort;
+
 async function main(): Promise<void> {
   const dir = dirname(fileURLToPath(import.meta.url));
   let embed: Promise<EmbedFn> | undefined;
+  const answer = async (id: number, texts: unknown[]): Promise<EmbedResponse> => {
+    try {
+      embed ??= loadEmbedder(dir, dir);
+      return { id, ...packRows(await (await embed)(texts.map(String))) };
+    } catch (err) {
+      return { id, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+  const port = parentPort();
+  if (port) {
+    // One batch at a time, in order: the model is not re-entrant.
+    let queue = Promise.resolve();
+    port.on('message', (e) => {
+      const req = e.data as EmbedRequest;
+      queue = queue.then(async () => port.postMessage(await answer(req.id, req.texts)));
+    });
+    return;
+  }
   const lines = createInterface({ input: process.stdin });
   for await (const line of lines) {
     if (!line.trim()) continue;
     let res: EmbedResponse;
-    let id = -1;
     try {
       const req = JSON.parse(line) as EmbedRequest;
-      id = req.id;
-      embed ??= loadEmbedder(dir, dir);
-      res = { id, ...packRows(await (await embed)(req.texts.map(String))) };
+      res = await answer(req.id, req.texts);
     } catch (err) {
-      res = { id, error: err instanceof Error ? err.message : String(err) };
+      res = { id: -1, error: err instanceof Error ? err.message : String(err) };
     }
     process.stdout.write(`${JSON.stringify(res)}\n`);
   }
   process.exit(0);
 }
 
-// Only when run as the program (the tests import loadEmbedder).
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) void main();
+// Only when run as the program: a utility process in the app, or a Node child in the tests
+// (which also import loadEmbedder).
+if (parentPort() || (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url))
+  void main();

@@ -3,13 +3,14 @@
  * process, started on first use at low priority and closed after a minute idle), so the
  * search by meaning works without Ollama, without a key and without the internet.
  */
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { setPriority } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { taskEnv } from '../../shared/sandbox.js';
 import type { EmbedResponse } from './embedWorker.js';
+import type { ForkUtility } from '../worker/run.js';
 import { EMBED_MODEL_FILE, EMBED_VOCAB_FILE } from './wordpiece.js';
 
 /** How Zinarix names the built-in model (it is not a provider/model of the catalog). */
@@ -42,9 +43,15 @@ export function hasBuiltinModel(dir: string): boolean {
   );
 }
 
+/** The running worker, whichever way it was started. */
+interface EmbedProc {
+  send(req: { id: number; texts: string[] }): void;
+  kill(): void;
+}
+
 export class ProcessEmbedder implements LocalEmbedder {
   readonly ref = BUILTIN_EMBED_REF;
-  private proc?: ChildProcessWithoutNullStreams;
+  private proc?: EmbedProc;
   private next = 1;
   private readonly waiting = new Map<
     number,
@@ -55,55 +62,92 @@ export class ProcessEmbedder implements LocalEmbedder {
   constructor(
     /** Folder with embedWorker.mjs, the model and ORT's WebAssembly files. */
     private readonly dir: string,
+    /** Node program for the tests' child process (unused with `fork`). */
     private readonly exe = process.execPath,
-    private readonly env: Record<string, string> = { ELECTRON_RUN_AS_NODE: '1' },
+    private readonly env: Record<string, string> = {},
+    /**
+     * Electron's utilityProcess.fork: how the app runs the worker (its RunAsNode fuse is off,
+     * so its own binary cannot be started as Node). Without it, a Node child process.
+     */
+    private readonly fork?: ForkUtility,
   ) {}
 
   available(): boolean {
     return hasBuiltinModel(this.dir);
   }
 
-  private start(): ChildProcessWithoutNullStreams {
-    if (this.proc && this.proc.exitCode === null && !this.proc.killed) return this.proc;
-    const p = spawn(this.exe, [join(this.dir, 'embedWorker.mjs')], {
+  private answer(res: EmbedResponse): void {
+    const w = this.waiting.get(res?.id);
+    if (!w) return;
+    this.waiting.delete(res.id);
+    if (res.error || !res.vectors || !res.dim) return w.fail(new Error(res.error ?? 'no vectors'));
+    w.done(unpackRows(res.vectors, res.dim));
+  }
+
+  private closed(proc: EmbedProc, code: number | null, err: string): void {
+    if (this.proc === proc) this.proc = undefined;
+    const e = new Error(
+      `El modelo de embeddings se cerró (código ${code}): ${err.trim().slice(-300)}`,
+    );
+    for (const w of this.waiting.values()) w.fail(e);
+    this.waiting.clear();
+  }
+
+  /** Indexing is background work: the editor and the AI keep the CPU first. */
+  private static lowPriority(pid: number | undefined): void {
+    try {
+      if (pid) setPriority(pid, 10);
+    } catch {
+      /* not allowed here: normal priority */
+    }
+  }
+
+  private start(): EmbedProc {
+    if (this.proc) return this.proc;
+    const script = join(this.dir, 'embedWorker.mjs');
+    let err = '';
+    if (this.fork) {
+      const env = { ...taskEnv(process.env), ...this.env };
+      delete env.ELECTRON_RUN_AS_NODE;
+      const child = this.fork(script, [], {
+        serviceName: 'Zinarix embeddings',
+        stdio: ['ignore', 'ignore', 'pipe'],
+        env,
+      });
+      const proc: EmbedProc = {
+        send: (req) => child.postMessage(req),
+        kill: () => void child.kill(),
+      };
+      ProcessEmbedder.lowPriority((child as { pid?: number }).pid);
+      child.stderr?.on('data', (d: Buffer) => (err = (err + d.toString()).slice(-2000)));
+      child.on('message', (m) => this.answer(m as EmbedResponse));
+      child.on('exit', (code) => this.closed(proc, code, err));
+      this.proc = proc;
+      return proc;
+    }
+    const p = spawn(this.exe, [script], {
       windowsHide: true,
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...taskEnv(process.env), ...this.env },
     });
-    try {
-      // Indexing is background work: the editor and the AI keep the CPU first.
-      if (p.pid) setPriority(p.pid, 10);
-    } catch {
-      /* not allowed here: normal priority */
-    }
-    let err = '';
+    const proc: EmbedProc = {
+      send: (req) => void p.stdin.write(`${JSON.stringify(req)}\n`),
+      kill: () => void p.kill(),
+    };
+    ProcessEmbedder.lowPriority(p.pid);
     p.stderr.on('data', (d: Buffer) => (err = (err + d.toString()).slice(-2000)));
     p.stdin.on('error', () => {});
     createInterface({ input: p.stdout }).on('line', (line) => {
-      let res: EmbedResponse;
       try {
-        res = JSON.parse(line) as EmbedResponse;
+        this.answer(JSON.parse(line) as EmbedResponse);
       } catch {
-        return;
+        /* not an answer */
       }
-      const w = this.waiting.get(res.id);
-      if (!w) return;
-      this.waiting.delete(res.id);
-      if (res.error || !res.vectors || !res.dim)
-        return w.fail(new Error(res.error ?? 'no vectors'));
-      w.done(unpackRows(res.vectors, res.dim));
     });
-    p.on('close', (code) => {
-      if (this.proc === p) this.proc = undefined;
-      const e = new Error(
-        `El modelo de embeddings se cerró (código ${code}): ${err.trim().slice(-300)}`,
-      );
-      for (const w of this.waiting.values()) w.fail(e);
-      this.waiting.clear();
-    });
+    p.on('close', (code) => this.closed(proc, code, err));
     p.on('error', () => {});
-    this.proc = p;
-    return p;
+    this.proc = proc;
+    return proc;
   }
 
   embed(texts: string[], signal?: AbortSignal): Promise<number[][]> {
@@ -131,7 +175,7 @@ export class ProcessEmbedder implements LocalEmbedder {
         done: (v) => (end(), done(v)),
         fail: (e) => (end(), fail(e)),
       });
-      p.stdin.write(`${JSON.stringify({ id, texts })}\n`);
+      p.send({ id, texts });
     });
   }
 

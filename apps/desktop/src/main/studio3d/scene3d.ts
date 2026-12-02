@@ -21,7 +21,12 @@ import {
   type Scene3D,
 } from '../../shared/scene3d.js';
 import type { Pro3DLook } from '../../shared/api.js';
-import { blenderProgress, FRAME_PATTERN, toBpy, type BlenderEngine } from '../../shared/scene3dBpy.js';
+import {
+  blenderProgress,
+  FRAME_PATTERN,
+  toBpy,
+  type BlenderEngine,
+} from '../../shared/scene3dBpy.js';
 import { taskEnv } from '../../shared/sandbox.js';
 
 export interface BlenderInfo {
