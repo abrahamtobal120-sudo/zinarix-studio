@@ -223,7 +223,19 @@ import {
   printerFileName,
 } from './cad/printers.js';
 import { TokenStore } from './token-store.js';
-import { bundledPublicKey } from '@omni/core';
+import {
+  applyPendingRestore,
+  BackupError,
+  collectBackup,
+  openBackup,
+  sealBackup,
+  stageRestore,
+  summarize,
+  type BackupRoots,
+  type SecretAccess,
+} from './backup.js';
+import { bundledPublicKey, omniPaths } from '@omni/core';
+import { Entry, findCredentials } from '@napi-rs/keyring';
 import { IntegrationService } from './integrations/service.js';
 import { setWebSearchHost } from './webSearch.js';
 import { INTEGRATION_IDS, type IntegrationId } from '../shared/integrations.js';
@@ -3905,9 +3917,11 @@ function registerIpc(): void {
   });
   // Opens the app again after it exits. The window closes through the usual check (unsaved
   // files, chats still working), so nothing is lost; with more windows open it restarts when
-  // the last one closes.
+  // the last one closes. It quits even when the tray keeps the app in the background: otherwise
+  // the old process stays and "restart" only reopens a window of the same, outdated version.
   handle('app:relaunch', z.tuple([]), (w) => {
     app.relaunch();
+    relaunchPending = true;
     w.win.close();
   });
   // Fase 18: the window's own title bar.
@@ -3946,6 +3960,10 @@ function registerIpc(): void {
   handle('app:about', z.tuple([]), () => aboutInfo());
   // Settings → About: "Buscar actualizaciones". A new version arrives as the 'update' event.
   handle('app:checkUpdates', z.tuple([]), () => findUpdate());
+  // Settings → Respaldo: everything in one encrypted file, and back.
+  const passphrase = z.string().min(8).max(1024);
+  handle('app:exportBackup', z.tuple([passphrase]), (w, pass) => exportBackup(w.win, pass));
+  handle('app:importBackup', z.tuple([passphrase]), (w, pass) => importBackup(w.win, pass));
 
   // Developer mode. Each handler checks the mode first; DevTools checks it again.
   handle('dev:logTail', z.tuple([z.number().int().min(1).max(2000)]), (w, n) => {
@@ -8335,6 +8353,83 @@ function aboutInfo(): AboutInfo {
 }
 
 /** "Exportar diagnóstico": versions and the end of the log, in a file the user chooses. */
+/** The folders a backup copies from and restores into. */
+function backupRoots(): BackupRoots {
+  const paths = omniPaths();
+  const config = dirname(paths.config);
+  return {
+    home: paths.home,
+    ...(config !== paths.home ? { config } : {}),
+    user: app.getPath('userData'),
+  };
+}
+
+/** The keychain and safeStorage, for the backup. */
+function backupSecrets(): SecretAccess {
+  const sealing = safeStorage.isEncryptionAvailable();
+  return {
+    list: (service) => {
+      try {
+        return findCredentials(service).map((c) => ({ account: c.account, value: c.password }));
+      } catch {
+        return [];
+      }
+    },
+    set: (service, account, value) => new Entry(service, account).setPassword(value),
+    ...(sealing
+      ? {
+          seal: (plain: string) => safeStorage.encryptString(plain),
+          open: (sealed: Buffer) => safeStorage.decryptString(sealed),
+        }
+      : {}),
+  };
+}
+
+async function exportBackup(win: BrowserWindow, pass: string) {
+  const r = await dialog.showSaveDialog(win, {
+    defaultPath: join(
+      app.getPath('documents'),
+      `zinarix-respaldo-${new Date().toISOString().slice(0, 10)}.zinarix-backup`,
+    ),
+    filters: [{ name: 'Zinarix backup', extensions: ['zinarix-backup'] }],
+  });
+  if (r.canceled || !r.filePath) return null;
+  const contents = collectBackup(
+    backupRoots(),
+    backupSecrets(),
+    `${app.getName()} ${app.getVersion()}`,
+    (to) => ai.core.db.prepare('VACUUM INTO ?').run(to),
+  );
+  await writeFile(r.filePath, sealBackup(contents, pass), { mode: 0o600 });
+  logInfo('backup', `exported ${contents.files.length} files, ${contents.secrets.length} keys`);
+  return { path: r.filePath, summary: summarize(contents) };
+}
+
+async function importBackup(win: BrowserWindow, pass: string) {
+  const r = await dialog.showOpenDialog(win, {
+    properties: ['openFile'],
+    defaultPath: app.getPath('documents'),
+    filters: [{ name: 'Zinarix backup', extensions: ['zinarix-backup'] }],
+  });
+  const file = r.filePaths[0];
+  if (r.canceled || !file) return null;
+  let contents;
+  try {
+    contents = openBackup(await readFile(file), pass);
+  } catch (e) {
+    if (e instanceof BackupError)
+      throw new Error(
+        e.code === 'password'
+          ? 'La contraseña no abre este respaldo.'
+          : 'Ese archivo no es un respaldo de Zinarix o está dañado.',
+      );
+    throw e;
+  }
+  stageRestore(contents, backupRoots(), backupSecrets());
+  logInfo('backup', `staged restore of ${contents.files.length} files from ${contents.createdAt}`);
+  return summarize(contents);
+}
+
 async function exportDiagnostics(win: BrowserWindow): Promise<string | null> {
   const r = await dialog.showSaveDialog(win, {
     defaultPath: join(
@@ -8747,6 +8842,12 @@ async function checkForUpdatesNow(w: Win | undefined): Promise<void> {
 
 app.whenReady().then(async () => {
   if (!isPrimary) return;
+  // A backup restored from Settings → Respaldo goes into place before the database opens.
+  try {
+    if (applyPendingRestore(backupRoots())) logInfo('backup', 'restore applied');
+  } catch (e) {
+    logError('backup', `restore failed: ${String(e)}`);
+  }
   ai = new AiService();
   // The tasks' worktrees are the user's code, though they live in the app data folder.
   setAppDataOpenDirs([tasksDir()]);
@@ -8833,13 +8934,17 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   terminals.killAll();
   video?.dispose();
-  // Permanent bridge (or tasks left on it): keep serving from the tray, the models stay up.
-  if (background.on()) {
+  // Permanent bridge (or tasks left on it): keep serving from the tray, the models stay up,
+  // unless a restart was asked for.
+  if (background.on() && !relaunchPending) {
     updateTray();
     return;
   }
   quitFully();
 });
+
+/** "Reiniciar Zinarix" was pressed: the last window closing quits, tray or not. */
+let relaunchPending = false;
 
 /** Stops every service and quits (last window closed, or "Salir" in the tray). */
 function quitFully(): void {

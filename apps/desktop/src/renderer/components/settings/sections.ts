@@ -16,6 +16,7 @@ import { tab } from './aboutStrings';
 import { tpl } from '../plugins/pluginStrings';
 import { tst } from '../plugins/storeStrings';
 import { tim } from './importStrings';
+import { tbk } from './backupStrings';
 import type { IconName } from '../Icon';
 
 /**
@@ -30,6 +31,8 @@ export type SectionId =
   | 'editor'
   /** 4.5a: import from VS Code, Cursor, Windsurf and JetBrains. */
   | 'import'
+  /** Export and import everything (chats, settings, accounts, keys) in one encrypted file. */
+  | 'backup'
   | 'ai'
   /** Fase 1.5b: the rules of the "Auto" model. */
   | 'autoModel'
@@ -160,6 +163,16 @@ export const SECTIONS: readonly SettingsSection[] = [
         tim('hint'),
         'importar import vscode vs code cursor windsurf jetbrains intellij pycharm webstorm migrar ajustes atajos keymap tema fragmentos snippets extensiones',
       ],
+    ],
+  },
+  {
+    id: 'backup',
+    label: () => tbk('title'),
+    icon: 'archive',
+    Component: lazyNamed(() => import('./BackupSection'), 'BackupSection'),
+    search: () => [
+      [tbk('exportTitle'), tbk('lead'), tbk('keywords')],
+      [tbk('importTitle'), tbk('importHint'), tbk('keywords')],
     ],
   },
   {

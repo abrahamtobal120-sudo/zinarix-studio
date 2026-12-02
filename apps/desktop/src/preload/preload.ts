@@ -537,6 +537,8 @@ const api: OmniApi = {
     exportDiagnostics: call('app:exportDiagnostics') as OmniApi['app']['exportDiagnostics'],
     about: call('app:about') as OmniApi['app']['about'],
     checkUpdates: call('app:checkUpdates') as OmniApi['app']['checkUpdates'],
+    exportBackup: call('app:exportBackup') as OmniApi['app']['exportBackup'],
+    importBackup: call('app:importBackup') as OmniApi['app']['importBackup'],
     pathForFile: (file: File) => webUtils.getPathForFile(file),
     platform: process.platform,
     chrome: call('app:chrome') as OmniApi['app']['chrome'],

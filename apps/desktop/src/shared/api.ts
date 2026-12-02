@@ -336,6 +336,16 @@ export interface UsageReport {
   budgets: Record<string, { daily?: number; monthly?: number; hardStop: boolean }>;
 }
 
+/** What a backup holds (Settings → Respaldo). */
+export interface BackupSummary {
+  createdAt: string;
+  app: string;
+  files: number;
+  /** Keys and tokens. */
+  secrets: number;
+  bytes: number;
+}
+
 /**
  * What the app knows about itself (`app:about`): the "About" section, the native dialog and
  * the diagnostic report all read it. The fields of `AboutText` (name, version, channel,
@@ -3443,6 +3453,16 @@ export interface OmniApi {
      * 'update' event, which says whether it is downloading or ready).
      */
     checkUpdates(): Promise<boolean>;
+    /**
+     * Settings → Respaldo: saves chats, settings, accounts and keys in one file encrypted with
+     * `passphrase`, where the user chooses. null when cancelled.
+     */
+    exportBackup(passphrase: string): Promise<{ path: string; summary: BackupSummary } | null>;
+    /**
+     * Restores a backup the user picks: keys go back now, the rest at the next start (the
+     * caller restarts the app). null when cancelled; throws on a wrong passphrase.
+     */
+    importBackup(passphrase: string): Promise<BackupSummary | null>;
     /** Absolute path of a File from a drag-and-drop event (Electron webUtils). */
     pathForFile(file: File): string;
     platform: string;
@@ -4197,6 +4217,8 @@ export const CHANNELS = [
   'app:exportDiagnostics',
   'app:about',
   'app:checkUpdates',
+  'app:exportBackup',
+  'app:importBackup',
   'license:status',
   'license:activate',
   'license:remove',
