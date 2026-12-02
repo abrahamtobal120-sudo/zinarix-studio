@@ -2,6 +2,15 @@
 
 Lo nuevo de cada versión, para quien usa la app. El detalle técnico está en el historial de git.
 
+## 0.7.1 — 2026-12-02
+
+### Física de verdad en Juegos y en 3D
+
+- **Zinarix Física**: un motor de física 3D propio, sin librerías (cajas de cualquier forma, esferas, cilindros, conos, tetraedros y cuerpos fijos), adaptado del proyecto libre [Fable 5 Physics Sandbox](https://github.com/l2icks0r/Fable5PhysicsSandbox) (licencia MIT).
+- **Nueva plantilla de juego "Web · Física 3D"** (**Más → Juegos → Nuevo**, o pídeselo a la IA): un arenero donde sueltas figuras con el clic y las ves caer, rodar y apilarse. Tiene barras de gravedad, rebote y fricción, pausa, avance paso a paso y cámara lenta. La escena inicial está en `escena.json`, para que tú o la IA la cambien sin tocar el código. Funciona sin internet.
+- **Estudio 3D → Física**: los objetos de la escena caen desde donde están, chocan, rebotan y se apilan, y el movimiento queda guardado como animación. Se ve en el editor, se renderiza con el visor o con Blender y se deshace con Ctrl+Z. La IA también puede hacerlo ("deja caer estas cajas sobre la mesa").
+- **Nuevo juego sin conexión, "Torre de bloques"**: apila bloques que caen de una grúa sin que se te caiga la torre, con física real.
+
 ## 0.7.0 — 2026-11-30
 
 ### Interfaz nueva
