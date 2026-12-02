@@ -24,6 +24,8 @@ google-oauth.local.json
 
 # Code - OSS descargado; se reproduce con code:prepare.
 vendor/
+# …pero no el sustituto de elkjs del renderer (vite.config.ts lo necesita para compilar).
+!apps/desktop/src/renderer/vendor/
 apps/desktop/release-*/
 CALAVES*
 *.license
