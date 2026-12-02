@@ -4,7 +4,7 @@ body {
   margin: 0;
   padding: 0;
   background: var(--zf-bg, transparent);
-  color: var(--zf-fg, #222);
+  color: var(--zf-fg, CanvasText);
   font-family: var(--zf-font, system-ui, sans-serif);
   font-size: 13px;
   overflow: hidden;
@@ -24,7 +24,7 @@ body {
 }
 
 .zf-note {
-  color: var(--zf-muted, #777);
+  color: var(--zf-muted, GrayText);
   font-style: italic;
   padding: 4px 2px;
 }
@@ -47,7 +47,7 @@ body.zf-dead .zf-widget {
 }
 
 :focus-visible {
-  outline: 2px solid var(--zf-accent, #4a8cff);
+  outline: 2px solid var(--zf-accent, Highlight);
   outline-offset: 1px;
 }
 
