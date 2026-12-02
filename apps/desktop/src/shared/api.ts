@@ -501,6 +501,8 @@ export interface Prefs {
   inlineCompletions: boolean;
   /** Send .zinarix/rules.md (or AGENTS.md) to the chat and the agent. */
   projectRules: boolean;
+  /** While the AI works, a cheap model writes in the chat what it is doing, in plain words. */
+  progressNotes: boolean;
   /** Command id -> shortcut ("Ctrl+Shift+G"); overrides the defaults. */
   keybindings: Record<string, string>;
   /** Language servers (Python, Go, Rust…) for go-to-definition, rename and errors. */
@@ -602,6 +604,7 @@ export const DEFAULT_PREFS: Prefs = {
   autoSave: false,
   inlineCompletions: false,
   projectRules: true,
+  progressNotes: true,
   keybindings: {},
   lsp: true,
   lspCommands: {},
@@ -1536,6 +1539,8 @@ export type ChatEventView =
   | { type: 'text'; delta: string }
   | { type: 'reasoning'; delta: string }
   | { type: 'notice'; message: string; kind: string }
+  /** "Avance de la IA": one plain sentence of what the work is doing (written by a cheap model). */
+  | { type: 'progress'; text: string }
   | {
       type: 'cost';
       usd: number | null;

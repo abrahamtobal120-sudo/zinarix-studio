@@ -36,6 +36,12 @@ export function AiSection() {
         checked={prefs.projectRules}
         onChange={(v) => void updatePrefs({ projectRules: v })}
       />
+      <Toggle
+        label={t('setProgress')}
+        hint={t('setProgressHint')}
+        checked={prefs.progressNotes}
+        onChange={(v) => void updatePrefs({ progressNotes: v })}
+      />
       <div className="settings-sub">
         <Button
           start={<Icon name="scroll" size={13} />}

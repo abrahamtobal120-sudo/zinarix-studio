@@ -333,6 +333,7 @@ export function AddMenu({
   agentMode,
   computerOn,
   saverOn,
+  progressOn,
   includeFile,
   tasks,
   showTasks,
@@ -347,6 +348,7 @@ export function AddMenu({
   onReasoning,
   onToggleComputer,
   onToggleSaver,
+  onToggleProgress,
   onToggleIncludeFile,
   onTasks,
   onUntilTests,
@@ -360,6 +362,8 @@ export function AddMenu({
   agentMode: boolean;
   computerOn: boolean;
   saverOn: boolean;
+  /** "Avance de la IA" (the progressNotes pref, for every chat). */
+  progressOn: boolean;
   includeFile: boolean;
   tasks: { active: number; waiting: number };
   showTasks: boolean;
@@ -376,6 +380,7 @@ export function AddMenu({
   onReasoning: (v: ReasoningLevel | '') => void;
   onToggleComputer: () => void;
   onToggleSaver: () => void;
+  onToggleProgress: () => void;
   onToggleIncludeFile: () => void;
   onTasks: () => void;
   /** Fase 1.7b: "Hasta que pasen las pruebas" (null hides it: no folder). */
@@ -439,6 +444,15 @@ export function AddMenu({
       checked: saverOn,
       keepOpen: true,
       onCheckedChange: onToggleSaver,
+    },
+    {
+      type: 'checkbox',
+      icon: <Icon name="sparkle" size={14} />,
+      label: t('progressMenu'),
+      title: t('setProgressHint'),
+      checked: progressOn,
+      keepOpen: true,
+      onCheckedChange: onToggleProgress,
     },
     {
       type: 'checkbox',

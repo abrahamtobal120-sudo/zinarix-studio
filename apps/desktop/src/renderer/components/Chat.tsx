@@ -62,6 +62,7 @@ import {
   toggleChatList,
   toggleChatSplit,
   updateChat,
+  updatePrefs,
   useStore,
 } from '../store';
 import { runCommand } from '../commands';
@@ -317,6 +318,13 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     setSaverOn(on);
     saveSaver(on);
     toast(t(on ? 'saverOnToast' : 'saverOffToast'));
+  };
+  /** "Avance de la IA": a pref (main reads it for every answer), switched from the "+" menu. */
+  const progressOn = useStore((s) => s.prefs.progressNotes);
+  const toggleProgress = () => {
+    const on = !progressOn;
+    void updatePrefs({ progressNotes: on });
+    toast(t(on ? 'progressOnToast' : 'progressOffToast'));
   };
   const chatMode: ChatMode = meta ? modeFrom(meta.mode, meta.agent) : 'agent';
   const agentMode = usesAgent(chatMode);
@@ -2379,6 +2387,8 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             agentMode={agentMode}
             computerOn={computerOn}
             saverOn={saverOn}
+            progressOn={progressOn}
+            onToggleProgress={toggleProgress}
             includeFile={includeFile}
             tasks={tasksNow}
             showTasks={Boolean(root) || tasksNow.active > 0}

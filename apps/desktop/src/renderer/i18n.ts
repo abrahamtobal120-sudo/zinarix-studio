@@ -1148,6 +1148,14 @@ const es = {
   setInlineHint:
     'Sugerencias mientras escribes; Tab para aceptar. Cada sugerencia consume tokens del modelo de edición.',
   setInlineModel: 'Modelo',
+  setProgress: 'Avance de la IA en el chat',
+  setProgressHint:
+    'Mientras la IA trabaja, el modelo más barato que tengas conectado (o uno local) escribe cada ~20 s una frase con lo que lleva hecho y lo que está haciendo; los comandos quedan plegados. Gasta muy pocos tokens.',
+  progressTitle: 'Avance',
+  progressMenu: 'Avance de la IA',
+  progressOnToast: 'Avance de la IA encendido: verás en el chat qué va haciendo',
+  progressOffToast: 'Avance de la IA apagado',
+  progressSteps: 'Pasos y comandos',
   setRules: 'Reglas del proyecto',
   setRulesHint:
     'Envía al chat y al agente las instrucciones del proyecto: AGENTS.md y CLAUDE.md (de la raíz hasta la carpeta del archivo), .zinarix/rules/*.md, .cursor/rules/*.mdc y .github/copilot-instructions.md.',
@@ -4108,6 +4116,14 @@ const en: Record<Key, string> = {
   setInlineHint:
     'Suggestions while you type; Tab to accept. Each suggestion uses tokens of the edit model.',
   setInlineModel: 'Model',
+  setProgress: 'AI progress in the chat',
+  setProgressHint:
+    'While the AI works, your cheapest connected model (or a local one) writes a sentence every ~20 s with what it has done and what it is doing; the commands stay folded. It uses very few tokens.',
+  progressTitle: 'Progress',
+  progressMenu: 'AI progress',
+  progressOnToast: 'AI progress is on: the chat tells what the AI is doing',
+  progressOffToast: 'AI progress is off',
+  progressSteps: 'Steps and commands',
   setRules: 'Project rules',
   setRulesHint:
     "Sends the project instructions to the chat and the agent: AGENTS.md and CLAUDE.md (from the root down to the file's folder), .zinarix/rules/*.md, .cursor/rules/*.mdc and .github/copilot-instructions.md.",

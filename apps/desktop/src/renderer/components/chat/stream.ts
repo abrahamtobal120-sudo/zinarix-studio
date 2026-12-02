@@ -32,6 +32,8 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
       return (turn) => ({ ...turn, reasoning: (turn.reasoning ?? '') + e.delta });
     case 'notice':
       return (turn) => ({ ...turn, notices: [...(turn.notices ?? []), e.message] });
+    case 'progress':
+      return (turn) => ({ ...turn, progress: [...(turn.progress ?? []), e.text] });
     case 'tool_call':
       return (turn) => ({
         ...turn,

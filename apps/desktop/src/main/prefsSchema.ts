@@ -74,6 +74,11 @@ export const prefsShape = {
     .boolean()
     .describe('Sugerencias de IA mientras escribes (texto gris; gasta tokens).'),
   projectRules: z.boolean().describe('Mandar .zinarix/rules.md (o AGENTS.md) al chat y al agente.'),
+  progressNotes: z
+    .boolean()
+    .describe(
+      'Avance de la IA: mientras trabaja, el modelo más barato escribe en el chat qué va haciendo.',
+    ),
   keybindings: z
     .record(z.string().max(100), z.string().max(60))
     .describe('Atajos propios: id del comando → atajo ("Ctrl+Shift+G").'),

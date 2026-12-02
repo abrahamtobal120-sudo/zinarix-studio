@@ -53,6 +53,8 @@ export interface Turn {
   /** Stopped by the user before it ended: a "Stopped" mark at its end instead of an error. */
   stopped?: boolean;
   notices?: string[];
+  /** "Avance de la IA": plain sentences of what the work did, the last one is the current. */
+  progress?: string[];
   reasoning?: string;
   context?: string[];
   /** Images sent with this message (data: URLs, shown as thumbnails). */

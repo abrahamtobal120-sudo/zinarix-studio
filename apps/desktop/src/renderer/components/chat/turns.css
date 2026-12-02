@@ -541,3 +541,32 @@
     display: block;
   }
 }
+
+@layer features {
+  /* "Avance de la IA": what the work is doing, in plain words. */
+  .turn-progress {
+    margin: 6px 0;
+    padding: 7px 10px;
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    color: var(--fg);
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  .turn-progress-now strong {
+    color: var(--fg-strong);
+    font-weight: 600;
+  }
+  .turn-progress-before {
+    margin-top: 4px;
+    color: var(--fg-dim);
+  }
+  .turn-progress-before summary {
+    cursor: pointer;
+  }
+  .turn-progress-before ol {
+    margin: 4px 0 0;
+    padding-left: 20px;
+  }
+}

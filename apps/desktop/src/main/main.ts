@@ -181,6 +181,7 @@ import { MediaService } from './media/media.js';
 import { AvatarService } from './media/avatar.js';
 import { localVoices, speakLocally } from './media/localVoice.js';
 import { AudioSummaryService } from './audioSummary.js';
+import { ProgressNarrator } from './progressNarrator.js';
 import { McpAsks } from './mcpAsk.js';
 import { VoiceSessions } from './voiceSession.js';
 import { VOICE_CHUNK_MAX_BYTES } from '../shared/voiceSession.js';
@@ -3369,6 +3370,33 @@ function registerIpc(): void {
     for (const o of wins.values()) if (o !== w) send(o, { type: 'keybindings:changed' });
     return { ok: true as const };
   });
+  // "Avance de la IA": the cheapest connected model (or a local one; only local ones in the
+  // 100 % local mode) writes the progress notes, with a short answer and timeout.
+  const progressModel = async (): Promise<string> => {
+    const local = ai.core.config.privacy.localOnly;
+    return pickSummaryModel((await ai.agent.summaryCandidates()).filter((c) => !local || c.local));
+  };
+  const progressComplete = async (req: {
+    model: string;
+    system: string;
+    user: string;
+    signal: AbortSignal;
+  }): Promise<string> => {
+    const r = await ai.core.complete(
+      {
+        model: req.model,
+        role: 'chat',
+        noTools: true,
+        maxTokens: 120,
+        messages: [
+          { role: 'system', content: req.system },
+          { role: 'user', content: req.user },
+        ],
+      },
+      AbortSignal.any([AbortSignal.timeout(45_000), req.signal]),
+    );
+    return r.text;
+  };
   handle(
     'ai:chat',
     z.tuple([
@@ -3485,17 +3513,29 @@ function registerIpc(): void {
         model: req.model,
         mode: req.agent ? (req.mode ?? 'agent') : undefined,
       });
+      // "Avance de la IA": a cheap model tells in plain words what the work is doing.
+      const narrator = prefs().progressNotes
+        ? new ProgressNarrator({
+            goal: req.prompt,
+            lang: req.uiLang ?? (app.getLocale().startsWith('en') ? 'en' : 'es'),
+            pickModel: progressModel,
+            complete: progressComplete,
+            emit: (text) => send(w, { type: 'chat', requestId, event: { type: 'progress', text } }),
+          })
+        : null;
       void ai
         .chat(
           id,
           req,
           (_r, event) => {
             agentsBoard().chatEvent(id, event);
+            narrator?.observe(event);
             send(w, { type: 'chat', requestId, event });
           },
           where,
         )
         .finally(() => {
+          narrator?.stop();
           w.requests.delete(id);
           agentsBoard().chatFinished(id);
         });
