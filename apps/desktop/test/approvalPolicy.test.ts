@@ -39,8 +39,11 @@ const TABLE: Row[] = [
   ['write_file', { path: 'AGENTS.md' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
   ['edit_file', { path: '.env' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
   ['edit_file', { path: 'package.json' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
-  // Full access runs commands on its own; auto-approve outside a sandbox does not.
-  ['run_command', { command: 'pnpm test' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
+  // Full access runs commands on its own; auto-approve outside a sandbox only the ones the
+  // risk classifier (1.6a) knows to be harmless.
+  ['run_command', { command: 'pnpm test' }, row('deny', 'deny', 'ask', 'auto', 'auto')],
+  ['run_command', { command: 'node build.js' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
+  ['run_command', { command: 'rm -rf build' }, row('deny', 'deny', 'ask', 'ask', 'auto')],
   ['run_command', { command: 'net user', admin: true }, row('deny', 'deny', 'ask', 'ask', 'ask')],
   ['run_command', { command: 'git push origin main' }, row('deny', 'deny', 'ask', 'ask', 'ask')],
   ['mail_send', { to: 'a@b.c', subject: 's', text: 't' }, row('deny', 'deny', 'ask', 'ask', 'ask')],

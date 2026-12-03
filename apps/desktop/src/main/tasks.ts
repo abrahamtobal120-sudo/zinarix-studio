@@ -12,7 +12,11 @@ import { dirname, join, resolve } from 'node:path';
 import type { ChatEventView, ChatRequestView, ToolDecision } from '../shared/api.js';
 import {
   afterRestart,
+  bestOfModels,
   branchName,
+  modelShort,
+  type BestOfRef,
+  type TaskBestOfView,
   canTransition,
   clampParallel,
   tailText,
@@ -43,6 +47,7 @@ import { run, runUntrustedGit } from './git.js';
 import { Workspace } from './workspace.js';
 import { sandboxCaps, sandboxPaths } from './sandbox/sandbox.js';
 import type { SandboxCaps } from '../shared/sandbox.js';
+import { boardApproval } from '../shared/agentsBoard.js';
 
 /** What the manager needs from AiService (an interface, so tests can fake it). */
 export interface TaskRunner {
@@ -132,8 +137,32 @@ export class TaskManager {
     };
   }
 
+  /**
+   * 1.3a "Resolver con varios modelos": the same prompt to 2–4 models, each one a normal task
+   * in its own worktree and branch, all from the same base commit. They share a group id (the
+   * board shows them as one card) and go through the queue like any task.
+   */
+  async bestOfN(req: TaskBestOfView & { folder: string }): Promise<TaskView[]> {
+    const models = bestOfModels(req.models);
+    const group = randomUUID();
+    const out: TaskView[] = [];
+    // The first one checks the repository and resolves the base; the rest reuse its commit,
+    // so a branch that moves meanwhile cannot give them different starting points.
+    for (const [i, model] of models.entries()) {
+      const base = out[0]?.baseCommit ?? req.base;
+      const t = await this.create(
+        { ...req, base, model },
+        { group, index: i + 1, of: models.length },
+      );
+      if (out[0]) t.baseRef = out[0].baseRef;
+      out.push(t);
+    }
+    this.changed();
+    return out;
+  }
+
   /** Creates a task: checks the repository and the base, then queues it. */
-  async create(req: TaskCreateView & { folder: string }): Promise<TaskView> {
+  async create(req: TaskCreateView & { folder: string }, bestOf?: BestOfRef): Promise<TaskView> {
     const prompt = req.prompt.trim();
     if (!prompt) throw new Error('La tarea necesita una descripción.');
     const top = (
@@ -154,13 +183,15 @@ export class TaskManager {
     const t: TaskView = {
       id,
       prompt,
-      title: taskTitle(prompt),
+      // Best of N: every run says which model it is (the branch too, so `git branch` tells).
+      title:
+        bestOf && req.model ? `${taskTitle(prompt)} · ${modelShort(req.model)}` : taskTitle(prompt),
       state: 'queued',
       model: req.model,
       mode: req.mode === 'auto' ? 'auto' : 'agent',
       repo,
       path: join(this.o.dir, repoKey, id.slice(0, 8)),
-      branch: branchName(prompt, id),
+      branch: branchName(bestOf && req.model ? `${modelShort(req.model)} ${prompt}` : prompt, id),
       baseRef,
       baseCommit,
       createdAt: Date.now(),
@@ -172,6 +203,7 @@ export class TaskManager {
       pending: [],
       copyChanges: req.copyChanges,
       setup: req.setup,
+      ...(bestOf ? { bestOf } : {}),
     };
     this.tasks.push(t);
     this.changed();
@@ -730,7 +762,9 @@ export class TaskManager {
           this.o.notify?.('Una tarea te hace una pregunta', `${t.title}: ${q.question}`);
           break;
         }
-        t.pending.push({ id: ev.id, name: ev.name, detail: approvalDetail(ev) });
+        // 1.1d: the same "Always" rule as the chat (approvalPolicy), so the board and the
+        // panel offer it only when the agent would honour it.
+        t.pending.push(boardApproval(ev.id, ev.name, ev.args, ev.preview, approvalDetail(ev)));
         if (t.state === 'working') transition(t, 'waiting');
         this.o.notify?.('Una tarea espera tu aprobación', `${t.title}: ${ev.name}`);
         break;

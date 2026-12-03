@@ -1,0 +1,12 @@
+{
+  "name": "Zinarix Native",
+  "version": "0.1.0",
+  "description": "A plugin in Zinarix's own format, with inline hooks and MCP servers",
+  "author": "Zinarix tests",
+  "hooks": {
+    "PreToolUse": [{ "matcher": "Bash", "command": "node ${ZINARIX_PLUGIN_ROOT}/check.mjs" }]
+  },
+  "mcpServers": {
+    "native-db": { "command": "node", "args": ["${ZINARIX_PLUGIN_ROOT}/db.mjs"] }
+  }
+}

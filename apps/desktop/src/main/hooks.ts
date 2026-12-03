@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join } from 'node:path';
 import {
   EMPTY_KIT,
   KIT_DIRS,
@@ -142,10 +142,13 @@ function readKit(r: Reader, base: string, hooks: boolean): AgentKit {
 export function loadKit(
   ws: Workspace | undefined,
   userRoot: string | null = userKitRoot(),
+  /** 4.3a: what the installed plugins add (after the project and the user: they win a clash). */
+  plugins?: AgentKit,
 ): AgentKit {
   const parts: AgentKit[] = [];
   if (ws) parts.push(readKit(projectReader(ws), '', true));
   if (userRoot) parts.push(readKit(userReader(userRoot), userRoot, true));
+  if (plugins) parts.push(plugins);
   if (!parts.length) return EMPTY_KIT;
   return {
     agents: dedupe(parts.flatMap((p) => p.agents)),
@@ -225,13 +228,19 @@ export function skillFiles(ws: Workspace | undefined, dir: string): string[] {
   const walk = (r: Reader, rel: string, depth: number) => {
     for (const e of r.list(rel)) {
       if (out.length >= 60) return;
-      const p = `${rel}/${e.name}`;
+      const p = rel ? `${rel}/${e.name}` : e.name;
       if (e.dir) {
-        if (depth < 3) walk(r, p, depth + 1);
-      } else if (!/^skill\.md$/i.test(e.name)) out.push(r.show(p));
+        if (depth < 3 && e.name !== 'node_modules' && !e.name.startsWith('.'))
+          walk(r, p, depth + 1);
+      } else if (!/^(skill|power)\.md$/i.test(e.name)) out.push(r.show(p));
     }
   };
   const user = userKitRoot();
+  // 4.3a: a plugin's skill (absolute folder outside ~/.zinarix): its own files.
+  if (isAbsolute(dir) && !dir.startsWith(user)) {
+    walk(userReader(dir), '', 0);
+    return out;
+  }
   if (dir.startsWith(user)) {
     const rel = dir
       .slice(user.length)
@@ -261,6 +270,7 @@ export function runHook(
       // Hooks written for Claude Code read this one.
       CLAUDE_PROJECT_DIR: cwd,
       ZINARIX_HOOK_EVENT: hook.event,
+      ...hook.env,
     };
     // PowerShell -Command exits 0/1, not the program's code: pass the real one on (exit 2 blocks).
     const script = isWin

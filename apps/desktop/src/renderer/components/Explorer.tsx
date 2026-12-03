@@ -1,4 +1,4 @@
-import { diskPath } from '../diskPath';
+import { workspaceDiskPath } from '../diskPath';
 import {
   useCallback,
   useEffect,
@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { DirEntry } from '../../shared/api';
+import type { DirEntry, WorkspaceFolder } from '../../shared/api';
 import { t } from '../i18n';
 import { confirmDialog } from '../confirm';
 import {
@@ -49,7 +49,8 @@ const openInStudio = (path: string) =>
 /** Letters typed within this time form one search ("re" finds "readme.md"). */
 const TYPEAHEAD_MS = 700;
 
-type FileRow = { e: DirEntry; depth: number; parent: string };
+/** `root`: the row of one folder of a multi-root window (0B.5). */
+type FileRow = { e: DirEntry; depth: number; parent: string; root?: WorkspaceFolder };
 type Row =
   | FileRow
   /** A folder that could not be read. */
@@ -62,11 +63,30 @@ type Row =
 /** A failed operation: under the row `after` (a path), or at the top of the tree when null. */
 type OpError = { after: string | null; depth: number; msg: string };
 
-const depthOfChildren = (dir: string) => (dir ? dir.split('/').length : 0);
+/**
+ * Depth of the rows inside `dir`. With several folders (0B.5) every folder has a row of its
+ * own at the top, so the first folder's entries go one level deeper; an added folder's paths
+ * already start with their "@name" segment.
+ */
+const depthIn = (dir: string, extras: ReadonlySet<string>): number => {
+  const segs = dir ? dir.split('/').length : 0;
+  if (!extras.size) return segs;
+  return extras.has(dir.split('/')[0]!) ? segs : segs + 1;
+};
 
 export function Explorer() {
   const workspace = useStore((s) => s.workspace);
   const ROW = useStore((s) => targetRowHeight(ROW_BASE, s.prefs));
+  const root = workspace?.root;
+  // 0B.5: the window's folders; more than one = a row per folder at the top of the tree.
+  const folders = useMemo(() => workspace?.folders ?? [], [workspace?.folders]);
+  const multi = folders.length > 1;
+  const folderKey = folders.map((f) => f.prefix).join('\n');
+  const extras = useMemo(
+    () => new Set(folders.flatMap((f) => (f.prefix ? [f.prefix] : []))),
+    [folders],
+  );
+  const depthOfChildren = (dir: string) => depthIn(dir, extras);
   const fsVersion = useStore((s) => s.fsVersion);
   const active = useStore((s) => s.active);
   // Search lives in the Explorer: sidebar 'search' is the Explorer with its search box open.
@@ -126,13 +146,34 @@ export function Explorer() {
     }
   }, []);
 
+  // A new folder: the tree starts over. Only the root counts (the same folder announced again,
+  // e.g. after a commit changes the branch, keeps what is open).
   useEffect(() => {
     setChildren({});
     setLoadErr({});
     setOpErr(null);
     setOpen(new Set(['']));
-    if (workspace) void load('');
-  }, [workspace, load]);
+    if (root) void load('');
+  }, [root, load]);
+
+  // 0B.5: a folder added to the window shows up open; a removed one leaves the tree.
+  const seenFolders = useRef<string>('');
+  useEffect(() => {
+    const now = folderKey.split('\n').filter(Boolean);
+    const before = new Set(seenFolders.current.split('\n').filter(Boolean));
+    seenFolders.current = folderKey;
+    const added = now.filter((p) => !before.has(p));
+    const gone = [...before].filter((p) => !now.includes(p));
+    if (added.length) {
+      setOpen((o) => new Set([...o, ...added]));
+      for (const p of added) void load(p);
+    }
+    if (gone.length) {
+      const drop = (k: string) => gone.some((g) => k === g || k.startsWith(`${g}/`));
+      setChildren((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !drop(k))));
+      setOpen((o) => new Set([...o].filter((k) => !drop(k))));
+    }
+  }, [folderKey, load]);
 
   // Re-read every expanded folder when the file system changes (not when folders are toggled).
   const reloadOpen = useEffectEvent(() => {
@@ -168,10 +209,22 @@ export function Explorer() {
       }
     };
     if (opErr && opErr.after === null) rows.push({ op: opErr.msg, depth: 0 });
-    walk('', 0);
+    if (folders.length > 1) {
+      // 0B.5: one row per folder (its path is "" for the first one, "@name" for the others).
+      for (const f of folders) {
+        rows.push({
+          e: { name: f.name, path: f.prefix, dir: true },
+          depth: 0,
+          parent: '',
+          root: f,
+        });
+        if (opErr?.after === f.prefix && f.prefix) rows.push({ op: opErr.msg, depth: opErr.depth });
+        if (open.has(f.prefix)) walk(f.prefix, 1);
+      }
+    } else walk('', 0);
     const items = rows.filter((r): r is FileRow => 'e' in r);
     return { rows, items, itemIndex: new Map(items.map((r, i) => [r.e.path, i])) };
-  }, [children, open, loadErr, opErr]);
+  }, [children, open, loadErr, opErr, folders]);
 
   if (!workspace) {
     return (
@@ -257,7 +310,7 @@ export function Explorer() {
   /** The path of an entry to the clipboard: inside the project, or the full one on disk. */
   const copyPath = (entry: DirEntry, relative: boolean) => {
     void navigator.clipboard
-      .writeText(relative ? entry.path : diskPath(workspace.root, entry.path))
+      .writeText(relative ? entry.path : workspaceDiskPath(workspace, entry.path))
       .then(
         () => toast(t('copied')),
         () => {},
@@ -285,7 +338,43 @@ export function Explorer() {
     }
   };
 
-  const menuItems = (entry: DirEntry | null): MenuItem[] => [
+  /** The folder row an entry is, in a multi-root window (null: an ordinary entry). */
+  const folderOf = (entry: DirEntry | null) =>
+    multi && entry?.dir ? (folders.find((f) => f.prefix === entry.path) ?? null) : null;
+
+  const removeFolder = async (f: WorkspaceFolder) => {
+    if (!(await confirmDialog(t('wsRemoveFolderConfirm', { name: f.name })))) return;
+    try {
+      for (const tab of getState().tabs)
+        if (tab.path.startsWith(`${f.prefix}/`)) await closeTab(tab.path);
+      await api().workspace.removeFolder(f.name);
+    } catch (e) {
+      toast(errText(e));
+    }
+  };
+
+  const addFolder = () =>
+    void api()
+      .workspace.addFolder()
+      .catch((e: unknown) => toast(errText(e)));
+
+  const menuItems = (entry: DirEntry | null): MenuItem[] => {
+    const f = folderOf(entry);
+    if (f)
+      return [
+        { label: t('newFile'), onSelect: () => void create('file', entry) },
+        { label: t('newFolder'), onSelect: () => void create('dir', entry) },
+        { separator: true },
+        { label: t('copyPath'), onSelect: () => copyPath(entry!, false) },
+        { label: t('revealInFolder'), onSelect: () => void api().workspace.reveal(entry!.path) },
+        { separator: true },
+        { label: `${t('wsAddFolder')}…`, onSelect: addFolder },
+        ...(f.prefix ? [{ label: t('wsRemoveFolder'), onSelect: () => void removeFolder(f) }] : []),
+      ];
+    return entryMenu(entry);
+  };
+
+  const entryMenu = (entry: DirEntry | null): MenuItem[] => [
     { label: t('newFile'), onSelect: () => void create('file', entry) },
     { label: t('newFolder'), onSelect: () => void create('dir', entry) },
     ...(entry
@@ -301,7 +390,10 @@ export function Explorer() {
             onSelect: () => void api().workspace.reveal(entry.path),
           },
         ] satisfies MenuItem[])
-      : []),
+      : ([
+          { separator: true },
+          { label: `${t('wsAddFolder')}…`, onSelect: addFolder },
+        ] satisfies MenuItem[])),
   ];
 
   // Roving tabindex: only one row is in the Tab order.
@@ -374,9 +466,11 @@ export function Explorer() {
         else if (items[i + 1]?.parent === e.path) go(i + 1);
         break;
       case 'ArrowLeft': {
-        const parent = items[i]?.parent ?? '';
+        const row = items[i];
+        const parent = row?.parent ?? '';
         if (e.dir && open.has(e.path)) toggle(e.path);
-        else if (parent) focusRow(parent);
+        // With several folders the first folder's top entries go up to its row ("").
+        else if (!row?.root && (parent || multi)) focusRow(parent);
         break;
       }
       case 'Enter':
@@ -385,10 +479,10 @@ export function Explorer() {
         else activate(e);
         break;
       case 'F2':
-        void rename(e);
+        if (!folderOf(e)) void rename(e);
         break;
       case 'Delete':
-        void remove(e);
+        if (!folderOf(e)) void remove(e);
         break;
       default: {
         // Shift+F10 and the menu key go on to the ContextMenu around the explorer.
@@ -475,6 +569,7 @@ export function Explorer() {
         );
       const { e, depth } = r;
       const i = itemIndex.get(e.path) ?? 0;
+      const rootRow = r.root;
       return (
         <div
           key={e.path}
@@ -483,9 +578,10 @@ export function Explorer() {
           aria-level={depth + 1}
           aria-expanded={e.dir ? open.has(e.path) : undefined}
           aria-selected={e.path === selected}
-          className={`tree-row ${e.path === active ? 'active' : ''} ${e.path === selected ? 'selected' : ''}`}
+          className={`tree-row ${rootRow ? 'tree-root' : ''} ${e.path === active ? 'active' : ''} ${e.path === selected ? 'selected' : ''}`}
           style={{ top: at * ROW, ...indent(depth) }}
-          title={e.path}
+          title={rootRow ? rootRow.path : e.path}
+          data-folder={rootRow ? rootRow.name : undefined}
           tabIndex={r === current ? 0 : -1}
           onFocus={() => setFocused(e.path)}
           onClick={() => activate(e)}
@@ -543,6 +639,12 @@ export function Explorer() {
                 aria-label={t('newFolder')}
                 icon={<Icon name="folderPlus" size={15} />}
                 onClick={() => void create('dir', null)}
+              />
+              <IconButton
+                size="sm"
+                aria-label={`${t('wsAddFolder')}…`}
+                icon={<Icon name="plus" size={15} />}
+                onClick={addFolder}
               />
               <IconButton
                 size="sm"

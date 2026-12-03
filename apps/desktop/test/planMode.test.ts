@@ -124,19 +124,21 @@ describe('plan mode', () => {
 });
 
 describe('auto-approve mode', () => {
-  it('edits project files without asking, but still asks for commands', async () => {
+  it('edits project files and runs safe commands without asking; other commands ask', async () => {
     const { done, asked } = run('auto', [
       [
         { name: 'edit_file', args: { path: 'src/a.ts', old_string: '1', new_string: '3' } },
         { name: 'write_file', args: { path: 'src/b.ts', content: 'b' } },
+        // 1.6a: the risk classifier knows this one is harmless.
         { name: 'run_command', args: { command: 'node --version' } },
+        { name: 'run_command', args: { command: 'node build.js' } },
       ],
       [],
     ]);
     await done;
     expect(file()).toBe('export const a = 3;\n');
     expect(readFileSync(join(root, 'src/b.ts'), 'utf8')).toBe('b');
-    expect(asked).toEqual(['c3']);
+    expect(asked).toEqual(['c4']);
   });
 
   it('still asks for files that can run code or hold secrets', async () => {

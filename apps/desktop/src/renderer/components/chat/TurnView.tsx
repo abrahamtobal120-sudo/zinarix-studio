@@ -27,17 +27,23 @@ import './turns.css';
 export const ReasoningBlock = memo(function ReasoningBlock({
   text,
   live,
+  folded = false,
 }: {
   text: string;
   live: boolean;
+  /** "Avance de la IA" tells the progress: the raw steps and commands stay closed. */
+  folded?: boolean;
 }) {
-  const [open, setOpen] = useState(live);
+  const [open, setOpen] = useState(live && !folded);
   const [full, setFull] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   useEffect(() => {
-    if (live) setOpen(true);
-  }, [live]);
+    if (live && !folded) setOpen(true);
+  }, [live, folded]);
+  useEffect(() => {
+    if (folded) setOpen(false);
+  }, [folded]);
   useEffect(() => {
     const el = body.current;
     if (el && live && stick.current) el.scrollTop = el.scrollHeight;
@@ -50,7 +56,8 @@ export const ReasoningBlock = memo(function ReasoningBlock({
       onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
     >
       <summary>
-        <Icon name="thinking" size={13} /> {live ? t('thinkingLive') : t('thinking')}
+        <Icon name="thinking" size={13} />{' '}
+        {folded ? t('progressSteps') : live ? t('thinkingLive') : t('thinking')}
         <span className="turn-reasoning-count">
           · {words} {t('reasoningWords')}
         </span>
@@ -69,6 +76,40 @@ export const ReasoningBlock = memo(function ReasoningBlock({
         {full ? t('reasoningLess') : t('reasoningMore')}
       </button>
     </details>
+  );
+});
+
+/**
+ * "Avance de la IA": the last plain sentence of what the work is doing (live region, so screen
+ * readers hear it), with the earlier ones folded under it.
+ */
+const ProgressBlock = memo(function ProgressBlock({
+  notes,
+  live,
+}: {
+  notes: readonly string[];
+  live: boolean;
+}) {
+  const last = notes[notes.length - 1]!;
+  const before = notes.slice(0, -1);
+  return (
+    <div className={`turn-progress ${live ? 'live' : ''}`}>
+      <div className="turn-progress-now" role="status" aria-live="polite">
+        <Icon name="sparkle" size={13} /> <strong>{t('progressTitle')}:</strong> {last}
+      </div>
+      {before.length > 0 && (
+        <details className="turn-progress-before">
+          <summary>
+            {t('progressTitle')} · {before.length}
+          </summary>
+          <ol>
+            {before.map((n, i) => (
+              <li key={i}>{n}</li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </div>
   );
 });
 
@@ -142,6 +183,7 @@ function TurnBody({
       className={`turn ${turn.role}`}
       aria-label={turnLabel(turn, defaultModel)}
       tabIndex={-1}
+      data-turn-id={turn.id}
     >
       {turn.role === 'user' ? (
         <>
@@ -192,10 +234,12 @@ function TurnBody({
               <Icon name="warning" size={13} /> {n}
             </div>
           ))}
+          {!!turn.progress?.length && <ProgressBlock notes={turn.progress} live={live} />}
           {turn.reasoning && (
             <ReasoningBlock
               text={turn.reasoning}
               live={live && !turn.parts?.some((p) => p.kind === 'text' && p.text)}
+              folded={!!turn.progress?.length}
             />
           )}
           {(turn.parts ?? []).map((p, j) =>

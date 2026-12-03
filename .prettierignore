@@ -8,3 +8,7 @@ evals/results
 
 # State the app writes itself (Modo Fases): not hand-edited.
 .zinarix/
+
+# Copies of other programs' files (VS Code / Cursor settings, a plugin): kept as those programs write them.
+apps/desktop/test/fixtures/import-editors/
+apps/desktop/test/fixtures/plugins/

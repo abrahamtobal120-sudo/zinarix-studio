@@ -1,7 +1,9 @@
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, stat } from 'node:fs/promises';
-import { dirname, isAbsolute, relative, resolve } from 'node:path';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { ToolDefinition } from '@omni/shared';
 import {
   EDITABLE_EXT,
@@ -13,12 +15,29 @@ import {
   flattenOnWhite,
   formatOf,
   autoEdit,
+  aiEditedName,
+  featherMask,
   isIdentity,
+  maskFromBox,
+  mergeByMask,
   outputSize,
+  providerMask,
   resizeImage,
   type ImageFormat,
   type Rgba,
 } from '../../shared/imageEdit.js';
+import { formatEstimate } from '../../shared/mediaGen.js';
+import type { GenModelView, GenRequest } from '../../shared/mediaGen.js';
+import { CLOUD_IMAGE_MODELS } from '../../shared/imageCloud.js';
+import {
+  isUpscaleFactor,
+  upscaleIssue,
+  upscaledName,
+  type UpscaleFactor,
+} from '../../shared/upscale.js';
+import type { ImageCloudService } from './imageCloud.js';
+import type { MediaService } from './media.js';
+import type { UpscaleService } from './upscale.js';
 import {
   BG_MODELS,
   applyMask,
@@ -45,6 +64,12 @@ const MAX_FILE = 200 * 1024 * 1024;
 export class ImageService {
   /** Fase 1B: background removal on this PC (set by main.ts). */
   bg?: BgRemoveService;
+  /** Fase 1B: "Mejorar resolución" on this PC (Real-ESRGAN). */
+  sr?: UpscaleService;
+  /** Fase 1B: the cloud option (Replicate) for background removal and upscaling. */
+  cloud?: ImageCloudService;
+  /** Fase 1C: the image models that edit a picture from a description (edit_image). */
+  media?: MediaService;
 
   constructor(private readonly ffmpegPath: () => string | null) {}
 
@@ -307,7 +332,12 @@ export const IMAGE_TOOLS: ToolDefinition[] = [
       properties: {
         path: { type: 'string', description: 'Picture (png, jpg, webp or bmp)' },
         out: { type: 'string', description: 'Where to save (optional; .png keeps transparency)' },
-        model: { type: 'string', enum: ['fast', 'precise'], description: 'Default fast' },
+        model: {
+          type: 'string',
+          enum: ['fast', 'precise', 'cloud'],
+          description:
+            'Default fast. "cloud" uses Bria RMBG 2.0 on Replicate (best edges; the picture is uploaded and the user’s Replicate account pays)',
+        },
         background: {
           type: 'string',
           description: 'Optional solid colour behind the subject, "#rrggbb"',
@@ -317,12 +347,64 @@ export const IMAGE_TOOLS: ToolDefinition[] = [
       required: ['path'],
     },
   },
+  {
+    name: 'image_upscale',
+    description:
+      'Make a picture of the project 2 or 4 times bigger with an AI upscaler that adds detail instead of blur (Real-ESRGAN). engine "local" (default) runs ON THIS PC, free, nothing is uploaded (a few seconds to a few minutes for big pictures); engine "cloud" uses Replicate (the user’s Replicate account pays; the picture is uploaded), stronger on faces with faces=true. Saves a PNG next to it ("name-x2.png" / "name-x4.png") unless "out" says otherwise. The result may be at most 12000 px on a side and 50 megapixels. The user approves each call.',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Picture (png, jpg, webp or bmp)' },
+        scale: { type: 'integer', enum: [2, 4], description: 'Default 2' },
+        out: { type: 'string', description: 'Where to save (optional, .png / .jpg / .webp)' },
+        engine: { type: 'string', enum: ['local', 'cloud'], description: 'Default local' },
+        faces: { type: 'boolean', description: 'cloud only: also restore faces' },
+      },
+      required: ['path'],
+    },
+  },
+  {
+    name: 'edit_image',
+    description:
+      'Change a picture of the project from a description with a connected image model that edits ("change the sky to a sunset", "remove the person on the left", "make it look like a watercolour"). "mask" limits the change to a zone: a box {x, y, w, h} in pixels of the picture (see image_info), or the path of a PNG mask of the same size where TRANSPARENT = the zone to change. With a mask, everything outside the zone stays exactly as it was. Saves a PNG next to it ("name-ia.png") unless "out" says otherwise. Costs money on the user’s provider account and the picture is uploaded to it: the user approves each call after seeing the estimated cost. You get back a small preview to check the result.',
+    parameters: {
+      type: 'object',
+      properties: {
+        path: { type: 'string', description: 'Picture to change (png, jpg, webp or bmp)' },
+        prompt: { type: 'string', description: 'What to change, in plain words' },
+        mask: {
+          description:
+            'Optional zone: {x, y, w, h} in pixels, or the path of a PNG mask (transparent = change)',
+          anyOf: [
+            { type: 'string' },
+            {
+              type: 'object',
+              properties: {
+                x: { type: 'integer', minimum: 0 },
+                y: { type: 'integer', minimum: 0 },
+                w: { type: 'integer', minimum: 1 },
+                h: { type: 'integer', minimum: 1 },
+              },
+              required: ['x', 'y', 'w', 'h'],
+            },
+          ],
+        },
+        out: { type: 'string', description: 'Where to save (optional, .png / .jpg / .webp)' },
+        model: {
+          type: 'string',
+          description:
+            'Optional "provider/model" of an image model that edits (e.g. "openai/gpt-image-2"). Omit it to use the first connected one.',
+        },
+      },
+      required: ['path', 'prompt'],
+    },
+  },
 ];
 
 export const IMAGE_TOOL_NAMES = new Set(IMAGE_TOOLS.map((t) => t.name));
 
 export const IMAGE_PROMPT_PART =
-  '- image_info and image_edit: look at and edit pictures of the project (crop, rotate, straighten, resize, light, colour, filters, vignette, auto fix). image_edit saves a copy unless "out" says otherwise; tell the user the path. image_remove_bg cuts out the subject on this PC (transparent PNG or a solid colour behind); look at the preview it returns. For pictures that do not exist yet use generate_image.';
+  '- image_info and image_edit: look at and edit pictures of the project (crop, rotate, straighten, resize, light, colour, filters, vignette, auto fix). image_edit saves a copy unless "out" says otherwise; tell the user the path. image_remove_bg cuts out the subject on this PC (transparent PNG or a solid colour behind; model "cloud" uses Replicate); look at the preview it returns. image_upscale makes a picture 2× or 4× bigger with real detail (on this PC by default). edit_image changes a picture from a description with an AI model (costs money; give a mask box to change only one zone). For pictures that do not exist yet use generate_image.';
 
 /** A path of the project (relative or absolute), refused when it leaves the project. */
 export function projectPath(root: string, p: unknown): string {
@@ -366,8 +448,8 @@ function cutoutTarget(
     throw new Error('Only png, jpg, webp and bmp pictures can be cut out.');
   if (a.background !== undefined && !parseHex(a.background))
     throw new Error('"background" must be a colour like "#ffffff".');
-  if (a.model !== undefined && !isBgModelId(a.model))
-    throw new Error('"model" must be "fast" or "precise".');
+  if (a.model !== undefined && a.model !== 'cloud' && !isBgModelId(a.model))
+    throw new Error('"model" must be "fast", "precise" or "cloud".');
   const out =
     typeof a.out === 'string' && a.out.trim() ? projectPath(root, a.out) : cutoutName(src);
   const f = formatOf(out);
@@ -401,19 +483,55 @@ export function imagePreview(
     if (!root) return { error: 'No folder is open in the editor.' };
     try {
       const t = cutoutTarget(root, a);
-      const model = a.model === 'precise' ? 'preciso' : 'rápido';
+      const cloud = a.model === 'cloud';
+      const model = cloud
+        ? `${CLOUD_IMAGE_MODELS.removeBg.label} en Replicate`
+        : a.model === 'precise'
+          ? 'preciso'
+          : 'rápido';
       const colour = parseHex(a.background)
         ? `fondo ${String(a.background)}`
         : 'fondo transparente';
       return {
-        risk: t.replaces ? 'high' : 'medium',
+        risk: t.replaces || cloud ? 'high' : 'medium',
         action: `quitar el fondo de ${rel(root, t.src)} → ${rel(root, t.out)}`,
-        warning: t.replaces
-          ? `Se reemplaza ${rel(root, t.out)} (no se puede deshacer desde el chat).`
-          : 'Se hace en esta PC (la foto no se sube) y se guarda una copia nueva; el original no cambia.',
+        warning: [
+          t.replaces
+            ? `Se reemplaza ${rel(root, t.out)} (no se puede deshacer desde el chat).`
+            : 'Se guarda una copia nueva; el original no cambia.',
+          cloud
+            ? 'La foto se sube a Replicate y el uso se cobra a tu cuenta de Replicate.'
+            : 'Se hace en esta PC: la foto no se sube.',
+        ].join(' '),
         command: `modelo ${model}, ${colour}${a.trim === true ? ', recortar al sujeto' : ''}`,
         path: rel(root, t.out),
-        ...(t.replaces ? {} : { allowKey: 'image_edit:new' }),
+        ...(t.replaces || cloud ? {} : { allowKey: 'image_edit:new' }),
+      };
+    } catch (err) {
+      return { error: (err as Error).message };
+    }
+  }
+  if (name === 'image_upscale') {
+    if (!root) return { error: 'No folder is open in the editor.' };
+    try {
+      const t = upscaleTarget(root, a);
+      const cloud = a.engine === 'cloud';
+      return {
+        risk: t.replaces || cloud ? 'high' : 'medium',
+        action: `mejorar la resolución ×${t.k} de ${rel(root, t.src)} → ${rel(root, t.out)}`,
+        warning: [
+          t.replaces
+            ? `Se reemplaza ${rel(root, t.out)} (no se puede deshacer desde el chat).`
+            : 'Se guarda una copia nueva; el original no cambia.',
+          cloud
+            ? 'La foto se sube a Replicate y el uso se cobra a tu cuenta de Replicate.'
+            : 'Se hace en esta PC: la foto no se sube y no cuesta nada.',
+        ].join(' '),
+        command: cloud
+          ? `${CLOUD_IMAGE_MODELS.upscale.label} en Replicate${a.faces === true ? ', con caras' : ''}`
+          : 'Real-ESRGAN en esta PC',
+        path: rel(root, t.out),
+        ...(t.replaces || cloud ? {} : { allowKey: 'image_edit:new' }),
       };
     } catch (err) {
       return { error: (err as Error).message };
@@ -448,6 +566,130 @@ export function imagePreview(
   }
 }
 
+/** Where image_upscale writes, and the factor. */
+function upscaleTarget(
+  root: string,
+  a: Record<string, unknown>,
+): { src: string; out: string; replaces: boolean; k: UpscaleFactor } {
+  const src = projectPath(root, a.path);
+  const ext = src.split('.').pop()?.toLowerCase() ?? '';
+  if (!EDITABLE_EXT.has(ext))
+    throw new Error('Only png, jpg, webp and bmp pictures can be upscaled.');
+  const k = a.scale === undefined ? 2 : a.scale;
+  if (!isUpscaleFactor(k)) throw new Error('"scale" must be 2 or 4.');
+  if (a.engine !== undefined && a.engine !== 'local' && a.engine !== 'cloud')
+    throw new Error('"engine" must be "local" or "cloud".');
+  const out =
+    typeof a.out === 'string' && a.out.trim() ? projectPath(root, a.out) : upscaledName(src, k);
+  if (!formatOf(out)) throw new Error('"out" must end in .png, .jpg or .webp.');
+  return { src, out, replaces: existsSync(out), k };
+}
+
+/** Where edit_image writes. */
+function aiEditTarget(
+  root: string,
+  a: Record<string, unknown>,
+): { src: string; out: string; replaces: boolean } {
+  const src = projectPath(root, a.path);
+  const ext = src.split('.').pop()?.toLowerCase() ?? '';
+  if (!EDITABLE_EXT.has(ext))
+    throw new Error('Only png, jpg, webp and bmp pictures can be edited.');
+  if (typeof a.prompt !== 'string' || !a.prompt.trim()) throw new Error('"prompt" is required.');
+  if (a.prompt.length > 4000) throw new Error('"prompt" is too long (4000 characters at most).');
+  const m = a.mask;
+  if (m !== undefined && typeof m !== 'string') {
+    const b = m as Record<string, unknown> | null;
+    if (!b || !['x', 'y', 'w', 'h'].every((k) => typeof b[k] === 'number'))
+      throw new Error('"mask" must be a box {x, y, w, h} or the path of a PNG mask.');
+    if (!((b.w as number) >= 1 && (b.h as number) >= 1))
+      throw new Error('The mask box must be at least 1 × 1 px.');
+  } else if (typeof m === 'string' && !/\.png$/i.test(m)) {
+    throw new Error('A mask file must be a .png (transparent = the zone to change).');
+  }
+  const out =
+    typeof a.out === 'string' && a.out.trim() ? projectPath(root, a.out) : aiEditedName(src);
+  if (!formatOf(out)) throw new Error('"out" must end in .png, .jpg or .webp.');
+  return { src, out, replaces: existsSync(out) };
+}
+
+/** The image model edit_image uses: the one asked for, else the first connected that edits. */
+export async function editModel(
+  media: MediaService,
+  asked: unknown,
+): Promise<GenModelView | { error: string }> {
+  const all = (await media.models()).filter((m) => m.kind === 'image' && m.edit);
+  if (typeof asked === 'string' && asked.trim()) {
+    const [provider, ...rest] = asked.trim().split('/');
+    const m = all.find((x) => x.provider === provider && x.id === rest.join('/'));
+    return (
+      m ?? {
+        error: `"${asked}" is not an image model that edits. Available: ${all.map((x) => `${x.provider}/${x.id}`).join(', ')}.`,
+      }
+    );
+  }
+  const m =
+    all.find((x) => x.connected && x.priced && x.mask) ??
+    all.find((x) => x.connected && x.priced) ??
+    all.find((x) => x.connected);
+  return (
+    m ?? {
+      error: `No image model that edits is connected. Ask the user to connect ${[...new Set(all.map((x) => x.providerName))].join(' or ')} in Settings → Providers.`,
+    }
+  );
+}
+
+const editRequest = (m: GenModelView, prompt: string): GenRequest => ({
+  kind: 'image',
+  provider: m.provider,
+  model: m.id,
+  prompt: prompt.trim(),
+});
+
+/**
+ * Approval cards that need to look something up: edit_image shows the model and its estimated
+ * cost. The rest go through the synchronous imagePreview.
+ */
+export async function imagePreviewAsync(
+  images: ImageService | undefined,
+  name: string,
+  a: Record<string, unknown>,
+  root: string | undefined,
+): Promise<SystemPreview | { error: string } | null> {
+  if (name !== 'edit_image') return imagePreview(name, a, root);
+  if (!root) return { error: 'No folder is open in the editor.' };
+  if (!images?.media) return { error: 'Image models are not available.' };
+  try {
+    const t = aiEditTarget(root, a);
+    const m = await editModel(images.media, a.model);
+    if ('error' in m) return { error: m.error };
+    const est = images.media.estimate(editRequest(m, String(a.prompt)));
+    const zone =
+      a.mask === undefined
+        ? 'toda la imagen'
+        : typeof a.mask === 'string'
+          ? `zona de la máscara ${String(a.mask)}`
+          : (() => {
+              const b = a.mask as { x: number; y: number; w: number; h: number };
+              return `solo la zona ${Math.round(b.w)}×${Math.round(b.h)} en (${Math.round(b.x)}, ${Math.round(b.y)})`;
+            })();
+    return {
+      risk: 'high',
+      action: `editar con IA ${rel(root, t.src)} → ${rel(root, t.out)} (${m.providerName} · ${m.label})`,
+      warning: [
+        est.usd === null
+          ? `${m.providerName} no publica un precio por imagen para ${m.label}: no se puede estimar el costo.`
+          : `Costo estimado: ${formatEstimate(est)}.`,
+        `La foto se sube a ${m.providerName} y se cobra a tu cuenta.`,
+        t.replaces ? `Se reemplaza ${rel(root, t.out)}.` : 'El original no cambia.',
+      ].join(' '),
+      command: `${String(a.prompt).trim()} — ${zone}`,
+      path: rel(root, t.out),
+    };
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
+}
+
 export async function runImageTool(
   images: ImageService,
   name: string,
@@ -465,6 +707,8 @@ export async function runImageTool(
     return { ok: false, content: 'No folder is open in the editor.', summary: 'sin carpeta' };
   try {
     if (name === 'image_remove_bg') return await removeBackground(images, a, root, signal);
+    if (name === 'image_upscale') return await upscaleTool(images, a, root, signal);
+    if (name === 'edit_image') return await editImageTool(images, a, root, signal);
     if (name === 'image_info') {
       const abs = projectPath(root, a.path);
       const st = await stat(abs);
@@ -553,16 +797,17 @@ async function removeBackground(
   image?: ComputerShot;
   changed?: string;
 }> {
+  const t = cutoutTarget(root, a);
+  const cloud = a.model === 'cloud';
+  const model = cloud ? 'cloud' : a.model === 'precise' ? 'precise' : 'fast';
   const bg = images.bg;
-  if (!bg?.available)
+  if (cloud ? !images.cloud : !bg?.available)
     return {
       ok: false,
       content: 'Background removal is not available in this installation.',
       summary: 'no disponible',
     };
-  const t = cutoutTarget(root, a);
-  const model = a.model === 'precise' ? 'precise' : 'fast';
-  if (!bg.modelPath(model))
+  if (!cloud && !bg!.modelPath(model as 'fast' | 'precise'))
     return {
       ok: false,
       content:
@@ -573,7 +818,20 @@ async function removeBackground(
     };
   const img = await images.decode(t.src, signal);
   const t0 = Date.now();
-  const mask = await bg.mask(img, model, signal);
+  let mask: Uint8Array;
+  if (cloud) {
+    const up = await uploadable(images, t.src, img, signal);
+    const r = await images.cloud!.run('removeBg', up.bytes, up.mime, {}, signal);
+    const cut = await decodeBytes(images, r.bytes, signal);
+    const a2 =
+      cut.width === img.width && cut.height === img.height
+        ? cut
+        : resizeImage(cut, img.width, img.height);
+    mask = new Uint8Array(img.width * img.height);
+    for (let i = 0; i < mask.length; i++) mask[i] = a2.data[i * 4 + 3]!;
+  } else {
+    mask = await bg!.mask(img, model as 'fast' | 'precise', signal);
+  }
   const share = maskCoverage(mask);
   if (share < 0.002)
     return {
@@ -604,5 +862,214 @@ async function removeBackground(
       width: small.width,
       height: small.height,
     },
+  };
+}
+
+type ToolResult = {
+  ok: boolean;
+  content: string;
+  summary: string;
+  image?: ComputerShot;
+  changed?: string;
+};
+
+/** The picture as a provider takes it: the file itself when PNG / JPEG / WebP, else as PNG. */
+async function uploadable(
+  images: ImageService,
+  src: string,
+  img: Rgba,
+  signal?: AbortSignal,
+): Promise<{ bytes: Uint8Array; mime: string }> {
+  const f = formatOf(src);
+  if (f) {
+    const mime = f === 'jpg' ? 'image/jpeg' : f === 'webp' ? 'image/webp' : 'image/png';
+    return { bytes: new Uint8Array(await readFile(src)), mime };
+  }
+  return { bytes: new Uint8Array(await images.png(img, signal)), mime: 'image/png' };
+}
+
+/** Decodes picture bytes (a provider's answer) through a temporary file. */
+export async function decodeBytes(
+  images: ImageService,
+  bytes: Uint8Array,
+  signal?: AbortSignal,
+): Promise<Rgba> {
+  const dir = join(tmpdir(), `zinarix-img-${randomUUID()}`);
+  await mkdir(dir, { recursive: true });
+  try {
+    const p = join(dir, 'result.bin');
+    await writeFile(p, bytes);
+    return await images.decode(p, signal);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
+/** A small preview of a result for the model to look at (512 px at most). */
+async function previewOf(
+  images: ImageService,
+  img: Rgba,
+  signal?: AbortSignal,
+): Promise<ComputerShot> {
+  const k = Math.min(1, 512 / Math.max(img.width, img.height));
+  const small = k < 1 ? resizeImage(img, img.width * k, img.height * k) : img;
+  const png = await images.png(overChecker(small), signal);
+  return {
+    mediaType: 'image/png' as const,
+    data: png.toString('base64'),
+    width: small.width,
+    height: small.height,
+  };
+}
+
+async function upscaleTool(
+  images: ImageService,
+  a: Record<string, unknown>,
+  root: string,
+  signal?: AbortSignal,
+): Promise<ToolResult> {
+  const t = upscaleTarget(root, a);
+  const cloud = a.engine === 'cloud';
+  const img = await images.decode(t.src, signal);
+  const issue = upscaleIssue(img.width, img.height, t.k);
+  if (issue) return { ok: false, content: issue, summary: 'demasiado grande' };
+  const t0 = Date.now();
+  let out: Rgba;
+  if (cloud) {
+    if (!images.cloud)
+      return { ok: false, content: 'The cloud option is not available.', summary: 'no disponible' };
+    const up = await uploadable(images, t.src, img, signal);
+    const r = await images.cloud.run(
+      'upscale',
+      up.bytes,
+      up.mime,
+      { scale: t.k, faces: a.faces === true },
+      signal,
+    );
+    out = await decodeBytes(images, r.bytes, signal);
+    // Exactly k × (some models round the size).
+    if (out.width !== img.width * t.k || out.height !== img.height * t.k)
+      out = resizeImage(out, img.width * t.k, img.height * t.k);
+  } else {
+    const sr = images.sr;
+    if (!sr?.available)
+      return {
+        ok: false,
+        content: 'Upscaling on this PC is not available in this installation. Try engine "cloud".',
+        summary: 'no disponible',
+      };
+    // The weights ship with the app; a build without them downloads them once (4.9 MB).
+    if (!sr.status().ready) await sr.download();
+    out = await sr.upscale(img, t.k, () => {}, signal);
+  }
+  await images.encode(out, t.out, 95, signal);
+  const secs = ((Date.now() - t0) / 1000).toFixed(1);
+  return {
+    ok: true,
+    content: `Saved ${rel(root, t.out)}: ${img.width} × ${img.height} → ${out.width} × ${out.height} px (×${t.k}, ${cloud ? `${CLOUD_IMAGE_MODELS.upscale.label} on Replicate` : `Real-ESRGAN on this PC`}, ${secs} s).`,
+    summary: `${rel(root, t.out)} · ${out.width}×${out.height}`,
+    changed: t.out,
+    image: await previewOf(images, out, signal),
+  };
+}
+
+/** Longest side sent to an image model (bigger pictures cost more and models do not use it). */
+const AI_EDIT_SIDE = 2048;
+
+async function editImageTool(
+  images: ImageService,
+  a: Record<string, unknown>,
+  root: string,
+  signal?: AbortSignal,
+): Promise<ToolResult> {
+  const media = images.media;
+  if (!media)
+    return { ok: false, content: 'Image models are not available.', summary: 'no disponible' };
+  const t = aiEditTarget(root, a);
+  const m = await editModel(media, a.model);
+  if ('error' in m) return { ok: false, content: m.error, summary: 'modelo no disponible' };
+  const img = await images.decode(t.src, signal);
+  // The zone (255 = change), at the picture's size.
+  let zone: Uint8Array | null = null;
+  if (typeof a.mask === 'string') {
+    const mk = await images.decode(projectPath(root, a.mask), signal);
+    const fit =
+      mk.width === img.width && mk.height === img.height
+        ? mk
+        : resizeImage(mk, img.width, img.height);
+    zone = new Uint8Array(img.width * img.height);
+    for (let i = 0; i < zone.length; i++) zone[i] = fit.data[i * 4 + 3]! < 128 ? 255 : 0;
+  } else if (a.mask && typeof a.mask === 'object') {
+    zone = maskFromBox(
+      img.width,
+      img.height,
+      a.mask as { x: number; y: number; w: number; h: number },
+    );
+  }
+  if (zone && !zone.some((v) => v > 0))
+    return {
+      ok: false,
+      content: 'The mask is empty: nothing to change.',
+      summary: 'máscara vacía',
+    };
+  const k = Math.min(1, AI_EDIT_SIDE / Math.max(img.width, img.height));
+  const sent = k < 1 ? resizeImage(img, img.width * k, img.height * k) : img;
+  let maskPng: Uint8Array | undefined;
+  if (zone && m.mask) {
+    const small =
+      k < 1
+        ? (() => {
+            const g = new Uint8ClampedArray(img.width * img.height * 4);
+            for (let i = 0; i < zone!.length; i++) {
+              g[i * 4] = g[i * 4 + 1] = g[i * 4 + 2] = zone![i]!;
+              g[i * 4 + 3] = 255;
+            }
+            const r = resizeImage(
+              { width: img.width, height: img.height, data: g },
+              sent.width,
+              sent.height,
+            );
+            const z = new Uint8Array(sent.width * sent.height);
+            for (let i = 0; i < z.length; i++) z[i] = r.data[i * 4]!;
+            return z;
+          })()
+        : zone;
+    maskPng = new Uint8Array(
+      await images.png(providerMask(small, sent.width, sent.height), signal),
+    );
+  }
+  const req = editRequest(m, String(a.prompt));
+  const res = await media.generate(`edit_image:${randomUUID()}`, req, root, () => {}, signal, {
+    image: new Uint8Array(await images.png(sent, signal)),
+    ...(maskPng ? { mask: maskPng } : {}),
+  });
+  const got = res.paths[0];
+  if (!got) return { ok: false, content: 'The model returned no picture.', summary: 'sin imagen' };
+  let edited = await images.decode(got, signal);
+  let out: Rgba;
+  if (zone) {
+    // Only the zone changes; a soft edge so the change blends in.
+    const soft = featherMask(
+      zone,
+      img.width,
+      img.height,
+      Math.max(1, Math.round(Math.max(img.width, img.height) * 0.004)),
+    );
+    out = mergeByMask(img, edited, soft);
+  } else {
+    // Same shape as the original: back to its size; another shape stays as the model made it.
+    const same = Math.abs(edited.width / edited.height - img.width / img.height) < 0.02;
+    if (same && (edited.width !== img.width || edited.height !== img.height))
+      edited = resizeImage(edited, img.width, img.height);
+    out = edited;
+  }
+  await images.encode(out, t.out, 95, signal);
+  const notes = res.warnings.length ? ` Notes: ${res.warnings.join(' ')}` : '';
+  return {
+    ok: true,
+    content: `Saved ${rel(root, t.out)} (${out.width} × ${out.height} px) with ${m.provider}/${m.id}${zone ? ', only inside the mask' : ''}. Estimated cost: ${formatEstimate(res.estimate, 'en')}. The model's raw answer is in ${rel(root, got)}. Look at the preview to check it.${notes}`,
+    summary: `${rel(root, t.out)} · ${formatEstimate(res.estimate)}`,
+    changed: t.out,
+    image: await previewOf(images, out, signal),
   };
 }

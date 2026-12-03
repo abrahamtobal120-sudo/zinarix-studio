@@ -44,7 +44,7 @@ export const SCENE3D_TOOLS: ToolDefinition[] = [
       '{op:"set", id, ...same fields}; {op:"delete", id}; {op:"duplicate", id, ...fields for the copy}; ' +
       '{op:"key", id (node or "camera"), prop (node: px py pz rx ry rz sx sy sz intensity; camera: px py pz tx ty tz), t (seconds, default the playhead), v, ease} to animate: put at least two keys per property; ' +
       '{op:"clear_keys", id, prop?, t?}; {op:"camera", position, target, fov}; {op:"scene", width, height, fps, duration, background, transparent}; ' +
-      '{op:"template", template:logo|turntable|orbit, text, color, shape, model, duration} replaces the whole scene. Y is up, units are metres; the ground is y=0 around the origin. ease: ' +
+      '{op:"template", template:logo|turntable|orbit, text, color, shape, model, duration} replaces the whole scene; {op:"physics", ids:[ids or names that move; default every visible shape and model except planes; the other shapes and models stay fixed as obstacles], ground:true (a floor at y=0), start (s), duration (s), bounce 0-1, friction 0-1.5, gravity (m/s², default 9.81), velocity:{id:[vx,vy,vz]}} simulates rigid-body physics (falling, bouncing, stacking, rolling) and bakes it into position/rotation keys of the moving nodes (replacing their earlier position/rotation keys): place the objects in the air first, then call it. Y is up, units are metres; the ground is y=0 around the origin. ease: ' +
       EASES_3D.join(' | ') +
       '. To make a video of it afterwards, use scene3d_render.',
     parameters: {

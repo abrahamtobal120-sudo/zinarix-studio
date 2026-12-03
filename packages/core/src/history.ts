@@ -23,8 +23,85 @@ export interface StoredMessage {
   display: unknown;
 }
 
+/** Filters of the search in every past chat (2.6). Times are ms since the epoch. */
+export interface HistoryFilter {
+  /** Only conversations of this folder. */
+  project?: string;
+  /** Only conversations where this provider/model answered. */
+  model?: string;
+  /** Messages from / until these times. */
+  from?: number;
+  to?: number;
+}
+
+/** One message found by the search in the history. */
+export interface MessageHit {
+  conversation: Conversation;
+  messageId: number;
+  role: 'user' | 'assistant';
+  ts: number;
+  model: string | null;
+  /**
+   * Part of the text around the match; matched words between \u0002 and \u0003 (text search).
+   */
+  snippet: string;
+  /** Position among the user / assistant messages of the conversation (0-based). */
+  position: number;
+  /** bm25 of the text search (lower is better); 0 for hits that come from elsewhere. */
+  rank: number;
+}
+
+/** Start and end markers of a matched word inside `MessageHit.snippet`. */
+export const HIT_OPEN = '\u0002';
+export const HIT_CLOSE = '\u0003';
+
+/**
+ * FTS5 query for what the user typed: every word must appear (as a prefix: "migra" finds
+ * "migración"), accents and case ignored. Operators and quotes are taken as plain words.
+ * `any` joins them with OR instead. '' when there is no word.
+ */
+export function ftsQuery(text: string, any = false): string {
+  const words = text
+    .normalize('NFKC')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .slice(0, 24);
+  return words.map((w) => `"${w}"*`).join(any ? ' OR ' : ' ');
+}
+
 const CONV_COLUMNS = `c.id, c.title, c.created_at AS createdAt, c.updated_at AS updatedAt, c.model, c.project,
   (SELECT COUNT(*) FROM messages m2 WHERE m2.conversation_id = c.id) AS messageCount`;
+
+interface HitRow extends Conversation {
+  messageId: number;
+  role: 'user' | 'assistant';
+  ts: number;
+  msgModel: string | null;
+  snippet: string;
+  rank: number;
+  position: number;
+}
+
+function toHit(r: HitRow): MessageHit {
+  return {
+    conversation: {
+      id: r.id,
+      title: r.title,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+      model: r.model,
+      project: r.project,
+      messageCount: r.messageCount,
+    },
+    messageId: r.messageId,
+    role: r.role,
+    ts: r.ts,
+    model: r.msgModel,
+    snippet: r.snippet ?? '',
+    position: r.position,
+    rank: r.rank,
+  };
+}
 
 /** Conversation history. Messages are stored redacted: history never holds a credential. */
 export class History {
@@ -90,6 +167,207 @@ export class History {
       .all(
         ...(project ? [like, like, project, limit] : [like, like, limit]),
       ) as unknown as Conversation[];
+  }
+
+  /** WHERE parts (and their values) for a filter; `m` is the message, `c` its conversation. */
+  private filterSql(f: HistoryFilter, messages = true): { sql: string; args: (string | number)[] } {
+    const parts: string[] = [];
+    const args: (string | number)[] = [];
+    if (f.project) {
+      parts.push('c.project = ?');
+      args.push(f.project);
+    }
+    if (f.model) {
+      parts.push(
+        '(c.model = ? OR EXISTS (SELECT 1 FROM messages mm WHERE mm.conversation_id = c.id AND mm.model = ?))',
+      );
+      args.push(f.model, f.model);
+    }
+    const ts = messages ? 'm.ts' : 'c.updated_at';
+    if (f.from !== undefined) {
+      parts.push(`${ts} >= ?`);
+      args.push(f.from);
+    }
+    if (f.to !== undefined) {
+      parts.push(messages ? 'm.ts <= ?' : 'c.created_at <= ?');
+      args.push(f.to);
+    }
+    return { sql: parts.length ? ` AND ${parts.join(' AND ')}` : '', args };
+  }
+
+  /**
+   * 2.6: messages whose text has every word of `query` (any of them with `any`), best first,
+   * with the part of the text around the match. Accents and case do not matter.
+   */
+  searchMessages(query: string, filter: HistoryFilter = {}, limit = 60, any = false): MessageHit[] {
+    const match = ftsQuery(query, any);
+    if (!match) return [];
+    const f = this.filterSql(filter);
+    const rows = this.db
+      .prepare(
+        `SELECT ${CONV_COLUMNS}, m.id AS messageId, m.role, m.ts, m.model AS msgModel,
+           snippet(messages_fts, 0, '${HIT_OPEN}', '${HIT_CLOSE}', '…', 28) AS snippet,
+           bm25(messages_fts) AS rank,
+           (SELECT COUNT(*) FROM messages m3 WHERE m3.conversation_id = m.conversation_id
+              AND m3.id < m.id AND m3.role IN ('user', 'assistant')) AS position
+         FROM messages_fts JOIN messages m ON m.id = messages_fts.rowid
+           JOIN conversations c ON c.id = m.conversation_id
+         WHERE messages_fts MATCH ?${f.sql}
+         ORDER BY rank LIMIT ?`,
+      )
+      .all(match, ...f.args, Math.max(1, Math.min(500, limit))) as unknown as HitRow[];
+    return rows.map(toHit);
+  }
+
+  /**
+   * The messages with these ids that pass the filter (for hits found another way, like by
+   * meaning), in the order given. Their snippet is the start of the text.
+   */
+  messageHits(ids: number[], filter: HistoryFilter = {}, chars = 220): MessageHit[] {
+    if (!ids.length) return [];
+    const f = this.filterSql(filter);
+    const list = ids.slice(0, 500);
+    const rows = this.db
+      .prepare(
+        `SELECT ${CONV_COLUMNS}, m.id AS messageId, m.role, m.ts, m.model AS msgModel,
+           substr(messages_fts.text, 1, ${Math.max(40, Math.min(2000, chars))}) AS snippet, 0 AS rank,
+           (SELECT COUNT(*) FROM messages m3 WHERE m3.conversation_id = m.conversation_id
+              AND m3.id < m.id AND m3.role IN ('user', 'assistant')) AS position
+         FROM messages m JOIN messages_fts ON messages_fts.rowid = m.id
+           JOIN conversations c ON c.id = m.conversation_id
+         WHERE m.id IN (${list.map(() => '?').join(',')})${f.sql}`,
+      )
+      .all(...list, ...f.args) as unknown as HitRow[];
+    const byId = new Map(rows.map((r) => [r.messageId, toHit(r)]));
+    return list.flatMap((id) => byId.get(id) ?? []);
+  }
+
+  /** Conversations that pass the filter (no words to look for), most recent first. */
+  listFiltered(filter: HistoryFilter, limit = 200): Conversation[] {
+    const f = this.filterSql(filter, false);
+    return this.db
+      .prepare(
+        `SELECT ${CONV_COLUMNS} FROM conversations c WHERE 1 = 1${f.sql}
+         ORDER BY c.updated_at DESC LIMIT ?`,
+      )
+      .all(...f.args, limit) as unknown as Conversation[];
+  }
+
+  /** Conversations whose title has the words (titles are not in the message index). */
+  searchTitles(query: string, filter: HistoryFilter = {}, limit = 20): Conversation[] {
+    const words = query
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 8)
+      .map((w) => `%${w.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
+    if (!words.length) return [];
+    const f = this.filterSql(filter, false);
+    return this.db
+      .prepare(
+        `SELECT ${CONV_COLUMNS} FROM conversations c
+         WHERE ${words.map(() => "c.title LIKE ? ESCAPE '\\'").join(' AND ')}${f.sql}
+         ORDER BY c.updated_at DESC LIMIT ?`,
+      )
+      .all(...words, ...f.args, limit) as unknown as Conversation[];
+  }
+
+  /** What the filters can offer: the models and folders of the saved chats, with counts. */
+  facets(): {
+    models: { model: string; count: number }[];
+    projects: { project: string; count: number }[];
+  } {
+    const models = this.db
+      .prepare(
+        `SELECT model, COUNT(DISTINCT conversation_id) AS count FROM (
+           SELECT m.model, m.conversation_id FROM messages m WHERE m.model IS NOT NULL
+           UNION SELECT c.model, c.id FROM conversations c WHERE c.model IS NOT NULL)
+         GROUP BY model ORDER BY count DESC, model LIMIT 200`,
+      )
+      .all() as { model: string; count: number }[];
+    const projects = this.db
+      .prepare(
+        `SELECT project, COUNT(*) AS count FROM conversations WHERE project IS NOT NULL
+         GROUP BY project ORDER BY MAX(updated_at) DESC LIMIT 200`,
+      )
+      .all() as { project: string; count: number }[];
+    return { models, projects };
+  }
+
+  /** Messages with text and no embedding of `model` yet, newest first. */
+  unembedded(model: string, limit = 32): { id: number; text: string }[] {
+    return this.db
+      .prepare(
+        `SELECT m.id, f.text FROM messages m JOIN messages_fts f ON f.rowid = m.id
+         WHERE length(trim(f.text)) > 0 AND NOT EXISTS
+           (SELECT 1 FROM message_vectors v WHERE v.message_id = m.id AND v.model = ?)
+         ORDER BY m.id DESC LIMIT ?`,
+      )
+      .all(model, limit) as { id: number; text: string }[];
+  }
+
+  /** How many messages have text, and how many of them have an embedding of `model`. */
+  embeddingProgress(model: string): { total: number; embedded: number } {
+    const total = (
+      this.db
+        .prepare('SELECT COUNT(*) AS n FROM messages_fts WHERE length(trim(text)) > 0')
+        .get() as { n: number }
+    ).n;
+    const embedded = (
+      this.db
+        .prepare('SELECT COUNT(DISTINCT message_id) AS n FROM message_vectors WHERE model = ?')
+        .get(model) as { n: number }
+    ).n;
+    return { total, embedded };
+  }
+
+  /** Saves embeddings (messages deleted meanwhile are skipped). */
+  saveVectors(model: string, rows: { messageId: number; part: number; vec: Float32Array }[]): void {
+    const ins = this.db.prepare(
+      `INSERT OR REPLACE INTO message_vectors (message_id, part, model, vec)
+       SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM messages WHERE id = ?)`,
+    );
+    this.db.exec('BEGIN');
+    try {
+      for (const r of rows)
+        ins.run(
+          r.messageId,
+          r.part,
+          model,
+          new Uint8Array(r.vec.buffer, r.vec.byteOffset, r.vec.byteLength),
+          r.messageId,
+        );
+      this.db.exec('COMMIT');
+    } catch (e) {
+      this.db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+
+  /** Embeddings of `model` saved after row `after` (to keep a copy in memory up to date). */
+  vectors(
+    model: string,
+    after = 0,
+    limit = 5000,
+  ): { row: number; messageId: number; part: number; vec: Float32Array }[] {
+    const rows = this.db
+      .prepare(
+        `SELECT rowid AS row, message_id AS messageId, part, vec FROM message_vectors
+         WHERE model = ? AND rowid > ? ORDER BY rowid LIMIT ?`,
+      )
+      .all(model, after, limit) as {
+      row: number;
+      messageId: number;
+      part: number;
+      vec: Uint8Array;
+    }[];
+    return rows.map((r) => ({
+      row: r.row,
+      messageId: r.messageId,
+      part: r.part,
+      vec: new Float32Array(
+        r.vec.buffer.slice(r.vec.byteOffset, r.vec.byteOffset + r.vec.byteLength),
+      ),
+    }));
   }
 
   get(id: string): { conversation: Conversation; messages: StoredMessage[] } | undefined {

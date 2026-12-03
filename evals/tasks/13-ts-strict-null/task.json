@@ -1,0 +1,6 @@
+{
+  "title": "Fix strict-null type errors without escape hatches",
+  "category": "typescript",
+  "requires": ["typescript"],
+  "prompt": "This TypeScript project is in strict mode and `tsc --noEmit -p .` reports errors in src/users.ts. Fix them properly: managerName() must return '(none)' when the user or its manager does not exist, and totalAge() must count a missing age as 0. Do not use `any`, non-null assertions (`!`), `@ts-ignore` or `@ts-expect-error`, and do not change tsconfig.json."
+}

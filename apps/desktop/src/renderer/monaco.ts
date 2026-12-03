@@ -5,6 +5,7 @@ import JsonWorker from 'monaco-editor/language/json/json.worker?worker';
 import CssWorker from 'monaco-editor/language/css/css.worker?worker';
 import HtmlWorker from 'monaco-editor/language/html/html.worker?worker';
 import { registerGdscript } from './gdscript';
+import { registerTextMate } from './tmMonaco';
 
 self.MonacoEnvironment = {
   getWorker(_id: string, label: string) {
@@ -20,6 +21,8 @@ export { monaco };
 
 // Fase 6: GDScript (Godot) before the extension table is built.
 registerGdscript(monaco);
+// 0B.4: Vue, TOML, Svelte… colored by TextMate grammars (Monaco has no Monarch one for them).
+registerTextMate(monaco);
 
 const EXT_LANG: Record<string, string> = {};
 for (const lang of monaco.languages.getLanguages()) {

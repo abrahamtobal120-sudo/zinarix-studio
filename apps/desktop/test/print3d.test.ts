@@ -507,6 +507,34 @@ describe('printers', () => {
     );
   });
 
+  it('OctoPrint "Pausing" is busy, not paused yet (a resume then would be ignored)', async () => {
+    const at = (text: string, flags: Record<string, boolean>) =>
+      new PrinterClient({ id: 'o', name: 'Ender', kind: 'octoprint', url: 'http://p' }, 'k', ((
+        u: string,
+      ) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              u.endsWith('/api/job')
+                ? { state: text, job: { file: { name: 'a.gcode' } } }
+                : { state: { text, flags } },
+            ),
+          ),
+        )) as typeof fetch).status();
+    expect(await at('Pausing', { operational: true, pausing: true })).toMatchObject({
+      printing: true,
+      paused: false,
+    });
+    expect(await at('Paused', { operational: true, paused: true })).toMatchObject({
+      printing: false,
+      paused: true,
+    });
+    expect(await at('Resuming', { operational: true, resuming: true })).toMatchObject({
+      printing: true,
+      paused: false,
+    });
+  });
+
   it('a printer that is off is reported, not thrown', async () => {
     const c = new PrinterClient(
       { id: 'x', name: 'Apagada', kind: 'octoprint', url: 'http://127.0.0.1:1' },

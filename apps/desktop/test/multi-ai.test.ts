@@ -401,6 +401,10 @@ describe('review fixes', () => {
       userMessage: { role: 'user', content: 'a' },
       ask: async () => (await gate, 'deny' as ToolDecision),
     });
+    // The first message reached the model (its system prompt includes the repo map, built
+    // from the folder first): now it waits on the approval.
+    for (let i = 0; i < 200 && !seen['p1/boss']?.length; i++)
+      await new Promise((r) => setTimeout(r, 10));
     await new Promise((r) => setTimeout(r, 20));
     const second = await agent.run({
       ...base,

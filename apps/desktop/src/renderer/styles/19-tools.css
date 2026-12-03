@@ -232,8 +232,16 @@
   .mcp-dot.error {
     background: var(--danger);
   }
-  .mcp-dot.connecting {
+  .mcp-dot.connecting,
+  .mcp-dot.auth {
     background: var(--warn);
+  }
+  .mcp-auth {
+    margin-top: 6px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
   }
   .mcp-target {
     margin-top: 2px;

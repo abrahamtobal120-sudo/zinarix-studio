@@ -1,0 +1,5 @@
+{
+  "title": "Bring the README's options table up to date with the code",
+  "category": "multi-file",
+  "prompt": "The options table in README.md is out of date with src/options.mjs: some options are missing and some defaults are wrong. Update the table so it lists every option of src/options.mjs, in the same order as the code, with its correct default and a short description. Keep the table's columns (Option | Default | Description) and do not change the code."
+}

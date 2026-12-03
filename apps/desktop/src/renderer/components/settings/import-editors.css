@@ -1,0 +1,121 @@
+@layer features {
+  /* 4.5a: Settings → Importar de otro editor. */
+  .import-editors {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .import-editors p,
+  .import-editors h4 {
+    margin: 0;
+  }
+  .import-last,
+  .import-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  .import-result {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .import-sources,
+  .import-keys,
+  .import-exts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .import-sources li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    padding: var(--space-2) var(--space-3);
+  }
+  .import-sources li.on {
+    border-color: var(--accent);
+  }
+  .import-source-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    flex: 1;
+  }
+  .import-path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .import-has {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  .import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .import-plan {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
+  }
+  .import-part {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 0;
+    padding: var(--space-2) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .import-part legend {
+    font-weight: 600;
+    padding: 0;
+  }
+  .import-table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .import-table th,
+  .import-table td {
+    text-align: start;
+    padding: 2px var(--space-2) 2px 0;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
+  .import-table th {
+    color: var(--fg-dim);
+    font-weight: 500;
+  }
+  .import-list {
+    overflow-wrap: anywhere;
+  }
+  .import-exts li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .import-warn {
+    color: var(--warn);
+  }
+}

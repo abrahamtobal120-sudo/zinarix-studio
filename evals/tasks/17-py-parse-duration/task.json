@@ -1,0 +1,6 @@
+{
+  "title": "Implement a Python function from its docstring",
+  "category": "python",
+  "requires": ["python"],
+  "prompt": "Implement parse_duration() in timeparse.py exactly as its docstring describes. Use only the standard library."
+}

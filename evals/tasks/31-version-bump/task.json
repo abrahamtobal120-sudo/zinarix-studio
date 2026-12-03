@@ -1,0 +1,5 @@
+{
+  "title": "Release a new version: bump it everywhere and write the changelog entry",
+  "category": "multi-file",
+  "prompt": "Prepare release 1.3.0 of this package (it is 1.2.3 now). Change the version in package.json and in src/version.mjs, and add a section for 1.3.0 at the top of CHANGELOG.md (above 1.2.3, in the same format as the others, dated 2026-11-29) with one entry: \"Add the --dry-run flag\". Do not change anything else in those files."
+}

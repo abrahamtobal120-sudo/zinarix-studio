@@ -20,7 +20,15 @@ export { openAiCompatible, toOpenAiMessages, normalizeStop } from './adapters/op
 export { openAiResponses, toResponsesInput } from './adapters/openai-responses.js';
 export { anthropic, toAnthropic, withCacheBreakpoints } from './adapters/anthropic.js';
 export * from './anthropicRules.js';
-export { awsBedrock, parseAwsCredential, sigV4Headers } from './adapters/aws-bedrock.js';
+export {
+  awsBedrock,
+  bedrockCacheSupport,
+  parseAwsCredential,
+  sigV4Headers,
+  withCachePoints,
+} from './adapters/aws-bedrock.js';
+export { applyGeminiCache, resetGeminiCache } from './adapters/gemini-cache.js';
+export * from './promptCache.js';
 export { ibmWatsonx, clearWatsonxTokenCache } from './adapters/ibm-watsonx.js';
 export { replicate, clearReplicateSchemaCache } from './adapters/replicate.js';
 export { writer } from './adapters/writer.js';
@@ -41,6 +49,7 @@ export {
   findExecutable,
   bundledNode,
   CliStreamParser,
+  clearCliSessions,
 } from './adapters/cli-agent.js';
 export type { CliMode } from './adapters/cli-agent.js';
 export {

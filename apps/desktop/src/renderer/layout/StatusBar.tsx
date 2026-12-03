@@ -7,6 +7,7 @@ import { Icon, type IconName } from '../components/Icon';
 import { PlanBadge } from '../components/Plan';
 import { BridgeStatus } from '../components/BridgeStatus';
 import { LspStatusItem } from '../components/LspStatusItem';
+import { AgentsPendingStatus } from '../components/agents/AgentsPendingStatus';
 import { td } from '../i18nDebug';
 import { useProblemCounts } from '../components/Problems';
 import { useDebug } from '../debug';
@@ -238,6 +239,7 @@ export function StatusBar() {
               className: 'local',
             },
           )}
+        <AgentsPendingStatus />
         <BridgeStatus />
         {item(
           'model',

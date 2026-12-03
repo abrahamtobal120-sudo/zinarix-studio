@@ -1,0 +1,88 @@
+@layer features {
+  /* 4.1c: forms (elicitation) and AI answers (sampling) that MCP servers ask for. */
+  .mcpask-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--fg);
+  }
+  .mcpask-message {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--fg-strong);
+  }
+  .mcpask-note,
+  .mcpask-hint {
+    margin: 0;
+    color: var(--fg-dim);
+  }
+  .mcpask-optional {
+    color: var(--fg-dim);
+    font-weight: normal;
+  }
+  .mcpask-sensitive {
+    color: var(--warn);
+  }
+  .mcpask-error {
+    margin: 0;
+    color: var(--danger);
+  }
+  .mcpask-check,
+  .mcpask-multi {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .mcpask-multi {
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .mcpask-multi > legend {
+    padding: 0 var(--space-1);
+  }
+  .mcpask-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  .mcpask-system > summary {
+    cursor: pointer;
+    color: var(--fg-dim);
+  }
+  .mcpask-system pre,
+  .mcpask-msg pre {
+    margin: var(--space-1) 0 0;
+    max-height: 12rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    padding: var(--space-2);
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .mcpask-messages {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-height: 22rem;
+    overflow: auto;
+  }
+  .mcpask-role {
+    font-weight: 600;
+    color: var(--fg-strong);
+  }
+  .mcpask-msg.is-assistant .mcpask-role {
+    color: var(--fg-dim);
+  }
+}

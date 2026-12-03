@@ -48,7 +48,8 @@ const WIN: SandboxCaps = {
 const READ_ONLY = new Set(['read_file']);
 
 describe('decide with a sandbox', () => {
-  const cmd = { command: 'pnpm test' };
+  // A command the risk classifier (1.6a) does not know: only the sandbox lets it through.
+  const cmd = { command: 'node build.js' };
   it('auto runs commands on its own only inside a complete sandbox', () => {
     expect(decide('auto', 'run_command', cmd, { sandbox: FULL })).toBe('auto');
     expect(decide('auto', 'run_command', cmd, { sandbox: NO_NET })).toBe('ask');

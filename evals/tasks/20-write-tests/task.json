@@ -1,0 +1,5 @@
+{
+  "title": "Write tests that catch real bugs",
+  "category": "tests",
+  "prompt": "src/validate.mjs has no tests. Write them in test/validate.test.mjs using node:test and node:assert, covering both functions: valid inputs, invalid inputs and edge cases described in their comments. `node --test test/validate.test.mjs` must pass. Do not change src/validate.mjs."
+}

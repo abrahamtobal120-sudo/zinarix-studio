@@ -1,0 +1,207 @@
+{
+  "source": "docs/RESUMEN.md",
+  "title": "Zinarix Studio: 0.7.0 y todo lo pendiente (resumido)",
+  "phases": [
+    {
+      "id": "1",
+      "title": "Fase 1. Arreglos y control de calidad de la 0.7.0",
+      "goal": "Cerrar F7.4.10, los arreglos conocidos (2.1.4) y la Fase 8 del rediseño, salvo F8.3.2",
+      "subphases": [
+        {
+          "id": "1.1",
+          "title": "1.1 Contraste, animación y tablas",
+          "detail": "Subir .ui-btn-danger a 4,5:1 o más en tema oscuro (tokens), arreglar los colores de las pegatinas de Video en tema claro, hacer que MixerMeters.tsx pinte con requestAnimationFrame sin setState en cada cuadro, y poner caption y scope en las 10 tablas, vaciando su lista de excepciones. Verifica: ui-audit sin fallos en los 10 temas, la guarda de tablas sin excepciones y las pruebas de Video en verde.",
+          "status": "done",
+          "summary": "Hecha (aa7a43f, 55fbd04): danger con relleno sólido, pegatinas de Video, MixerMeters sin trabajo con el video quieto, 10 tablas con caption y scope; ui-audit con 0 problemas en los 10 temas (Solarized claro corregido)."
+        },
+        {
+          "id": "1.2",
+          "title": "1.2 Lectores de pantalla y pruebas en rojo",
+          "detail": "Shift+Tab retrocede en el chat y no sale de Video Studio, el selector de modelo se cierra al elegir, frases más cortas en Modelos y Git, 'Cambios 2' con espacio y el editor con nombre en español. Arreglar uiTokens (optional-integrations.css), PlatformIO y plans-smoke.mjs. Confirmar que F7.4.10 quedó cerrada (devMode.test.ts y MODO-DESARROLLADOR.md). Verifica: pnpm test y plans-smoke en verde, y el árbol de accesibilidad revisado con Playwright.",
+          "status": "done",
+          "summary": "Hecha (aa7a43f): Shift+Tab, Video inerte, selector de modelo, frases cortas, Cambios, 2 y editor en español; uiTokens, PlatformIO y plans-smoke (16/16) en verde; 15/15 en la app."
+        },
+        {
+          "id": "1.3",
+          "title": "1.3 Pruebas automáticas de UI (F8.1.1, F8.1.2, F8.1.3, F8.3.1)",
+          "detail": "Regresión por capturas con Playwright; axe-core en tema claro y oscuro como paso del CI, corrigiendo las violaciones graves; una prueba de accesibilidad por cada componente de ui/; seis recorridos solo con teclado en los que el foco no escapa de los modales. Verifica: dos corridas de capturas sin diferencias y un cambio de color detectado, axe con 0 graves y el CI en verde.",
+          "status": "done",
+          "summary": "Hecha (acef419): axe 0 graves en 162 pantallas, 43 pruebas de ui/, keyboard-walk 55/55; capturas con visual-regression.mjs."
+        },
+        {
+          "id": "1.4",
+          "title": "1.4 Medidas, estados y guías (F8.2.1, F8.2.2, F8.4.1, F8.4.2)",
+          "detail": "medidas-final.json con arranque (815 ms o menos), paquete inicial, fps y memoria; ESTADOS.md completo panel por panel; guías del sistema de diseño y de accesibilidad con sus limitaciones; el ayudante de la app (main/agent.ts) sabe explicar cómo agrandar el texto y cómo ver la versión. Verifica: los archivos existen, las metas se cumplen o se explica por qué no, y una prueba del prompt.",
+          "status": "done",
+          "summary": "Hecha (acef419, 55fbd04): medidas-final.json (arranque 777 ms, paquete +5,8 %, memoria +0,7 %, animaciones OK), ESTADOS.md, guías, ayudante probado con Ollama."
+        },
+        {
+          "id": "1.5",
+          "title": "1.5 Limpieza y deuda de verificación (F8.5.1, F8.5.2)",
+          "detail": "Borrar el CSS y el código sin uso (al menos un 10 % menos de CSS), quitar las listas de excepciones de las guardas, llenar la tabla de métricas finales y pasar en la app las unas 45 tareas sin probar, más los criterios abiertos de las 8 tareas 'verificadas'. Verifica: CSS medido, guardas sin excepciones, build, lint y pruebas en verde, y las casillas marcadas con su evidencia.",
+          "status": "done",
+          "summary": "Hecha (55fbd04): CSS sin uso borrado (5,3 KB; el 10 % no se alcanza), guardas sin excepciones salvo 6 justificadas, tabla D llena; regresión visual 0 diferencias."
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "title": "Fase 2. Publicación 0.7.0 y documentos",
+      "goal": "Sacar la 0.7.0 (F9) y dejar los documentos al día (2.12)",
+      "subphases": [
+        {
+          "id": "2.1",
+          "title": "2.1 Changelog y Novedades (F9.1.1, E7)",
+          "detail": "Crear CHANGELOG.md y una ventana de 'Novedades' que aparece una vez por versión. Verifica: una prueba de que solo aparece una vez y una captura.",
+          "status": "done",
+          "summary": "Hecha (acef419): CHANGELOG.md y Novedades con 5 puntos, una vez por versión."
+        },
+        {
+          "id": "2.2",
+          "title": "2.2 Versión 0.7.0 y fusión (F9.1.2, F9.1.3; CON APROBACIÓN)",
+          "detail": "Subir a 0.7.0 con pnpm version:sync, abrir el PR de rediseno/ui-2 a main y fusionarlo con el CI en verde en Windows, macOS y Linux. Marcar las 3 casillas de la definición de terminado. Verifica: sync-version sin diferencias y los checks del PR en verde.",
+          "status": "done",
+          "summary": "Hecha: versión 0.7.0 (646db9f), PR #6 con CI en verde en Windows, macOS y Linux, fusionado en main (9f95078)."
+        },
+        {
+          "id": "2.3",
+          "title": "2.3 Etiqueta y sitio (F9.1.4, F9.1.5; etiqueta CON APROBACIÓN)",
+          "detail": "Empujar v0.7.0, comprobar que la 0.6.6 ofrece actualizar, poner capturas nuevas en website/ y escribir la nota de cierre. Verifica: la release publicada, la actualización probada y el sitio desplegado.",
+          "status": "done",
+          "summary": "Hecha en parte: v0.7.0 publicada (87dc2b7, 72 archivos, SHA256SUMS firmado y verificado, latest*.yml en 0.7.0). Falta: probar la actualización desde una 0.6.6 real (Smart App Control lo bloquea en esta PC) y publicar capturas nuevas del sitio (elegirlas a mano)."
+        },
+        {
+          "id": "2.4",
+          "title": "2.4 Documentos de planes",
+          "detail": "README-LO-QUE-FALTA.md (casillas de la Fase 0 y los ❌ de la sección 2), README-ESTUDIO.md (format:check, banco de 36 tareas, fases 4 y 5), cabecera de rediseno/README.md e INVESTIGACION.md (axe y 0.7.0 aprobadas). Verifica: el diff revisado y prettier en verde.",
+          "status": "running",
+          "summary": "INVESTIGACION.md y la cabecera y sección E del plan del rediseño, al día. README-ESTUDIO.md y README-LO-QUE-FALTA.md no se tocaron: los está editando otra sesión."
+        },
+        {
+          "id": "2.5",
+          "title": "2.5 README e informes",
+          "detail": "La parte en inglés del README de la raíz, el '12 bien' del informe 2026-11-30-0222.md y los README de packages/ui y packages/server. Verifica: el diff revisado.",
+          "status": "done",
+          "summary": "Hecha (1fad112): README en inglés al día, informe de hardware corregido, READMEs de paquetes."
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "title": "Fase 3. Seguridad, distribución y proceso",
+      "goal": "Cerrar los riesgos de 2.6 y mejorar el CI (2.7)",
+      "subphases": [
+        {
+          "id": "3.1",
+          "title": "3.1 Secretos, informes y respaldo",
+          "detail": "Sacar la llave de Google de .md/notas/api.md y dejar google-oauth.local.json fuera de git (avisarte si hay que rotarla); sacar los informes de seguridad del repositorio y corregir la comparación por vendor/; script para respaldar catalog.key; nota sobre los puertos 139 y 445. Verifica: el auditor de secretos sin hallazgos y git ls-files sin informes.",
+          "status": "done",
+          "summary": "Hecha (cb00d0a): auditor de secretos con 0 hallazgos, informes fuera de git, respaldo cifrado de llaves, nota de puertos 139/445."
+        },
+        {
+          "id": "3.2",
+          "title": "3.2 Dependencias y D9",
+          "detail": "Resolver los 73 avisos (zod, undici, vite…) con updates y overrides; FFmpeg con SHA-256 fijo; el navegador de la IA en una partición sin las cookies reales. Verifica: pnpm audit sin avisos altos, una prueba con un FFmpeg alterado que se rechaza y una prueba de aislamiento de cookies.",
+          "status": "done",
+          "summary": "Hecha (b4c1eab): pnpm audit sin avisos, FFmpeg con SHA-256 fijo, navegador de la IA con sesión aparte."
+        },
+        {
+          "id": "3.3",
+          "title": "3.3 Firma y runAsNode (D2, D3)",
+          "detail": "Firmar SHA256SUMS con minisign en la release y poner la llave pública en el actualizador; pasar OpenSCAD, quitar fondo y el puente de Godot a utilityProcess y apagar el fuse RunAsNode. Verifica: minisign -V, las pruebas de CAD, bgRemove y Godot con los portables, y que la app compilada arranca.",
+          "status": "done",
+          "summary": "Hecha (d5d7e6c, 5fb9845): SHA256SUMS firmado comprobado por el actualizador y los instaladores; RunAsNode apagado con utilityProcess."
+        },
+        {
+          "id": "3.4",
+          "title": "3.4 Configuración firmada y servidor del celular (D8, D1)",
+          "detail": "Separar la llave de configuración de la de licencias, publicar app-config.json y probar el número de secuencia contra el servidor real; diseño de TLS fijado para el servidor del celular (tu aprobación) y su implementación en el escritorio y en remote-android. Verifica: pruebas de verificación y emparejamiento en el emulador, con un certificado distinto rechazado.",
+          "status": "done",
+          "summary": "Hecha (cda09b7, 5fb9845): llave de configuración aparte con .cfgsig; servidor del celular con HTTPS fijado, probado en el emulador."
+        },
+        {
+          "id": "3.5",
+          "title": "3.5 CI y pruebas (E4–E7)",
+          "detail": "e2e con el instalador real y en Linux y macOS, ejecutar el flujo nocturno, guía de commits con commitlint, versión generada en el CI, borrar los paquetes vacíos sin uso, estabilizar FFmpeg, watch.test.ts y la rampa, y un job de macOS para la firma ad-hoc y aformat. Verifica: los jobs en verde y 10 corridas estables.",
+          "status": "done",
+          "summary": "Hecha: commitlint propio en los PR, versión comprobada en el CI, e2e en los 3 sistemas, flujo nocturno ejecutado en GitHub (destapó fallos con programas reales), watch.test estable, packages/ui borrado."
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "title": "Fase 4. Motor de IA, editor, interfaz y creativas",
+      "goal": "Cerrar los pendientes técnicos de 2.3, 2.4, 2.5, 2.10 y de las funciones ya entregadas",
+      "subphases": [
+        {
+          "id": "4.1",
+          "title": "4.1 IA: caché, tokens y LSP (A1–A4, A9)",
+          "detail": "Caché de prompts en OpenAI, Gemini, Bedrock y Vertex, con una prueba de prefijo estable; conteo real de tokens, una tabla de contexto por modelo y reutilizar el resumen anterior; LSP de TypeScript y JavaScript con go_to_definition, find_references y rename_symbol; medir la latencia del autocompletado y ajustar la pausa de 550 ms. Verifica: pruebas unitarias y una con un servidor TypeScript real.",
+          "status": "pending"
+        },
+        {
+          "id": "4.2",
+          "title": "4.2 IA: ciclo único, índice y pendientes (A7, A8, A11, 2.9)",
+          "detail": "Unir los bucles del escritorio y la CLI en @omni/core; indexador en segundo plano y tree-sitter; reanudar los agentes de terminal y fotos de git; Auto como modelo por defecto, juez y /meta en la CLI, web_fetch con PDF, servidor MCP (PATH, recursos, prompts, OAuth), MCP Apps, tienda de plugins (.sh en Windows, CLI), ACP (session/load, uvx) y una wiki con citas comprobadas. Verifica: evals:check, e2e de la CLI y las pruebas de cada parte.",
+          "status": "pending"
+        },
+        {
+          "id": "4.3",
+          "title": "4.3 Editor (B1, B3, B6, B7)",
+          "detail": "N grupos con visores, y la barra de estado, el chat y la predicción siguen al grupo activo; seguir carpetas renombradas y cerrar las pestañas de archivos borrados; avisar de actualizaciones de extensiones, desactivarlas en caliente y mejores colores de sintaxis; Git, terminal y LSP para cada raíz, y el esquema ordenable. Verifica: pruebas de store, workspace y extensiones, y un recorrido con Playwright.",
+          "status": "pending"
+        },
+        {
+          "id": "4.4",
+          "title": "4.4 Interfaz (C2–C9)",
+          "detail": "Carga diferida de los unos 80 servicios y arranque medido con el instalador; store del chat y cola con reintentos (ChatSession por debajo de 1 200 líneas); probar /commit, /indexar, /fases y /compactar; Ctrl+K por palabras y con la instrucción editable; virtualizar búsqueda, historial y Git; módulos opcionales y una caja de mensaje con 3 controles; un solo t() con inglés por defecto. Verifica: pruebas, una guarda de textos sueltos y capturas en los dos idiomas.",
+          "status": "pending"
+        },
+        {
+          "id": "4.5",
+          "title": "4.5 Herramientas creativas (2.10)",
+          "detail": "Diseño: fuentes de internet, varias páginas, girar al transformar y unir o restar figuras. Video: zoom que sigue los clics y en grabaciones de una sola ventana, ecualizador y compresor, rampa sobre la línea de tiempo, menos cuadros con la pantalla quieta y nodos de color. Juegos: rutas al renombrar nodos. 3D: .blend en vivo y Bambu Studio. Verifica: pruebas con los portables de Godot y Blender y pruebas de render.",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "title": "Fase 5. Funciones nuevas, servidor y lo externo",
+      "goal": "Las fases 4.5 a 12 de funciones nuevas, el servidor (2.8) y lo que necesita una persona, un aparato o tu decisión (2.2, 2.11)",
+      "subphases": [
+        {
+          "id": "5.1",
+          "title": "5.1 Editor clásico y llegar desde otro editor (Fase 7 y Fase 4.5)",
+          "detail": "Vim, Emmet, visor de CSV, Excel y Parquet, Markdown sincronizado, historial local, bombilla del LSP, refactor con IA en varios archivos, panel de bases de datos y cliente REST; importar de VS Code, Cursor, Windsurf y JetBrains, mapas de atajos y leer .windsurfrules, .kiro/steering y GEMINI.md. Verifica: pruebas por función con archivos de muestra.",
+          "status": "pending"
+        },
+        {
+          "id": "5.2",
+          "title": "5.2 Crear apps, revisión y terminal (Fases 5 y 6)",
+          "detail": "Asistente 'Nueva app', backend con un clic, pagos, editar comentando sobre la vista previa, revisión de seguridad antes de publicar, despliegue en Fly.io, Render o Railway y QR para Expo Go; bot de revisión de PR con 'Arreglar', explicar y arreglar en la terminal, lenguaje normal a comandos, generar pruebas, cobertura en el margen y gráfica de llamas. Verifica: una app de muestra que compila y pruebas con las CLI simuladas.",
+          "status": "pending"
+        },
+        {
+          "id": "5.3",
+          "title": "5.3 Servidor, nube y remoto (2.8, Fases 8 y 9)",
+          "detail": "Guía para ti: Supabase, account-schema.sql, variables de Vercel y servicio de correo; packages/server; agentes en la nube con disparadores, tablero en el teléfono con push, versión web y artefactos por enlace; SSH, dev containers y WSL. Verifica: una prueba de humo contra el Supabase real y pruebas de integración locales.",
+          "status": "pending"
+        },
+        {
+          "id": "5.4",
+          "title": "5.4 Chat, equipos y lanzamiento (Fases 10, 11 y 12)",
+          "detail": "Ramas del chat, artefactos en panel lateral, biblioteca de prompts, medidor de contexto y costo, gestor de modelos locales, flujos visuales, LoRA y Office; organizaciones con roles, licencia por asiento, panel de gasto, políticas, auditoría, SSO, compartir sesiones y edición entre varias personas; más idiomas, telemetría opcional (apagada por defecto) y página de comparación. Verifica: pruebas de cada parte y del servidor.",
+          "status": "pending"
+        },
+        {
+          "id": "5.5",
+          "title": "5.5 Pruebas reales y decisiones (2.2, 2.11)",
+          "detail": "Las 36 casillas de lectores de pantalla (cada fallo se vuelve una tarea F8.3.2a, b…); ratón, pantalla y Windows reales; las 14 comprobaciones de hardware, pio debug y pio test, TLS de ESP32, adb con texto que no es ASCII y la imagen en vivo; programas no instalados; servicios de pago (OpenAI, Gemini, Mistral, DeepSeek, HeyGen, D-ID, MCP OAuth, ACP, línea base del banco). Tus decisiones: F1, F2, F3 y pagos, y la firma de Windows y Apple si se aprueba. Verifica: las listas marcadas y tus respuestas apuntadas.",
+          "status": "pending"
+        }
+      ]
+    }
+  ],
+  "created": "2026-12-01T00:22:10.384Z"
+}

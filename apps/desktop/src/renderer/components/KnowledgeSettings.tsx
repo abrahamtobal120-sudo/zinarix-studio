@@ -4,7 +4,16 @@ import { confirmDialog } from '../confirm';
 import { t } from '../i18n';
 import { api, toast, useStore } from '../store';
 import { Icon, type IconName } from './Icon';
-import { Button, IconButton, Input, PanelState, Select } from '../ui';
+import { Badge, Button, IconButton, Input, PanelState, SegmentedControl, Select } from '../ui';
+import {
+  MEMORY_CATEGORIES,
+  sensitiveFromError,
+  sensitiveMatch,
+  type MemoryCategory,
+} from '../../shared/memoryCategories';
+import { MemoryTidyPanel } from './memoryTidy/MemoryTidyPanel';
+import { SensitiveTopicsPanel, useSensitive } from './memories/SensitiveTopicsPanel';
+import { tmem, topicName } from './memories/memoriesStrings';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -55,17 +64,26 @@ function ListState({
   return <PanelState kind="empty" icon={<Icon name={icon} size={20} />} title={emptyText} />;
 }
 
-/** Settings › Memories: what the AI keeps between conversations. */
+/** Settings › Memories: what the AI keeps between conversations, by category (2.4b). */
 export function MemoriesSection() {
   const workspace = useStore((s) => s.workspace);
   const [items, reload, load] = useKnowledge<MemoryView[]>(() => api().knowledge.memories(), []);
+  const [sensitive, setSensitive] = useSensitive();
   const [text, setText] = useState('');
   const [scope, setScope] = useState<'global' | 'project'>('global');
+  const [addCat, setAddCat] = useState<MemoryCategory | 'auto'>('auto');
+  const [filter, setFilter] = useState<MemoryCategory | 'all'>('all');
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   // Enter saves and unmounts the field, which can also fire blur: save only once.
   const saving = useRef(false);
   // Esc / Enter already decided: the blur of the field going away must not save again.
   const skipBlur = useRef(false);
+
+  /** 2.4b: a memory refused by the topics that are never saved says which topic. */
+  const saveError = (e: unknown) => {
+    const s = sensitiveFromError(errText(e));
+    toast(s ? tmem('blockedToast', { topic: topicName(s.topic, s.term) }) : errText(e));
+  };
 
   /** Saves the edited memory (Enter or leaving the field); empty or unchanged just closes. */
   const saveEdit = async (m: MemoryView, value: string) => {
@@ -83,7 +101,7 @@ export function MemoriesSection() {
     } catch (e) {
       // Keep the field open with the text, so nothing typed is lost.
       skipBlur.current = false;
-      toast(errText(e));
+      saveError(e);
     } finally {
       saving.current = false;
     }
@@ -107,8 +125,17 @@ export function MemoriesSection() {
   const add = async () => {
     if (!text.trim()) return;
     try {
-      await api().knowledge.addMemory(text.trim(), scope);
+      await api().knowledge.addMemory(text.trim(), scope, addCat === 'auto' ? undefined : addCat);
       setText('');
+      reload();
+    } catch (e) {
+      saveError(e);
+    }
+  };
+
+  const move = async (m: MemoryView, category: MemoryCategory) => {
+    try {
+      await api().knowledge.setMemoryCategory(m.id, category);
       reload();
     } catch (e) {
       toast(errText(e));
@@ -116,6 +143,83 @@ export function MemoriesSection() {
   };
 
   const projectName = (p?: string) => p?.split(/[\\/]/).filter(Boolean).pop() ?? '';
+  const catOf = (m: MemoryView): MemoryCategory => m.category ?? 'preferences';
+  const count = (c: MemoryCategory) => items.filter((m) => catOf(m) === c).length;
+  const blocked = sensitive && text.trim() ? sensitiveMatch(text, sensitive.settings) : null;
+  // 2.4b: memories saved before their topic was turned on (kept out of the AI's prompt).
+  const hidden = new Map(
+    (sensitive?.matching ?? []).map((x) => [x.id, topicName(x.topic, x.term)] as const),
+  );
+  const catOptions = MEMORY_CATEGORIES.map((c) => ({ value: c, label: tmem(`cat_${c}`) }));
+  const groups = (filter === 'all' ? MEMORY_CATEGORIES : [filter])
+    .map((c) => ({ cat: c, list: items.filter((m) => catOf(m) === c) }))
+    .filter((g) => filter !== 'all' || g.list.length);
+
+  const row = (m: MemoryView) => (
+    <li key={m.id}>
+      {editing?.id === m.id ? (
+        <Input
+          autoFocus
+          value={editing.text}
+          maxLength={600}
+          aria-label={t('memEdit')}
+          onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              // Cancels the edit only (not the Settings modal).
+              e.preventDefault();
+              skipBlur.current = true;
+              setEditing(null);
+            }
+            if (e.key === 'Enter') {
+              skipBlur.current = true;
+              void saveEdit(m, editing.text);
+            }
+          }}
+          onFocus={() => {
+            skipBlur.current = false;
+          }}
+          onBlur={(e) => {
+            if (!skipBlur.current) void saveEdit(m, e.target.value);
+          }}
+        />
+      ) : (
+        <span
+          className="knowledge-text"
+          onDoubleClick={() => setEditing({ id: m.id, text: m.text })}
+        >
+          {m.text}
+        </span>
+      )}
+      {hidden.has(m.id) && (
+        <span title={tmem('sensHiddenHint', { topic: hidden.get(m.id) ?? '' })}>
+          <Badge tone="warn">{tmem('sensHidden')}</Badge>
+        </span>
+      )}
+      <span className="knowledge-tag dim small">
+        {m.scope === 'global' ? t('memGlobal') : projectName(m.project)}
+      </span>
+      <Select
+        className="memory-cat-select"
+        value={catOf(m)}
+        aria-label={`${tmem('catOf')}: ${m.text.slice(0, 60)}`}
+        onChange={(e) => void move(m, e.target.value as MemoryCategory)}
+        options={catOptions}
+      />
+      <IconButton
+        size="sm"
+        aria-label={t('memEdit')}
+        icon={<Icon name="edit" size={13} />}
+        onClick={() => setEditing({ id: m.id, text: m.text })}
+      />
+      <IconButton
+        size="sm"
+        aria-label={t('memDelete')}
+        icon={<Icon name="trash" size={13} />}
+        onClick={() => void remove(m)}
+      />
+    </li>
+  );
 
   return (
     <>
@@ -127,9 +231,11 @@ export function MemoriesSection() {
           aria-label={t('memPlaceholder')}
           placeholder={t('memPlaceholder')}
           maxLength={600}
+          aria-invalid={blocked ? true : undefined}
+          aria-describedby={blocked ? 'memory-blocked' : undefined}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') void add();
+            if (e.key === 'Enter' && !blocked) void add();
           }}
         />
         <Select
@@ -142,15 +248,27 @@ export function MemoriesSection() {
             { value: 'project', label: t('memProject'), disabled: !workspace },
           ]}
         />
+        <Select
+          value={addCat}
+          aria-label={tmem('catOf')}
+          onChange={(e) => setAddCat(e.target.value as MemoryCategory | 'auto')}
+          options={[{ value: 'auto', label: tmem('catAuto') }, ...catOptions]}
+        />
         <Button
           variant="primary"
           start={<Icon name="plus" size={13} />}
-          disabled={!text.trim()}
+          disabled={!text.trim() || !!blocked}
           onClick={() => void add()}
         >
           {t('memAdd')}
         </Button>
       </div>
+      {blocked && (
+        <p className="memory-blocked" id="memory-blocked" role="status">
+          <Icon name="shield" size={13} />
+          {tmem('blockedTyping', { topic: topicName(blocked.topic, blocked.term) })}
+        </p>
+      )}
       <ListState
         load={load}
         empty={!items.length}
@@ -158,64 +276,52 @@ export function MemoriesSection() {
         emptyText={t('memEmpty')}
         onRetry={reload}
       />
-      <ul className="knowledge-list">
-        {items.map((m) => (
-          <li key={m.id}>
-            {editing?.id === m.id ? (
-              <Input
-                autoFocus
-                value={editing.text}
-                maxLength={600}
-                aria-label={t('memEdit')}
-                onChange={(e) => setEditing({ id: m.id, text: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
-                    // Cancels the edit only (not the Settings modal).
-                    e.preventDefault();
-                    skipBlur.current = true;
-                    setEditing(null);
-                  }
-                  if (e.key === 'Enter') {
-                    skipBlur.current = true;
-                    void saveEdit(m, editing.text);
-                  }
-                }}
-                onFocus={() => {
-                  skipBlur.current = false;
-                }}
-                onBlur={(e) => {
-                  if (!skipBlur.current) void saveEdit(m, e.target.value);
-                }}
-              />
-            ) : (
-              <span
-                className="knowledge-text"
-                onDoubleClick={() => setEditing({ id: m.id, text: m.text })}
-              >
-                {m.text}
-              </span>
+      {items.length > 0 && <MemoryTidyPanel memories={items} />}
+      {items.length > 0 && (
+        <SegmentedControl
+          className="memory-cats"
+          size="sm"
+          label={tmem('catFilter')}
+          value={filter}
+          onValueChange={setFilter}
+          options={[
+            { value: 'all', label: tmem('catAll', { n: items.length }) },
+            ...MEMORY_CATEGORIES.map((c) => ({
+              value: c,
+              label: tmem('catLabel', { name: tmem(`cat_${c}`), n: count(c) }),
+            })),
+          ]}
+        />
+      )}
+      {items.length > 0 &&
+        groups.map((g) => (
+          <div key={g.cat} className="memory-cat-group">
+            {filter === 'all' && (
+              <h4 className="memory-cat-head">
+                <Icon name={CAT_ICON[g.cat]} size={13} />
+                {tmem(`cat_${g.cat}`)} <span className="memory-cat-count">{g.list.length}</span>
+              </h4>
             )}
-            <span className="knowledge-tag dim small">
-              {m.scope === 'global' ? t('memGlobal') : projectName(m.project)}
-            </span>
-            <IconButton
-              size="sm"
-              aria-label={t('memEdit')}
-              icon={<Icon name="edit" size={13} />}
-              onClick={() => setEditing({ id: m.id, text: m.text })}
-            />
-            <IconButton
-              size="sm"
-              aria-label={t('memDelete')}
-              icon={<Icon name="trash" size={13} />}
-              onClick={() => void remove(m)}
-            />
-          </li>
+            {g.list.length ? (
+              <ul className="knowledge-list" aria-label={tmem(`cat_${g.cat}`)}>
+                {g.list.map(row)}
+              </ul>
+            ) : (
+              <p className="dim small">{tmem('catEmpty')}</p>
+            )}
+          </div>
         ))}
-      </ul>
+      {sensitive && <SensitiveTopicsPanel view={sensitive} onChange={setSensitive} />}
     </>
   );
 }
+
+const CAT_ICON: Record<MemoryCategory, IconName> = {
+  preferences: 'settings',
+  project: 'folder',
+  people: 'users',
+  tools: 'wrench',
+};
 
 /** Settings › Docs: external documentation indexed for the AI, and the embedding model. */
 export function DocsSection() {

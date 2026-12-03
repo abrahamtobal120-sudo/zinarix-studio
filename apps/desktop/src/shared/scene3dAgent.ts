@@ -36,6 +36,7 @@ import {
   type TemplateId,
   type Vec3,
 } from './scene3d.js';
+import { bakePhysics } from './scenePhysics.js';
 
 export const SCENE3D_OPS = [
   'add',
@@ -47,6 +48,7 @@ export const SCENE3D_OPS = [
   'camera',
   'scene',
   'template',
+  'physics',
 ] as const;
 export type Scene3DOp = (typeof SCENE3D_OPS)[number];
 
@@ -346,6 +348,38 @@ export function applyScene3dOps(scene: Scene3D, ops: unknown, playhead = 0): Ops
         log.push(`scene replaced by template ${id}`);
         return;
       }
+      case 'physics': {
+        const refs = Array.isArray(a.ids) ? a.ids : undefined;
+        const ids = refs?.map((r) => {
+          const ref = typeof r === 'string' ? r.trim() : '';
+          return (findNode(s, ref) ?? fail(`no node "${ref}" in ids`)).id;
+        });
+        const velocities: Record<string, Vec3> = {};
+        const vel = a.velocity;
+        if (vel && typeof vel === 'object' && !Array.isArray(vel))
+          for (const [ref, v] of Object.entries(vel as Record<string, unknown>)) {
+            const n = findNode(s, ref) ?? fail(`no node "${ref}" in velocity`);
+            const vv = vec({ v }, 'v') ?? fail(`velocity of "${ref}" must be [x,y,z]`);
+            velocities[n.id] = vv;
+          }
+        const r = bakePhysics(s, {
+          ids,
+          ground: typeof a.ground === 'boolean' ? a.ground : undefined,
+          start: num(a, 'start') ?? num(a, 't'),
+          duration: num(a, 'duration'),
+          restitution: num(a, 'bounce'),
+          friction: num(a, 'friction'),
+          gravity: num(a, 'gravity'),
+          velocities,
+        });
+        if (!r.moved.length && !r.still.length)
+          fail('nothing to simulate (no visible shape or model in ids)');
+        s = r.scene;
+        log.push(
+          `physics baked for ${r.moved.join(', ') || 'nothing'}${r.still.length ? `; already at rest (no keys): ${r.still.join(', ')}` : ''}${r.obstacles.length ? `; fixed obstacles ${r.obstacles.join(', ')}` : ''}; ${r.settledAt !== null ? `everything at rest at ${r3(r.settledAt)}s` : 'still moving at the end of the scene'}`,
+        );
+        return;
+      }
       default:
         fail(`unknown op "${op}" (use ${SCENE3D_OPS.join('|')})`);
     }
@@ -361,6 +395,7 @@ export function applyScene3dOps(scene: Scene3D, ops: unknown, playhead = 0): Ops
     camera: 'cámara',
     scene: 'ajustes',
     template: 'plantilla',
+    physics: 'física',
   };
   const summary = Object.entries(counts)
     .map(([op, c]) => `${ES[op] ?? op}${c > 1 ? ` ×${c}` : ''}`)
@@ -398,6 +433,8 @@ export function describeOps(ops: unknown): string {
         return 'ajustes de la escena';
       case 'template':
         return `reemplazar la escena con la plantilla ${str(a, 'template')}`;
+      case 'physics':
+        return 'simular la física (caída y choques) y guardarla como animación';
       default:
         return str(a, 'op') || '?';
     }

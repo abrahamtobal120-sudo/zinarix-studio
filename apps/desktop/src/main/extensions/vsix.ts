@@ -1,5 +1,10 @@
 import { posix } from 'node:path';
-import type { ExtLanguageData, ExtSnippetData, ExtThemeData } from '../../shared/devtools.js';
+import type {
+  ExtGrammarData,
+  ExtLanguageData,
+  ExtSnippetData,
+  ExtThemeData,
+} from '../../shared/devtools.js';
 import { parseJsonc } from '../debug/config.js';
 import { extractEntry, readZip, safeEntryPath, type ZipEntry } from './zip.js';
 
@@ -14,6 +19,7 @@ export interface ParsedVsix {
   themes: ExtThemeData[];
   languages: ExtLanguageData[];
   snippets: ExtSnippetData[];
+  grammars: ExtGrammarData[];
   unsupported: string[];
   icon?: string;
   /** Files to keep on disk (archive path without "extension/" → bytes). */
@@ -30,7 +36,7 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 
 /** Contribution points Zinarix applies; everything else is listed as unsupported. */
-const SUPPORTED = new Set(['themes', 'snippets', 'languages']);
+const SUPPORTED = new Set(['themes', 'snippets', 'languages', 'grammars']);
 
 function uiBase(ui: unknown): ExtThemeData['base'] {
   if (ui === 'vs') return 'vs';
@@ -144,8 +150,34 @@ export function parseVsix(buf: Buffer): ParsedVsix {
       // unreadable snippet file: skipped
     }
   }
-  if (Array.isArray(contributes.grammars) && contributes.grammars.length)
-    if (!unsupported.includes('grammars')) unsupported.push('grammars');
+  // 0B.4: TextMate grammars (JSON or plist), applied in the renderer with vscode-textmate.
+  const grammars: ExtGrammarData[] = [];
+  for (const raw of Array.isArray(contributes.grammars) ? contributes.grammars : []) {
+    const g = raw as Record<string, unknown>;
+    if (typeof g.scopeName !== 'string' || typeof g.path !== 'string') continue;
+    if (!/\.(json|tmLanguage|plist)$/i.test(g.path)) continue;
+    let content: string;
+    try {
+      content = read(g.path).toString('utf8');
+    } catch {
+      continue; // a missing grammar file only loses the colors of that language
+    }
+    const embedded: Record<string, string> = {};
+    if (g.embeddedLanguages && typeof g.embeddedLanguages === 'object')
+      for (const [scope, lang] of Object.entries(g.embeddedLanguages as Record<string, unknown>))
+        if (typeof lang === 'string') embedded[scope] = lang;
+    const injectTo = Array.isArray(g.injectTo)
+      ? g.injectTo.filter((x): x is string => typeof x === 'string')
+      : [];
+    grammars.push({
+      ...(typeof g.language === 'string' ? { language: g.language } : {}),
+      scopeName: g.scopeName,
+      path: g.path,
+      content,
+      ...(Object.keys(embedded).length ? { embeddedLanguages: embedded } : {}),
+      ...(injectTo.length ? { injectTo } : {}),
+    });
+  }
 
   let icon: string | undefined;
   if (typeof manifest.icon === 'string') {
@@ -159,5 +191,5 @@ export function parseVsix(buf: Buffer): ParsedVsix {
         // no icon
       }
   }
-  return { manifest, themes, languages, snippets, unsupported, icon, files };
+  return { manifest, themes, languages, snippets, grammars, unsupported, icon, files };
 }

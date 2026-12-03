@@ -19,6 +19,9 @@ vi.hoisted(() => {
     scene3d: never,
     lsp: never,
     app: never,
+    // Fase 1.1d: the agents counter listens to main and asks for the count.
+    agents: never,
+    on: () => () => undefined,
   };
 });
 vi.mock('../../src/renderer/monaco', () => ({ monaco: { editor: {} }, languageFor: () => 'text' }));

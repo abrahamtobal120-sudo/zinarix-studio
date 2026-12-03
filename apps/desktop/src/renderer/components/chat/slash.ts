@@ -1,5 +1,6 @@
 import type { AgentKitView } from '../../../shared/api';
-import { expandCommand, skillPrompt } from '../../../shared/agentKit';
+import { expandCommand, parseGoal, skillPrompt, type GoalSpec } from '../../../shared/agentKit';
+import { parsePromptArgs, promptUsage, type McpPromptView } from '../../../shared/mcpContext';
 import type { ChatMode } from '../../../shared/agentModes';
 import { runCommand } from '../../commands';
 import { errText } from '../../errText';
@@ -12,6 +13,8 @@ export interface SlashHost {
   /** The project's own "/" commands and skills (.zinarix), and the user's. */
   commands: AgentKitView['commands'];
   skills: AgentKitView['skills'];
+  /** 4.1b: the prompts of the connected MCP servers ("/<server>:<prompt>"). */
+  mcpPrompts?: () => Promise<McpPromptView[]>;
   /** Files of the folder, for "/fases <file.md>". */
   files: string[];
   busy: boolean;
@@ -22,6 +25,8 @@ export interface SlashHost {
   /** Empties the box and closes the "/" menu. */
   clearInput: () => void;
   send: (prompt: string, agent: boolean) => void;
+  /** Fase 1.7a: "/meta": the text as typed (what the chat shows) and the goal it asks for. */
+  sendGoal: (prompt: string, goal: GoalSpec) => void;
   resetChat: () => void;
   setAgentMode: (on: boolean) => void;
   setChatMode: (mode: ChatMode, announce?: boolean) => void;
@@ -30,11 +35,46 @@ export interface SlashHost {
   compact: () => void;
 }
 
+/** "/<server>:<prompt>": asks the server for the prompt's message and sends it. */
+async function runMcpPrompt(name: string, rest: string, host: SlashHost): Promise<boolean> {
+  const [server, command] = [name.slice(0, name.indexOf(':')), name.slice(name.indexOf(':') + 1)];
+  let list: McpPromptView[] = [];
+  try {
+    list = await host.mcpPrompts!();
+  } catch {
+    return false;
+  }
+  const lower = (s: string) => s.toLowerCase();
+  const p =
+    list.find((x) => x.server === server && x.command === command) ??
+    list.find((x) => lower(x.server) === lower(server) && lower(x.command) === lower(command));
+  if (!p) return false; // not a prompt: the text goes as typed
+  const parsed = parsePromptArgs(rest, p.arguments);
+  if ('missing' in parsed || 'unknown' in parsed) {
+    toast(
+      `${t('missing' in parsed ? 'mcpPromptMissing' : 'mcpPromptUnknown', {
+        names: ('missing' in parsed ? parsed.missing : parsed.unknown).join(', '),
+      })} ${t('mcpPromptUsage', { usage: promptUsage(p) })}`,
+    );
+    return true;
+  }
+  host.clearInput();
+  try {
+    const got = await api().mcp.getPrompt(p.server, p.command, parsed.args);
+    host.send(got.text, false);
+  } catch (e) {
+    toast(`/${name}: ${errText(e)}`);
+  }
+  return true;
+}
+
 /** Runs a "/" command; resolves true when it was handled without sending the text as typed. */
 export async function runSlashCommand(text: string, host: SlashHost): Promise<boolean> {
   const m = /^\/(\S+)\s*([\s\S]*)$/.exec(text.trim());
   if (!m) return false;
   const cmd = findSlash(m[1]!);
+  // 4.1b: "/<server>:<prompt> args" — a prompt of an MCP server, sent as the message.
+  if (!cmd && m[1]!.includes(':') && host.mcpPrompts) return runMcpPrompt(m[1]!, m[2]!, host);
   if (!cmd) {
     // A "/" command of the project (or the user): its file is the prompt.
     const name = m[1]!.toLowerCase();
@@ -82,6 +122,30 @@ export async function runSlashCommand(text: string, host: SlashHost): Promise<bo
     case 'compact':
       host.compact();
       return true;
+    case 'goal': {
+      // /meta [--vueltas N] [--costo US$] [--tiempo min] que pasen `pnpm test` y `pnpm lint`
+      if (!host.root) {
+        toast(t('noFolder'));
+        return true;
+      }
+      const goal = parseGoal(rest);
+      if ('error' in goal) {
+        toast(
+          `${t(
+            goal.error === 'empty'
+              ? 'goalErrEmpty'
+              : goal.error === 'noCommands'
+                ? 'goalErrNoCommands'
+                : goal.error === 'tooMany'
+                  ? 'goalErrTooMany'
+                  : 'goalErrOption',
+          )} ${t('goalUsage')}`,
+        );
+        return true;
+      }
+      host.sendGoal(text.trim(), goal);
+      return true;
+    }
     case 'docs': {
       // /indexar <name> <url> · /indexar <url> · /indexar (list what is indexed)
       const parts = rest.split(/\s+/).filter(Boolean);

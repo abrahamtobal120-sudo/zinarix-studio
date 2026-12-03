@@ -1,13 +1,27 @@
 import type { ToolDecision, ToolPreview } from '../../../shared/api';
 import type { ChatMode } from '../../../shared/agentModes';
+import type { McpAppView } from '../../../shared/mcpApps';
 import { t } from '../../i18n';
 
 /** Readable label for a context source ("file:src/a.ts", "terminal:2:selection", …). */
 export function contextLabel(source: string): string {
   const term = /^terminal:(\d+)(:selection)?$/.exec(source);
   if (term) return t(term[2] ? 'termSelection' : 'termSession', { n: term[1]! });
-  // Fase 8 mentions: "@git", "@git:HEAD~1", "@problems", "@web:https://…", "@docs:react".
-  if (/^(git|problems|web|docs)(:|$)/.test(source)) return `@${source}`;
+  // Fase 8 mentions: "@git", "@git:HEAD~1", "@problems", "@web:https://…", "@docs:react";
+  // 2.1c: "@mapa", "@wiki:src/api".
+  if (/^(git|problems|web|docs|mapa|wiki)(:|$)/.test(source)) return `@${source}`;
+  // 2.3: "@colección:pagos" and "@src/api/".
+  if (source.startsWith('coleccion:')) return `@colección:${source.slice(10)}`;
+  // 4.1b: "@mcp:notas:docs://readme" (a resource of an MCP server).
+  if (source.startsWith('mcp:')) return `@${source}`;
+  if (source.startsWith('folder:')) return `@${source.slice(7) === '.' ? '.' : source.slice(7)}/`;
+  // Fase 1.2b: "agents:a b" — the agents mentioned in the message.
+  if (source.startsWith('agents:'))
+    return source
+      .slice(7)
+      .split(' ')
+      .map((s) => `@${s}`)
+      .join(' ');
   return source.replace(/^(file|selection):/, '');
 }
 
@@ -22,6 +36,11 @@ export interface ToolStep {
   summary?: string;
   output?: string;
   preview?: ToolPreview;
+  /** When the call started and ended (ms): the "Detalles" of the card show how long it took. */
+  startedAt?: number;
+  endedAt?: number;
+  /** 4.1d: the MCP App the tool returned (drawn under the card while the app runs). */
+  app?: McpAppView;
 }
 export type Part = { kind: 'text'; text: string } | ToolStep;
 
@@ -37,6 +56,8 @@ export interface Turn {
   /** Stopped by the user before it ended: a "Stopped" mark at its end instead of an error. */
   stopped?: boolean;
   notices?: string[];
+  /** "Avance de la IA": plain sentences of what the work did, the last one is the current. */
+  progress?: string[];
   reasoning?: string;
   context?: string[];
   /** Images sent with this message (data: URLs, shown as thumbnails). */
@@ -80,7 +101,13 @@ export interface TurnActions {
 }
 
 /** Tools whose file changes are checkpointed (rewind / review, Fase 2). */
-export const EDIT_TOOLS = new Set(['edit_file', 'write_file', 'write_system_file', 'set_env_var']);
+export const EDIT_TOOLS = new Set([
+  'edit_file',
+  'write_file',
+  'apply_patch',
+  'write_system_file',
+  'set_env_var',
+]);
 export const stepsOf = (turn: Turn, names: ReadonlySet<string>) =>
   (turn.parts ?? []).filter(
     (p): p is ToolStep => p.kind === 'tool' && names.has(p.name) && p.status === 'ok',

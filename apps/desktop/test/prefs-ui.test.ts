@@ -87,9 +87,11 @@ describe('new interface preferences', () => {
 
   it("main.ts checks 'app:setPrefs' with this shape and reads old files over the defaults", () => {
     const main = readFileSync(join(__dirname, '..', 'src', 'main', 'main.ts'), 'utf8');
-    expect(main).toMatch(
-      /const prefsPatch = z\s*\.object\(\{[^}]*\.\.\.uiPrefsShape,\s*\}\)\s*\.partial\(\)/,
-    );
+    // 0B.2: the whole shape lives in prefsSchema.ts (settings.json is checked with it too).
+    const schema = readFileSync(join(__dirname, '..', 'src', 'main', 'prefsSchema.ts'), 'utf8');
+    expect(schema).toMatch(/\.\.\.uiPrefsShape,\s*\} satisfies/);
+    expect(schema).toMatch(/export const prefsPatch = z\.object\(prefsShape\)\.partial\(\)/);
+    expect(main).toMatch(/prefsPatch,[\s\S]*?\} from '\.\/prefsSchema\.js'/);
     expect(main).toMatch(/handle\('app:setPrefs', z\.tuple\(\[prefsPatch\]\)/);
     expect(main).toMatch(/return \{ \.\.\.DEFAULT_PREFS, \.\.\.p, keybindings:/);
   });

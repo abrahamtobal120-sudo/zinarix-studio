@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "demo-echo": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/servers/echo.mjs"],
+      "env": { "DEMO_ROOT": "${CLAUDE_PLUGIN_ROOT}" }
+    }
+  }
+}

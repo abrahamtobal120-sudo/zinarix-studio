@@ -104,6 +104,8 @@ function Add(
       agentMode
       computerOn={false}
       saverOn={saver}
+      progressOn
+      onToggleProgress={() => {}}
       includeFile
       tasks={{ active: 0, waiting: 0 }}
       showTasks={false}
@@ -150,7 +152,7 @@ describe('"+" menu', () => {
     expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
     const roles: (string | null | undefined)[] = [];
     const rows = await walk(roles);
-    expect(roles.filter((r) => r === 'menuitemcheckbox')).toHaveLength(3);
+    expect(roles.filter((r) => r === 'menuitemcheckbox')).toHaveLength(4);
     expect(roles).toContain('menuitem');
     // Every row of the menu is reachable: the arrows visit as many rows as the menu has.
     const all = screen

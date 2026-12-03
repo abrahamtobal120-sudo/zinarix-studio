@@ -30,6 +30,32 @@ export const BLEND_MODES: BlendMode[] = [
 /** globalCompositeOperation of a blend mode. */
 export const compositeOf = (b: BlendMode): string => (b === 'normal' ? 'source-over' : b);
 
+/**
+ * Fase 1D: the same blend modes as pure maths (W3C Compositing and Blending), for the photo
+ * editor's layers, which are composited in a worker without a canvas. `b` is the colour below
+ * (backdrop) and `s` the layer's colour, both 0…1.
+ */
+export function blendChannel(mode: BlendMode, b: number, s: number): number {
+  switch (mode) {
+    case 'multiply':
+      return b * s;
+    case 'screen':
+      return b + s - b * s;
+    case 'overlay':
+      return b <= 0.5 ? 2 * b * s : 1 - 2 * (1 - b) * (1 - s);
+    case 'darken':
+      return Math.min(b, s);
+    case 'lighten':
+      return Math.max(b, s);
+    case 'color-dodge':
+      return b <= 0 ? 0 : s >= 1 ? 1 : Math.min(1, b / (1 - s));
+    case 'color-burn':
+      return b >= 1 ? 1 : s <= 0 ? 0 : 1 - Math.min(1, (1 - b) / s);
+    default:
+      return s;
+  }
+}
+
 export interface PaintLayerFile {
   name: string;
   visible: boolean;

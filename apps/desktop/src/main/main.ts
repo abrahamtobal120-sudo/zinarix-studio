@@ -33,6 +33,7 @@ import {
   globalShortcut,
   ipcMain,
   nativeImage,
+  net,
   protocol,
   safeStorage,
   screen,
@@ -49,9 +50,11 @@ import type {
 import { z } from 'zod';
 import type {
   AboutInfo,
+  AgentMessageResult,
   AppEvent,
   BotKind,
   Channel,
+  McpServeStatus,
   PhoneAction,
   PhoneConfigView,
   PhoneModels,
@@ -124,7 +127,17 @@ import {
   type WidgetTarget,
 } from '../shared/automations.js';
 import { LspHost, type LspLaunch } from './lsp/lsp.js';
+import { TsServerPool } from './lsp/tsserver.js';
 import { Knowledge } from './knowledge.js';
+import { ProcessEmbedder } from './knowledge/localEmbed.js';
+import { ChatHistorySearch } from './chatHistorySearch.js';
+import { HISTORY_RANGES, type HistoryRange } from '../shared/chatHistorySearch.js';
+import { ProjectMapper, mapMention, pickSummaryModel } from './knowledge/projectMap.js';
+import { MemoryTidy } from './memoryTidy.js';
+import { MEMORY_CATEGORIES } from '../shared/memoryCategories.js';
+import type { Summarizer } from './knowledge/projectMap.js';
+import { RepoMap } from './knowledge/repoMap.js';
+import { ProjectWiki, WikiAutoUpdater } from './knowledge/wiki.js';
 import type { RemoteNotice } from '../shared/plans.js';
 import { DOWNLOAD_URL, isActivated } from '../shared/plans.js';
 import {
@@ -137,20 +150,56 @@ import {
   scanProject,
 } from './security.js';
 import { shellProfiles, Terminals } from './terminal/terminal.js';
-import { Workspace } from './workspace.js';
+import {
+  codeWorkspaceText,
+  isCodeWorkspaceFile,
+  parseCodeWorkspace,
+  Workspace,
+} from './workspace.js';
 import { applyChrome, chromeOptions } from './windowChrome.js';
 import { isInside } from '../shared/tasks.js';
 import { SETUP_SCRIPT, TaskManager } from './tasks.js';
+import { Judge } from './judge.js';
+import { KIT_TOOLS, TOOLS, isReadOnlyTool, runCommand } from './agent.js';
+import { setAppDataOpenDirs } from './system.js';
+import { AgentInbox, type InboxAgent } from './agentInbox.js';
+import { AgentsBoardHub } from './agentsBoard.js';
+import {
+  BRIDGE_REQUEST,
+  ExternalRunner,
+  McpBridgeServer,
+  clientTitle,
+  exposedTools,
+  serveCandidates,
+  type BridgeConnection,
+  type RunnerPlace,
+} from './mcpServe.js';
+import { McpHttpServer, httpToken, mcpHttpUrl } from './mcpHttp.js';
 import { ReviewManager } from './review.js';
 import { PlaygroundService } from './playground.js';
 import { MediaService } from './media/media.js';
-import { ImageService } from './media/imageTools.js';
+import { AvatarService } from './media/avatar.js';
+import { localVoices, speakLocally } from './media/localVoice.js';
+import { AudioSummaryService } from './audioSummary.js';
+import { ProgressNarrator } from './progressNarrator.js';
+import { McpAsks } from './mcpAsk.js';
+import { VoiceSessions } from './voiceSession.js';
+import { VOICE_CHUNK_MAX_BYTES } from '../shared/voiceSession.js';
+import { ImageService, decodeBytes, projectPath } from './media/imageTools.js';
+import { ImageCloudService } from './media/imageCloud.js';
+import { UpscaleService, srViaUtility } from './media/upscale.js';
+import { SR_MODEL, isUpscaleFactor } from '../shared/upscale.js';
 import { rasterSvg } from './media/svgRaster.js';
 import { NotebookKernels } from './notebook/jupyter.js';
 import { DockerService } from './docker/docker.js';
 import { PlatformioService } from './hardware/platformio.js';
 import { GodotService } from './games/godot.js';
+import { EngineService } from './games/engines.js';
+import { isEngineTarget } from '../shared/engineBuild.js';
 import { CadService, builtinViaProcess } from './cad/cad.js';
+import { CadQueryService } from './cad/cadquery.js';
+import { isSliced3mf, normalizeBambuHost, normalizeBambuSerial } from './cad/bambu.js';
+import { CQ_FORMATS, CQ_TEMPLATE, parseCqParams } from '../shared/cadquery.js';
 import { BgRemoveService, bgViaProcess } from './media/bgRemove.js';
 import type { ForkUtility } from './worker/run.js';
 import { BG_MODELS, type BgStatusView } from '../shared/bgRemove.js';
@@ -174,10 +223,26 @@ import {
   printerFileName,
 } from './cad/printers.js';
 import { TokenStore } from './token-store.js';
+import {
+  applyPendingRestore,
+  BackupError,
+  collectBackup,
+  openBackup,
+  sealBackup,
+  stageRestore,
+  summarize,
+  type BackupRoots,
+  type SecretAccess,
+} from './backup.js';
+import { bundledPublicKey, omniPaths } from '@omni/core';
+import { Entry, findCredentials } from '@napi-rs/keyring';
 import { IntegrationService } from './integrations/service.js';
+import { setWebSearchHost } from './webSearch.js';
 import { INTEGRATION_IDS, type IntegrationId } from '../shared/integrations.js';
 import {
   PRINTER_KINDS,
+  printerAccepts,
+  type PrinterKind,
   SLICEABLE,
   validateSlice,
   type SliceView,
@@ -204,14 +269,21 @@ import { barAppearance, barLabelsFor, ComputerControlRun } from './computer/comp
 import { BuildService } from './build.js';
 import { rulesPrompt } from '../shared/rules.js';
 import { redact } from '@omni/security';
-import { cliRunsWithoutTools } from '@omni/providers';
+import { cliRunsWithoutTools, findExecutable } from '@omni/providers';
+import { AcpClient } from './acp.js';
+import { ACP_REQUEST, mergeAgents, type AcpAgentView } from '../shared/acp.js';
 import type { ChatMessage } from '@omni/shared';
 import { DesignSession, EDITOR_SCRIPT_PATH } from './design/session.js';
 import { EditError } from './design/htmlSource.js';
 import { page as previewPage } from './design/live.js';
 import { IMAGE_TYPES, MAX_IMAGES, MAX_IMAGE_B64 } from './chatImages.js';
 import { McpManager } from './mcp.js';
+import { McpOAuth } from './mcpOAuth.js';
 import { HookTrust } from './hooks.js';
+import { PluginManager } from './plugins.js';
+import { toolTokens } from '../shared/pluginScan.js';
+import { PluginStore } from './pluginStore.js';
+import { AcpInstaller } from './acpStore.js';
 import { DebugManager } from './debug/manager.js';
 import {
   clearLastRun,
@@ -222,15 +294,25 @@ import {
   type TestRunRequest,
 } from './testing.js';
 import { ExtensionStore } from './extensions/store.js';
+import { EditorImporter, systemEnv } from './importEditors.js';
 import { HelperService, MODEL_NAME } from './helper.js';
 import { navAction } from './browser/navGuard.js';
-import { uiPrefsShape } from './prefsSchema.js';
+import {
+  parseSettingsJson,
+  prefsPatch,
+  settingsJsonSchema,
+  settingsJsonText,
+  stripJsonc,
+} from './prefsSchema.js';
+import { Collections } from './collections.js';
 import { gitMention, webMention } from './mentions.js';
 import { VideoService, fromStored, readLut, toStored } from './video/video.js';
 import { CURSOR_MAX_BYTES, cursorFile } from '../shared/videoZoom.js';
 import { PROXY_HEIGHTS, ProxyMaker } from './video/videoProxy.js';
 import { Recorder, recordingName } from './video/recorder.js';
 import { Transcriber } from './video/transcribe.js';
+import { Dictation, projectHints } from './transcribe.js';
+import { DICTATION_MAX_BYTES, DICTATION_MAX_WORDS } from '../shared/dictation.js';
 import { Scene3DService } from './studio3d/scene3d.js';
 import { BlenderBridge, newBridgeToken, type BridgeDeps } from './studio3d/blenderBridge.js';
 import { BridgeStore, MAX_ORIGINS, cleanOrigins } from './studio3d/blenderBridgeStore.js';
@@ -284,7 +366,11 @@ protocol.registerSchemesAsPrivileged([
       corsEnabled: true,
       stream: true,
     },
-  },
+  }, // 0C.2: the sandboxed frame of notebook widgets and Plotly charts (fixed files of the app).
+  // corsEnabled: the frame has an opaque origin, its fonts are cross-origin requests.
+  { scheme: 'znb', privileges: { standard: true, secure: true, corsEnabled: true } },
+  // 4.1d: the views of MCP Apps (HTML from the servers), each in a sandboxed frame of the chat.
+  { scheme: 'zmcp', privileges: { standard: true, secure: true } },
 ]);
 
 // A separate data folder (OMNI_HOME: portable installs, tests) is a separate app instance.
@@ -559,7 +645,7 @@ const phoneTools: PhoneTools = {
     trash: async (path) => {
       const ws = phoneWs();
       const abs = ws.resolve(path);
-      if (abs === resolve(ws.root)) throw new Error('No se puede borrar la carpeta del proyecto.');
+      if (isFolderRoot(ws, abs)) throw new Error('No se puede borrar la carpeta del proyecto.');
       await shell.trashItem(abs);
     },
     find: async (query) => {
@@ -947,7 +1033,13 @@ type PhoneSnapshotData = z.infer<typeof PhoneSnapshot>;
 
 interface DesktopState extends StoredLicense {
   lastFolder?: string;
+  /** Folders and .code-workspace files opened lately (newest first). */
   recentFolders?: string[];
+  /**
+   * 0B.5: folders added next to a plain folder (no .code-workspace), by the first folder's
+   * path: they come back when that folder opens again.
+   */
+  folderExtras?: Record<string, { path: string; name: string }[]>;
   /** Git repositories opened or cloned here (the phone lists them to pull from anywhere). */
   repos?: string[];
   theme?: ThemeId;
@@ -1070,6 +1162,9 @@ function applyLoginItem(): void {
   }
 }
 
+/** 0B.3: where keybindings.json lives (next to the other data of the app). */
+const keybindingsFile = () => join(app.getPath('userData'), 'keybindings.json');
+
 function prefs(): Prefs {
   const p = loadState().prefs ?? {};
   return { ...DEFAULT_PREFS, ...p, keybindings: { ...p.keybindings } };
@@ -1088,6 +1183,17 @@ function setPrefs(patch: Partial<Prefs>): Prefs {
   if (patch.devMode !== undefined && app.isPackaged) {
     buildMenu();
     if (!patch.devMode) for (const w of wins.values()) w.win.webContents.closeDevTools();
+  }
+  if (
+    patch.mcpServer !== undefined ||
+    patch.mcpServerHttp !== undefined ||
+    patch.mcpHttpPort !== undefined
+  )
+    void applyMcpServe(patch.mcpHttpPort !== undefined);
+  if (patch.mcpServeTools !== undefined) {
+    mcpBridge?.toolsChanged();
+    mcpHttp?.toolsChanged();
+    mcpServeChanged();
   }
   applyZoom();
   if (patch.fontScale !== undefined) applyMinSize();
@@ -1157,6 +1263,17 @@ function scope(w: Win, folder?: string): Scope {
     browser: w.browser,
     diagnostics: (path, text) =>
       w.workspace === current ? lspOf(w).check(path, text) : Promise.resolve(null),
+    // 0A.4: the code tools on other languages use the window's servers (same folder only).
+    lsp: {
+      query: (path, text, method, params) =>
+        w.workspace === current
+          ? lspOf(w).query(path, text, method, params)
+          : Promise.resolve(undefined),
+      diagnosticsFor: (path, text) =>
+        w.workspace === current ? lspOf(w).diagnosticsFor(path, text) : Promise.resolve(null),
+    },
+    // Fase 1.7b: a tests goal runs with the window's Test Explorer (same folder only).
+    tests: () => (w.workspace === current ? testsOf(w) : undefined),
   };
   if (!folder) return own;
   const abs = resolve(folder);
@@ -1185,27 +1302,96 @@ function focused(): Win | undefined {
   return winOf(BrowserWindow.getFocusedWindow()) ?? [...wins.values()].at(-1);
 }
 
+/**
+ * Opens a folder in the window, or a .code-workspace file (0B.5: its first folder is the main
+ * one, the others are added next to it). A plain folder gets back the folders that were
+ * added to it last time.
+ */
 async function openFolder(w: Win, path: string): Promise<WorkspaceInfo | null> {
   const abs = resolve(path);
-  if (!existsSync(abs) || !statSync(abs).isDirectory()) return null;
-  w.workspace?.dispose();
-  const workspace = new Workspace(abs);
+  if (!existsSync(abs)) return null;
+  if (isCodeWorkspaceFile(abs) && statSync(abs).isFile()) return openWorkspaceFile(w, abs);
+  if (!statSync(abs).isDirectory()) return null;
+  const extras = loadState().folderExtras?.[abs] ?? [];
+  return openWorkspace(w, new Workspace(abs, { extras }), abs);
+}
+
+/** Opens the folders of a .code-workspace file (an error when none of them exists). */
+async function openWorkspaceFile(w: Win, file: string): Promise<WorkspaceInfo | null> {
+  const cw = parseCodeWorkspace(readFileSync(file, 'utf8'), file);
+  const [first, ...extras] = cw.folders;
+  if (!first) throw new Error(`Ninguna carpeta de ${basename(file)} existe en esta computadora.`);
+  const workspace = new Workspace(first.path, {
+    extras,
+    file,
+    ...(first.name ? { name: first.name } : {}),
+  });
+  return openWorkspace(w, workspace, file);
+}
+
+async function openWorkspace(
+  w: Win,
+  workspace: Workspace,
+  recent: string,
+): Promise<WorkspaceInfo | null> {
+  const abs = workspace.root;
+  releaseFolder(w);
   w.workspace = workspace;
-  workspace.watch((paths) => send(w, { type: 'fs:changed', ...(paths ? { paths } : {}) }));
+  workspace.watch((paths) => {
+    send(w, { type: 'fs:changed', ...(paths ? { paths } : {}) });
+    void knowledgeRef?.codeChanged(workspace, paths);
+    wikiAutoRef?.changed(workspace, paths);
+  });
+  indexFolder(workspace);
+  // Files may have changed while the folder was closed (only projects with a wiki update).
+  wikiAutoRef?.changed(workspace, null);
   const st = loadState();
   saveState({
-    lastFolder: abs,
-    recentFolders: [abs, ...(st.recentFolders ?? []).filter((f) => f !== abs)].slice(0, 10),
+    lastFolder: recent,
+    recentFolders: [recent, ...(st.recentFolders ?? []).filter((f) => f !== recent)].slice(0, 10),
     ...(isRepo(abs) && {
       repos: [abs, ...(st.repos ?? []).filter((f) => f !== abs)].slice(0, MAX_REPOS),
     }),
   });
-  app.addRecentDocument(abs);
+  app.addRecentDocument(recent);
+  return announceWorkspace(w, workspace);
+}
+
+/** Tells the window (title, renderer, phone) what its folders are now. */
+async function announceWorkspace(w: Win, workspace: Workspace): Promise<WorkspaceInfo> {
   const info = await workspace.info();
   if (!w.win.isDestroyed()) w.win.setTitle(`${info.name} — ${APP_NAME}`);
   send(w, { type: 'workspace', workspace: info });
   phoneRefresh();
   return info;
+}
+
+/**
+ * 0B.5: the window's folder list changed. It is kept in the .code-workspace when the window
+ * has one (its other settings stay), else for the first folder in desktop.json.
+ */
+function keepFolders(workspace: Workspace): void {
+  const file = workspace.workspaceFile;
+  if (file) {
+    let rest: Record<string, unknown> = {};
+    try {
+      rest = parseCodeWorkspace(readFileSync(file, 'utf8'), file).rest;
+    } catch {
+      rest = {};
+    }
+    writeFileSync(file, codeWorkspaceText(workspace.folders(), file, rest), 'utf8');
+    return;
+  }
+  const all = { ...(loadState().folderExtras ?? {}) };
+  const extras = workspace.extraFolders();
+  if (extras.length) all[workspace.root] = extras;
+  else delete all[workspace.root];
+  saveState({ folderExtras: all });
+}
+
+/** `abs` is one of the window's folders itself (never deleted or renamed from the explorer). */
+function isFolderRoot(ws: Workspace, abs: string): boolean {
+  return ws.folders().some((f) => resolve(f.path) === resolve(abs));
 }
 
 function folderFromArgv(argv: string[]): string | undefined {
@@ -1216,6 +1402,8 @@ function folderFromArgv(argv: string[]): string | undefined {
     const p = resolve(a);
     if (p === appPath) continue;
     if (existsSync(p) && statSync(p).isDirectory()) return p;
+    // 0B.5: a .code-workspace opens its folders.
+    if (isCodeWorkspaceFile(p) && existsSync(p) && statSync(p).isFile()) return p;
   }
   return undefined;
 }
@@ -1308,6 +1496,31 @@ function extensions(): ExtensionStore {
   return (extStore ??= new ExtensionStore(app.getPath('userData')));
 }
 
+/** 4.5a: the importer of other editors' settings (one for the app: its backup is shared). */
+let importer: EditorImporter | undefined;
+function editorImporter(): EditorImporter {
+  return (importer ??= new EditorImporter({
+    env: systemEnv(),
+    store: extensions(),
+    prefs,
+    setPrefs: (patch) => void setPrefs(patch),
+    theme: () => loadState().theme ?? 'dark',
+    setTheme: (theme) => saveState({ theme }),
+    readKeybindings: () => {
+      try {
+        return readFileSync(keybindingsFile(), 'utf8');
+      } catch {
+        return '';
+      }
+    },
+    writeKeybindings: (text) => {
+      mkdirSync(dirname(keybindingsFile()), { recursive: true });
+      writeFileSync(keybindingsFile(), text);
+    },
+    backupFile: join(app.getPath('userData'), 'import-backup.json'),
+  }));
+}
+
 function lspOf(w: Win): LspHost {
   let h = lspHosts.get(w.id);
   if (!h) {
@@ -1368,8 +1581,48 @@ function handle<A extends z.ZodTuple>(
   });
 }
 
+/** 3.2a: voice conversations (set up in registerIpc; stopped when their window goes). */
+let voiceRef: VoiceSessions | undefined;
+
 /** Cloud sync with the user's own Supabase (set up in registerIpc). */
 let cloud: CloudSync | undefined;
+
+/** 0A.2: memories, @Docs and the project's search index (set up in registerIpc). */
+let knowledgeRef: Knowledge | undefined;
+/** 2.1b: updates the project wiki in the background when the open folder's files change. */
+let wikiAutoRef: WikiAutoUpdater | undefined;
+
+/** Folder of the built-in embedding model (it shares ORT's files with background removal). */
+function embedDir(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'bgremove')
+    : join(appRoot, 'dist', 'bgremove');
+}
+
+/** 0A.4: tsserver.js of the TypeScript that comes with the app (resources/typescript). */
+function tsserverPath(): string | null {
+  const file = join(
+    app.isPackaged ? process.resourcesPath : join(appRoot, 'dist'),
+    'typescript',
+    'lib',
+    'tsserver.js',
+  );
+  return existsSync(file) ? file : null;
+}
+
+/** The window lets go of its folder (its watcher and its share of the background index). */
+function releaseFolder(w: Win): void {
+  if (w.workspace) knowledgeRef?.unwatchCode(w.workspace.root);
+  const root = w.workspace?.root;
+  if (root && ![...wins.values()].some((o) => o !== w && o.workspace?.root === root))
+    wikiAutoRef?.stop(root);
+  w.workspace?.dispose();
+}
+
+/** 0A.2: index the folder in the background and keep the index up to date while it is open. */
+function indexFolder(ws: Workspace): void {
+  void knowledgeRef?.watchCode(ws).catch(() => undefined);
+}
 
 /** Developer mode (`dev:*` channels): the work is in devTools.ts. */
 const dev = new DevTools<Win>({
@@ -1424,11 +1677,83 @@ function registerIpc(): void {
     const abs = resolve(p);
     if (!existsSync(abs)) return null;
     const isDir = statSync(abs).isDirectory();
+    // 0B.5: a dropped .code-workspace opens its folders, not the folder it sits in.
+    if (!isDir && isCodeWorkspaceFile(abs)) {
+      const info = await openFolder(w, abs);
+      return info ? { workspace: info, file: null } : null;
+    }
     const info = await openFolder(w, isDir ? abs : dirname(abs));
     return info ? { workspace: info, file: isDir ? null : basename(abs) } : null;
   });
+  handle('workspace:openWorkspace', z.tuple([]), async (w) => {
+    const r = await dialog.showOpenDialog(w.win, {
+      title: 'Abrir área de trabajo',
+      properties: ['openFile'],
+      filters: [{ name: 'Área de trabajo', extensions: ['code-workspace'] }],
+    });
+    return r.canceled || !r.filePaths[0] ? null : openFolder(w, r.filePaths[0]);
+  });
+  // 0B.5 multi-root: more folders in the same window.
+  handle('workspace:addFolder', z.tuple([z.string().min(1).max(4096).optional()]), async (w, p) => {
+    const cur = ws(w);
+    let path = p;
+    if (!path) {
+      const r = await dialog.showOpenDialog(w.win, {
+        title: 'Agregar carpeta al área de trabajo',
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (r.canceled || !r.filePaths[0]) return null;
+      path = r.filePaths[0];
+    }
+    cur.addFolder(path);
+    keepFolders(cur);
+    mcp?.rootsChanged(cur.root);
+    send(w, { type: 'fs:changed' });
+    return announceWorkspace(w, cur);
+  });
+  handle('workspace:removeFolder', z.tuple([z.string().min(1).max(200)]), async (w, name) => {
+    const cur = ws(w);
+    if (!cur.removeFolder(name))
+      throw new Error(`No hay ninguna carpeta agregada llamada ${name}.`);
+    keepFolders(cur);
+    mcp?.rootsChanged(cur.root);
+    send(w, { type: 'fs:changed' });
+    return announceWorkspace(w, cur);
+  });
+  handle(
+    'workspace:saveWorkspaceAs',
+    z.tuple([z.string().min(1).max(4096).optional()]),
+    async (w, p) => {
+      const cur = ws(w);
+      let file = p ? resolve(p) : undefined;
+      if (!file) {
+        const r = await dialog.showSaveDialog(w.win, {
+          title: 'Guardar área de trabajo',
+          defaultPath: join(dirname(cur.root), `${basename(cur.root)}.code-workspace`),
+          filters: [{ name: 'Área de trabajo', extensions: ['code-workspace'] }],
+        });
+        if (r.canceled || !r.filePath) return null;
+        file = r.filePath;
+      }
+      if (!isCodeWorkspaceFile(file)) file += '.code-workspace';
+      const before = cur.workspaceFile;
+      cur.workspaceFile = file;
+      try {
+        keepFolders(cur);
+      } catch (e) {
+        cur.workspaceFile = before;
+        throw e;
+      }
+      const st = loadState();
+      saveState({
+        lastFolder: file,
+        recentFolders: [file, ...(st.recentFolders ?? []).filter((f) => f !== file)].slice(0, 10),
+      });
+      return announceWorkspace(w, cur);
+    },
+  );
   handle('workspace:close', z.tuple([]), (w) => {
-    w.workspace?.dispose();
+    releaseFolder(w);
     w.workspace = undefined;
     lspHosts.get(w.id)?.setRoot(undefined);
     void notebookKernels.get(w.id)?.dispose();
@@ -1447,7 +1772,10 @@ function registerIpc(): void {
   handle('workspace:recent', z.tuple([]), () =>
     (loadState().recentFolders ?? [])
       .filter((f) => existsSync(f))
-      .map((f) => ({ path: f, name: basename(f) })),
+      .map((f) => ({
+        path: f,
+        name: basename(f).replace(/\.code-workspace$/i, ' (área de trabajo)'),
+      })),
   );
   handle('workspace:readDir', z.tuple([rel]), (w, p) => ws(w).readDir(p));
   handle('workspace:readFile', z.tuple([rel]), (w, p) => ws(w).readFile(p));
@@ -1472,8 +1800,19 @@ function registerIpc(): void {
   );
   handle('workspace:createFile', z.tuple([rel]), (w, p) => ws(w).createFile(p));
   handle('workspace:createDir', z.tuple([rel]), (w, p) => ws(w).createDir(p));
-  handle('workspace:rename', z.tuple([rel, rel]), (w, a, b) => ws(w).rename(a, b));
-  handle('workspace:trash', z.tuple([rel]), (w, p) => shell.trashItem(ws(w).resolve(p)));
+  handle('workspace:rename', z.tuple([rel, rel]), (w, a, b) => {
+    const cur = ws(w);
+    if (isFolderRoot(cur, cur.resolve(a)) || isFolderRoot(cur, cur.resolve(b)))
+      throw new Error('Las carpetas del área de trabajo no se renombran desde aquí.');
+    return cur.rename(a, b);
+  });
+  handle('workspace:trash', z.tuple([rel]), (w, p) => {
+    const cur = ws(w);
+    const abs = cur.resolve(p);
+    if (isFolderRoot(cur, abs))
+      throw new Error('No se puede borrar una carpeta del área de trabajo; quítala de la ventana.');
+    return shell.trashItem(abs);
+  });
   // Shows a file or folder of the project in the system file manager (it opens nothing).
   handle('workspace:reveal', z.tuple([rel]), (w, p) => shell.showItemInFolder(ws(w).resolve(p)));
   handle('workspace:listFiles', z.tuple([]), (w) => ws(w).listFiles());
@@ -2017,12 +2356,98 @@ function registerIpc(): void {
   handle('ext:setEnabled', z.tuple([extId, z.boolean()]), async (_w, id, on) =>
     extChanged(await extensions().setEnabled(id, on)),
   );
+  // 4.5a: import from VS Code, Cursor, Windsurf and JetBrains (main/importEditors.ts).
+  const importSource = z.string().min(1).max(4200);
+  /** After an import (or its undo): every window reloads settings, shortcuts and extensions. */
+  const importChanged = (from: Win) => {
+    broadcastSettings(from);
+    for (const x of wins.values()) {
+      if (x !== from) send(x, { type: 'keybindings:changed' });
+      send(x, { type: 'extensions:changed' });
+    }
+  };
+  handle('import:detect', z.tuple([]), () => editorImporter().detect());
+  handle('import:pickFolder', z.tuple([]), async (w) => {
+    const r = await dialog.showOpenDialog(w.win, { properties: ['openDirectory'] });
+    return r.canceled || !r.filePaths[0] ? null : editorImporter().addFolder(r.filePaths[0]);
+  });
+  handle('import:plan', z.tuple([importSource]), (_w, id) => editorImporter().plan(id));
+  handle(
+    'import:apply',
+    z.tuple([
+      importSource,
+      z.object({
+        settings: z.boolean(),
+        theme: z.boolean(),
+        keybindings: z.boolean(),
+        snippets: z.boolean(),
+        extensions: z.array(z.string().max(160)).max(500),
+      }),
+      z.object({ extTheme: z.string().max(400).nullable() }),
+    ]),
+    async (w, id, choice, ui) => {
+      try {
+        return await editorImporter().apply(id, choice, ui);
+      } finally {
+        importChanged(w);
+      }
+    },
+  );
+  handle('import:last', z.tuple([]), () => editorImporter().lastImport());
+  handle('import:undo', z.tuple([]), async (w) => {
+    try {
+      const r = await editorImporter().undo();
+      return r
+        ? { source: r.source, extTheme: (r.ui as { extTheme?: string | null })?.extTheme ?? null }
+        : null;
+    } finally {
+      importChanged(w);
+    }
+  });
   handle('ai:commitMessage', z.tuple([]), async (w) => {
     const g = git(w);
     const st = await g.status();
     const staged = st.files.some((f) => !f.untracked && f.index !== ' ');
     return ai.commitMessage(await g.patch(staged));
   });
+  handle('ai:autoLog', z.tuple([z.number().int().min(1).max(200).optional()]), (_w, limit) =>
+    ai.autoLog(limit),
+  );
+  // Fase 1.5b: the rules of "Auto". Loose shapes here: normalizeAutoRules (core) drops bad
+  // values and the config schema checks again before saving.
+  const AutoRulesIn = z
+    .object({
+      tiers: z.record(z.string(), z.string()).optional(),
+      pins: z.record(z.string(), z.string().max(200)).optional(),
+      refactorWords: z.array(z.string().max(60)).max(100).optional(),
+      editWords: z.array(z.string().max(60)).max(100).optional(),
+      shortPrompt: z.number().optional(),
+      longPrompt: z.number().optional(),
+      refactorFiles: z.number().optional(),
+      local: z.string().optional(),
+      exclude: z.array(z.string().max(200)).max(100).optional(),
+      budgetDownshift: z.boolean().optional(),
+    })
+    .strip();
+  handle('ai:autoRules', z.tuple([]), () => ai.autoRules());
+  handle('ai:setAutoRules', z.tuple([AutoRulesIn.nullable()]), (_w, rules) =>
+    ai.setAutoRules(rules as Parameters<typeof ai.setAutoRules>[0]),
+  );
+  handle(
+    'ai:autoPreview',
+    z.tuple([
+      z.string().max(20_000),
+      z
+        .object({
+          images: z.number().int().min(0).max(20).optional(),
+          agent: z.boolean().optional(),
+        })
+        .optional(),
+      AutoRulesIn.optional(),
+    ]),
+    (_w, text, opts, rules) =>
+      ai.autoPreview(text, opts, rules as Parameters<typeof ai.autoPreview>[2]),
+  );
   handle(
     'ai:improvePrompt',
     z.tuple([z.string().min(1).max(20000), z.string().max(300).optional()]),
@@ -2187,10 +2612,263 @@ function registerIpc(): void {
   ai.agent.mail = mail;
   // MCP servers for the agent: the global ones start now, a project's once it is trusted.
   mcp = new McpManager(app.getPath('userData'));
+  // 4.3a: plugins (skills, commands, hooks, subagents and MCP servers from one folder).
+  const plugins = new PluginManager(join(app.getPath('userData'), 'plugins'));
+  // 4.3b: the keys a plugin asks for live in the system keychain (one entry per plugin).
+  plugins.secrets = (account) =>
+    new TokenStore(
+      join(app.getPath('userData'), `${account.replace(/[^a-z0-9._-]/gi, '-')}.bin`),
+      account,
+    );
+  ai.agent.plugins = plugins;
+  mcp.plugins = plugins;
+  // 4.3c: the context cost counts the use_skill / task tools and the plugin's MCP tools.
+  plugins.kitTools = {
+    task: toolTokens(KIT_TOOLS.find((t) => t.name === 'task')!),
+    use_skill: toolTokens(KIT_TOOLS.find((t) => t.name === 'use_skill')!),
+  };
+  plugins.mcpTokens = (plugin, server) => mcp?.toolTokens(`plugin:${plugin}/${server}`) ?? null;
+  plugins.onChange(() => {
+    mcp?.sync();
+    const list = plugins.list();
+    for (const w of wins.values()) send(w, { type: 'plugins:changed', plugins: list });
+  });
+  handle('plugins:list', z.tuple([]), () => plugins.list());
+  handle(
+    'plugins:install',
+    z.tuple([
+      z.enum(['folder', 'zip']),
+      z.string().min(1).max(4096).optional(),
+      z.object({ acceptRisk: z.boolean().optional() }).strict().optional(),
+    ]),
+    async (w, kind, path, opts) => {
+      let source = path;
+      if (!source) {
+        const r = await dialog.showOpenDialog(w.win, {
+          title: kind === 'zip' ? 'Instalar un plugin (.zip)' : 'Instalar un plugin (carpeta)',
+          properties: kind === 'zip' ? ['openFile'] : ['openDirectory'],
+          ...(kind === 'zip' ? { filters: [{ name: 'Plugin', extensions: ['zip'] }] } : {}),
+        });
+        if (r.canceled || !r.filePaths[0]) return null;
+        source = r.filePaths[0];
+      }
+      return plugins.install(resolve(source), opts ?? {});
+    },
+  );
+  // 4.3c: the review (security and context cost) shown before installing.
+  handle(
+    'plugins:inspect',
+    z.tuple([z.enum(['folder', 'zip']), z.string().min(1).max(4096).optional()]),
+    async (w, kind, path) => {
+      let source = path;
+      if (!source) {
+        const r = await dialog.showOpenDialog(w.win, {
+          title: kind === 'zip' ? 'Instalar un plugin (.zip)' : 'Instalar un plugin (carpeta)',
+          properties: kind === 'zip' ? ['openFile'] : ['openDirectory'],
+          ...(kind === 'zip' ? { filters: [{ name: 'Plugin', extensions: ['zip'] }] } : {}),
+        });
+        if (r.canceled || !r.filePaths[0]) return null;
+        source = r.filePaths[0];
+      }
+      const abs = resolve(source);
+      return { path: abs, reviews: await plugins.inspect(abs) };
+    },
+  );
+  const pluginName = z.string().min(1).max(64);
+  handle('plugins:review', z.tuple([pluginName]), (_w, name) => plugins.review(name));
+  handle('plugins:remove', z.tuple([pluginName]), (_w, name) => plugins.remove(name));
+  handle('plugins:setEnabled', z.tuple([pluginName, z.boolean()]), (_w, name, on) =>
+    plugins.setEnabled(name, on),
+  );
+  handle('plugins:reveal', z.tuple([pluginName]), (_w, name) => {
+    const p = plugins.list().find((x) => x.name === name);
+    if (p) void shell.openPath(p.dir);
+  });
+  // 4.3b: the plugin store (catalog/plugins.json, signed like providers.json). A newer signed
+  // catalog is downloaded from the repository (ZINARIX_PLUGIN_CATALOG_URL points elsewhere,
+  // for tests; it must still be signed with the key inside the app).
+  const pluginStore = new PluginStore({
+    plugins,
+    dir: join(app.getPath('userData'), 'plugin-store'),
+    bundledFile: join(
+      process.env.OMNI_CATALOG_DIR ?? join(appRoot, 'dist', 'catalog'),
+      'plugins.json',
+    ),
+    publicKey: (() => {
+      try {
+        return bundledPublicKey();
+      } catch {
+        return '';
+      }
+    })(),
+    ...(process.env.ZINARIX_PLUGIN_CATALOG_URL
+      ? { updateUrl: process.env.ZINARIX_PLUGIN_CATALOG_URL }
+      : {}),
+    // 4.4b: ACP agents of the catalog, each in its own folder of Zinarix.
+    acp: new AcpInstaller({
+      dir: join(app.getPath('userData'), 'acp-agents'),
+      which: (c) => findExecutable(c),
+      // Chromium's network: the system's certificates and proxy (big downloads from GitHub).
+      fetch: ((u: string | URL | Request, i?: RequestInit) =>
+        net.fetch(u instanceof URL ? u.href : u, i)) as typeof fetch,
+    }),
+    which: (c) => findExecutable(c),
+  });
+  storeAcpAgents = () => pluginStore.acpAgents();
+  const storeValues = z.record(z.string().max(64), z.string().max(4000).nullable());
+  const storeId = z.string().min(1).max(64);
+  handle('store:status', z.tuple([]), () => pluginStore.status());
+  handle('store:refresh', z.tuple([]), () => pluginStore.refresh());
+  handle(
+    'store:install',
+    z.tuple([
+      storeId,
+      storeValues.optional(),
+      z.object({ acceptRisk: z.boolean().optional() }).strict().optional(),
+    ]),
+    (_w, id, values, opts) => pluginStore.installAny(id, values ?? {}, opts ?? {}),
+  );
+  handle('store:remove', z.tuple([storeId]), (_w, id) => pluginStore.remove(id));
+  handle('store:inspect', z.tuple([storeId]), (_w, id) => pluginStore.inspect(id));
+  handle('store:updateAll', z.tuple([]), () => pluginStore.updateAll());
+  handle('store:configure', z.tuple([storeId, storeValues]), (_w, id, values) =>
+    pluginStore.configure(id, values),
+  );
+  // 4.4a: external agents over ACP. A session is only reachable from its own window.
+  const acpId = z.string().regex(/^acp\d{1,9}$/);
+  const acpMine = (w: Win, id: string) => {
+    const v = acp().get(id);
+    if (!v || v.windowId !== w.id) throw new Error('Esa sesión de agente no es de esta ventana.');
+    return id;
+  };
+  handle('acp:agents', z.tuple([]), (): AcpAgentView[] =>
+    mergeAgents(prefs().acpAgents, storeAcpAgents()).map((a) => ({
+      ...a,
+      found: !!findExecutable(a.command),
+    })),
+  );
+  handle('acp:list', z.tuple([]), (w) =>
+    acp()
+      .list()
+      .filter((v) => v.windowId === w.id),
+  );
+  handle(
+    'acp:start',
+    z.tuple([z.string().min(1).max(40), z.string().max(100_000).optional()]),
+    (w, agentId, prompt) => {
+      const cwd = w.workspace?.root;
+      if (!cwd) throw new Error('Abre una carpeta antes de iniciar un agente externo.');
+      return acp().start({ agentId, cwd, windowId: w.id, ...(prompt ? { prompt } : {}) });
+    },
+  );
+  handle('acp:prompt', z.tuple([acpId, z.string().min(1).max(100_000)]), (w, id, text) =>
+    acp().prompt(acpMine(w, id), text),
+  );
+  handle('acp:cancel', z.tuple([acpId]), (w, id) => acp().cancel(acpMine(w, id)));
+  handle(
+    'acp:answer',
+    z.tuple([acpId, z.string().min(1).max(400), z.string().min(1).max(400)]),
+    (w, id, call, option) => acp().answer(acpMine(w, id), call, option),
+  );
+  handle('acp:setMode', z.tuple([acpId, z.string().min(1).max(200)]), (w, id, mode) =>
+    acp().setMode(acpMine(w, id), mode),
+  );
+  handle('acp:authenticate', z.tuple([acpId, z.string().min(1).max(200)]), (w, id, method) =>
+    acp().authenticate(acpMine(w, id), method),
+  );
+  handle('acp:revert', z.tuple([acpId, z.string().min(1).max(4096)]), (w, id, path) =>
+    acp().revert(acpMine(w, id), path),
+  );
+  handle('acp:close', z.tuple([acpId]), (w, id) => acp().close(acpMine(w, id)));
+  app.on('will-quit', () => acpClient?.dispose());
+  handle('store:open', z.tuple([z.string().url().max(400)]), (_w, url) => {
+    // Only the pages the signed catalog lists (where to get a key, the plugin's home page).
+    const known = pluginStore
+      .status()
+      .items.some((it) => it.homepage === url || it.inputs.some((i) => i.url === url));
+    if (known && url.startsWith('https://')) void shell.openExternal(url);
+  });
+  // Fase 4.1a: OAuth 2.1 + PKCE for remote servers; secrets in the system keychain.
+  const mcpData = app.getPath('userData');
+  mcp.oauth = new McpOAuth({
+    dir: mcpData,
+    box: (key) => new TokenStore(join(mcpData, `mcp-oauth-${key}.bin`), `mcp-oauth:${key}`),
+    openUrl: (url) => shell.openExternal(url),
+  });
+  // 4.1b: roots = the folders of the window whose project the servers work for.
+  mcp.rootFolders = (root) =>
+    [...wins.values()].find((o) => o.workspace?.root === root)?.workspace?.folders() ?? [];
+  mcp.onResourceUpdated((server, uri) => {
+    for (const w of wins.values()) send(w, { type: 'mcp:resourceUpdated', server, uri });
+  });
+  // 4.1c: forms (elicitation) and AI answers (sampling) the servers ask for: every window
+  // shows the question and the first answer wins.
+  const mcpAsks = new McpAsks(mcpData, {
+    candidates: () => ai.agent.summaryCandidates(),
+    complete: async (req) => {
+      const r = await ai.core.complete(
+        {
+          model: req.model,
+          role: 'chat',
+          noTools: true,
+          maxTokens: req.maxTokens,
+          ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
+          messages: req.messages,
+        },
+        req.signal,
+      );
+      return {
+        text: r.text,
+        model: r.provider ? `${r.provider}/${r.model}` : req.model,
+        usd: r.usd ?? 0,
+        stop: r.stopReason,
+      };
+    },
+    localOnly: () => ai.core.config.privacy.localOnly,
+    settings: () => ({
+      model: prefs().mcpSamplingModel,
+      budget: prefs().mcpSamplingBudget,
+      maxTokens: prefs().mcpSamplingMaxTokens,
+    }),
+  });
+  mcpAsks.onAsk((ask) => {
+    for (const w of wins.values()) send(w, { type: 'mcp:ask', ask });
+  });
+  mcpAsks.onDone((id) => {
+    for (const w of wins.values()) send(w, { type: 'mcp:askDone', id });
+  });
+  mcpAsks.onNotice((server, reason) => {
+    for (const w of wins.values()) send(w, { type: 'mcp:askNotice', server, reason });
+  });
+  mcp.asks = mcpAsks;
   ai.agent.mcp = mcp;
+  // 4.1d: many MCP tools: the agent searches them with find_mcp_tools (Settings → MCP).
+  ai.agent.mcpToolSearch = () => prefs().mcpToolSearch;
   ai.agent.hookTrust = new HookTrust(app.getPath('userData'));
+  // Fase 1.2a: agent_message between the agents of the board.
+  ai.agent.inbox = agentInbox();
+  // Fase 1.4: "Revisar antes de terminar" (always in full access, optional in agent / auto).
+  ai.agent.critic = () => ({ optional: prefs().criticAgent, model: prefs().criticModel });
+  // Fase 1.6b: a local model for the commands the risk rules leave undecided (off by default).
+  ai.agent.riskJudge = () => ({ enabled: prefs().riskJudge, model: prefs().riskJudgeModel });
   const mcpMgr = mcp;
   mcpMgr.sync();
+  // 4.2a: `omni mcp` reaches this app while "Exponer Zinarix por MCP" is on.
+  handle('mcp:serverStatus', z.tuple([]), () => mcpServeStatus());
+  // 4.2b: the token of the local HTTP server, only when Settings asks (to copy it).
+  handle('mcp:serverHttpToken', z.tuple([z.boolean().optional()]), (_w, renew) => {
+    if (renew && mcpHttp?.listening) {
+      const t = mcpHttp.renewToken();
+      mcpServeChanged();
+      return t;
+    }
+    return httpToken(ai.core.paths.home, !!renew);
+  });
+  void applyMcpServe();
+  app.on('will-quit', () => {
+    void mcpBridge?.stop();
+    void mcpHttp?.stop();
+  });
   handle('mcp:status', z.tuple([]), (w) => {
     const root = w.workspace?.root;
     return { servers: mcpMgr.status(root), project: mcpMgr.project(root) };
@@ -2207,6 +2885,112 @@ function registerIpc(): void {
     const root = w.workspace?.root;
     if (root) mcpMgr.trustProject(root, on);
   });
+  // One sign-in at a time per server; "Cancelar" in Settings aborts the wait for the browser.
+  const mcpLogins = new Map<string, AbortController>();
+  const mcpId = z.string().min(1).max(200);
+  handle('mcp:login', z.tuple([mcpId]), async (_w, id) => {
+    mcpLogins.get(id)?.abort();
+    const ctrl = new AbortController();
+    mcpLogins.set(id, ctrl);
+    try {
+      await mcpMgr.login(id, ctrl.signal);
+    } finally {
+      if (mcpLogins.get(id) === ctrl) mcpLogins.delete(id);
+    }
+  });
+  handle('mcp:cancelLogin', z.tuple([mcpId]), (_w, id) => {
+    mcpLogins.get(id)?.abort();
+    mcpLogins.delete(id);
+  });
+  handle('mcp:logout', z.tuple([mcpId]), (_w, id) => mcpMgr.logout(id));
+  // 4.1c: the questions waiting for an answer, the answers, and "ask again" for sampling.
+  handle('mcp:asks', z.tuple([]), () => mcpAsks.pending());
+  const elicitValue = z.union([
+    z.string().max(100_000),
+    z.number(),
+    z.boolean(),
+    z.array(z.string().max(1000)).max(200),
+  ]);
+  handle(
+    'mcp:answer',
+    z.tuple([
+      z.string().uuid(),
+      z
+        .discriminatedUnion('allow', [
+          z.object({ kind: z.literal('sampling'), allow: z.literal('no') }).strict(),
+          z
+            .object({
+              kind: z.literal('sampling'),
+              allow: z.enum(['once', 'always']),
+              model: z.string().max(200).optional(),
+            })
+            .strict(),
+        ])
+        .or(
+          z.discriminatedUnion('action', [
+            z
+              .object({
+                kind: z.literal('elicit'),
+                action: z.literal('accept'),
+                content: z.record(z.string().max(200), elicitValue),
+              })
+              .strict(),
+            z.object({ kind: z.literal('elicit'), action: z.enum(['decline', 'cancel']) }).strict(),
+          ]),
+        ),
+    ]),
+    (_w, id, answer) => mcpAsks.respond(id, answer),
+  );
+  handle('mcp:revokeSampling', z.tuple([mcpId]), (_w, id) => mcpMgr.revokeSampling(id));
+  // 4.1d: allow / ask / block per tool, and what the views of MCP Apps ask for.
+  handle(
+    'mcp:setToolPermission',
+    z.tuple([mcpId, z.string().min(1).max(200), z.enum(['allow', 'ask', 'block'])]),
+    (w, id, tool, perm) => mcpMgr.setToolPermission(id, tool, perm, w.workspace?.root),
+  );
+  const appToken = z.string().uuid();
+  handle('mcp:appData', z.tuple([appToken]), (_w, token) => mcpMgr.appData(token));
+  handle(
+    'mcp:appCall',
+    z.tuple([
+      appToken,
+      z.string().min(1).max(200),
+      z.record(z.string().max(200), z.unknown()),
+      z.boolean(),
+    ]),
+    (_w, token, tool, args, confirmed) => mcpMgr.appCall(token, tool, args, confirmed),
+  );
+  handle('mcp:appRead', z.tuple([appToken, z.string().min(1).max(2000)]), (_w, token, uri) =>
+    mcpMgr.appRead(token, uri),
+  );
+  // 4.1b: resources ("@mcp:<server>:<uri>") and prompts ("/<server>:<prompt>") for the chat.
+  const mcpServer = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+  const mcpUri = z.string().min(1).max(2000);
+  handle('mcp:resources', z.tuple([]), (w) => mcpMgr.resources(w.workspace?.root));
+  handle(
+    'mcp:readResource',
+    z.tuple([mcpServer, mcpUri, z.boolean().optional()]),
+    async (w, server, uri, watch) => {
+      await mcpMgr.resources(w.workspace?.root); // the window's project is the one running
+      return mcpMgr.readResource(server, uri, watch === true);
+    },
+  );
+  handle('mcp:unwatchResource', z.tuple([mcpServer, mcpUri]), (_w, server, uri) =>
+    mcpMgr.unwatchResource(server, uri),
+  );
+  handle('mcp:prompts', z.tuple([]), (w) => mcpMgr.prompts(w.workspace?.root));
+  handle(
+    'mcp:getPrompt',
+    z.tuple([
+      mcpServer,
+      z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+      z.record(z.string().max(100), z.string().max(100_000)),
+    ]),
+    async (w, server, command, args) => {
+      await mcpMgr.prompts(w.workspace?.root);
+      return mcpMgr.getPrompt(server, command, args);
+    },
+  );
   registerDesignIpc();
   registerHelperIpc();
   const box = z.string().min(1).max(1000);
@@ -2246,6 +3030,18 @@ function registerIpc(): void {
     active: (id) => integrations.active(id),
     notify: (kind, text) => integrations.notifyAgent(kind, text),
   };
+  // Fase 2.5a: web_search. In the 100 % local mode every search service but SearXNG is off.
+  integrations.optional.localOnly = () => ai.core.config.privacy.localOnly;
+  setWebSearchHost({
+    localOnly: () => ai.core.config.privacy.localOnly,
+    active: (id) => integrations.active(id),
+    first: (id) => integrations.optional.settings.options(id).first === true,
+    connectedAi: async () => (await ai.core.connectedProviders()).map((p) => p.id),
+    aiProvider: async (id) => {
+      const c = await ai.core.providerConfig(id);
+      return { apiKey: c.apiKey?.reveal(), baseUrl: c.baseUrl };
+    },
+  });
   const integrationId = z.enum(INTEGRATION_IDS as [IntegrationId, ...IntegrationId[]]);
   handle('integrations:status', z.tuple([]), () => integrations.status());
   handle(
@@ -2543,37 +3339,76 @@ function registerIpc(): void {
     },
   );
 
-  const prefsPatch = z
-    .object({
-      uiZoom: z.number().int().min(50).max(300),
-      fontSize: z.number().int().min(8).max(40),
-      fontFamily: z.string().max(300),
-      tabSize: z.number().int().min(1).max(16),
-      wordWrap: z.boolean(),
-      minimap: z.boolean(),
-      lineNumbers: z.boolean(),
-      formatOnSave: z.boolean(),
-      autoSave: z.boolean(),
-      inlineCompletions: z.boolean(),
-      projectRules: z.boolean(),
-      keybindings: z.record(z.string().max(100), z.string().max(60)),
-      lsp: z.boolean(),
-      lspCommands: z.record(z.string().max(64), z.string().max(2000)),
-      nextEdit: z.boolean(),
-      autoImport: z.boolean(),
-      helperBubble: z.boolean(),
-      helperModel: z.string().regex(MODEL_NAME),
-      windowEffects: z.boolean(),
-      taskParallel: z.number().int().min(1).max(8),
-      ...uiPrefsShape,
-    })
-    .partial();
   handle('app:prefs', z.tuple([]), () => prefs());
   handle('app:setPrefs', z.tuple([prefsPatch]), (w, patch) => {
     const next = setPrefs(patch);
     broadcastSettings(w);
     return next;
   });
+  // 0B.2: settings.json, the same preferences as editable JSON (validated by prefsSchema).
+  handle('app:settingsJson', z.tuple([]), () => settingsJsonText(prefs()));
+  handle('app:settingsSchema', z.tuple([]), () => settingsJsonSchema());
+  handle('app:setSettingsJson', z.tuple([z.string().max(1_000_000)]), (w, text) => {
+    const r = parseSettingsJson(text);
+    if (!r.ok) return { ok: false as const, errors: r.errors.slice(0, 20) };
+    // Only what changed, so an unrelated save does not restart the language servers.
+    const cur = prefs();
+    const patch = Object.fromEntries(
+      Object.entries(r.prefs).filter(
+        ([k, v]) => JSON.stringify(v) !== JSON.stringify(cur[k as keyof Prefs]),
+      ),
+    ) as Partial<Prefs>;
+    const next = Object.keys(patch).length ? setPrefs(patch) : cur;
+    broadcastSettings(w);
+    return { ok: true as const, prefs: next };
+  });
+  // 0B.3: keybindings.json, the user's shortcut rules with `when` (the renderer checks them:
+  // it knows the commands). Kept as written, comments included, in the app's data folder.
+  handle('app:keybindingsJson', z.tuple([]), () => {
+    try {
+      return readFileSync(keybindingsFile(), 'utf8');
+    } catch {
+      return '';
+    }
+  });
+  handle('app:setKeybindingsJson', z.tuple([z.string().max(1_000_000)]), (w, text) => {
+    try {
+      JSON.parse(stripJsonc(text).trim() || '[]');
+    } catch (e) {
+      return { ok: false as const, error: (e as Error).message };
+    }
+    mkdirSync(dirname(keybindingsFile()), { recursive: true });
+    writeFileSync(keybindingsFile(), text);
+    for (const o of wins.values()) if (o !== w) send(o, { type: 'keybindings:changed' });
+    return { ok: true as const };
+  });
+  // "Avance de la IA": the cheapest connected model (or a local one; only local ones in the
+  // 100 % local mode) writes the progress notes, with a short answer and timeout.
+  const progressModel = async (): Promise<string> => {
+    const local = ai.core.config.privacy.localOnly;
+    return pickSummaryModel((await ai.agent.summaryCandidates()).filter((c) => !local || c.local));
+  };
+  const progressComplete = async (req: {
+    model: string;
+    system: string;
+    user: string;
+    signal: AbortSignal;
+  }): Promise<string> => {
+    const r = await ai.core.complete(
+      {
+        model: req.model,
+        role: 'chat',
+        noTools: true,
+        maxTokens: 120,
+        messages: [
+          { role: 'system', content: req.system },
+          { role: 'user', content: req.user },
+        ],
+      },
+      AbortSignal.any([AbortSignal.timeout(45_000), req.signal]),
+    );
+    return r.text;
+  };
   handle(
     'ai:chat',
     z.tuple([
@@ -2608,9 +3443,27 @@ function registerIpc(): void {
         uiLang: z.enum(['es', 'en']).optional(),
         bot: z.string().uuid().optional(),
         saver: z.boolean().optional(),
+        // Fase 1.7a: "/meta" (the same limits parseGoal allows).
+        goal: z
+          .object({
+            condition: z.string().min(1).max(4000),
+            commands: z.array(z.string().min(1).max(1000)).max(6),
+            maxRounds: z.number().int().min(1).max(20),
+            maxUsd: z.number().min(0.01).max(50),
+            maxMinutes: z.number().min(1).max(240),
+            // Fase 1.7b: "Hasta que pasen las pruebas" (the Test Explorer's tests).
+            tests: z.boolean().optional(),
+          })
+          .refine((g) => g.commands.length > 0 || g.tests === true, {
+            message: 'La meta necesita comandos o las pruebas del proyecto.',
+          })
+          .optional(),
+        tab: z
+          .object({ id: z.string().min(1).max(100), title: z.string().max(200).optional() })
+          .optional(),
       }),
     ]),
-    (w, requestId, { folder, noFolder, ...req }) => {
+    (w, requestId, { folder, noFolder, tab, ...req }) => {
       // The answer is saved when it ends: sync a while after the last chat started.
       cloud?.later(90_000);
       // Several chats of the same window (or of other windows) run at the same time: each
@@ -2660,9 +3513,44 @@ function registerIpc(): void {
           );
         };
       w.requests.add(id);
+      // Fase 1.1b: the agents board follows every chat turn (one card per tab).
+      agentsBoard().chatStarted({
+        windowId: w.id,
+        requestId: id,
+        tab: tab?.id,
+        title: tab?.title,
+        prompt: req.prompt,
+        folder: where.workspace()?.root,
+        conversationId: req.conversationId,
+        model: req.model,
+        mode: req.agent ? (req.mode ?? 'agent') : undefined,
+      });
+      // "Avance de la IA": a cheap model tells in plain words what the work is doing.
+      const narrator = prefs().progressNotes
+        ? new ProgressNarrator({
+            goal: req.prompt,
+            lang: req.uiLang ?? (app.getLocale().startsWith('en') ? 'en' : 'es'),
+            pickModel: progressModel,
+            complete: progressComplete,
+            emit: (text) => send(w, { type: 'chat', requestId, event: { type: 'progress', text } }),
+          })
+        : null;
       void ai
-        .chat(id, req, (_r, event) => send(w, { type: 'chat', requestId, event }), where)
-        .finally(() => w.requests.delete(id));
+        .chat(
+          id,
+          req,
+          (_r, event) => {
+            agentsBoard().chatEvent(id, event);
+            narrator?.observe(event);
+            send(w, { type: 'chat', requestId, event });
+          },
+          where,
+        )
+        .finally(() => {
+          narrator?.stop();
+          w.requests.delete(id);
+          agentsBoard().chatFinished(id);
+        });
     },
   );
   handle(
@@ -3029,9 +3917,11 @@ function registerIpc(): void {
   });
   // Opens the app again after it exits. The window closes through the usual check (unsaved
   // files, chats still working), so nothing is lost; with more windows open it restarts when
-  // the last one closes.
+  // the last one closes. It quits even when the tray keeps the app in the background: otherwise
+  // the old process stays and "restart" only reopens a window of the same, outdated version.
   handle('app:relaunch', z.tuple([]), (w) => {
     app.relaunch();
+    relaunchPending = true;
     w.win.close();
   });
   // Fase 18: the window's own title bar.
@@ -3070,6 +3960,10 @@ function registerIpc(): void {
   handle('app:about', z.tuple([]), () => aboutInfo());
   // Settings → About: "Buscar actualizaciones". A new version arrives as the 'update' event.
   handle('app:checkUpdates', z.tuple([]), () => findUpdate());
+  // Settings → Respaldo: everything in one encrypted file, and back.
+  const passphrase = z.string().min(8).max(1024);
+  handle('app:exportBackup', z.tuple([passphrase]), (w, pass) => exportBackup(w.win, pass));
+  handle('app:importBackup', z.tuple([passphrase]), (w, pass) => importBackup(w.win, pass));
 
   // Developer mode. Each handler checks the mode first; DevTools checks it again.
   handle('dev:logTail', z.tuple([z.number().int().min(1).max(2000)]), (w, n) => {
@@ -3330,8 +4224,146 @@ function registerIpc(): void {
   handle('watch:dismiss', z.tuple([z.string().uuid()]), (_w, id) => watcher.dismiss(id));
 
   // Knowledge: memories, indexed docs (@Docs) and the project's search-by-meaning index.
-  const knowledge = new Knowledge(join(app.getPath('userData'), 'knowledge'), ai.core);
+  const localEmbed = new ProcessEmbedder(embedDir(), process.execPath, {}, forkUtility);
+  const knowledge = new Knowledge(join(app.getPath('userData'), 'knowledge'), ai.core, localEmbed);
+  knowledgeRef = knowledge;
+  app.on('will-quit', () => localEmbed.dispose());
   ai.agent.knowledge = knowledge;
+  // 2.6: search in every past chat (words, and meaning with the built-in model, on this PC).
+  const chatSearch = new ChatHistorySearch(ai.core.history, localEmbed);
+  chatSearch.start();
+  app.on('will-quit', () => chatSearch.stop());
+  handle('chatSearch:facets', z.tuple([]), () => chatSearch.facets());
+  handle(
+    'chatSearch:search',
+    z.tuple([
+      z.object({
+        query: z.string().max(500),
+        project: z.string().max(4096).optional(),
+        model: z.string().max(300).optional(),
+        range: z.enum(HISTORY_RANGES as [HistoryRange, ...HistoryRange[]]).optional(),
+        from: z.string().max(10).optional(),
+        to: z.string().max(10).optional(),
+        mode: z.enum(['all', 'text', 'meaning']).optional(),
+      }),
+    ]),
+    (_w, req) => chatSearch.search(req),
+  );
+  // 2.1a / 2.1b / 3.1b: one repo map for the project map, the wiki and the dictation hints.
+  const sharedRepoMap = new RepoMap();
+  // 3.1a: dictation in the chat box (whisper.cpp here, or OpenAI / Groq unless 100 % local).
+  // 3.1b: also in the editor (comments, Ctrl+K), with the project's names as a hint.
+  const dictation = new Dictation({
+    core: ai.core,
+    dataDir: app.getPath('userData'),
+    localOnly: () => ai.core.config.privacy.localOnly,
+  });
+  handle('dictation:engines', z.tuple([]), () => dictation.engines());
+  handle(
+    'dictation:transcribe',
+    z.tuple([
+      z.string().min(1).max(80),
+      z.instanceof(Uint8Array).refine((b) => b.byteLength <= DICTATION_MAX_BYTES),
+      z
+        .object({
+          engine: z.enum(['auto', 'local', 'openai', 'groq']).optional(),
+          lang: z.string().max(12).optional(),
+          /** The file being edited (its names go first in the hint). */
+          path: z.string().max(4096).optional(),
+          /** Names near the cursor (the selection of Ctrl+K). */
+          words: z.array(z.string().max(64)).max(DICTATION_MAX_WORDS).optional(),
+          /** false = no project hint. */
+          hints: z.boolean().optional(),
+        })
+        .optional(),
+    ]),
+    async (w, id, wav, opts) => {
+      const { path, words, hints, ...rest } = opts ?? {};
+      const terms =
+        hints === false
+          ? []
+          : await projectHints(sharedRepoMap, w.workspace ?? null, { focus: path, words });
+      return dictation.transcribe(id, wav, { ...rest, terms });
+    },
+  );
+  handle('dictation:abort', z.tuple([z.string().max(80)]), (_w, id) => dictation.abort(id));
+  // 3.2a: talking with the agent (OpenAI Realtime, Gemini Live, or whisper + the chat's model
+  // + the system voice). Sessions are per window and chat; audio only counts while listening.
+  const voice = new VoiceSessions({
+    core: ai.core,
+    localOnly: () => ai.core.config.privacy.localOnly,
+    dictation,
+    speak: async (text, signal) => new Uint8Array(await speakLocally(text, undefined, signal)),
+    canSpeak: async () => (await localVoices()).available,
+    prefs: () => ({
+      backend: prefs().voiceBackend,
+      openaiModel: prefs().voiceOpenaiModel,
+      geminiModel: prefs().voiceGeminiModel,
+    }),
+    terms: async (owner) => {
+      const w = wins.get(owner);
+      return projectHints(sharedRepoMap, w?.workspace ?? null, {});
+    },
+  });
+  voiceRef = voice;
+  const voiceKey = (w: Win, key: string) => `${w.id}:${key}`;
+  const VOICE_KEY = z.string().min(1).max(80);
+  handle('voice:backends', z.tuple([]), () => voice.backends());
+  handle(
+    'voice:start',
+    z.tuple([
+      VOICE_KEY,
+      z
+        .object({
+          lang: z.enum(['es', 'en']).optional(),
+          backend: z.enum(['auto', 'openai', 'gemini', 'local']).optional(),
+        })
+        .optional(),
+    ]),
+    (w, key, opts) =>
+      voice.start(voiceKey(w, key), w.id, (event) => send(w, { type: 'voice', key, event }), opts),
+  );
+  handle(
+    'voice:audio',
+    z.tuple([
+      VOICE_KEY,
+      z.instanceof(Uint8Array).refine((b) => b.byteLength <= VOICE_CHUNK_MAX_BYTES),
+    ]),
+    (w, key, pcm) => voice.audio(voiceKey(w, key), pcm),
+  );
+  handle('voice:played', z.tuple([VOICE_KEY]), (w, key) => voice.played(voiceKey(w, key)));
+  handle(
+    'voice:answer',
+    z.tuple([VOICE_KEY, z.string().min(1).max(200), z.string().max(200_000)]),
+    (w, key, id, text) => voice.answer(voiceKey(w, key), id, text),
+  );
+  handle('voice:stop', z.tuple([VOICE_KEY]), (w, key) => voice.stop(voiceKey(w, key)));
+  // 3.2b: the agent's progress and its approvals, said aloud while it works.
+  handle('voice:narrate', z.tuple([VOICE_KEY, z.string().min(1).max(600)]), (w, key, text) =>
+    voice.narrate(voiceKey(w, key), text),
+  );
+  handle(
+    'voice:approval',
+    z.tuple([
+      VOICE_KEY,
+      z.string().min(1).max(200),
+      z.string().min(1).max(600),
+      z.array(z.enum(['approve', 'always', 'deny'])).max(3),
+    ]),
+    (w, key, id, question, choices) => voice.approval(voiceKey(w, key), id, question, choices),
+  );
+  handle('voice:approvalDone', z.tuple([VOICE_KEY, z.string().min(1).max(200)]), (w, key, id) =>
+    voice.approvalDone(voiceKey(w, key), id),
+  );
+  // 0A.4: go_to_definition, find_references, rename_symbol and get_diagnostics on TS/JS.
+  const tsservers = new TsServerPool(() => {
+    const path = tsserverPath();
+    return path ? { tsserverPath: path, fork: forkUtility } : null;
+  });
+  ai.agent.tsservers = tsservers;
+  app.on('will-quit', () => void tsservers.dispose());
+  // Folders opened before this point (the last one, restored at start-up).
+  for (const w of wins.values()) if (w.workspace) indexFolder(w.workspace);
   let knowledgeTimer: NodeJS.Timeout | undefined;
   knowledge.onChange = () => {
     clearTimeout(knowledgeTimer);
@@ -3358,11 +4390,37 @@ function registerIpc(): void {
   handle('cloud:syncNow', z.tuple([]), () => cloudSync.syncNow());
   const memoryText = z.string().trim().min(1).max(2000);
   handle('knowledge:memories', z.tuple([]), () => knowledge.memories(undefined, true));
+  const memoryCategory = z.enum(MEMORY_CATEGORIES);
   handle(
     'knowledge:addMemory',
-    z.tuple([memoryText, z.enum(['global', 'project'])]),
-    (w, text, scope) => knowledge.addMemory(text, scope, w.workspace?.root),
+    z.tuple([memoryText, z.enum(['global', 'project']), memoryCategory.optional()]),
+    (w, text, scope, category) => knowledge.addMemory(text, scope, w.workspace?.root, category),
   );
+  // 2.4b: categories and the topics that are never saved.
+  handle(
+    'knowledge:category',
+    z.tuple([z.string().min(1).max(64), memoryCategory]),
+    (_w, id, category) => knowledge.setMemoryCategory(id, category),
+  );
+  const sensitiveView = () => ({
+    settings: knowledge.sensitiveSettings(),
+    matching: knowledge.sensitiveMemories(),
+  });
+  handle('knowledge:sensitive', z.tuple([]), sensitiveView);
+  handle(
+    'knowledge:setSensitive',
+    z.tuple([
+      z.object({
+        off: z.array(z.string().max(40)).max(40),
+        custom: z.array(z.string().max(200)).max(200),
+      }),
+    ]),
+    async (_w, settings) => {
+      await knowledge.setSensitiveSettings(settings);
+      return sensitiveView();
+    },
+  );
+  handle('knowledge:forgetSensitive', z.tuple([]), () => knowledge.forgetSensitive());
   handle(
     'knowledge:updateMemory',
     z.tuple([z.string().min(1).max(64), memoryText]),
@@ -3401,6 +4459,275 @@ function registerIpc(): void {
     knowledge.setEmbedModel(ref);
     broadcastSettings(w);
   });
+  // 2.1a: project map (modules, imports, entry points, flows and an AI summary per module).
+  // 2.1b: the wiki is built on the same repo map (read once for both).
+  const projectMapper = new ProjectMapper({
+    cacheDir: join(app.getPath('userData'), 'knowledge', 'projectmap'),
+    repoMap: sharedRepoMap,
+  });
+  const appLang = (): 'es' | 'en' => (app.getLocale().toLowerCase().startsWith('en') ? 'en' : 'es');
+  /** An AI call without tools for the map summaries and the wiki pages. */
+  const summarizer =
+    (local: boolean, maxTokens: number): Summarizer =>
+    async (req) => {
+      const r = await ai.core.complete(
+        {
+          model: req.model,
+          role: 'chat',
+          noTools: true,
+          maxTokens,
+          messages: [
+            { role: 'system', content: req.system },
+            { role: 'user', content: req.user },
+          ],
+        },
+        AbortSignal.any([
+          AbortSignal.timeout(local ? 240_000 : 120_000),
+          ...(req.signal ? [req.signal] : []),
+        ]),
+      );
+      return {
+        text: r.text,
+        ...(r.provider ? { model: `${r.provider}/${r.model}` } : {}),
+        ...(r.usd ? { cost: r.usd } : {}),
+      };
+    };
+  /** The model for summaries and wiki pages: the one asked, else a local one, else the cheapest. */
+  const summaryModel = async (asked?: string) => {
+    const candidates = await ai.agent.summaryCandidates();
+    const model = asked || pickSummaryModel(candidates);
+    return { model, local: candidates.find((c) => c.ref === model)?.local ?? false };
+  };
+  handle(
+    'knowledge:projectMap',
+    z.tuple([
+      z
+        .object({
+          summaries: z.boolean().optional(),
+          model: z.string().trim().max(200).optional(),
+          force: z.boolean().optional(),
+        })
+        .strict()
+        .optional(),
+    ]),
+    async (w, o) => {
+      if (!w.workspace) return null;
+      const lang = appLang();
+      if (!o?.summaries) return projectMapper.build(w.workspace, { lang, force: !!o?.force });
+      const { model, local } = await summaryModel(o.model);
+      // A local model answers one request at a time (and slower): one by one, more time each.
+      return projectMapper.build(w.workspace, {
+        lang,
+        force: !!o.force,
+        model,
+        concurrency: local ? 1 : 3,
+        signal: AbortSignal.timeout(30 * 60_000),
+        summarize: summarizer(local, 400),
+      });
+    },
+  );
+  // 2.1b: the project wiki (.zinarix/wiki), created on request and then kept up to date.
+  const wiki = new ProjectWiki(projectMapper, sharedRepoMap);
+  const updateWiki = async (
+    src: Workspace,
+    o: { force?: boolean; model?: string; signal?: AbortSignal } = {},
+  ) => {
+    const { model, local } = await summaryModel(o.model);
+    const r = await wiki.update(src, {
+      lang: appLang(),
+      ...(model ? { model, summarize: summarizer(local, 900) } : {}),
+      concurrency: local ? 1 : 3,
+      force: !!o.force,
+      signal: o.signal
+        ? AbortSignal.any([o.signal, AbortSignal.timeout(60 * 60_000)])
+        : AbortSignal.timeout(60 * 60_000),
+    });
+    for (const x of wins.values())
+      if (x.workspace?.root === src.root) send(x, { type: 'knowledge:wiki', result: r });
+    return r;
+  };
+  wikiAutoRef = new WikiAutoUpdater({
+    exists: (root) => wiki.exists(root),
+    run: (src, signal) => updateWiki(src as Workspace, { signal }),
+    onError: (e) => console.error('[wiki]', e),
+  });
+  app.on('will-quit', () => wikiAutoRef?.dispose());
+  // 2.4a: memories that tidy themselves (at night or when closing; the user approves a list).
+  const memoryTidy = new MemoryTidy(join(app.getPath('userData'), 'knowledge'), knowledge, {
+    exists: (folder) => existsSync(folder),
+    lang: appLang,
+    ask: async (req, manual) => {
+      const { model, local } = await summaryModel();
+      // By itself it only uses a model on this PC (free, nothing leaves it).
+      if (!model || (!manual && !local)) return null;
+      return summarizer(
+        local,
+        1500,
+      )({ model, system: req.system, user: req.user, signal: req.signal });
+    },
+  });
+  memoryTidy.onChange = (state, fresh) => {
+    for (const w of wins.values()) send(w, { type: 'memory:tidy', state, fresh });
+  };
+  memoryTidy.start();
+  app.on('before-quit', () => memoryTidy.closing());
+  handle('knowledge:tidyState', z.tuple([]), () => memoryTidy.state());
+  handle('knowledge:tidyRun', z.tuple([]), () => memoryTidy.run(true));
+  const tidyIds = z.array(z.string().min(1).max(80)).max(500);
+  handle(
+    'knowledge:tidyApply',
+    z.tuple([tidyIds, z.record(z.string().max(80), z.string().max(2000)).optional()]),
+    (_w, ids, edits) => memoryTidy.apply(ids, edits ?? {}),
+  );
+  handle('knowledge:tidyDismiss', z.tuple([tidyIds]), (_w, ids) => memoryTidy.dismiss(ids));
+  handle('knowledge:tidyAuto', z.tuple([z.boolean()]), (_w, on) => memoryTidy.setAuto(on));
+  // Folders opened before this point.
+  for (const w of wins.values()) if (w.workspace) wikiAutoRef.changed(w.workspace, null);
+  handle(
+    'knowledge:wiki',
+    z.tuple([
+      z
+        .object({
+          force: z.boolean().optional(),
+          model: z.string().trim().max(200).optional(),
+        })
+        .strict()
+        .optional(),
+    ]),
+    async (w, o) => {
+      if (!w.workspace) return null;
+      return updateWiki(w.workspace, {
+        ...(o?.force ? { force: true } : {}),
+        ...(o?.model ? { model: o.model } : {}),
+      });
+    },
+  );
+  handle('knowledge:wikiStatus', z.tuple([]), (w) =>
+    w.workspace ? wiki.status(w.workspace.root) : null,
+  );
+  // 2.1c: "@mapa" and "@wiki:modulo" in the chat (cached summaries only, no model call).
+  handle(
+    'knowledge:mention',
+    z.tuple([z.enum(['mapa', 'wiki']), z.string().trim().max(200).nullable()]),
+    async (w, kind, arg) => {
+      if (!w.workspace)
+        throw new Error(appLang() === 'en' ? 'Open a folder first.' : 'Abre una carpeta primero.');
+      return kind === 'mapa'
+        ? mapMention(projectMapper, w.workspace, arg || null, appLang())
+        : wiki.mention(w.workspace, arg || null, appLang());
+    },
+  );
+  // 2.3: context collections (.zinarix/collections/*.json) and "@carpeta/".
+  const collections = new Collections({
+    docsPage: (source, url) => knowledge.docsPage(source, url),
+    docsSearch: (query, source) => knowledge.docsSearch(query, source, 6),
+    web: (url, signal) => webMention(url, signal),
+  });
+  const needFolder = (w: { workspace?: Workspace | null }): Workspace => {
+    if (!w.workspace)
+      throw new Error(appLang() === 'en' ? 'Open a folder first.' : 'Abre una carpeta primero.');
+    return w.workspace;
+  };
+  const collectionItem = z.discriminatedUnion('type', [
+    z
+      .object({ type: z.enum(['file', 'folder']), path: z.string().trim().min(1).max(500) })
+      .strict(),
+    z
+      .object({
+        type: z.literal('docs'),
+        source: z.string().trim().min(1).max(80),
+        page: z.string().trim().max(2048).optional(),
+        query: z.string().trim().max(500).optional(),
+      })
+      .strict(),
+    z
+      .object({
+        type: z.literal('note'),
+        text: z.string().max(20_000),
+        title: z.string().trim().max(120).optional(),
+      })
+      .strict(),
+    z
+      .object({
+        type: z.literal('link'),
+        url: z.string().trim().max(2048),
+        title: z.string().trim().max(120).optional(),
+      })
+      .strict(),
+  ]);
+  const collectionArg = z
+    .object({
+      name: z.string().trim().min(1).max(80),
+      description: z.string().max(2000).optional(),
+      items: z.array(collectionItem).max(100),
+    })
+    .strict();
+  const slugArg = z.string().trim().min(1).max(80);
+  handle('collections:list', z.tuple([]), (w) =>
+    w.workspace ? collections.list(w.workspace) : [],
+  );
+  handle('collections:save', z.tuple([collectionArg, slugArg.nullable()]), (w, c, previous) =>
+    collections.save(needFolder(w), c, previous),
+  );
+  handle('collections:remove', z.tuple([slugArg]), (w, slug) =>
+    collections.remove(needFolder(w), slug),
+  );
+  handle('collections:preview', z.tuple([slugArg]), (w, slug) =>
+    collections.preview(needFolder(w), slug),
+  );
+  handle(
+    'collections:mention',
+    z.tuple([
+      z.enum(['coleccion', 'carpeta']),
+      z.string().trim().min(1).max(500),
+      z.string().max(4000),
+    ]),
+    (w, kind, arg, question) => {
+      const ws = needFolder(w);
+      return kind === 'coleccion'
+        ? collections.mention(ws, arg, question)
+        : collections.folder(ws, arg);
+    },
+  );
+  handle('knowledge:docsPages', z.tuple([z.string().trim().min(1).max(80)]), (_w, source) =>
+    knowledge.docsPages(source),
+  );
+  // 2.2b: the diagram tool reads the same map and asks a window to draw its Mermaid (the
+  // mermaid bundled with the renderer, the one the chat uses).
+  const diagramJobs = new Map<string, (r: { svg: string } | { error: string }) => void>();
+  ai.agent.diagrams = {
+    map: (src) => projectMapper.build(src, { lang: appLang() }),
+    render: (source, signal) =>
+      new Promise((res) => {
+        const f = BrowserWindow.getFocusedWindow();
+        const w = [...wins.values()].find((x) => x.win === f) ?? wins.values().next().value;
+        if (!w) return res({ error: 'No window is open to draw the diagram.' });
+        const requestId = randomUUID();
+        const done = (r: { svg: string } | { error: string }): void => {
+          clearTimeout(timer);
+          diagramJobs.delete(requestId);
+          res(r);
+        };
+        const timer = setTimeout(
+          () => done({ error: 'The window did not draw the diagram in time.' }),
+          60_000,
+        );
+        diagramJobs.set(requestId, done);
+        signal?.addEventListener('abort', () => done({ error: 'Canceled.' }), { once: true });
+        send(w, { type: 'diagram:render', requestId, source });
+      }),
+  };
+  handle(
+    'knowledge:diagramDone',
+    z.tuple([
+      z.string().uuid(),
+      z.union([
+        z.object({ svg: z.string().max(20_000_000) }).strict(),
+        z.object({ error: z.string().max(4000) }).strict(),
+      ]),
+    ]),
+    (_w, id, r) => diagramJobs.get(id)?.(r),
+  );
 
   handle('license:status', z.tuple([]), () => license());
   handle('license:activate', z.tuple([z.string().min(1).max(8192)]), (w, input) => {
@@ -3564,6 +4891,7 @@ function registerAutomationsIpc(vercel: Vercel): void {
     lang: () => (app.getLocale().startsWith('es') ? 'es' : 'en'),
     onChange: (status) => {
       for (const w of wins.values()) send(w, { type: 'automations', status });
+      agentsBoard().setAutomations(status);
     },
     notify: (title, body) => {
       if (!Notification.isSupported()) return;
@@ -3581,6 +4909,8 @@ function registerAutomationsIpc(vercel: Vercel): void {
       bots.notify(kind, text, kind === 'whatsapp' ? whatsapp.status().chats[0]?.id : undefined),
   });
   ai.botFor = (id) => auto.bot(id);
+  automations = auto;
+  agentsBoard().setAutomations(auto.status());
   auto.start();
   app.on('will-quit', () => auto.stop());
 
@@ -3763,6 +5093,7 @@ function taskManager(): TaskManager {
       maxParallel: prefs().taskParallel,
       onChange: (status) => {
         for (const w of wins.values()) send(w, { type: 'tasks', status });
+        agentsBoard().setTasks(status);
       },
       notify: (title, body) => {
         if (Notification.isSupported())
@@ -3770,8 +5101,413 @@ function taskManager(): TaskManager {
       },
     });
     void tasks.prune();
+    agentsBoard().setTasks(tasks.status());
   }
   return tasks;
+}
+
+/** 1.3b: the judge of "Resolver con varios modelos" (tests, diffs, a judge model). */
+let judgeService: Judge | undefined;
+const JUDGE_TEST_TIMEOUT = 10 * 60_000;
+
+function judge(): Judge {
+  if (!judgeService)
+    judgeService = new Judge({
+      tasks: () => taskManager().status().tasks,
+      diff: (id) => taskManager().diff(id),
+      resume: (id, prompt) => taskManager().resume(id, prompt),
+      // The project's own tests, in the run's worktree; no tokens or keys reach them.
+      runTests: (command, cwd, signal, port) =>
+        runCommand(command, cwd, JUDGE_TEST_TIMEOUT, signal, () => undefined, {
+          env: { PORT: String(port) },
+          strict: true,
+        }),
+      complete: async (req, signal) => {
+        const r = await ai.core.complete({ ...req, role: 'chat' }, signal);
+        return { text: r.text, usd: r.usd, model: `${r.provider}/${r.model}` };
+      },
+      onChange: (report) => {
+        for (const w of wins.values()) send(w, { type: 'judge', report });
+      },
+      file: join(tasksDir(), 'judge.json'),
+      lang: () => (app.getLocale().startsWith('en') ? 'en' : 'es'),
+    });
+  return judgeService;
+}
+
+/** The automations service (set by registerAutomationsIpc). */
+let automations: Automations | undefined;
+
+/**
+ * Fase 1.1b: the agents board, one source for every window: chats (fed by ai:chat), their
+ * subagents, background tasks and automations. Windows that subscribed get its changes.
+ */
+let board: AgentsBoardHub | undefined;
+const boardWatchers = new Set<number>();
+/** Fase 1.1d: the approvals count every window's status bar last got. */
+let boardPending = 0;
+
+function agentsBoard(): AgentsBoardHub {
+  if (!board)
+    board = new AgentsBoardHub({
+      controls: {
+        tasks: {
+          pause: (id) => taskManager().pause(id),
+          resume: (id) => taskManager().resume(id),
+          cancel: (id) => taskManager().cancel(id),
+          decide: (id, call, d) => taskManager().decide(id, call, d),
+        },
+        automations: { cancel: (id) => void automations?.cancel(id) },
+        chats: {
+          // 4.2a: the cards of other agents (omni mcp) belong to the MCP bridge;
+          // 4.4a: those of external agents over ACP to the ACP client.
+          abort: (rid) =>
+            rid.startsWith(BRIDGE_REQUEST)
+              ? mcpRunner?.abort(rid)
+              : rid.startsWith(ACP_REQUEST)
+                ? acpClient?.abort(rid)
+                : ai.abort(rid),
+          decide: (rid, call, d) =>
+            rid.startsWith(BRIDGE_REQUEST)
+              ? void mcpRunner?.decide(rid, call, d)
+              : rid.startsWith(ACP_REQUEST)
+                ? void acpClient?.decide(rid, call, d)
+                : ai.toolDecision(rid, call, d),
+        },
+      },
+      onChange: () => {
+        const n = board!.pending();
+        if (n !== boardPending) {
+          boardPending = n;
+          for (const w of wins.values()) send(w, { type: 'agents:pending', n });
+        }
+        if (!boardWatchers.size) return;
+        const snapshot = board!.snapshot();
+        for (const id of boardWatchers) {
+          const w = wins.get(id);
+          if (w) send(w, { type: 'agents', snapshot: { ...snapshot, self: id } });
+          else boardWatchers.delete(id);
+        }
+      },
+    });
+  return board;
+}
+
+/**
+ * 4.4a: external agents over ACP (main/acp.ts). One process per session, in the folder of
+ * the window that starts it; each turn is a card of the Agents board, its permissions are
+ * answered there or in the session view, and it only reads / writes inside that window's
+ * folders.
+ */
+let acpClient: AcpClient | undefined;
+/** 4.4b: the ACP agents installed from the store (set when the store is created). */
+let storeAcpAgents: () => ReturnType<PluginStore['acpAgents']> = () => [];
+
+function acp(): AcpClient {
+  return (acpClient ??= new AcpClient({
+    agents: () => mergeAgents(prefs().acpAgents, storeAcpAgents()),
+    board: agentsBoard(),
+    onSession: (session) => {
+      const w = wins.get(session.windowId);
+      if (w && !w.win.isDestroyed()) send(w, { type: 'acp:session', session });
+    },
+    roots: (windowId) =>
+      wins
+        .get(windowId)
+        ?.workspace?.folders()
+        .map((f) => f.path) ?? [],
+    onWrite: ({ windowId }) => {
+      const w = wins.get(windowId);
+      if (w && !w.win.isDestroyed()) send(w, { type: 'fs:changed' });
+    },
+    which: (command) => findExecutable(command),
+    notify: (body) => {
+      // Only when Zinarix is not in front: the board and the session already show it.
+      if (focused() || !Notification.isSupported()) return;
+      const n = new Notification({ title: 'Zinarix Studio · Agentes', body });
+      n.on('click', () => {
+        const w = [...wins.values()][0];
+        if (!w) return;
+        if (w.win.isMinimized()) w.win.restore();
+        w.win.focus();
+        send(w, { type: 'command', command: 'agents.open' });
+      });
+      n.show();
+    },
+    version: app.getVersion(),
+  }));
+}
+
+/**
+ * 4.2a: Zinarix as an MCP server. While "Exponer Zinarix por MCP" is on, a local bridge
+ * listens (named pipe / Unix socket + token in `<omni home>/mcp-bridge.json`); `omni mcp`
+ * relays other agents' calls to it. Each call runs like a tool call of this app's agent
+ * (same approval rules) in the window of the caller's folder, and shows on the Agents board.
+ */
+let mcpBridge: McpBridgeServer | undefined;
+let mcpRunner: ExternalRunner<Scope> | undefined;
+let mcpBridgeError = '';
+/** 4.2b: the same over local HTTP with a token. */
+let mcpHttp: McpHttpServer | undefined;
+let mcpHttpError = '';
+
+function mcpServeTools() {
+  return exposedTools(TOOLS, (n) => ai.agent.offers(n), isReadOnlyTool, prefs().mcpServeTools);
+}
+
+/** The window a caller works in: the one with its folder, else the focused one. */
+function mcpServePlace(cwd: string): RunnerPlace<Scope> | null {
+  const list = [...wins.values()].filter((w) => !w.win.isDestroyed());
+  if (!list.length) return null;
+  const norm = (p: string) => {
+    const r = resolve(p);
+    return process.platform === 'win32' ? r.toLowerCase() : r;
+  };
+  const abs = cwd ? norm(cwd) : '';
+  const inside = (root: string) => {
+    const r = norm(root);
+    return abs === r || abs.startsWith(r.endsWith(sep) ? r : r + sep);
+  };
+  if (abs)
+    for (const w of list)
+      if (w.workspace?.folders().some((f) => inside(f.path)))
+        return { windowId: w.id, folder: w.workspace.root, scope: scope(w) };
+  const w = focused() ?? list[0]!;
+  const dir = cwd ? resolve(cwd) : '';
+  if (dir && existsSync(dir) && statSync(dir).isDirectory())
+    return { windowId: w.id, folder: dir, scope: scope(w, dir) };
+  return { windowId: w.id, folder: w.workspace?.root, scope: scope(w) };
+}
+
+function mcpServeRunner(): ExternalRunner<Scope> {
+  return (mcpRunner ??= new ExternalRunner<Scope>({
+    agent: ai.agent,
+    board: agentsBoard(),
+    tools: mcpServeTools,
+    place: mcpServePlace,
+    notify: (body) => {
+      if (!Notification.isSupported()) return;
+      const n = new Notification({ title: 'Zinarix Studio · MCP', body });
+      n.on('click', () => {
+        const w = focused() ?? [...wins.values()][0];
+        if (!w) return;
+        if (w.win.isMinimized()) w.win.restore();
+        w.win.focus();
+        send(w, { type: 'command', command: 'agents.open' });
+      });
+      n.show();
+    },
+  }));
+}
+
+function mcpServeStatus(): McpServeStatus {
+  return {
+    enabled: prefs().mcpServer,
+    listening: !!mcpBridge?.listening,
+    ...(mcpBridgeError ? { error: mcpBridgeError } : {}),
+    tools: mcpServeTools().map((t) => t.name),
+    catalog: mcpServeCatalog(),
+    http: {
+      enabled: prefs().mcpServerHttp,
+      listening: !!mcpHttp?.listening,
+      url: mcpHttpUrl(mcpHttp?.listening ? mcpHttp.port : prefs().mcpHttpPort),
+      ...(mcpHttpError ? { error: mcpHttpError } : {}),
+    },
+    connections: [...(mcpBridge?.connections() ?? []), ...(mcpHttp?.connections() ?? [])].map(
+      (c) => ({
+        id: c.id,
+        via: c.transport ?? 'stdio',
+        client: clientTitle(c.client.name),
+        ...(c.client.version ? { version: c.client.version } : {}),
+        cwd: c.cwd,
+        since: c.since,
+        calls: c.calls,
+      }),
+    ),
+  };
+}
+
+function mcpServeChanged(): void {
+  const status = mcpServeStatus();
+  for (const w of wins.values()) send(w, { type: 'mcp:serverStatus', status });
+}
+
+/** 4.2b: the editable white list as Settings shows it. */
+function mcpServeCatalog(): McpServeStatus['catalog'] {
+  const edit = prefs().mcpServeTools;
+  const on = new Set(edit.on);
+  const off = new Set(edit.off);
+  return serveCandidates(TOOLS).map((g) => ({
+    group: g.group,
+    tools: g.tools.map((t) => ({
+      name: t.name,
+      byDefault: t.byDefault,
+      on: (t.byDefault || on.has(t.name)) && !off.has(t.name),
+      available: ai.agent.offers(t.name),
+    })),
+  }));
+}
+
+/** 4.2b: the handlers both servers share (stdio bridge and HTTP). */
+function mcpServeHandlers() {
+  return {
+    tools: () => mcpServeTools(),
+    call: (
+      conn: BridgeConnection,
+      name: string,
+      args: Record<string, unknown>,
+      signal: AbortSignal,
+    ) => mcpServeRunner().call(conn, name, args, signal),
+    onConnections: () => mcpServeChanged(),
+    onClose: (conn: BridgeConnection) => mcpServeRunner().closed(conn),
+  };
+}
+
+/** 4.2b: starts or stops the local HTTP server (restart: the port changed). */
+async function applyMcpHttp(restart: boolean): Promise<void> {
+  const p = prefs();
+  const on = p.mcpServer && p.mcpServerHttp;
+  try {
+    if (mcpHttp && (restart || !on)) {
+      await mcpHttp.stop();
+      mcpHttp = undefined;
+    }
+    if (on && !mcpHttp?.listening) {
+      const server = new McpHttpServer({
+        home: ai.core.paths.home,
+        version: app.getVersion(),
+        port: p.mcpHttpPort,
+        lang: app.getLocale().toLowerCase().startsWith('en') ? 'en' : 'es',
+        handlers: mcpServeHandlers(),
+      });
+      mcpHttp = server;
+      await server.start();
+    }
+    mcpHttpError = '';
+  } catch (e) {
+    mcpHttp = undefined;
+    mcpHttpError = e instanceof Error ? e.message : String(e);
+  }
+}
+
+/** Starts or stops the bridge (and the HTTP server) to match the settings. */
+async function applyMcpServe(restartHttp = false): Promise<void> {
+  await applyMcpHttp(restartHttp);
+  const on = prefs().mcpServer;
+  try {
+    if (on && !mcpBridge?.listening) {
+      mcpBridge ??= new McpBridgeServer({
+        home: ai.core.paths.home,
+        version: app.getVersion(),
+        handlers: mcpServeHandlers(),
+      });
+      await mcpBridge.start();
+    } else if (!on && mcpBridge?.listening) await mcpBridge.stop();
+    mcpBridgeError = '';
+  } catch (e) {
+    mcpBridgeError = e instanceof Error ? e.message : String(e);
+  }
+  mcpServeChanged();
+}
+
+/**
+ * Fase 1.2a: the inboxes of agent_message. The agents that can get a message are the
+ * chats, tasks and automations of the board (subagents speak as their chat).
+ */
+let inbox: AgentInbox | undefined;
+const INBOX_KINDS = new Set(['chat', 'task', 'automation']);
+
+function agentInbox(): AgentInbox {
+  inbox ??= new AgentInbox({
+    directory: () =>
+      agentsBoard()
+        .cards()
+        .filter((c) => INBOX_KINDS.has(c.kind) && c.conversationId)
+        .map((c): InboxAgent => ({
+          id: c.conversationId!,
+          name: c.title,
+          kind: c.kind,
+          aliases: [c.id],
+          active: c.state === 'working' || c.state === 'waiting',
+        })),
+  });
+  return inbox;
+}
+
+function registerAgentsBoardIpc(): void {
+  const cardRef = z.string().min(3).max(300);
+  const filter = z
+    .object({
+      folder: z.string().min(1).max(4096).optional(),
+      windowId: z.number().int().optional(),
+      kinds: z
+        .array(z.enum(['chat', 'task', 'subagent', 'automation', 'cloud']))
+        .max(5)
+        .optional(),
+    })
+    .optional();
+  // The tasks service starts lazily: the board needs its state from the first look.
+  const ready = () => {
+    taskManager();
+    return agentsBoard();
+  };
+  handle('agents:list', z.tuple([filter]), (w, f) => ({
+    ...ready().snapshot(f ?? {}),
+    self: w.id,
+  }));
+  handle('agents:subscribe', z.tuple([z.boolean()]), (w, on) => {
+    if (on) boardWatchers.add(w.id);
+    else boardWatchers.delete(w.id);
+    return { ...ready().snapshot(), self: w.id };
+  });
+  handle('agents:pause', z.tuple([cardRef]), (_w, id) => agentsBoard().pause(id));
+  handle('agents:resume', z.tuple([cardRef]), (_w, id) => agentsBoard().resume(id));
+  handle('agents:stop', z.tuple([cardRef]), (_w, id) => agentsBoard().stop(id));
+  handle(
+    'agents:approve',
+    z.tuple([cardRef, z.string().min(1).max(300), z.enum(['approve', 'deny', 'always'])]),
+    (_w, id, approval, d) => agentsBoard().approve(id, approval, d),
+  );
+  handle('agents:dismiss', z.tuple([cardRef]), (_w, id) => agentsBoard().dismiss(id));
+  handle('agents:pending', z.tuple([]), () => ready().pending());
+  // Fase 1.2b: "@agente texto" in a chat tab of this window goes to those agents' inboxes.
+  handle(
+    'agents:message',
+    z.tuple([
+      z.string().min(1).max(100),
+      z.array(z.string().min(1).max(300)).min(1).max(8),
+      z.string().min(1).max(20_000),
+    ]),
+    (w, tab, to, text) => {
+      const me = ready().card(`chat:${w.id}:${tab}`);
+      const from = { id: me?.conversationId ?? null, name: me?.title ?? 'chat' };
+      return [...new Set(to)].map((target): AgentMessageResult => {
+        const r = agentInbox().sendFromUser(from, target, text);
+        return r.ok
+          ? { to: target, ok: true, name: r.to.name, active: !!r.to.active }
+          : { to: target, ok: false, code: r.code, error: r.message };
+      });
+    },
+  );
+  handle('agents:forgetChat', z.tuple([z.string().min(1).max(100)]), (w, tab) => {
+    // Its unread agent messages go with it.
+    const conv = agentsBoard().card(`chat:${w.id}:${tab}`)?.conversationId;
+    if (conv) inbox?.forget(conv);
+    agentsBoard().forgetChat(w.id, tab);
+  });
+  // Fase 1.1c: "Abrir chat" on a chat (or subagent) card of another window.
+  handle('agents:focus', z.tuple([cardRef]), (_w, id) => {
+    let card = agentsBoard().card(id);
+    if (card?.kind === 'subagent' && card.parent) card = agentsBoard().card(card.parent);
+    if (card?.kind !== 'chat' || card.windowId === undefined) throw new Error('no chat');
+    const target = wins.get(card.windowId);
+    if (!target) throw new Error('window closed');
+    const tab = card.sourceId.slice(card.sourceId.indexOf(':') + 1);
+    if (target.win.isMinimized()) target.win.restore();
+    target.win.show();
+    target.win.focus();
+    send(target, { type: 'agents:focus', tab });
+  });
 }
 
 /** Fase 6: "Revisar cambios" (AI review of local changes, a branch or a PR). */
@@ -3983,6 +5719,13 @@ function godot(): GodotService {
     join(app.getPath('userData'), 'godot.json'),
   ));
 }
+/** Unity and Unreal (one for the app): editors found, builds with their command line tools. */
+let engineService: EngineService | undefined;
+function engines(): EngineService {
+  return (engineService ??= new EngineService({
+    configFile: join(app.getPath('userData'), 'engines.json'),
+  }));
+}
 
 async function godotLspServer(
   command: string,
@@ -4050,6 +5793,115 @@ function registerBgIpc(): void {
   handle('bg:infer', z.tuple([id, tensor]), (_w, m, input) => bg.infer(m, input));
 }
 
+/** Fase 1B: "Mejorar resolución" on this PC; the worker and weights live with the bg models. */
+let srService: UpscaleService | undefined;
+function upscaler(): UpscaleService {
+  const dir = app.isPackaged
+    ? join(process.resourcesPath, 'bgremove')
+    : join(appRoot, 'dist', 'bgremove');
+  const worker = join(dir, 'bgWorker.mjs');
+  return (srService ??= new UpscaleService(
+    dir,
+    join(app.getPath('userData'), 'models'),
+    existsSync(worker) ? srViaUtility(worker, forkUtility) : null,
+  ));
+}
+let cloudImages: ImageCloudService | undefined;
+const imageCloud = (): ImageCloudService => (cloudImages ??= new ImageCloudService(ai.core));
+
+/** Fase 1B (plan de funciones): the image editor's upscaler and cloud option. */
+function registerPhotoIpc(): void {
+  const sr = upscaler();
+  const cloud = imageCloud();
+  const running = new Map<string, AbortController>();
+  const png = z.custom<Uint8Array>((v) => v instanceof Uint8Array && v.length <= 200 * 1024 * 1024);
+  const job = <T>(
+    w: Parameters<Parameters<typeof handle>[2]>[0],
+    requestId: string,
+    f: (s: AbortSignal) => Promise<T>,
+  ) => {
+    const id = rid(w, requestId);
+    const ac = new AbortController();
+    running.set(id, ac);
+    w.requests.add(id);
+    return f(ac.signal).finally(() => {
+      running.delete(id);
+      w.requests.delete(id);
+    });
+  };
+  handle('photo:upscaleStatus', z.tuple([]), () => sr.status());
+  handle('photo:upscaleDownload', z.tuple([]), (w) => {
+    const total = SR_MODEL.bytes;
+    sr.download((got) => send(w, { type: 'photo:progress', done: got, total })).then(
+      () => send(w, { type: 'photo:progress', done: total, total, finished: true }),
+      (e: unknown) =>
+        send(w, {
+          type: 'photo:progress',
+          done: 0,
+          total,
+          finished: true,
+          error: e instanceof Error ? e.message : String(e),
+        }),
+    );
+  });
+  handle('photo:cancelDl', z.tuple([]), () => sr.cancelDownload());
+  handle(
+    'photo:upscale',
+    z.tuple([
+      str,
+      png,
+      z.union([z.literal(2), z.literal(4)]),
+      z.enum(['local', 'cloud']),
+      z.string().min(1).max(4096),
+      z.boolean().optional(),
+    ]),
+    (w, requestId, bytes, k, engine, out, faces) =>
+      job(w, requestId, async (signal) => {
+        const root = w.workspace?.root;
+        if (!root) throw new Error('Abre una carpeta para guardar el resultado.');
+        if (!isUpscaleFactor(k)) throw new Error('Escala no válida.');
+        const dest = projectPath(root, out);
+        if (!/\.png$/i.test(dest)) throw new Error('El resultado se guarda como PNG.');
+        const images = ai.agent.images!;
+        const img = await decodeBytes(images, bytes, signal);
+        let res;
+        if (engine === 'cloud') {
+          send(w, { type: 'photo:progress', requestId, done: 0, total: 1, stage: 'sending' });
+          const r = await cloud.run(
+            'upscale',
+            bytes,
+            'image/png',
+            { scale: k, faces },
+            signal,
+            (stage) => send(w, { type: 'photo:progress', requestId, done: 0, total: 1, stage }),
+          );
+          res = await decodeBytes(images, r.bytes, signal);
+        } else {
+          if (!sr.status().ready)
+            throw new Error('El modelo para mejorar la resolución no está descargado.');
+          res = await sr.upscale(
+            img,
+            k,
+            (done, total) => send(w, { type: 'photo:progress', requestId, done, total }),
+            signal,
+          );
+        }
+        await images.encode(res, dest, 95, signal);
+        return { path: dest, width: res.width, height: res.height };
+      }),
+  );
+  handle('photo:cloudConnected', z.tuple([]), () => cloud.connected());
+  handle('photo:cloudCutout', z.tuple([str, png]), (w, requestId, bytes) =>
+    job(w, requestId, async (signal) => {
+      const r = await cloud.run('removeBg', bytes, 'image/png', {}, signal, (stage) =>
+        send(w, { type: 'photo:progress', requestId, done: 0, total: 1, stage }),
+      );
+      return r.bytes;
+    }),
+  );
+  handle('photo:abort', z.tuple([str]), (w, requestId) => running.get(rid(w, requestId))?.abort());
+}
+
 /** Fase 7 (plan de funciones): CAD with OpenSCAD (installed, or the built-in WebAssembly one). */
 let cadService: CadService | undefined;
 let blenderVersion: () => Promise<string | null> = async () => null;
@@ -4061,21 +5913,24 @@ function cad(): CadService {
   return (cadService ??= new CadService(
     join(app.getPath('userData'), 'openscad.json'),
     existsSync(worker) ? builtinViaProcess(worker, forkUtility) : null,
+    new CadQueryService(join(app.getPath('userData'), 'cadquery.json')),
   ));
 }
 
 function registerCadIpc(): void {
   const c = cad();
   ai.agent.cad = c;
-  const view = async (refresh = false): Promise<CadEnginesView> => {
+  const rootOf = (w: Win) => w.workspace?.root;
+  const view = async (w: Win | null, refresh = false): Promise<CadEnginesView> => {
     const e = await c.engines(refresh);
+    const cq = await c.cadquery?.python(w ? rootOf(w) : undefined, refresh).catch(() => null);
     return {
       native: e.native,
       builtin: e.builtin,
       blender: await blenderVersion().catch(() => null),
+      cadquery: cq ? { version: cq.version, python: [cq.cmd, ...cq.pre].join(' ') } : null,
     };
   };
-  const rootOf = (w: Win) => w.workspace?.root;
   // Tabs use paths relative to the open folder.
   const absOf = (w: Win, p: string) => (w.workspace ? resolve(w.workspace.root, p) : resolve(p));
   const relMsgs = (w: Win, log: ScadLog | undefined) =>
@@ -4089,7 +5944,21 @@ function registerCadIpc(): void {
   const values = z.record(z.string().max(100), z.unknown());
   const path = z.string().min(1).max(4096);
   const code = z.string().max(2_000_000);
-  handle('cad:engines', z.tuple([z.boolean().optional()]), (_w, refresh) => view(refresh === true));
+  handle('cad:engines', z.tuple([z.boolean().optional()]), (w, refresh) =>
+    view(w, refresh === true),
+  );
+  // Subfase 0C.6: the Python that has CadQuery.
+  handle('cad:pickPython', z.tuple([]), async (w) => {
+    const r = await dialog.showOpenDialog(w.win, {
+      title: 'Elige el Python que tiene CadQuery (python.exe de tu venv o conda)',
+      properties: ['openFile'],
+      ...(process.platform === 'win32'
+        ? { filters: [{ name: 'Python', extensions: ['exe'] }] }
+        : {}),
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    return (await c.cadquery?.use(r.filePaths[0])) ? view(w, true) : null;
+  });
   handle('cad:pickNative', z.tuple([]), async (w) => {
     const r = await dialog.showOpenDialog(w.win, {
       title: 'Elige el programa de OpenSCAD',
@@ -4101,7 +5970,7 @@ function registerCadIpc(): void {
     if (r.canceled || !r.filePaths[0]) return null;
     let exe = r.filePaths[0];
     if (exe.endsWith('.app')) exe = join(exe, 'Contents', 'MacOS', 'OpenSCAD');
-    return (await c.useNative(exe)) ? view() : null;
+    return (await c.useNative(exe)) ? view(w) : null;
   });
   handle(
     'cad:render',
@@ -4111,7 +5980,7 @@ function registerCadIpc(): void {
       renders.get(k)?.abort();
       const ac = new AbortController();
       renders.set(k, ac);
-      const params = parseScadParams(src);
+      const params = /\.py$/i.test(file) ? parseCqParams(src) : parseScadParams(src);
       try {
         const r = await c.render(
           { file: absOf(w, file), code: src, values: vals, root: rootOf(w), timeoutMs: 180_000 },
@@ -4121,6 +5990,7 @@ function registerCadIpc(): void {
           ok: true,
           stl: new Uint8Array(r.data),
           engine: r.engine,
+          ...(r.version ? { version: r.version } : {}),
           ms: r.ms,
           messages: relMsgs(w, r.log),
           params,
@@ -4144,15 +6014,36 @@ function registerCadIpc(): void {
   });
   handle(
     'cad:export',
-    z.tuple([path, code, values, z.enum(CAD_FORMATS as unknown as [string, ...string[]])]),
+    z.tuple([
+      path,
+      code,
+      values,
+      z.enum([...CAD_FORMATS, ...CQ_FORMATS] as unknown as [string, ...string[]]),
+    ]),
     async (w, file, src, vals, fmt) => {
       const abs = absOf(w, file);
+      const isCq = /\.py$/i.test(abs);
+      if (isCq ? !(CQ_FORMATS as readonly string[]).includes(fmt) : fmt === 'step')
+        throw new Error(`${isCq ? 'CadQuery' : 'OpenSCAD'} no exporta ${fmt.toUpperCase()}.`);
       const r = await dialog.showSaveDialog(w.win, {
         title: 'Exportar modelo 3D',
-        defaultPath: abs.replace(/\.scad$/i, `.${fmt}`),
+        defaultPath: abs.replace(/\.(scad|py)$/i, `.${fmt}`),
         filters: [{ name: fmt.toUpperCase(), extensions: [fmt] }],
       });
       if (r.canceled || !r.filePath) return null;
+      if (isCq && fmt === 'step') {
+        const root = rootOf(w);
+        const s = await c.cadquery!.render({
+          file: abs,
+          code: src,
+          values: vals,
+          format: 'step',
+          ...(root ? { root } : {}),
+          timeoutMs: 10 * 60_000,
+        });
+        await writeFile(r.filePath, s.data);
+        return { path: r.filePath, size: s.data.length };
+      }
       const out = await c.render({
         file: abs,
         code: src,
@@ -4171,9 +6062,10 @@ function registerCadIpc(): void {
     async (w, template, rel) => {
       const root = rootOf(w);
       if (!root) throw new Error('Abre una carpeta primero.');
-      const t = CAD_TEMPLATES.find((x) => x.id === template);
+      const cq = template === 'cadquery';
+      const t = cq ? { code: CQ_TEMPLATE } : CAD_TEMPLATES.find((x) => x.id === template);
       if (!t) throw new Error('Plantilla desconocida.');
-      const name = rel.trim().replace(/\.scad$/i, '') + '.scad';
+      const name = rel.trim().replace(/\.(scad|py)$/i, '') + (cq ? '.py' : '.scad');
       const abs = resolve(root, name);
       const r = relative(root, abs);
       if (!r || r.startsWith('..') || isAbsolute(r))
@@ -4417,7 +6309,8 @@ function registerPrintIpc(
       let model = abs;
       let tmp: string | undefined;
       try {
-        if (/\.scad$/i.test(abs)) {
+        // A CadQuery .py was already allowed to run by the user in its 3D view.
+        if (/\.(scad|py)$/i.test(abs)) {
           const r = await c.render(
             {
               file: abs,
@@ -4430,7 +6323,7 @@ function registerPrintIpc(
             ac.signal,
           );
           tmp = await mkdtemp(join(tmpdir(), 'zinarix-slice-model-'));
-          model = join(tmp, basename(abs).replace(/\.scad$/i, '.stl'));
+          model = join(tmp, basename(abs).replace(/\.(scad|py)$/i, '.stl'));
           await writeFile(model, r.data);
         } else if (!SLICEABLE.test(abs)) throw new Error('Ese archivo no se puede rebanar.');
         const r = await sl.slice({ model, out, settings: st }, ac.signal);
@@ -4462,6 +6355,7 @@ function registerPrintIpc(
     name: z.string().max(60),
     kind,
     url: z.string().min(1).max(500),
+    serial: z.string().max(40).optional(),
     key: z.string().max(400).optional(),
   });
   handle('printers:save', z.tuple([cfg]), (_w, p) =>
@@ -4470,18 +6364,35 @@ function registerPrintIpc(
   handle('printers:remove', z.tuple([id]), (_w, pid) => ps.remove(pid));
   // Tests what is typed in the form (the saved key when none is typed).
   handle('printers:test', z.tuple([cfg]), async (_w, p) => {
-    const url = normalizePrinterUrl(p.url);
+    const bambu = p.kind === 'bambu';
+    const url = bambu ? normalizeBambuHost(p.url) : normalizePrinterUrl(p.url);
     const k =
       p.key !== undefined && p.key.trim() ? p.key.trim() : p.id ? printerSecret(p.id).get() : null;
     return new PrinterClient(
-      { id: p.id ?? 'test', name: p.name || url, kind: p.kind as 'octoprint' | 'moonraker', url },
+      {
+        id: p.id ?? 'test',
+        name: p.name || url,
+        kind: p.kind as PrinterKind,
+        url,
+        ...(bambu ? { serial: normalizeBambuSerial(p.serial) } : {}),
+      },
       k,
     ).test();
   });
   handle('printers:status', z.tuple([id]), (_w, pid) => ps.client(pid).status());
   handle('printers:send', z.tuple([id, path, z.boolean()]), async (w, pid, file, start) => {
     const abs = inProject(w, file);
-    if (!/\.(gcode|gco|g|bgcode)$/i.test(abs)) throw new Error('Solo se envían archivos G-code.');
+    const kindOf = ps.get(pid).kind;
+    if (!printerAccepts(kindOf, abs))
+      throw new Error(
+        kindOf === 'bambu'
+          ? 'A una Bambu Lab se envía G-code o un 3MF rebanado (.gcode.3mf).'
+          : 'Solo se envían archivos G-code.',
+      );
+    if (kindOf === 'bambu' && /\.3mf$/i.test(abs) && !isSliced3mf(await readFile(abs)))
+      throw new Error(
+        'Ese 3MF no está rebanado. En Bambu Studio u OrcaSlicer usa "Exportar placa rebanada" (.gcode.3mf).',
+      );
     const client = ps.client(pid);
     if (start) {
       const st = await client.status();
@@ -4501,7 +6412,9 @@ function registerPrintIpc(
 
 function registerGamesIpc(): void {
   const g = godot();
+  const eng = engines();
   ai.agent.games = g;
+  ai.agent.engines = eng;
   ai.agent.webGames = webGames;
   setGodotLocator(async () => (await g.status()).exe ?? null);
   const rootOf = (w: Win) => {
@@ -4594,15 +6507,70 @@ function registerGamesIpc(): void {
       const root = rootOf(w);
       const p = (await g.scan(root)).others.find((o) => o.kind === kind && o.dir === d);
       if (!p) throw new Error('No encontré ese proyecto.');
-      if (kind === 'unity') return g.openUnity(root, p);
+      if (kind === 'unity') return eng.openUnity(root, p);
       // Unreal: the .uproject opens with the engine version it is associated with.
       const err = await shell.openPath(join(root, p.dir, p.file ?? file ?? ''));
       if (err) throw new Error(err);
       return 'Unreal';
     },
   );
+  const otherProject = async (w: Win, kind: 'unity' | 'unreal', d: string) => {
+    const p = (await g.scan(rootOf(w))).others.find((o) => o.kind === kind && o.dir === d);
+    if (!p) throw new Error('No encontré ese proyecto.');
+    return p;
+  };
+  handle('games:engineStatus', z.tuple([]), () => eng.status());
+  handle('games:pickEngine', z.tuple([z.enum(['unity', 'unreal'])]), async (w, kind) => {
+    const r = await dialog.showOpenDialog(w.win, {
+      title:
+        kind === 'unity'
+          ? 'Elige el ejecutable del editor de Unity'
+          : 'Elige la carpeta de Unreal Engine (la que tiene Engine/)',
+      properties: kind === 'unity' ? ['openFile'] : ['openDirectory'],
+      ...(kind === 'unity' && process.platform === 'win32'
+        ? { filters: [{ name: 'Unity', extensions: ['exe'] }] }
+        : {}),
+    });
+    if (r.canceled || !r.filePaths[0]) return null;
+    let path = r.filePaths[0];
+    if (kind === 'unity' && path.endsWith('.app')) path = join(path, 'Contents', 'MacOS', 'Unity');
+    return eng.setCustom(kind, path);
+  });
+  handle('games:forgetEngine', z.tuple([z.enum(['unity', 'unreal'])]), (_w, kind) =>
+    eng.setCustom(kind, null),
+  );
+  handle(
+    'games:engineBuild',
+    z.tuple([
+      key,
+      z.enum(['unity', 'unreal']),
+      dir,
+      z.object({
+        action: z.enum(['check', 'build']),
+        target: z
+          .string()
+          .refine((t) => isEngineTarget(t))
+          .optional(),
+        development: z.boolean().optional(),
+      }),
+    ]),
+    async (w, k, kind, d, opts) => {
+      const p = await otherProject(w, kind, d);
+      const r = await eng.build(
+        `${w.id}:${k}`,
+        rootOf(w),
+        p,
+        { ...opts, target: opts.target as never },
+        (chunk) => send(w, { type: 'games', event: { kind: 'run-data', key: k, chunk } }),
+      );
+      send(w, { type: 'games', event: { kind: 'run-end', key: k, code: r.exitCode } });
+      return r;
+    },
+  );
+  handle('games:engineStop', z.tuple([key]), (w, k) => eng.stop(`${w.id}:${k}`));
   app.on('will-quit', () => {
     g.dispose();
+    eng.dispose();
     webGames.stop();
   });
 }
@@ -4915,6 +6883,29 @@ function registerNotebookIpc(): void {
     notebooksOf(w).inspect(rel, code, at),
   );
   handle('notebook:variables', z.tuple([nbPath]), (w, rel) => notebooksOf(w).variables(rel));
+  // 0C.2: widget views (in their sandboxed frame) talk to the kernel through these two.
+  handle('notebook:widgets', z.tuple([nbPath]), (w, rel) => notebooksOf(w).widgetState(rel));
+  handle(
+    'notebook:commSend',
+    z.tuple([
+      nbPath,
+      z.string().min(1).max(200),
+      z
+        .record(z.string(), z.unknown())
+        .refine((d) => JSON.stringify(d).length <= 8_000_000, 'too large'),
+      z
+        .array(z.instanceof(Uint8Array))
+        .max(64)
+        .refine((b) => b.reduce((n, x) => n + x.byteLength, 0) <= 64 * 1024 * 1024, 'too large'),
+    ]),
+    (w, rel, commId, data, buffers) =>
+      notebooksOf(w).commSend(
+        rel,
+        commId,
+        data as import('../shared/notebook.js').JsonObject,
+        buffers,
+      ),
+  );
   // The agent's notebook_run uses the kernel of the window that has the folder open.
   ai.agent.notebooks = (root) => {
     const w = [...wins.values()].find((x) => x.workspace?.root === root);
@@ -4940,6 +6931,11 @@ function registerMediaIpc(): void {
   ai.agent.images = new ImageService(() => videoService().tools().ffmpeg);
   // Fase 1B: image_remove_bg runs the background model on this PC.
   ai.agent.images.bg = bgRemove();
+  // Fase 1B: image_upscale (Real-ESRGAN here, or Replicate) and the cloud background option.
+  ai.agent.images.sr = upscaler();
+  ai.agent.images.cloud = imageCloud();
+  // Fase 1C: edit_image uses the image models that edit.
+  ai.agent.images.media = media;
   // Fase 3 (plan de funciones): svg_render / svg_export draw SVG files in a hidden window.
   ai.agent.raster = rasterSvg;
   // Computer use (computer_* tools): the screen, mouse and keyboard of the whole computer.
@@ -4978,7 +6974,207 @@ function registerMediaIpc(): void {
       .generate(id, req, w.workspace?.root, (event) => send(w, { type: 'media', requestId, event }))
       .finally(() => w.requests.delete(id));
   });
+  // Fase 1C: the image editor sends its picture and the zone painted with the brush.
+  const pngBytes = z.custom<Uint8Array>(
+    (v) => v instanceof Uint8Array && v.length <= 50 * 1024 * 1024,
+  );
+  handle(
+    'media:editImage',
+    z.tuple([str, genReq, pngBytes, pngBytes.optional()]),
+    (w, requestId, req, image, mask) => {
+      const id = rid(w, requestId);
+      w.requests.add(id);
+      return media
+        .generate(
+          id,
+          { ...req, kind: 'image' },
+          w.workspace?.root,
+          (event) => send(w, { type: 'media', requestId, event }),
+          undefined,
+          { image, ...(mask ? { mask } : {}) },
+        )
+        .finally(() => w.requests.delete(id));
+    },
+  );
   handle('media:abort', z.tuple([str]), (w, requestId) => media.abort(rid(w, requestId)));
+
+  // 3.3: "Escuchar el resumen" of a chat, a background task or the day: a short text written by
+  // a local or cheap model (or a plain one) read by the system voice or a paid speech model.
+  const summaryLang = (): 'es' | 'en' =>
+    app.getLocale().toLowerCase().startsWith('en') ? 'en' : 'es';
+  const audioSummary = new AudioSummaryService({
+    history: ai.core.history,
+    tasks: () => taskManager().status().tasks,
+    pickModel: async () => {
+      const local = ai.core.config.privacy.localOnly;
+      const candidates = (await ai.agent.summaryCandidates()).filter((c) => !local || c.local);
+      // The user's choice when it is still connected (and allowed), else a local or cheap one.
+      const asked = prefs().audioSummaryModel;
+      const model = candidates.some((c) => c.ref === asked) ? asked : pickSummaryModel(candidates);
+      return { model, local: candidates.find((c) => c.ref === model)?.local ?? false };
+    },
+    complete: async (req) => {
+      const r = await ai.core.complete(
+        {
+          model: req.model,
+          role: 'chat',
+          noTools: true,
+          maxTokens: 700,
+          messages: [
+            { role: 'system', content: req.system },
+            { role: 'user', content: req.user },
+          ],
+        },
+        AbortSignal.any([
+          AbortSignal.timeout(req.local ? 240_000 : 120_000),
+          ...(req.signal ? [req.signal] : []),
+        ]),
+      );
+      return {
+        text: r.text,
+        ...(r.provider ? { model: `${r.provider}/${r.model}` } : {}),
+        ...(r.usd ? { cost: r.usd } : {}),
+      };
+    },
+    speak: async (text, v, signal) => new Uint8Array(await speakLocally(text, v, signal)),
+    generateSpeech: async (text, v, folder, signal) => {
+      const req = {
+        kind: 'speech' as const,
+        provider: v.provider,
+        model: v.model,
+        prompt: text,
+        ...(v.voice ? { voice: v.voice } : {}),
+      };
+      const r = await media.generate(
+        `audio-summary:${randomUUID()}`,
+        req,
+        folder,
+        () => {},
+        signal,
+      );
+      return { path: r.paths[0]!, usd: r.estimate.usd ?? 0 };
+    },
+    outDir: (folder) => media.outDir(folder),
+    localOnly: () => ai.core.config.privacy.localOnly,
+    lang: summaryLang,
+  });
+  const summaryRuns = new Map<string, AbortController>();
+  /** The voices the dialog offers, with what a summary would cost in each. */
+  handle('audioSummary:voices', z.tuple([]), async () => {
+    const localOnly = ai.core.config.privacy.localOnly;
+    const typical = 'x'.repeat(1500);
+    return {
+      localOnly,
+      voices: (await media.models())
+        .filter((m) => m.kind === 'speech' && m.connected && (m.local || !localOnly))
+        .map((m) => ({
+          provider: m.provider,
+          model: m.id,
+          label: m.label,
+          providerName: m.providerName,
+          local: !!m.local,
+          voices: m.voices ?? [],
+          estimate: media.estimate({
+            kind: 'speech',
+            provider: m.provider,
+            model: m.id,
+            prompt: typical,
+          }),
+        })),
+    };
+  });
+  handle(
+    'audioSummary:make',
+    z.tuple([
+      z.string().min(1).max(80),
+      z.discriminatedUnion('kind', [
+        z.object({ kind: z.literal('chat'), conversationId: z.string().min(1).max(200) }).strict(),
+        z.object({ kind: z.literal('task'), taskId: z.string().min(1).max(200) }).strict(),
+        z.object({ kind: z.literal('day') }).strict(),
+      ]),
+      z
+        .object({
+          provider: z.string().min(1).max(100),
+          model: z.string().min(1).max(200),
+          voice: z.string().max(200).optional(),
+        })
+        .strict()
+        .optional(),
+    ]),
+    async (w, requestId, source, voice) => {
+      const id = rid(w, requestId);
+      const ac = new AbortController();
+      summaryRuns.set(id, ac);
+      try {
+        return await audioSummary.make({
+          source,
+          ...(voice ? { voice } : {}),
+          folder: w.workspace?.root,
+          signal: ac.signal,
+          onStage: (stage) => send(w, { type: 'audioSummary', requestId, stage }),
+        });
+      } finally {
+        summaryRuns.delete(id);
+      }
+    },
+  );
+  handle('audioSummary:abort', z.tuple([z.string().min(1).max(80)]), (w, requestId) =>
+    summaryRuns.get(rid(w, requestId))?.abort(),
+  );
+  handle('audioSummary:reveal', z.tuple([z.string().min(1).max(2000)]), (_w, path) => {
+    // Only files this feature wrote (their name says so), never any path the page sends.
+    if (
+      /^resumen-[a-z0-9-]+\.(wav|mp3|ogg|opus|m4a|aac|flac)$/i.test(basename(path)) ||
+      /^speech-/.test(basename(path))
+    )
+      shell.showItemInFolder(path);
+  });
+
+  // Fase 4D: talking avatars. The keys of HeyGen and D-ID go to the system keychain.
+  const avatarKeys = {
+    heygen: new TokenStore(join(app.getPath('userData'), 'avatar-heygen.bin'), 'avatar-heygen'),
+    did: new TokenStore(join(app.getPath('userData'), 'avatar-did.bin'), 'avatar-did'),
+  };
+  const avatar = new AvatarService({
+    ffmpeg: () => videoService().tools().ffmpeg,
+    keys: {
+      get: (p) => avatarKeys[p].get(),
+      set: (p, key) => (key ? avatarKeys[p].set(key) : avatarKeys[p].delete()),
+    },
+    speak: (text, voice, signal) => speakLocally(text, voice, signal),
+    hasVoice: async () => (await localVoices()).available,
+  });
+  media.avatar = avatar;
+  const absFile = z
+    .string()
+    .min(1)
+    .max(4096)
+    .refine((p) => isAbsolute(p), 'absolute path');
+  const avatarReq = z.object({
+    provider: z.enum(['local', 'heygen', 'did']),
+    text: z.string().max(5000).optional(),
+    audioPath: absFile.optional(),
+    imagePath: absFile.optional(),
+    voice: z.string().max(100).optional(),
+    aspect: z.enum(['16:9', '9:16', '1:1']).optional(),
+    look: z.enum(['sol', 'mar', 'noche', 'bosque']).optional(),
+  });
+  handle('avatar:status', z.tuple([]), () => avatar.status());
+  handle(
+    'avatar:setKey',
+    z.tuple([z.enum(['heygen', 'did']), z.string().max(500).nullable()]),
+    (_w, provider, key) => avatar.setKey(provider, key),
+  );
+  handle('avatar:generate', z.tuple([str, avatarReq]), (w, requestId, req) => {
+    const id = rid(w, requestId);
+    w.requests.add(id);
+    return avatar
+      .generate(id, req, media.outDir(w.workspace?.root), (p) =>
+        send(w, { type: 'avatar', requestId, ...p }),
+      )
+      .finally(() => w.requests.delete(id));
+  });
+  handle('avatar:abort', z.tuple([str]), (w, requestId) => avatar.abort(rid(w, requestId)));
 }
 
 /** Fase 14: 3D models generated on Replicate (editor dialog and generate_3d_model tool). */
@@ -5597,23 +7793,47 @@ function registerTasksIpc(): void {
     return root;
   };
   handle('tasks:status', z.tuple([]), () => taskManager().status());
-  handle(
-    'tasks:create',
-    z.tuple([
-      z.object({
-        folder: z.string().min(1).max(4096).optional(),
-        prompt: big,
-        model: str.optional(),
-        mode: z.enum(['agent', 'auto']).optional(),
-        base: z.string().max(200).optional(),
-        copyChanges: z.boolean().optional(),
-        setup: z.boolean().optional(),
-        maxUsd: z.number().positive().max(10_000).optional(),
-        maxMinutes: z.number().int().positive().max(1440).optional(),
-      }),
-    ]),
-    (w, req) => taskManager().create({ ...req, folder: folderOf(w, req.folder) }),
+  const createReq = z.object({
+    folder: z.string().min(1).max(4096).optional(),
+    prompt: big,
+    model: str.optional(),
+    mode: z.enum(['agent', 'auto']).optional(),
+    base: z.string().max(200).optional(),
+    copyChanges: z.boolean().optional(),
+    setup: z.boolean().optional(),
+    maxUsd: z.number().positive().max(10_000).optional(),
+    maxMinutes: z.number().int().positive().max(1440).optional(),
+  });
+  handle('tasks:create', z.tuple([createReq]), (w, req) =>
+    taskManager().create({ ...req, folder: folderOf(w, req.folder) }),
   );
+  // 1.3a: "Resolver con varios modelos" (2–4 models, each in its own worktree).
+  handle(
+    'tasks:bestOfN',
+    z.tuple([createReq.omit({ model: true }).extend({ models: z.array(str).min(2).max(4) })]),
+    (w, req) => taskManager().bestOfN({ ...req, folder: folderOf(w, req.folder) }),
+  );
+  // 1.3b: the judge of a best-of-N group (its id is the group's uuid).
+  handle('tasks:judgeInfo', z.tuple([taskId]), (_w, group) => ({
+    report: judge().report(group),
+    command: judge().detectCommand(group),
+  }));
+  handle(
+    'tasks:judge',
+    z.tuple([
+      taskId,
+      z
+        .object({
+          command: z.string().max(2000).optional(),
+          model: z.string().max(300).optional(),
+          useModel: z.boolean().optional(),
+        })
+        .strict(),
+    ]),
+    (_w, group, opts) => judge().run(group, opts),
+  );
+  handle('tasks:judgeStop', z.tuple([taskId]), (_w, group) => judge().stop(group));
+  handle('tasks:applyMix', z.tuple([taskId]), (_w, group) => judge().applyMix(group));
   handle('tasks:setupScript', z.tuple([z.string().min(1).max(4096).optional()]), (w, folder) => {
     const file = join(folderOf(w, folder), SETUP_SCRIPT);
     return existsSync(file) ? readFileSync(file, 'utf8').slice(0, 4000) : null;
@@ -5715,6 +7935,80 @@ const PREVIEW_MIME: Record<string, string> = {
  * Edición. Only while that window has the panel open, only inside its folder (the same
  * checks as every other file access); HTML pages come numbered for editing.
  */
+/**
+ * znb://frame/<file>: the files of the notebook output frame (dist/nbframe, built by build.mjs).
+ * Only those files; the CSP lets the frame load nothing else and connect nowhere, so the
+ * kernel's widget code (sandboxed, opaque origin) can only postMessage the window.
+ */
+function registerNbFrameProtocol(): void {
+  const dir = join(appRoot, 'dist', 'nbframe');
+  const types: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.ttf': 'font/ttf',
+    '.eot': 'application/vnd.ms-fontobject',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.gif': 'image/gif',
+  };
+  const csp =
+    "default-src 'none'; script-src znb:; style-src znb: 'unsafe-inline'; img-src znb: data: blob:; font-src znb: data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+  protocol.handle('znb', async (req) => {
+    const url = new URL(req.url);
+    const file = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+    const ext = extname(file).toLowerCase();
+    if (
+      url.hostname !== 'frame' ||
+      !/^(assets\/)?[A-Za-z0-9._-]+$/.test(file) ||
+      file.includes('..') ||
+      !types[ext]
+    )
+      return new Response('not found', { status: 404 });
+    try {
+      return new Response(await readFile(join(dir, file)), {
+        headers: {
+          'content-type': types[ext],
+          'content-security-policy': csp,
+          'access-control-allow-origin': '*',
+          'x-content-type-options': 'nosniff',
+        },
+      });
+    } catch {
+      return new Response('not found', { status: 404 });
+    }
+  });
+}
+
+/**
+ * 4.1d: zmcp://app/<token>: the HTML of an MCP App (kept by McpManager.appFor) with the CSP its
+ * server declared (no network unless it named domains). The chat's frame is sandboxed with
+ * scripts only: an opaque origin that reaches the window through postMessage alone.
+ */
+function registerMcpAppProtocol(): void {
+  protocol.handle('zmcp', (req) => {
+    const url = new URL(req.url);
+    const token = decodeURIComponent(url.pathname).replace(/^\/+/, '');
+    const page =
+      url.hostname === 'app' && /^[0-9a-f-]{36}$/.test(token) ? mcp?.appPage(token) : null;
+    if (!page)
+      return new Response('Esta interfaz MCP ya no está disponible.', {
+        status: 404,
+        headers: { 'content-type': 'text/plain; charset=utf-8' },
+      });
+    return new Response(page.html, {
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'content-security-policy': page.csp,
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'no-store',
+      },
+    });
+  });
+}
+
 function registerDesignProtocol(): void {
   const editorScript = join(appRoot, 'dist', 'preload', 'designPreview.js');
   const headers = (type: string) => ({
@@ -5939,8 +8233,16 @@ function buildMenu(): void {
           accelerator: 'CmdOrCtrl+Alt+D',
           click: cmd('chat.split'),
         },
+        // Fase 1.1c: every agent of every window on one board.
+        { label: 'Agentes', accelerator: 'CmdOrCtrl+Shift+A', click: cmd('agents.open') },
         { type: 'separator' },
         { label: 'Editar selección con IA…', accelerator: 'CmdOrCtrl+K', click: cmd('ai.edit') },
+        // 3.1b: press to start dictating a comment in the editor, again to finish.
+        {
+          label: 'Dictar comentario',
+          accelerator: 'CmdOrCtrl+Alt+Space',
+          click: cmd('editor.dictateComment'),
+        },
         {
           label: 'Preguntar sobre la selección',
           accelerator: 'CmdOrCtrl+L',
@@ -6051,6 +8353,83 @@ function aboutInfo(): AboutInfo {
 }
 
 /** "Exportar diagnóstico": versions and the end of the log, in a file the user chooses. */
+/** The folders a backup copies from and restores into. */
+function backupRoots(): BackupRoots {
+  const paths = omniPaths();
+  const config = dirname(paths.config);
+  return {
+    home: paths.home,
+    ...(config !== paths.home ? { config } : {}),
+    user: app.getPath('userData'),
+  };
+}
+
+/** The keychain and safeStorage, for the backup. */
+function backupSecrets(): SecretAccess {
+  const sealing = safeStorage.isEncryptionAvailable();
+  return {
+    list: (service) => {
+      try {
+        return findCredentials(service).map((c) => ({ account: c.account, value: c.password }));
+      } catch {
+        return [];
+      }
+    },
+    set: (service, account, value) => new Entry(service, account).setPassword(value),
+    ...(sealing
+      ? {
+          seal: (plain: string) => safeStorage.encryptString(plain),
+          open: (sealed: Buffer) => safeStorage.decryptString(sealed),
+        }
+      : {}),
+  };
+}
+
+async function exportBackup(win: BrowserWindow, pass: string) {
+  const r = await dialog.showSaveDialog(win, {
+    defaultPath: join(
+      app.getPath('documents'),
+      `zinarix-respaldo-${new Date().toISOString().slice(0, 10)}.zinarix-backup`,
+    ),
+    filters: [{ name: 'Zinarix backup', extensions: ['zinarix-backup'] }],
+  });
+  if (r.canceled || !r.filePath) return null;
+  const contents = collectBackup(
+    backupRoots(),
+    backupSecrets(),
+    `${app.getName()} ${app.getVersion()}`,
+    (to) => ai.core.db.prepare('VACUUM INTO ?').run(to),
+  );
+  await writeFile(r.filePath, sealBackup(contents, pass), { mode: 0o600 });
+  logInfo('backup', `exported ${contents.files.length} files, ${contents.secrets.length} keys`);
+  return { path: r.filePath, summary: summarize(contents) };
+}
+
+async function importBackup(win: BrowserWindow, pass: string) {
+  const r = await dialog.showOpenDialog(win, {
+    properties: ['openFile'],
+    defaultPath: app.getPath('documents'),
+    filters: [{ name: 'Zinarix backup', extensions: ['zinarix-backup'] }],
+  });
+  const file = r.filePaths[0];
+  if (r.canceled || !file) return null;
+  let contents;
+  try {
+    contents = openBackup(await readFile(file), pass);
+  } catch (e) {
+    if (e instanceof BackupError)
+      throw new Error(
+        e.code === 'password'
+          ? 'La contraseña no abre este respaldo.'
+          : 'Ese archivo no es un respaldo de Zinarix o está dañado.',
+      );
+    throw e;
+  }
+  stageRestore(contents, backupRoots(), backupSecrets());
+  logInfo('backup', `staged restore of ${contents.files.length} files from ${contents.createdAt}`);
+  return summarize(contents);
+}
+
 async function exportDiagnostics(win: BrowserWindow): Promise<string | null> {
   const r = await dialog.showSaveDialog(win, {
     defaultPath: join(
@@ -6109,7 +8488,11 @@ function watchRenderer(w: Win): void {
     if (!win.isDestroyed()) win.close();
   };
 
+  // 3.2a: a reload or a crash ends the window's voice conversations (the microphone of the
+  // old page is gone; nothing may keep listening for it).
+  win.webContents.on('did-navigate', () => voiceRef?.stopOwner(w.id));
   win.webContents.on('render-process-gone', (_e, d) => {
+    voiceRef?.stopOwner(w.id);
     if (d.reason === 'clean-exit' || win.isDestroyed()) return;
     hung?.abort();
     const now = Date.now();
@@ -6271,7 +8654,7 @@ async function createWindow(
   });
   // Frames inside the window (the Panel de Edición preview) stay on the project's pages.
   win.webContents.on('will-frame-navigate', (e) => {
-    if (!e.isMainFrame && !/^(zxp:|about:|data:)/.test(e.url)) e.preventDefault();
+    if (!e.isMainFrame && !/^(zxp:|znb:|zmcp:|about:|data:)/.test(e.url)) e.preventDefault();
   });
   watchRenderer(w);
   win.on('close', (e) => {
@@ -6281,6 +8664,7 @@ async function createWindow(
     send(w, { type: 'command', command: 'app.requestClose' });
   });
   win.on('closed', () => {
+    voiceRef?.stopOwner(w.id);
     void lspHosts.get(w.id)?.dispose();
     lspHosts.delete(w.id);
     void debugSessions.get(w.id)?.stop();
@@ -6298,9 +8682,12 @@ async function createWindow(
       terminals.kill(t);
       termOwner.delete(t);
     }
-    w.workspace?.dispose();
+    releaseFolder(w);
     for (const f of w.chatFolders.values()) f.dispose();
     dev.forget(w);
+    boardWatchers.delete(w.id);
+    board?.closeWindow(w.id);
+    acpClient?.closeWindow(w.id);
     wins.delete(w.id);
     if (phoneOwner === w) {
       // Another window stays open: the phone keeps working, now through that one.
@@ -6455,7 +8842,15 @@ async function checkForUpdatesNow(w: Win | undefined): Promise<void> {
 
 app.whenReady().then(async () => {
   if (!isPrimary) return;
+  // A backup restored from Settings → Respaldo goes into place before the database opens.
+  try {
+    if (applyPendingRestore(backupRoots())) logInfo('backup', 'restore applied');
+  } catch (e) {
+    logError('backup', `restore failed: ${String(e)}`);
+  }
   ai = new AiService();
+  // The tasks' worktrees are the user's code, though they live in the app data folder.
+  setAppDataOpenDirs([tasksDir()]);
   // Before any window opens: their chats reload these conversations with the progress saved.
   interruptedRuns = ai.recoverInterrupted();
   // Still pending if the window is closed before continuing them: open at the next login too.
@@ -6493,8 +8888,11 @@ app.whenReady().then(async () => {
   watcher.start();
   registerProtocol();
   registerDesignProtocol();
+  registerNbFrameProtocol();
+  registerMcpAppProtocol();
   registerIpc();
   registerTasksIpc();
+  registerAgentsBoardIpc();
   registerPlaygroundIpc();
   registerMediaIpc();
   registerNotebookIpc();
@@ -6504,6 +8902,7 @@ app.whenReady().then(async () => {
   registerCadIpc();
   registerSketchupIpc();
   registerBgIpc();
+  registerPhotoIpc();
   registerMobileIpc();
   registerVideoPhase4Ipc();
   registerScene3dIpc();
@@ -6535,13 +8934,17 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   terminals.killAll();
   video?.dispose();
-  // Permanent bridge (or tasks left on it): keep serving from the tray, the models stay up.
-  if (background.on()) {
+  // Permanent bridge (or tasks left on it): keep serving from the tray, the models stay up,
+  // unless a restart was asked for.
+  if (background.on() && !relaunchPending) {
     updateTray();
     return;
   }
   quitFully();
 });
+
+/** "Reiniciar Zinarix" was pressed: the last window closing quits, tray or not. */
+let relaunchPending = false;
 
 /** Stops every service and quits (last window closed, or "Salir" in the tray). */
 function quitFully(): void {

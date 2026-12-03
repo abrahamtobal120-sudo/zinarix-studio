@@ -1,0 +1,12 @@
+// Atajos de VS Code de ejemplo
+[
+  { "key": "ctrl+e", "command": "workbench.action.quickOpen" },
+  { "key": "ctrl+shift+e", "command": "workbench.view.explorer" },
+  { "key": "ctrl+k ctrl+t", "command": "workbench.action.toggleLightDarkThemes" },
+  { "key": "ctrl+alt+s", "command": "workbench.action.files.saveAll", "when": "editorTextFocus" },
+  { "key": "ctrl+p", "command": "-workbench.action.quickOpen" },
+  { "key": "ctrl+shift+7", "command": "editor.action.commentLine", "when": "editorTextFocus" },
+  { "key": "ctrl+alt+t", "command": "workbench.action.terminal.toggleTerminal", "when": "explorerViewletVisible" },
+  { "key": "ctrl+alt+r", "command": "workbench.action.tasks.runTask", "args": "build" },
+  { "key": "ctrl+alt+g", "command": "gitlens.showGraph" },
+]

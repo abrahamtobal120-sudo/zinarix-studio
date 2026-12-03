@@ -1,0 +1,6 @@
+{
+  "title": "Find a bug from a long log in a large project",
+  "category": "large",
+  "maxSteps": 30,
+  "prompt": "Last night's billing job crashed. The full log is logs/job.log (it is long; the error is in it). Find the cause in the code and fix it so that every invoice of the job can be billed. Do not change the log or the data."
+}

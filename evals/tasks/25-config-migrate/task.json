@@ -1,0 +1,5 @@
+{
+  "title": "Migrate config files to a new shape and update the code that reads them",
+  "category": "multi-file",
+  "prompt": "The config files in config/ (dev, staging and prod) use the old flat format. Migrate all three to version 2: {\"version\": 2, \"database\": {\"host\": ..., \"port\": ..., \"name\": ...}, \"debug\": ...}, keeping every value (db_host → database.host, db_port → database.port, db_name → database.name). Then update loadConfig() in src/config.mjs to read the new format; it must still return the same object as today, and throw an Error mentioning the version when a file is not version 2. Keep the files formatted as JSON with 2-space indentation."
+}

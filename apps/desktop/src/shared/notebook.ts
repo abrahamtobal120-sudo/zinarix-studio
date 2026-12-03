@@ -515,7 +515,18 @@ export type NotebookEvent =
       cellId: string;
       status: 'ok' | 'error' | 'aborted';
       executionCount: number | null;
-    };
+    }
+  /** 0C.2: a widget comm message of the kernel (see shared/nbWidgets.ts). */
+  | {
+      kind: 'comm';
+      path: string;
+      msgType: 'comm_open' | 'comm_msg' | 'comm_close';
+      content: JsonObject;
+      metadata: JsonObject;
+      buffers: Uint8Array[];
+    }
+  /** 0C.2: iopub of a comm_msg the window sent (status, and prints of widget callbacks). */
+  | { kind: 'commIopub'; path: string; parentId: string; msgType: string; content: JsonObject };
 
 /** pip line shown when Jupyter is missing (the editor never pretends to run cells). */
 export const JUPYTER_INSTALL = 'python -m pip install jupyter_server ipykernel';

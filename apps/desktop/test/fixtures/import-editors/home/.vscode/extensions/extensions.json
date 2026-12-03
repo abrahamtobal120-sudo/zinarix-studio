@@ -1,0 +1,7 @@
+[
+  {"identifier":{"id":"esbenp.prettier-vscode"},"version":"11.0.0","relativeLocation":"esbenp.prettier-vscode-11.0.0"},
+  {"identifier":{"id":"pkief.material-icon-theme"},"version":"5.40.0","relativeLocation":"pkief.material-icon-theme-5.40.0"},
+  {"identifier":{"id":"github.copilot"},"version":"1.300.0","relativeLocation":"github.copilot-1.300.0"},
+  {"identifier":{"id":"zhuangtongfa.material-theme"},"version":"3.19.0","relativeLocation":"zhuangtongfa.material-theme-3.19.0"},
+  {"identifier":{"id":"ms-vscode.old-ext"},"version":"1.0.0","relativeLocation":"ms-vscode.old-ext-1.0.0"}
+]

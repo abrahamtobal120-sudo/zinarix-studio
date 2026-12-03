@@ -600,8 +600,46 @@ function claudeAdaptive(id: string): boolean {
   return major > 4 || (major === 4 && minor >= 6);
 }
 
+const CACHE_POINT = { cachePoint: { type: 'default' } };
+
+/**
+ * A1: which Bedrock models take `cachePoint` blocks. Others answer ValidationException, so
+ * they get none. Claude caches tools, system and messages; Nova only system and messages.
+ */
+export function bedrockCacheSupport(model: string): 'claude' | 'nova' | null {
+  const id = baseModelId(model).toLowerCase();
+  if (/^anthropic\.claude-(?:3-7-|3-5-haiku|(?:opus|sonnet|haiku|fable|mythos)-[4-9])/.test(id))
+    return 'claude';
+  if (/^amazon\.nova-(?:micro|lite|pro|premier|2-)/.test(id)) return 'nova';
+  return null;
+}
+
+/**
+ * Same plan as anthropic.ts: one cache point closing the stable prefix (the system prompt,
+ * or the tools when there is no system prompt) and one after the newest user turn, so every
+ * step of an agent run reads what the previous one sent. A prefix under the model minimum
+ * is simply not cached. Copies what it changes.
+ */
+export function withCachePoints(
+  kind: 'claude' | 'nova',
+  system: Block[],
+  messages: ConverseMessage[],
+  tools: Block[],
+): { system: Block[]; messages: ConverseMessage[]; tools: Block[] } {
+  const out = [...messages];
+  const last = out[out.length - 1];
+  if (last?.role === 'user' && last.content.length)
+    out[out.length - 1] = { ...last, content: [...last.content, CACHE_POINT] };
+  return {
+    system: system.length ? [...system, CACHE_POINT] : system,
+    messages: out,
+    tools: !system.length && kind === 'claude' && tools.length ? [...tools, CACHE_POINT] : tools,
+  };
+}
+
 export function buildConverseBody(req: ChatRequest): Record<string, unknown> {
-  const { system, messages, toolNames } = toConverse(req.messages, req.model);
+  const plain = toConverse(req.messages, req.model);
+  const { toolNames } = plain;
   const id = baseModelId(req.model).toLowerCase();
   const inference: Record<string, unknown> = {};
   let maxTokens = req.maxTokens;
@@ -636,7 +674,7 @@ export function buildConverseBody(req: ChatRequest): Record<string, unknown> {
   if (temperature !== undefined) inference.temperature = temperature;
 
   // Converse requires toolConfig whenever the history holds toolUse/toolResult blocks.
-  const tools = req.tools?.length
+  const plainTools: Block[] = req.tools?.length
     ? req.tools.map((t) => ({
         toolSpec: {
           name: t.name,
@@ -647,6 +685,10 @@ export function buildConverseBody(req: ChatRequest): Record<string, unknown> {
     : [...toolNames].map((name) => ({
         toolSpec: { name, description: name, inputSchema: { json: { type: 'object' } } },
       }));
+  const cache = bedrockCacheSupport(req.model);
+  const { system, messages, tools } = cache
+    ? withCachePoints(cache, plain.system, plain.messages, plainTools)
+    : { ...plain, tools: plainTools };
 
   return {
     messages,

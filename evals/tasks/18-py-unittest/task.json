@@ -1,0 +1,6 @@
+{
+  "title": "Run a Python test suite and fix the code it catches",
+  "category": "python",
+  "requires": ["python"],
+  "prompt": "Run the project's tests with `python -m unittest discover -s tests`. Some fail. Fix the code in inventory.py so that every test passes; do not change the tests."
+}

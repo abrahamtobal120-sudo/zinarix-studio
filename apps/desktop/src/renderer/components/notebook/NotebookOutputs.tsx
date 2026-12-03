@@ -11,6 +11,8 @@ import {
 import { tn } from './notebookStrings';
 import { Icon } from '../Icon';
 import { AnsiText } from './Ansi';
+import { OutputFrame } from './OutputFrame';
+import { plotlyFigure, widgetModelId } from '../../../shared/nbWidgets';
 
 /** What the view can show, richest first (widgets fall back to their text). */
 const SUPPORTED = [
@@ -144,6 +146,11 @@ export const SafeHtml = memo(function SafeHtml({ html }: { html: string }) {
 // ------------------------------------------------------------------ outputs
 
 function DataView({ data, metadata }: { data: JsonObject; metadata: JsonObject }) {
+  // 0C.2: interactive outputs, each in its sandboxed frame.
+  const modelId = widgetModelId(data);
+  if (modelId) return <OutputFrame what={{ kind: 'widget', modelId }} />;
+  const figure = plotlyFigure(data);
+  if (figure) return <OutputFrame what={{ kind: 'plotly', figure }} />;
   const mime = pickMime(data, SUPPORTED);
   const widget = 'application/vnd.jupyter.widget-view+json' in data;
   if (!mime) return widget ? <div className="nb-out-note">{tn('widget')}</div> : null;

@@ -9,6 +9,8 @@ allowBuilds:
   ffmpeg-static: true
   # onnxruntime-web -> onnx-proto: its postinstall only prints a version warning.
   protobufjs: false
+  # @jupyter-widgets/html-manager -> fontawesome: its postinstall only prints a notice.
+  '@fortawesome/fontawesome-free': false
 # Install native prebuilds for both CPU architectures so one macOS runner can package
 # Apple Silicon and Intel builds (node-pty, keyring).
 supportedArchitectures:
@@ -28,5 +30,8 @@ overrides:
   'minimatch@>=7 <11.0.1': ^11.0.1
   # Fase 3.2: XSS bypasses in sanitize-html < 2.18 (Jupyter widgets' rendermime).
   'sanitize-html@<2.18.0': ^2.18.0
+  # 0.7.1: command injection on Windows with batch files (MCP SDK) and pong DoS in ws (Jupyter).
+  'cross-spawn@>=7 <7.1.0': ^7.1.2
+  'ws@>=8 <8.23.0': ^8.23.1
 minimumReleaseAgeExclude:
   - electron@44.11.3

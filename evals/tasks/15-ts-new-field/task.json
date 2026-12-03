@@ -1,0 +1,6 @@
+{
+  "title": "Add a required field to an interface and carry it through every module",
+  "category": "typescript",
+  "requires": ["typescript"],
+  "prompt": "Add a required `currency` field to the Invoice interface in src/types.ts; its type allows only \"MXN\" or \"USD\". parseInvoice() must read it from an optional third CSV column (\"MXN\" when the column is missing, and it throws an Error for any other value). formatInvoice() must append it, e.g. '#12: 100.00 MXN'. Update the sample data in src/data.ts: every invoice is MXN except id 3, which is USD. `tsc --noEmit -p .` must pass."
+}

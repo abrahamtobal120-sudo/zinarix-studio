@@ -1,13 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
-import { t } from '../i18n';
+import { lang, t } from '../i18n';
+import { World, type Body } from '../../shared/physics3d';
 
 /**
- * Two small canvas games offered while there is nothing to talk to (no AI provider
- * connected, or no internet): a side-scrolling dinosaur runner and a top-down board
- * ride. Both are drawn with plain shapes in the theme colors; no assets.
+ * Three small canvas games offered while there is nothing to talk to (no AI provider
+ * connected, or no internet): a side-scrolling dinosaur runner, a top-down board ride and
+ * a block tower with real physics (Zinarix Física, shared/physics3d.ts, in 2D mode). All are
+ * drawn with plain shapes in the theme colors; no assets.
  */
 
-type GameId = 'dino' | 'board';
+type GameId = 'dino' | 'board' | 'tower';
+
+/** Strings of the tower game (kept here so the shared i18n file is not touched). */
+const TOWER = {
+  es: {
+    name: 'Torre de bloques',
+    keys: 'Espacio / ↓ / clic soltar el bloque · apila sin que se caiga',
+  },
+  en: {
+    name: 'Block tower',
+    keys: 'Space / ↓ / click drop the block · stack it without a fall',
+  },
+}[lang === 'en' ? 'en' : 'es'];
+
+const KEYS: Record<GameId, () => string> = {
+  dino: () => t('gameDinoKeys'),
+  board: () => t('gameBoardKeys'),
+  tower: () => TOWER.keys,
+};
 
 /** True while the browser reports a network connection. */
 export function useOnline(): boolean {
@@ -34,7 +54,7 @@ export function OfflineGames({ offline }: { offline: boolean }) {
         <div className="offline-game">
           <GameCanvas key={game} game={game} />
           <div className="offline-game-bar">
-            <span className="dim">{t(game === 'dino' ? 'gameDinoKeys' : 'gameBoardKeys')}</span>
+            <span className="dim">{KEYS[game]()}</span>
             <button onClick={() => setGame(null)}>{t('gameClose')}</button>
           </div>
         </div>
@@ -43,6 +63,7 @@ export function OfflineGames({ offline }: { offline: boolean }) {
           <span className="dim">{t('gamesWhileWaiting')}</span>
           <button onClick={() => setGame('dino')}>{t('gameDino')}</button>
           <button onClick={() => setGame('board')}>{t('gameBoard')}</button>
+          <button onClick={() => setGame('tower')}>{TOWER.name}</button>
         </div>
       )}
     </div>
@@ -73,7 +94,7 @@ function GameCanvas({ game }: { game: GameId }) {
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     ctx.scale(dpr, dpr);
-    const stop = (game === 'dino' ? dinoGame : boardGame)(canvas, ctx);
+    const stop = { dino: dinoGame, board: boardGame, tower: towerGame }[game](canvas, ctx);
     return stop;
   }, [game]);
   return (
@@ -551,6 +572,156 @@ function boardGame(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): ()
     (y, isDown, move) => {
       if (isDown && !move && state !== 'run') return reset();
       target = isDown ? y : null;
+    },
+  );
+}
+
+/* ───────────── Block tower (real physics) ───────────── */
+
+/** Pixels per metre of the tower world. */
+const PPM = 24;
+
+function towerGame(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): () => void {
+  const fg = css('--fg', '#c8ccd4');
+  const dim = css('--fg-dim', '#8a8f9a');
+  const brand = css('--brand', '#5b9bff');
+  const ok = css('--ok', '#83d6a0');
+  const warn = css('--warn', '#e0b341');
+  const palette = [brand, ok, warn, css('--danger', '#f1595b'), fg];
+  const HALF = 3; // half the width of the base, metres
+  let state: 'ready' | 'run' | 'over' = 'ready';
+  let world = new World({ planar: true, killY: -20 });
+  let blocks: Body[] = [];
+  let next = { w: 1.6, color: palette[0]! };
+  let t0 = 0;
+  let cool = 0;
+  let camY = 0;
+  let score = 0;
+  let hi = best('tower');
+
+  const newBlock = () => ({
+    w: 0.9 + Math.random() * 1.3,
+    color: palette[Math.floor(Math.random() * palette.length)]!,
+  });
+  const reset = () => {
+    world = new World({ planar: true, killY: -20 });
+    world.add({
+      shape: { kind: 'box', hx: HALF, hy: 0.5, hz: 0.5 },
+      position: { y: -0.5 },
+      mass: 0,
+      friction: 0.9,
+    });
+    blocks = [];
+    next = newBlock();
+    score = 0;
+    camY = 0;
+    cool = 0;
+    t0 = 0;
+    state = 'run';
+  };
+
+  /** Spin around Z of a body in the plane (radians). */
+  const angle = (b: Body) => 2 * Math.atan2(b.q.z, b.q.w);
+  const half = (b: Body) => {
+    const s = b.desc as { hx: number; hy: number };
+    return { hx: s.hx, hy: s.hy };
+  };
+  const topOf = (b: Body) => {
+    const a = angle(b);
+    const { hx, hy } = half(b);
+    return b.pos.y + Math.abs(hx * Math.sin(a)) + Math.abs(hy * Math.cos(a));
+  };
+  const height = () => blocks.reduce((m, b) => Math.max(m, topOf(b)), 0);
+  const craneX = () => Math.sin(t0 * (1.1 + Math.min(score, 25) * 0.06)) * (HALF + 0.6);
+
+  const drop = () => {
+    if (state !== 'run') return reset();
+    if (cool > 0) return;
+    const b = world.add({
+      shape: { kind: 'box', hx: next.w / 2, hy: 0.25, hz: 0.5 },
+      position: { x: craneX(), y: height() + 1.6 },
+      friction: 0.8,
+      restitution: 0.05,
+      data: next.color,
+    });
+    blocks.push(b);
+    next = newBlock();
+    cool = 0.7;
+  };
+
+  // world → canvas: x centred, y up from the bottom margin, following the tower
+  const sx = (x: number) => W / 2 + x * PPM;
+  const sy = (y: number) => H - 22 - (y - camY) * PPM;
+
+  const drawBox = (x: number, y: number, a: number, hx: number, hy: number, color: string) => {
+    ctx.save();
+    ctx.translate(sx(x), sy(y));
+    ctx.rotate(-a);
+    ctx.fillStyle = color;
+    ctx.fillRect(-hx * PPM, -hy * PPM, hx * 2 * PPM, hy * 2 * PPM);
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.strokeRect(-hx * PPM + 0.5, -hy * PPM + 0.5, hx * 2 * PPM - 1, hy * 2 * PPM - 1);
+    ctx.restore();
+  };
+
+  const step = (dt: number) => {
+    if (state === 'run') {
+      t0 += dt;
+      cool = Math.max(0, cool - dt);
+      world.update(dt);
+      // a block below the base fell off: the tower is over
+      if (blocks.some((b) => b.pos.y < -1)) {
+        state = 'over';
+        saveBest('tower', score);
+        hi = best('tower');
+      } else {
+        score = blocks.filter((b) => b.sleeping || b.pos.y > 0).length;
+        if (score > hi) hi = score;
+      }
+      camY += (Math.max(0, height() - 4) - camY) * Math.min(1, dt * 3);
+    }
+
+    ctx.clearRect(0, 0, W, H);
+    // height marks every 2 m
+    ctx.fillStyle = dim;
+    ctx.font = '11px system-ui, sans-serif';
+    for (let m = Math.ceil(camY / 2) * 2; m < camY + H / PPM; m += 2) {
+      if (m <= 0) continue;
+      ctx.fillRect(8, sy(m), 6, 1);
+      ctx.fillText(`${m} m`, 18, sy(m) + 4);
+    }
+    // base
+    ctx.fillStyle = dim;
+    ctx.fillRect(sx(-HALF), sy(0), HALF * 2 * PPM, 22 + camY * PPM);
+    for (const b of blocks) {
+      const { hx, hy } = half(b);
+      drawBox(b.pos.x, b.pos.y, angle(b), hx, hy, b.data as string);
+    }
+    if (state === 'run') {
+      const x = craneX();
+      const y = height() + 1.6;
+      ctx.strokeStyle = dim;
+      ctx.beginPath();
+      ctx.moveTo(sx(x), 0);
+      ctx.lineTo(sx(x), sy(y) - 6);
+      ctx.stroke();
+      ctx.globalAlpha = cool > 0 ? 0.35 : 1;
+      drawBox(x, y, 0, next.w / 2, 0.25, next.color);
+      ctx.globalAlpha = 1;
+    }
+    hud(ctx, fg, score, hi);
+    if (state === 'ready') banner(ctx, fg, TOWER.name, t('gameStart'));
+    if (state === 'over') banner(ctx, fg, t('gameOver'), t('gameRetry'));
+  };
+
+  return loop(
+    canvas,
+    step,
+    (key, isDown) => {
+      if (isDown && (key === ' ' || key === 'ArrowDown' || key === 'Enter')) drop();
+    },
+    (_y, isDown, move) => {
+      if (isDown && !move) drop();
     },
   );
 }

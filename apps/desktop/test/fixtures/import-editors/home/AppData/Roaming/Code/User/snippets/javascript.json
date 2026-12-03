@@ -1,0 +1,9 @@
+{
+  // Fragmentos de JavaScript
+  "Console log": {
+    "prefix": "cl",
+    "body": ["console.log('$1', $1);", "$0"],
+    "description": "console.log con etiqueta"
+  },
+  "no es un fragmento": { "algo": 1 }
+}

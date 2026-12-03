@@ -14,6 +14,7 @@ import {
   type ScadParam,
   type ScadValue,
 } from '../../../shared/cad';
+import { parseCqParams, setCqLine } from '../../../shared/cadquery';
 import { analyzeMesh, parseStl, type MeshReport } from '../../../shared/mesh3d';
 import { MeshViewer, type ViewName } from './meshViewer';
 import { BEDS, PrintCheck } from './PrintCheck';
@@ -25,6 +26,11 @@ import './cad.css';
 
 const WIDTH_KEY = 'zs.cad.width';
 const AUTO_KEY = 'zs.cad.auto';
+/** CadQuery scripts the user agreed to run in this session (they are real Python). */
+const TRUST_KEY = 'zs.cq.trust:';
+const isPyModel = (p: string) => /\.py$/i.test(p);
+const paramsOf = (p: string, code: string) =>
+  isPyModel(p) ? parseCqParams(code) : parseScadParams(code);
 /** Above this the print check would take too long in the window. */
 const MAX_ANALYZE = 600_000;
 
@@ -33,7 +39,8 @@ interface RenderState {
   error?: string;
   messages: ScadMessage[];
   ms?: number;
-  engine?: 'native' | 'builtin';
+  engine?: 'native' | 'builtin' | 'cadquery';
+  version?: string;
   report?: MeshReport | null;
 }
 
@@ -67,6 +74,25 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
   const key = useMemo(() => `preview:${path}`, [path]);
   const valuesRef = useRef(values);
   valuesRef.current = values;
+  const isPy = isPyModel(path);
+  const [trusted, setTrusted] = useState(
+    () => !isPy || sessionStorage.getItem(TRUST_KEY + path) === '1',
+  );
+  const trustedRef = useRef(trusted);
+  trustedRef.current = trusted;
+  /** The Python that will run a CadQuery model (null = none has CadQuery). */
+  const [cqPython, setCqPython] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!isPy) return;
+    let alive = true;
+    void api()
+      .cad.engines()
+      .then((e) => alive && setCqPython(e.cadquery?.python ?? null))
+      .catch(() => alive && setCqPython(null));
+    return () => {
+      alive = false;
+    };
+  }, [isPy]);
 
   useEffect(() => {
     if (!host.current) return;
@@ -82,7 +108,9 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
     const doc = getDoc(path);
     if (!doc) return;
     const code = doc.model.getValue();
-    setParams(parseScadParams(code));
+    setParams(paramsOf(path, code));
+    // A CadQuery script runs Python: only after the user said yes.
+    if (!trustedRef.current) return;
     const n = ++seq.current;
     setSt((s) => ({ ...s, busy: true }));
     try {
@@ -99,7 +127,14 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
       first.current = false;
       setShown((n) => n + 1);
       const report = tris.length / 9 <= MAX_ANALYZE ? analyzeMesh(tris) : null;
-      setSt({ busy: false, messages: r.messages, ms: r.ms, engine: r.engine, report });
+      setSt({
+        busy: false,
+        messages: r.messages,
+        ms: r.ms,
+        engine: r.engine,
+        ...(r.version ? { version: r.version } : {}),
+        report,
+      });
     } catch (e) {
       if (n === seq.current) setSt({ busy: false, error: errText(e), messages: [] });
     }
@@ -114,7 +149,7 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
     if (!doc) return;
     let t: ReturnType<typeof setTimeout> | undefined;
     const sub = doc.model.onDidChangeContent(() => {
-      setParams(parseScadParams(doc.model.getValue()));
+      setParams(paramsOf(path, doc.model.getValue()));
       if (!autoRef.current) return;
       clearTimeout(t);
       t = setTimeout(() => void render(), 900);
@@ -170,6 +205,16 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
       .filter((p) => p.name in values)
       .map((p) => {
         const line = doc.model.getLineContent(p.line);
+        if (isPy)
+          return {
+            range: {
+              startLineNumber: p.line,
+              startColumn: 1,
+              endLineNumber: p.line,
+              endColumn: line.length + 1,
+            },
+            text: setCqLine(line, values[p.name]!),
+          };
         const m = /^(\s*[A-Za-z_$][\w$]*\s*=\s*)(.+?)(\s*;.*)$/.exec(line);
         if (!m) return null;
         return {
@@ -190,7 +235,7 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
     void save(path, false).catch((e: unknown) => toast(errText(e)));
   };
 
-  const exportAs = async (fmt: CadFormat) => {
+  const exportAs = async (fmt: CadFormat | 'step') => {
     const doc = getDoc(path);
     if (!doc) return;
     setExporting(true);
@@ -263,7 +308,12 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
             : st.ms !== undefined && !st.error
               ? tc('renderedIn', {
                   s: (st.ms / 1000).toFixed(1),
-                  engine: st.engine === 'native' ? tc('native') : tc('builtin'),
+                  engine:
+                    st.engine === 'cadquery'
+                      ? tc('cqEngine', { v: st.version ?? '' })
+                      : st.engine === 'native'
+                        ? tc('native')
+                        : tc('builtin'),
                 })
               : ''}
         </span>
@@ -314,6 +364,30 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
           />
           <ViewTools viewer={viewer} version={shown} />
         </div>
+        {!trusted && (
+          <div className="cad-trust" role="region" aria-label={tc('cqTrustTitle')}>
+            <strong>{tc('cqTrustTitle')}</strong>
+            <span>
+              {cqPython === null
+                ? tc('cqNoPython')
+                : tc('cqTrustBody', { py: cqPython ?? 'Python' })}
+            </span>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!cqPython}
+              start={<Icon name="play" />}
+              onClick={() => {
+                sessionStorage.setItem(TRUST_KEY + path, '1');
+                trustedRef.current = true;
+                setTrusted(true);
+                void render();
+              }}
+            >
+              {tc('cqTrustBtn')}
+            </Button>
+          </div>
+        )}
         {st.error && (
           <div className="cad-error" role="alert">
             <strong>{tc('error')}</strong>
@@ -365,7 +439,7 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
                 )}
               </div>
             ) : (
-              <p className="cad-hint">{tc('noParams')}</p>
+              <p className="cad-hint">{tc(isPy ? 'noParamsPy' : 'noParams')}</p>
             ))}
         </section>
         {listed.length > 0 && (
@@ -412,7 +486,7 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
                     start={<Icon name="message" size={13} />}
                     onClick={() =>
                       askAgent(
-                        tc('fixAiPrompt', {
+                        tc(isPy ? 'fixAiPromptPy' : 'fixAiPrompt', {
                           file: base(path),
                           errors: errors
                             .map(
@@ -454,7 +528,10 @@ export function CadPreview({ path, onHide }: { path: string; onHide: () => void 
                 </Field>
                 <div className="cad-export">
                   <span>{exporting ? tc('exporting') : tc('export')}</span>
-                  {(['stl', '3mf', 'obj'] as CadFormat[]).map((f) => (
+                  {(isPy
+                    ? (['stl', 'step', '3mf'] as const)
+                    : (['stl', '3mf', 'obj'] as const)
+                  ).map((f) => (
                     <Button
                       key={f}
                       size="sm"

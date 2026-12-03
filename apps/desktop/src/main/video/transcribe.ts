@@ -37,7 +37,10 @@ export interface TranscribeEngineView {
   cloud: boolean;
 }
 
-const CLOUD: Record<Exclude<TranscribeEngineId, 'local'>, { label: string; model: string }> = {
+export const CLOUD: Record<
+  Exclude<TranscribeEngineId, 'local'>,
+  { label: string; model: string }
+> = {
   openai: { label: 'OpenAI · whisper-1', model: 'whisper-1' },
   groq: { label: 'Groq · whisper-large-v3-turbo', model: 'whisper-large-v3-turbo' },
 };
@@ -45,13 +48,13 @@ const CLOUD: Record<Exclude<TranscribeEngineId, 'local'>, { label: string; model
 /** Providers take 25 MB per file; the upload is 32 kb/s mono MP3 (≈ 100 min). */
 const UPLOAD_MAX = 24 * 1024 * 1024;
 
-interface RunResult {
+export interface RunResult {
   code: number | null;
   out: string;
   err: string;
 }
 
-function runText(
+export function runText(
   bin: string,
   args: string[],
   timeoutMs: number,

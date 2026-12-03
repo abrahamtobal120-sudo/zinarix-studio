@@ -60,7 +60,12 @@ export type OptionalIntegrationId =
   | 'mercadopago'
   | 'mercadolibre'
   | 'sheets'
-  | 'airtable';
+  | 'airtable'
+  | 'searxng'
+  | 'brave'
+  | 'tavily'
+  | 'exa'
+  | 'aisearch';
 
 export type IntegrationCategory =
   | 'nube'
@@ -75,7 +80,8 @@ export type IntegrationCategory =
   | 'video'
   | '3d'
   | 'hardware'
-  | 'negocio';
+  | 'negocio'
+  | 'busqueda';
 
 export interface IntegrationField {
   key: string;
@@ -128,6 +134,7 @@ export const INTEGRATION_CATEGORIES: readonly {
   { id: '3d', es: '3D', en: '3D' },
   { id: 'hardware', es: 'Hardware y casa', en: 'Hardware and home' },
   { id: 'negocio', es: 'Negocio', en: 'Business' },
+  { id: 'busqueda', es: 'Búsqueda web', en: 'Web search' },
 ];
 
 const OPTIONAL_INTEGRATIONS: IntegrationInfo[] = [
@@ -608,6 +615,83 @@ const OPTIONAL_INTEGRATIONS: IntegrationInfo[] = [
     fields: [],
     tools: { read: ['sheets_read'], write: ['sheets_write'] },
   },
+  // Fase 2.5a: the services of web_search (one tool for all of them, see shared/webSearch.ts).
+  {
+    id: 'searxng',
+    name: 'SearXNG (el tuyo)',
+    category: 'busqueda',
+    enabledByDefault: false,
+    about:
+      'Búsqueda web gratis con tu propio SearXNG. Es la única que funciona en el modo 100 % local.',
+    help: 'Levanta SearXNG (p. ej. docker run -p 8888:8080 searxng/searxng) y en su settings.yml agrega json a search → formats. Pon aquí su dirección, p. ej. http://localhost:8888',
+    helpUrl: 'https://docs.searxng.org/admin/installation-docker.html',
+    fields: [
+      { key: 'address', label: 'Dirección de tu SearXNG', placeholder: 'http://localhost:8888' },
+    ],
+    tools: { read: ['web_search'], write: [] },
+    options: [{ key: 'first', label: 'Usar este buscador primero' }],
+  },
+  {
+    id: 'brave',
+    name: 'Brave Search',
+    category: 'busqueda',
+    enabledByDefault: false,
+    about: 'Búsqueda web con el índice propio de Brave (tiene un plan gratis con límite al mes).',
+    help: 'Brave Search API → Subscriptions (elige el plan Free o Base) → API Keys → Add API key.',
+    helpUrl: 'https://api-dashboard.search.brave.com/app/keys',
+    fields: [{ key: 'token', label: 'API key', secret: true, placeholder: 'BSA…' }],
+    tools: { read: ['web_search'], write: [] },
+    options: [{ key: 'first', label: 'Usar este buscador primero' }],
+  },
+  {
+    id: 'tavily',
+    name: 'Tavily',
+    category: 'busqueda',
+    enabledByDefault: false,
+    about: 'Búsqueda web pensada para agentes: resultados con el texto útil de cada página.',
+    help: 'Tavily → crea una cuenta (trae créditos gratis cada mes) → API Keys → copia la llave.',
+    helpUrl: 'https://app.tavily.com/home',
+    fields: [{ key: 'token', label: 'API key', secret: true, placeholder: 'tvly-…' }],
+    tools: { read: ['web_search'], write: [] },
+    options: [{ key: 'first', label: 'Usar este buscador primero' }],
+  },
+  {
+    id: 'exa',
+    name: 'Exa',
+    category: 'busqueda',
+    enabledByDefault: false,
+    about: 'Búsqueda web por significado, buena para documentación, artículos y código.',
+    help: 'Exa → Dashboard → API Keys → Create key.',
+    helpUrl: 'https://dashboard.exa.ai/api-keys',
+    fields: [{ key: 'token', label: 'API key', secret: true }],
+    tools: { read: ['web_search'], write: [] },
+    options: [{ key: 'first', label: 'Usar este buscador primero' }],
+  },
+  {
+    id: 'aisearch',
+    name: 'Buscador de tu proveedor de IA',
+    category: 'busqueda',
+    enabledByDefault: false,
+    about:
+      'Busca con Perplexity, Gemini (Google Search) u OpenAI (web search) usando la clave que ya tienes para chatear. Cada búsqueda se cobra en tu cuenta de ese proveedor.',
+    help: 'No pide otra clave: usa la de Perplexity, Google Gemini u OpenAI que conectaste en Modelos. Si tienes varias, elige cuál (perplexity, gemini u openai); vacío = la primera que encuentre en ese orden.',
+    fields: [
+      {
+        key: 'provider',
+        label: 'Proveedor',
+        optional: true,
+        placeholder: 'perplexity, gemini u openai',
+      },
+      {
+        key: 'model',
+        label: 'Modelo (solo Gemini y OpenAI)',
+        optional: true,
+        placeholder: 'gemini-2.5-flash / gpt-4.1-mini',
+      },
+    ],
+    tools: { read: ['web_search'], write: [] },
+    options: [{ key: 'first', label: 'Usar este buscador primero' }],
+  },
   {
     id: 'airtable',
     name: 'Airtable',
@@ -815,23 +899,42 @@ export function enabledByDefault(info: IntegrationInfo): boolean {
   return info.enabledByDefault !== false;
 }
 
-/** The service that owns an optional tool (aws_s3_list → aws), from the registry. */
-const TOOL_SERVICE = new Map<string, IntegrationId>();
+/**
+ * The services of each optional tool (aws_s3_list → aws), from the registry. A tool is
+ * usually one service's; web_search belongs to every search service (Brave, Tavily…), and
+ * it is offered while any of them is on.
+ */
+const TOOL_SERVICES = new Map<string, IntegrationId[]>();
 const TOOL_WRITES = new Set<string>();
 for (const i of INTEGRATIONS)
   for (const kind of ['read', 'write'] as const)
     for (const t of i.tools?.[kind] ?? []) {
-      TOOL_SERVICE.set(t, i.id);
+      const list = TOOL_SERVICES.get(t) ?? [];
+      TOOL_SERVICES.set(t, [...list, i.id]);
       if (kind === 'write') TOOL_WRITES.add(t);
     }
+/** Tools that several services share (web_search): every other tool has one service. */
+export const SHARED_OPTIONAL_TOOLS: readonly string[] = [...TOOL_SERVICES]
+  .filter(([, s]) => s.length > 1)
+  .map(([t]) => t);
 
 /** Prefixes of the optional tools (aws_, neon_, notify_…): a future tool there asks too. */
 export const OPTIONAL_TOOL_PREFIXES: readonly string[] = [
-  ...new Set([...TOOL_SERVICE.keys()].map((t) => t.slice(0, t.indexOf('_') + 1))),
+  ...new Set(
+    [...TOOL_SERVICES.keys()]
+      .filter((t) => !SHARED_OPTIONAL_TOOLS.includes(t))
+      .map((t) => t.slice(0, t.indexOf('_') + 1)),
+  ),
 ];
 
+/** The (first) service of an optional tool, or undefined for the rest of the tools. */
 export function optionalToolService(tool: string): IntegrationId | undefined {
-  return TOOL_SERVICE.get(tool);
+  return TOOL_SERVICES.get(tool)?.[0];
+}
+
+/** Every service of an optional tool (several for web_search). */
+export function optionalToolServices(tool: string): readonly IntegrationId[] {
+  return TOOL_SERVICES.get(tool) ?? [];
 }
 
 /**
@@ -841,7 +944,7 @@ export function optionalToolService(tool: string): IntegrationId | undefined {
  */
 export function optionalToolWrites(tool: string): boolean {
   if (TOOL_WRITES.has(tool)) return true;
-  if (TOOL_SERVICE.has(tool)) return false;
+  if (TOOL_SERVICES.has(tool)) return false;
   return OPTIONAL_TOOL_PREFIXES.some((p) => tool.startsWith(p));
 }
 

@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import type { Command } from 'commander';
-import { APPROVE_LEVELS, isApproveLevel, runHeadlessAgent } from '@omni/core';
+import { APPROVE_LEVELS, isApproveLevel, isAutoModel, runHeadlessAgent } from '@omni/core';
 import type { ApproveLevel, HeadlessEvent, HeadlessResult } from '@omni/core';
 import { ExitCode, OmniError } from '@omni/shared';
 import { interruptSignal, omni } from '../context.js';
@@ -109,11 +109,34 @@ export async function runAgentCli(words: string[], opts: AgentCliOpts): Promise<
     }
   };
 
+  // Fase 1.5b: "auto" picks the model once for the whole run (like the desktop chat), from
+  // the task's prompt, and says why: the bench reads this line to compare Auto with a model.
+  let model = opts.model;
+  const cfg = core.config as Partial<typeof core.config> | undefined;
+  const spec = model ?? cfg?.roles?.agent ?? cfg?.roles?.chat ?? cfg?.defaultModel;
+  if (isAutoModel(spec)) {
+    const d = await core.routeAuto({ text: given || prompt, needTools: true }, 'agent');
+    model = d.ref;
+    if (opts.streamJson)
+      outln(
+        JSON.stringify({
+          type: 'auto',
+          ref: d.ref,
+          kind: d.kind,
+          tier: d.tier,
+          why: d.why,
+          candidates: d.candidates,
+          reason: d.reason,
+        }),
+      );
+    else if (!opts.json && !opts.quiet) errln(c.dim(`· ${d.reason}`));
+  }
+
   const result = await runHeadlessAgent((req, signal) => core.stream(req, signal), {
     prompt,
     approve,
     cwd: opts.cwd ? resolve(opts.cwd) : process.cwd(),
-    model: opts.model,
+    model,
     maxSteps,
     system: opts.system,
     hooks: opts.hooks,

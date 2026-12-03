@@ -1,0 +1,112 @@
+@layer features {
+  /* Fase 2.6: search in every past chat: the filters, the messages found and the message a
+     chat jumps to with "Retomar desde aquí". */
+  .ch-filter-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
+  /* Side by side when the panel is wide; one under the other when it is narrow. */
+  .ch-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+  .ch-filter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+  }
+  .ch-filter .ui-select,
+  .ch-filter .ui-input {
+    width: 100%;
+  }
+  .ch-dates,
+  .ch-mode {
+    grid-column: 1 / -1;
+  }
+  .ch-dates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: var(--space-2);
+  }
+  .ch-mode {
+    display: flex;
+  }
+  .ch-mode > * {
+    flex: 1;
+    min-width: 0;
+  }
+  .ch-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+  }
+  .ch-hits {
+    display: flex;
+    flex-direction: column;
+  }
+  .ch-group {
+    margin: 0;
+    font-weight: 400;
+  }
+  .ch-hit {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-2);
+    border-radius: var(--radius-md);
+    min-width: 0;
+  }
+  .ch-hit:hover,
+  .ch-hit:focus-within {
+    background: var(--hover);
+  }
+  .ch-hit .ch-resume {
+    flex: none;
+    align-self: center;
+  }
+  .ch-snippet {
+    margin: var(--space-1) 0;
+    font-size: var(--text-sm);
+    color: var(--fg);
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  .ch-who {
+    color: var(--fg-dim);
+  }
+  .ch-snippet mark {
+    background: color-mix(in srgb, var(--warn-solid) 32%, transparent);
+    color: var(--fg-strong);
+    border-radius: var(--radius-xs);
+    outline: 1px solid color-mix(in srgb, var(--warn-solid) 50%, transparent);
+  }
+  .ch-chats-head {
+    margin-top: var(--space-2);
+  }
+
+  /* The message "Retomar desde aquí" opened the chat at. */
+  .turn.turn-found {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 4px;
+    border-radius: var(--radius-md);
+    transition: outline-color var(--duration-slow);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .turn.turn-found {
+      transition: none;
+    }
+  }
+}

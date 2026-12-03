@@ -1,0 +1,82 @@
+@layer features {
+  /* 4.1d: the view of an MCP App, under its tool card in the chat. */
+  .mcp-app {
+    margin-top: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-2);
+  }
+  .mcp-app-borderless {
+    border-color: transparent;
+    background: transparent;
+  }
+  .mcp-app-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    border-bottom: 1px solid var(--border);
+  }
+  .mcp-app-borderless .mcp-app-head {
+    border-bottom-color: transparent;
+  }
+  .mcp-app-net {
+    white-space: nowrap;
+  }
+  .mcp-app-frame {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+  .mcp-app-gone {
+    margin: 0;
+    padding: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+
+  /* 4.1d: Settings → MCP, the permission of each tool. */
+  .mcp-tools:has(.mcp-tool-row) {
+    padding-left: 0;
+    max-height: 360px;
+  }
+  .mcp-tool-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-1) var(--space-1) 0;
+    list-style: none;
+  }
+  /* The select of ui/ fills its row by default: here it keeps the width of its words. */
+  .mcp-tool-row > .mcp-perm {
+    flex: none;
+    width: 9.5rem;
+  }
+  .mcp-tool-row > .mcp-tool-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .mcp-tool-all {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-1);
+  }
+  .mcp-tool-tag {
+    margin-left: var(--space-1);
+    padding: 0 var(--space-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+  }
+  .mcp-search {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-top: var(--space-3);
+  }
+}

@@ -23,11 +23,12 @@ const es = {
   fileName: 'Archivo',
   create: 'Crear',
   models: 'Modelos del proyecto',
-  noModels: 'Esta carpeta no tiene modelos .scad. Crea uno con una plantilla.',
+  noModels: 'Esta carpeta no tiene modelos (.scad o .py de CadQuery). Crea uno con una plantilla.',
   meshes: 'Mallas para imprimir',
   askAi: 'Pedir a la IA',
   askAiPrompt: 'Hazme un modelo 3D para imprimir en OpenSCAD: ',
-  howTo: 'Abre un .scad: a la derecha ves el modelo y sus parámetros. Ctrl+S o F6 lo actualiza.',
+  howTo:
+    'Abre un .scad o un .py de CadQuery: a la derecha ves el modelo y sus parámetros. Ctrl+S o F6 lo actualiza.',
   // Preview pane next to the code
   preview: 'Vista 3D',
   render: 'Actualizar',
@@ -183,6 +184,33 @@ const es = {
   slicerLoading: 'Buscando PrusaSlicer…',
   slicerFail: 'No se pudo buscar el programa para laminar',
   printProgress: 'Avance de la impresión',
+  // Subfase 0C.6: CadQuery y Bambu Lab
+  cqEngine: 'CadQuery {v}',
+  cqFound: 'CadQuery {v} (Python: {py})',
+  cqNone: 'CadQuery no está: los modelos .py necesitan un Python con CadQuery.',
+  cqInstall:
+    'Instálalo con: pip install cadquery (mejor en un .venv del proyecto) y vuelve a buscar.',
+  cqPick: 'Elegir Python…',
+  cqPickBad: 'Ese Python no tiene CadQuery.',
+  cqRescan: 'Buscar CadQuery otra vez',
+  cqNew: 'Nuevo modelo CadQuery (.py)',
+  cqTrustTitle: 'Este modelo es un script de Python',
+  cqTrustBody:
+    'Para verlo en 3D, Zinarix lo ejecuta en tu PC con tu Python ({py}). Un script puede hacer cualquier cosa que puedas hacer tú: ábrelo solo si confías en él.',
+  cqTrustBtn: 'Ejecutar y ver',
+  cqNoPython:
+    'No encontré un Python con CadQuery. Instálalo con «pip install cadquery» y elige ese Python en Más → CAD 3D.',
+  noParamsPy: 'Sin parámetros. Escribe arriba del archivo líneas como: ancho = 60  # [20:1:200]',
+  fixAiPromptPy:
+    'El modelo CadQuery {file} da estos errores. Corrígelo y revisa con cad_render que quede bien:\n{errors}',
+  pSerial: 'Número de serie',
+  pIp: 'IP de la impresora',
+  pCode: 'Código de acceso',
+  pHintBambu:
+    'En la pantalla de la impresora: Ajustes → Red/WLAN (IP y código de acceso) y Ajustes → Dispositivo (número de serie). Activa el modo LAN; con firmware reciente, también el «Modo desarrollador» para que acepte órdenes de otros programas.',
+  bambuGcodeWarn:
+    'Ojo: este G-code es de PrusaSlicer con un perfil genérico. Para una Bambu Lab, rebana en Bambu Studio u OrcaSlicer y envía la «placa rebanada» (.gcode.3mf).',
+  sendBambu: 'Enviar a la Bambu Lab',
 };
 
 const en: Record<keyof typeof es, string> = {
@@ -207,11 +235,12 @@ const en: Record<keyof typeof es, string> = {
   fileName: 'File',
   create: 'Create',
   models: 'Models in the project',
-  noModels: 'This folder has no .scad models. Create one from a template.',
+  noModels: 'This folder has no models (.scad or CadQuery .py). Create one from a template.',
   meshes: 'Meshes to print',
   askAi: 'Ask the AI',
   askAiPrompt: 'Make me a 3D model to print, in OpenSCAD: ',
-  howTo: 'Open a .scad: the model and its parameters show on the right. Ctrl+S or F6 updates it.',
+  howTo:
+    'Open a .scad or a CadQuery .py: the model and its parameters show on the right. Ctrl+S or F6 updates it.',
   preview: '3D view',
   render: 'Update',
   renderHint: 'Update the view (F6)',
@@ -364,6 +393,33 @@ const en: Record<keyof typeof es, string> = {
   slicerLoading: 'Looking for PrusaSlicer…',
   slicerFail: 'Could not look for the slicer',
   printProgress: 'Print progress',
+  cqEngine: 'CadQuery {v}',
+  cqFound: 'CadQuery {v} (Python: {py})',
+  cqNone: 'CadQuery is missing: .py models need a Python with CadQuery.',
+  cqInstall:
+    'Install it with: pip install cadquery (best in a .venv of the project) and look again.',
+  cqPick: 'Choose Python…',
+  cqPickBad: 'That Python has no CadQuery.',
+  cqRescan: 'Look for CadQuery again',
+  cqNew: 'New CadQuery model (.py)',
+  cqTrustTitle: 'This model is a Python script',
+  cqTrustBody:
+    'To show it in 3D, Zinarix runs it on your PC with your Python ({py}). A script can do anything you can do: only open it if you trust it.',
+  cqTrustBtn: 'Run and show',
+  cqNoPython:
+    'No Python with CadQuery found. Install it with "pip install cadquery" and choose that Python in More → CAD 3D.',
+  noParamsPy:
+    'No parameters. Write lines like this at the top of the file: width = 60  # [20:1:200]',
+  fixAiPromptPy:
+    'The CadQuery model {file} gives these errors. Fix it and check it with cad_render:\n{errors}',
+  pSerial: 'Serial number',
+  pIp: 'Printer IP',
+  pCode: 'Access code',
+  pHintBambu:
+    'On the printer screen: Settings → Network/WLAN (IP and access code) and Settings → Device (serial number). Turn on LAN mode; on recent firmware also "Developer mode" so it takes commands from other programs.',
+  bambuGcodeWarn:
+    'Careful: this G-code comes from PrusaSlicer with a generic profile. For a Bambu Lab, slice in Bambu Studio or OrcaSlicer and send the "sliced plate" (.gcode.3mf).',
+  sendBambu: 'Send to the Bambu Lab',
 };
 
 export type KeyCad = keyof typeof es;

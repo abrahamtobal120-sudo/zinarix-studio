@@ -11,6 +11,7 @@ import type {
 import { api, setState } from '../../store';
 import { Modal, Spinner, Tabs } from '../../ui';
 import { Icon } from '../Icon';
+import { AvatarForm } from './AvatarForm';
 import { genLang, tg } from './generateStrings';
 import { addToTimeline, importPaths, minimizeStudio } from './videoStore';
 import './generate.css';
@@ -20,17 +21,22 @@ import './generate.css';
  * cost before spending anything, and imports what comes back into the library (optionally
  * straight onto the timeline).
  */
-const KINDS: { kind: GenKind; icon: 'image' | 'film' | 'volume' }[] = [
+type Tab = GenKind | 'avatar';
+const KINDS: { kind: Tab; icon: 'image' | 'film' | 'volume' | 'smile' }[] = [
   { kind: 'image', icon: 'image' },
   { kind: 'video', icon: 'film' },
   { kind: 'speech', icon: 'volume' },
+  // Fase 4D: talking avatars.
+  { kind: 'avatar', icon: 'smile' },
 ];
 
 const keyOf = (m: GenModelView) => `${m.provider}/${m.id}`;
 
 export function GeneratePanel({ onClose }: { onClose: () => void }) {
   const [models, setModels] = useState<GenModelView[]>([]);
-  const [kind, setKind] = useState<GenKind>('image');
+  const [tab, setTab] = useState<Tab>('image');
+  const kind: GenKind = tab === 'avatar' ? 'video' : tab;
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const formId = useId();
   const [modelKey, setModelKey] = useState('');
   const [prompt, setPrompt] = useState('');
@@ -157,30 +163,35 @@ export function GeneratePanel({ onClose }: { onClose: () => void }) {
       title={tg('title')}
       onClose={onClose}
       // While it generates a stray click on the veil does not close it (Esc and × still do).
-      onBackdrop={requestId ? null : undefined}
+      onBackdrop={requestId || avatarBusy ? null : undefined}
     >
       <div className="vs-gen">
         <Tabs
           className="vs-gen-kinds"
           label={tg('title')}
-          value={kind}
-          onValueChange={(v) => setKind(v as GenKind)}
+          value={tab}
+          onValueChange={(v) => setTab(v as Tab)}
           panelId={formId}
           items={KINDS.map((k) => ({
             value: k.kind,
             id: `${formId}-${k.kind}`,
-            label: tg(k.kind as 'image' | 'video' | 'speech'),
+            label: tg(k.kind as 'image' | 'video' | 'speech' | 'avatar'),
             icon: <Icon name={k.icon} size={13} />,
-            disabled: !!requestId && k.kind !== kind,
+            disabled: (!!requestId || avatarBusy) && k.kind !== tab,
           }))}
         />
         <div
           id={formId}
           className="vs-gen-form"
           role="tabpanel"
-          aria-labelledby={`${formId}-${kind}`}
+          aria-labelledby={`${formId}-${tab}`}
         >
-          {!ofKind.length ? (
+          {tab === 'avatar' ? (
+            <>
+              <AvatarForm busy={avatarBusy} onBusy={setAvatarBusy} />
+              {outDir && <p className="vs-gen-note vs-dim">{tg('savedIn', { dir: outDir })}</p>}
+            </>
+          ) : !ofKind.length ? (
             <p className="vs-dim">{tg('noModels')}</p>
           ) : (
             <>

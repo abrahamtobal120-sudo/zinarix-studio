@@ -6,7 +6,9 @@ import { MEDIA_PROMPT_PART, MEDIA_TOOLS } from './media/mediaTools.js';
 import { IMAGE_PROMPT_PART, IMAGE_TOOLS } from './media/imageTools.js';
 import { NOTEBOOK_PROMPT_PART, NOTEBOOK_TOOLS } from './notebook/notebookTools.js';
 import { GRAPHICS_PROMPT_PART, GRAPHICS_TOOLS } from './media/graphicsTools.js';
+import { DIAGRAM_PROMPT_PART, DIAGRAM_TOOLS } from './knowledge/diagramTool.js';
 import { DOCKER_PROMPT_PART, DOCKER_TOOLS } from './docker/dockerTools.js';
+import { CODE_PROMPT_PART, CODE_TOOLS } from './lsp/agentLsp.js';
 import { PIO_PROMPT_PART, PIO_TOOLS } from './hardware/platformioTools.js';
 import { MOBILE_PROMPT_PART, MOBILE_TOOLS } from './mobile/mobileTools.js';
 import { GAME_PROMPT_PART, GAME_TOOLS } from './games/gameTools.js';
@@ -152,6 +154,25 @@ export const TOOL_GROUPS: ToolGroup[] = [
     tools: GRAPHICS_TOOLS,
     prompt: GRAPHICS_PROMPT_PART,
     hint: /\.svg\b|\b(logo|logotipo|p[oó]ster|flyer|banner|post de instagram|instagram post|miniatura de youtube|tarjeta de presentaci[oó]n)\b/i,
+  },
+  {
+    // 2.2b: Mermaid diagrams written from the code, exported to SVG / PNG.
+    id: 'diagram',
+    summary:
+      'diagrams of the project from its code (architecture, classes, database ER, sequence of calls) as Mermaid, saved as SVG / PNG',
+    tools: DIAGRAM_TOOLS,
+    prompt: DIAGRAM_PROMPT_PART,
+    hint: /\b(diagramas?|diagrams?|mermaid|uml|entidad[- ]relaci[oó]n|entity[- ]relationship|modelo de datos|data model|secuencia de llamadas|call sequence)\b/i,
+  },
+  {
+    // 0A.4: loaded by itself in TS/JS projects; other languages load it when needed.
+    id: 'code',
+    summary:
+      'language server: go to definition, find references, rename a symbol everywhere, type errors',
+    tools: CODE_TOOLS,
+    prompt: CODE_PROMPT_PART,
+    hint: /\b(go to definition|ir a la definici[oó]n|d[oó]nde se define|where is \w+ defined|find references|referencias|rename|renombr\w+|diagn[oó]stic\w*|errores de tipos?|type errors?|lsp)\b/i,
+    files: ['tsconfig.json', 'jsconfig.json', 'package.json'],
   },
   {
     id: 'docker',

@@ -526,6 +526,8 @@ export interface CadEnginesView {
   builtin: boolean;
   /** Blender version for "open in Blender" / blender_* tools; null = not installed. */
   blender: string | null;
+  /** Subfase 0C.6: a Python with CadQuery (for .py models); null = none found. */
+  cadquery?: { version: string; python: string } | null;
 }
 
 /** What the window gets from cad:render (binary STL on success). */
@@ -533,7 +535,9 @@ export type CadRenderView =
   | {
       ok: true;
       stl: Uint8Array;
-      engine: 'native' | 'builtin';
+      engine: 'native' | 'builtin' | 'cadquery';
+      /** CadQuery version (engine 'cadquery'). */
+      version?: string;
       ms: number;
       messages: ScadMessage[];
       params: ScadParam[];

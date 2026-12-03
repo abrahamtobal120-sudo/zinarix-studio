@@ -7,24 +7,47 @@ import {
   IMAGE_PRESETS,
   MAX_SIDE,
   RANGES,
+  MAX_PHOTO_LAYERS,
   clampCrop,
   cleanEdit,
   editedName,
+  fitLayer,
   flipEdit,
   formatOf,
   isIdentity,
   orientedSize,
   outputSize,
+  projectName,
   rotateEdit,
+  serializePhotoProject,
   type AdjustKey,
   type CropRect,
   type FilterKey,
   type ImageEdit,
   type ImageFormat,
+  type PhotoBase,
+  type PhotoLayer,
+  type PhotoProject,
 } from '../../../shared/imageEdit';
 import { BG_MODELS, type BgModelId, type BgStatusView } from '../../../shared/bgRemove';
+import { upscaledName, type UpscaleFactor } from '../../../shared/upscale';
+import type { GenAspect, GenModelView } from '../../../shared/mediaGen';
 import { confirmDialog } from '../../confirm';
 import { api, openFile, toast } from '../../store';
+import { AiPanel } from './AiPanel';
+import { LayersPanel } from './LayersPanel';
+import { MaskBrush, type MaskBrushHandle } from './MaskBrush';
+import { UpscalePanel } from './UpscalePanel';
+import {
+  bitmapOf,
+  freeFile,
+  fromB64,
+  providerMaskPng,
+  readAll,
+  relOf,
+  toB64,
+  uid,
+} from './photoIo';
 import { ti, type KeyImg } from './imageStrings';
 import { Icon } from '../Icon';
 import {
@@ -62,8 +85,31 @@ const COLOR_KEYS: AdjustKey[] = ['temperature', 'saturation', 'vibrance', 'hue']
 type Edge = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 const EDGES: Edge[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
+/** Fase 1D: one undo step is the edit of the photo plus the layers above it. */
+interface Step {
+  e: ImageEdit;
+  layers: PhotoLayer[];
+  base: PhotoBase;
+}
+const FIRST: Step = { e: {}, layers: [], base: { visible: true, opacity: 1 } };
+
+/** The aspect of an AI generation closest to the canvas. */
+function nearestAspect(w: number, h: number): GenAspect {
+  const r = w / h;
+  const all: [GenAspect, number][] = [
+    ['1:1', 1],
+    ['16:9', 16 / 9],
+    ['9:16', 9 / 16],
+    ['4:3', 4 / 3],
+    ['3:4', 3 / 4],
+  ];
+  return all.reduce((a, b) =>
+    Math.abs(Math.log(b[1] / r)) < Math.abs(Math.log(a[1] / r)) ? b : a,
+  )[0];
+}
+
 interface History {
-  list: ImageEdit[];
+  list: Step[];
   i: number;
   /** Slider that made the last step, and when (to merge a drag into one step). */
   key?: string;
@@ -78,25 +124,9 @@ type Drag =
 /** A request without its id (the client numbers them). */
 type Req = ImageRequest extends infer T ? (T extends unknown ? Omit<T, 'id'> : never) : never;
 
-async function exists(path: string): Promise<boolean> {
-  try {
-    await api().workspace.readBytes(path, 0, 1);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** A name for the copy that does not overwrite an earlier one. */
-async function freeName(path: string, format: ImageFormat): Promise<string> {
-  const first = editedName(path, format);
-  if (!(await exists(first))) return first;
-  for (let n = 2; n < 1000; n++) {
-    const p = first.replace(/(\.[^.]+)$/, `-${n}$1`);
-    if (!(await exists(p))) return p;
-  }
-  return first;
-}
+const freeName = (path: string, format: ImageFormat): Promise<string> =>
+  freeFile(editedName(path, format));
 
 /** Only rotation, flips, straighten, crop and size (what presets and Auto keep). */
 /** The edit with the background back (cutout and backdrop removed). */
@@ -158,6 +188,7 @@ export function ImageEditor({
   url,
   onClose,
   onReplaced,
+  project,
 }: {
   path: string;
   /** Blob URL of the file (already read by the viewer). */
@@ -165,6 +196,8 @@ export function ImageEditor({
   onClose: () => void;
   /** The original file was overwritten: the viewer reads it again. */
   onReplaced: () => void;
+  /** Fase 1D: opened from a .zimg project (`path` is the project; `url` its photo). */
+  project?: PhotoProject;
 }) {
   const bgKeys = useRovingGroup('radio');
   const backdropKeys = useRovingGroup('radio');
@@ -172,7 +205,7 @@ export function ImageEditor({
   const [error, setError] = useState<string | null>(null);
   // Bumped by "Retry": the load effect runs again with a fresh worker.
   const [attempt, setAttempt] = useState(0);
-  const [hist, setHist] = useState<History>({ list: [{}], i: 0 });
+  const [hist, setHist] = useState<History>({ list: [FIRST], i: 0 });
   const [savedIndex, setSavedIndex] = useState(0);
   const [showOriginal, setShowOriginal] = useState(false);
   const [cropDraft, setCropDraft] = useState<CropRect | null>(null);
@@ -188,12 +221,16 @@ export function ImageEditor({
   const stageRef = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
 
-  const edit = hist.list[hist.i]!;
+  const step = hist.list[hist.i]!;
+  const edit = step.e;
+  const layers = step.layers;
+  const baseL = step.base;
   const W = dims?.w ?? 1;
   const H = dims?.h ?? 1;
   const oriented = orientedSize(W, H, edit.rotate);
   const outSize = outputSize(W, H, edit);
-  const dirty = hist.i !== savedIndex && !isIdentity(edit);
+  const plain = isIdentity(edit) && !layers.length && baseL.visible && baseL.opacity >= 1;
+  const dirty = hist.i !== savedIndex && (!plain || !!project);
 
   // ------------------------------------------------------------ worker
   const worker = useRef<Worker | null>(null);
@@ -264,22 +301,27 @@ export function ImageEditor({
   }, [url, call, attempt]);
 
   // ------------------------------------------------------------ history
+  /** A new undo step from the current one (`key`: a drag of one control merges into one step). */
+  const commitStep = useCallback((change: (s: Step) => Step, key?: string) => {
+    setHist((h) => {
+      const now = Date.now();
+      const next = change(h.list[h.i]!);
+      if (JSON.stringify(next) === JSON.stringify(h.list[h.i])) return h;
+      if (key && h.key === key && h.at && now - h.at < COALESCE_MS && h.i > 0) {
+        const list = h.list.slice(0, h.i + 1);
+        list[h.i] = next;
+        return { list, i: h.i, key, at: now };
+      }
+      const list = [...h.list.slice(0, h.i + 1), next].slice(-200);
+      return { list, i: list.length - 1, key, at: now };
+    });
+  }, []);
   const commit = useCallback(
     (next: ImageEdit, key?: string) => {
       const clean = cleanEdit(next, W, H);
-      setHist((h) => {
-        const now = Date.now();
-        if (JSON.stringify(clean) === JSON.stringify(h.list[h.i])) return h;
-        if (key && h.key === key && h.at && now - h.at < COALESCE_MS && h.i > 0) {
-          const list = h.list.slice(0, h.i + 1);
-          list[h.i] = clean;
-          return { list, i: h.i, key, at: now };
-        }
-        const list = [...h.list.slice(0, h.i + 1), clean].slice(-200);
-        return { list, i: list.length - 1, key, at: now };
-      });
+      commitStep((s) => ({ ...s, e: clean }), key);
     },
-    [W, H],
+    [W, H, commitStep],
   );
   const undo = () => setHist((h) => (h.i > 0 ? { ...h, i: h.i - 1, key: undefined } : h));
   const redo = () =>
@@ -296,21 +338,29 @@ export function ImageEditor({
   // One render at a time; while one runs only the newest request waits (a slider drag skips
   // the frames the worker could not keep up with instead of queueing them all).
   const rendering = useRef(false);
-  const queued = useRef<{ edit: ImageEdit; original: boolean } | null>(null);
+  const queued = useRef<{ edit: ImageEdit; original: boolean; stack?: Partial<Step> } | null>(null);
+  /** Pixel size of the preview (the brush zone is painted at this size). */
+  const [px, setPx] = useState({ w: 0, h: 0 });
   const render = useCallback(
-    (e: ImageEdit, original: boolean) => {
+    (e: ImageEdit, original: boolean, stack?: Partial<Step>) => {
       if (rendering.current) {
-        queued.current = { edit: e, original };
+        queued.current = { edit: e, original, stack };
         return;
       }
       rendering.current = true;
-      call({ kind: 'render', edit: e, original })
+      call({
+        kind: 'render',
+        edit: e,
+        original,
+        ...(stack ? { layers: stack.layers, base: stack.base } : {}),
+      })
         .then((r) => {
           if (r.kind !== 'render') return;
           const c = canvasRef.current;
           if (c) {
             c.width = r.width;
             c.height = r.height;
+            setPx((p) => (p.w === r.width && p.h === r.height ? p : { w: r.width, h: r.height }));
             c.getContext('2d')?.putImageData(
               new ImageData(new Uint8ClampedArray(r.data), r.width, r.height),
               0,
@@ -325,14 +375,21 @@ export function ImageEditor({
           rendering.current = false;
           const q = queued.current;
           queued.current = null;
-          if (q) render(q.edit, q.original);
+          if (q) render(q.edit, q.original, q.stack);
         });
     },
     [call],
   );
+  // While cropping, only the photo (the layers sit on the cropped result).
+  const stack = useMemo<Partial<Step> | undefined>(
+    () => (cropDraft ? undefined : { layers, base: baseL }),
+    [cropDraft, layers, baseL],
+  );
+  /** Bumped when a layer's pixels arrive, so the preview draws them. */
+  const [srcRev, setSrcRev] = useState(0);
   useEffect(() => {
-    if (dims) render(shown, showOriginal);
-  }, [dims, shown, showOriginal, render]);
+    if (dims) render(shown, showOriginal, stack);
+  }, [dims, shown, showOriginal, render, stack, srcRev]);
 
   useEffect(() => {
     if (histRef.current && histogram) drawHistogram(histRef.current, histogram);
@@ -538,9 +595,9 @@ export function ImageEditor({
 
   // ------------------------------------------------------------ background (Fase 1B)
   const [bgStatus, setBgStatus] = useState<BgStatusView | null>(null);
-  const [bgModel, setBgModel] = useState<BgModelId>('fast');
+  const [bgModel, setBgModel] = useState<BgModelId | 'cloud'>('fast');
   /** Model of the mask the worker holds (null: none yet). */
-  const [maskModel, setMaskModel] = useState<BgModelId | null>(null);
+  const [maskModel, setMaskModel] = useState<BgModelId | 'cloud' | 'saved' | null>(null);
   const [bgBusy, setBgBusy] = useState(false);
   const [dl, setDl] = useState<{ got: number; total: number } | null>(null);
   const refreshBg = useCallback(() => {
@@ -563,22 +620,50 @@ export function ImageEditor({
       } else setDl({ got: ev.got, total: ev.total });
     });
   }, [refreshBg]);
-  const modelReady = (m: BgModelId) => !!bgStatus?.models.find((x) => x.id === m)?.ready;
-  const removeBg = async (m: BgModelId = bgModel) => {
+  // Fase 1B: the cloud option (Replicate) needs its key.
+  const [cloudOk, setCloudOk] = useState(false);
+  useEffect(() => {
+    void api()
+      .photo.cloudConnected()
+      .then(setCloudOk)
+      .catch(() => setCloudOk(false));
+  }, []);
+  const modelReady = (m: BgModelId | 'cloud') =>
+    m === 'cloud' ? cloudOk : !!bgStatus?.models.find((x) => x.id === m)?.ready;
+  const bgReq = useRef<string | null>(null);
+  const removeBg = async (m: BgModelId | 'cloud' = bgModel) => {
     if (!dims || bgBusy) return;
     if (maskModel === m) {
       commit({ ...edit, cutout: true });
       return;
     }
+    if (m === 'cloud' && !(await confirmDialog(ti('bgCloudAsk')))) return;
     setBgBusy(true);
     try {
-      const r = await call({ kind: 'cutoutInput', model: m });
-      if (r.kind !== 'cutoutInput') throw new Error('worker');
-      const output = await api().bg.infer(m, r.input);
-      const s = await call({ kind: 'setMask', output, side: BG_MODELS[m].side }, [output.buffer]);
-      if (s.kind !== 'setMask') throw new Error('worker');
+      let coverage: number;
+      if (m === 'cloud') {
+        // The original goes up; the cut-out's alpha comes back as the mask.
+        const o = await call({ kind: 'original' });
+        if (o.kind !== 'png') throw new Error('worker');
+        const id = uid('bg');
+        bgReq.current = id;
+        const cut = await api().photo.cloudCutout(id, new Uint8Array(o.bytes));
+        const bmp = await bitmapOf(cut);
+        const s2 = await call({ kind: 'maskFromImage', bitmap: bmp, channel: 'alpha' }, [bmp]);
+        if (s2.kind !== 'setMask') throw new Error('worker');
+        coverage = s2.coverage;
+      } else {
+        const r = await call({ kind: 'cutoutInput', model: m });
+        if (r.kind !== 'cutoutInput') throw new Error('worker');
+        const output = await api().bg.infer(m, r.input);
+        const s2 = await call({ kind: 'setMask', output, side: BG_MODELS[m].side }, [
+          output.buffer,
+        ]);
+        if (s2.kind !== 'setMask') throw new Error('worker');
+        coverage = s2.coverage;
+      }
       setMaskModel(m);
-      if (s.coverage < 0.002) {
+      if (coverage < 0.002) {
         toast(ti('bgNone'));
         return;
       }
@@ -587,12 +672,13 @@ export function ImageEditor({
         toast(ti('bgPng'));
       }
       // A new mask under the same edit: render again even when the edit does not change.
-      if (edit.cutout) render(shown, showOriginal);
+      if (edit.cutout) render(shown, showOriginal, stack);
       else commit({ ...edit, cutout: true });
     } catch (e) {
       if ((e as Error).message !== 'closed')
         toast(ti('bgFailed', { err: (e as Error).message ?? String(e) }));
     } finally {
+      bgReq.current = null;
       setBgBusy(false);
     }
   };
@@ -601,6 +687,353 @@ export function ImageEditor({
     const { backdrop: _b, ...rest } = edit;
     commit(c ? { ...rest, cutout: true, backdrop: c } : rest, picker ? 'backdrop' : undefined);
   };
+
+  // ------------------------------------------------------------ layers (Fase 1D)
+  const [selected, setSelected] = useState<string | null>(null);
+  useEffect(() => {
+    if (selected && !layers.some((l) => l.id === selected)) setSelected(null);
+  }, [layers, selected]);
+  const changeLayer = useCallback(
+    (id: string, patch: Partial<PhotoLayer>, key?: string) =>
+      commitStep(
+        (s) => ({ ...s, layers: s.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)) }),
+        key,
+      ),
+    [commitStep],
+  );
+  const changeBase = (patch: Partial<PhotoBase>, key?: string) =>
+    commitStep((s) => ({ ...s, base: { ...s.base, ...patch } }), key);
+  /** Puts a picture on a new layer: fitted in the middle, or covering the whole canvas. */
+  const addLayer = useCallback(
+    async (
+      bmp: ImageBitmap,
+      name: string,
+      place: 'fit' | 'full',
+      mask?: { data: Uint8Array; width: number; height: number },
+    ): Promise<PhotoLayer | null> => {
+      if (layers.length >= MAX_PHOTO_LAYERS) {
+        bmp.close();
+        toast(ti('layersMax', { n: MAX_PHOTO_LAYERS }));
+        return null;
+      }
+      const id = uid('l');
+      const r = await call(
+        { kind: 'addSource', srcId: id, bitmap: bmp, ...(mask ? { mask } : {}) },
+        [bmp],
+      );
+      if (r.kind !== 'addSource') throw new Error('worker');
+      const rect =
+        place === 'full'
+          ? { x: 0, y: 0, w: outSize.w, h: outSize.h }
+          : fitLayer(r.width, r.height, outSize.w, outSize.h);
+      const layer: PhotoLayer = {
+        id,
+        name: name.trim().slice(0, 60) || ti('layers'),
+        visible: true,
+        opacity: 1,
+        blend: 'normal',
+        ...rect,
+      };
+      commitStep((s) => ({ ...s, layers: [...s.layers, layer] }));
+      setSelected(id);
+      setSrcRev((n) => n + 1);
+      return layer;
+    },
+    [call, commitStep, layers.length, outSize.w, outSize.h],
+  );
+  const addFiles = async (files: File[]) => {
+    for (const f of files.filter((x) => x.type.startsWith('image/'))) {
+      try {
+        await addLayer(await createImageBitmap(f), f.name.replace(/\.[^.]+$/, ''), 'fit');
+      } catch {
+        toast(ti('layerBad'));
+      }
+    }
+  };
+  const moveLayer = (id: string, dir: 1 | -1) =>
+    commitStep((s) => {
+      const i = s.layers.findIndex((l) => l.id === id);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= s.layers.length) return s;
+      const list = [...s.layers];
+      [list[i], list[j]] = [list[j]!, list[i]!];
+      return { ...s, layers: list };
+    });
+  const duplicateLayer = (id: string) => {
+    const l = layers.find((x) => x.id === id);
+    if (!l || layers.length >= MAX_PHOTO_LAYERS) return;
+    const copy: PhotoLayer = {
+      ...l,
+      id: uid('l'),
+      src: l.src ?? l.id,
+      name: `${l.name} 2`.slice(0, 60),
+      x: l.x + 20,
+      y: l.y + 20,
+    };
+    commitStep((s) => {
+      const i = s.layers.findIndex((x) => x.id === id);
+      const list = [...s.layers];
+      list.splice(i + 1, 0, copy);
+      return { ...s, layers: list };
+    });
+    setSelected(copy.id);
+  };
+  const deleteLayer = (id: string) =>
+    commitStep((s) => ({ ...s, layers: s.layers.filter((l) => l.id !== id) }));
+  const fitToCanvas = (id: string) => {
+    const l = layers.find((x) => x.id === id);
+    if (!l) return;
+    const k = Math.min(outSize.w / l.w, outSize.h / l.h);
+    const w = Math.max(1, Math.round(l.w * k));
+    const h = Math.max(1, Math.round(l.h * k));
+    changeLayer(id, {
+      w,
+      h,
+      x: Math.round((outSize.w - w) / 2),
+      y: Math.round((outSize.h - h) / 2),
+    });
+  };
+  const selLayer = layers.find((l) => l.id === selected) ?? null;
+  const layerDrag = useRef<{ px: number; py: number; x: number; y: number; id: string } | null>(
+    null,
+  );
+  const onLayerDown = (e: RPointerEvent) => {
+    if (!selLayer) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    layerDrag.current = {
+      px: e.clientX,
+      py: e.clientY,
+      x: selLayer.x,
+      y: selLayer.y,
+      id: selLayer.id,
+    };
+  };
+  const onLayerMove = (e: RPointerEvent) => {
+    const d = layerDrag.current;
+    if (!d) return;
+    const k = outSize.w / Math.max(1, view.w);
+    changeLayer(
+      d.id,
+      { x: Math.round(d.x + (e.clientX - d.px) * k), y: Math.round(d.y + (e.clientY - d.py) * k) },
+      `move:${d.id}`,
+    );
+  };
+  const onLayerUp = () => {
+    layerDrag.current = null;
+  };
+
+  // ------------------------------------------------------------ AI edit and generation (Fase 1C)
+  const brushRef = useRef<MaskBrushHandle>(null);
+  const [brushOn, setBrushOn] = useState(false);
+  const [brushSize, setBrushSize] = useState(40);
+  const [erase, setErase] = useState(false);
+  const [hasZone, setHasZone] = useState(false);
+  const onZone = useCallback((p: boolean) => setHasZone(p), []);
+  const [aiBusy, setAiBusy] = useState<'edit' | 'gen' | null>(null);
+  const aiReq = useRef<string | null>(null);
+  /** A generated file (saved by main in media/generated) as a bitmap. */
+  const resultBitmap = async (abs: string): Promise<ImageBitmap> => {
+    const rel = relOf(abs);
+    if (!rel) throw new Error(abs);
+    return bitmapOf(await readAll(rel));
+  };
+  const aiEdit = async (m: GenModelView, prompt: string, cost: string) => {
+    if (!dims || aiBusy) return;
+    const ok = await confirmDialog(
+      ti('aiAsk', { provider: m.providerName, model: m.label, cost: cost || '?' }),
+    );
+    if (!ok) return;
+    const id = uid('ai');
+    aiReq.current = id;
+    setAiBusy('edit');
+    try {
+      // What the user sees now (photo and layers), at most 2048 px: models do not use more.
+      const r = await call({
+        kind: 'save',
+        edit,
+        format: 'png',
+        quality: 92,
+        layers,
+        base: baseL,
+        maxSide: 2048,
+      });
+      if (r.kind !== 'save') throw new Error('worker');
+      const zone = brushRef.current?.mask() ?? null;
+      const zoneCanvas = brushRef.current?.canvas();
+      const mask =
+        zone && zoneCanvas && m.mask
+          ? await providerMaskPng(zoneCanvas, r.width, r.height)
+          : undefined;
+      const res = await api().media.editImage(
+        id,
+        { kind: 'image', provider: m.provider, model: m.id, prompt },
+        new Uint8Array(r.bytes),
+        mask,
+      );
+      const got = res.paths[0];
+      if (!got) throw new Error('—');
+      // The result covers the canvas; with a zone, only the zone shows (soft edge).
+      const layer = await addLayer(
+        await resultBitmap(got),
+        `IA: ${prompt}`,
+        'full',
+        zone ?? undefined,
+      );
+      brushRef.current?.clear();
+      setBrushOn(false);
+      if (layer) toast(ti('aiDone', { name: layer.name }));
+      for (const w of res.warnings) toast(w);
+    } catch (e) {
+      if (!/cancel/i.test((e as Error).message ?? ''))
+        toast(ti('aiFailed', { err: (e as Error).message ?? String(e) }));
+    } finally {
+      aiReq.current = null;
+      setAiBusy(null);
+    }
+  };
+  const aiGenerate = async (m: GenModelView, prompt: string, cost: string) => {
+    if (!dims || aiBusy) return;
+    const ok = await confirmDialog(
+      ti('aiAsk', { provider: m.providerName, model: m.label, cost: cost || '?' }),
+    );
+    if (!ok) return;
+    const id = uid('gen');
+    aiReq.current = id;
+    setAiBusy('gen');
+    try {
+      const aspect = nearestAspect(outSize.w, outSize.h);
+      const res = await api().media.generate(id, {
+        kind: 'image',
+        provider: m.provider,
+        model: m.id,
+        prompt,
+        ...(!m.aspects || m.aspects.includes(aspect) ? { aspect } : {}),
+      });
+      const got = res.paths[0];
+      if (!got) throw new Error('—');
+      const layer = await addLayer(await resultBitmap(got), `IA: ${prompt}`, 'fit');
+      if (layer) toast(ti('aiDone', { name: layer.name }));
+    } catch (e) {
+      if (!/cancel/i.test((e as Error).message ?? ''))
+        toast(ti('aiFailed', { err: (e as Error).message ?? String(e) }));
+    } finally {
+      aiReq.current = null;
+      setAiBusy(null);
+    }
+  };
+
+  // ------------------------------------------------------------ better resolution (Fase 1B)
+  const [upProgress, setUpProgress] = useState<{ share: number | null } | null>(null);
+  const upReq = useRef<string | null>(null);
+  useEffect(
+    () =>
+      api().on((ev) => {
+        if (ev.type !== 'photo:progress' || !ev.requestId || ev.requestId !== upReq.current) return;
+        setUpProgress({ share: ev.stage ? null : ev.total ? ev.done / ev.total : 0 });
+      }),
+    [],
+  );
+  const upscale = async (k: UpscaleFactor, engine: 'local' | 'cloud', faces: boolean) => {
+    if (!dims || upProgress) return;
+    if (engine === 'cloud' && !(await confirmDialog(ti('upAskCloud')))) return;
+    const id = uid('up');
+    upReq.current = id;
+    setUpProgress({ share: engine === 'cloud' ? null : 0 });
+    try {
+      const r = await call({ kind: 'save', edit, format: 'png', quality: 92, layers, base: baseL });
+      if (r.kind !== 'save') throw new Error('worker');
+      const out = await freeFile(upscaledName(path, k));
+      const res = await api().photo.upscale(id, new Uint8Array(r.bytes), k, engine, out, faces);
+      const name = res.path.split(/[\\/]/).pop() ?? res.path;
+      toast(ti('upDone', { name, w: res.width, h: res.height }));
+      const rel = relOf(res.path);
+      if (rel) void openFile(rel).catch(() => undefined);
+    } catch (e) {
+      if (!/cancel/i.test((e as Error).message ?? ''))
+        toast(ti('upFailed', { err: (e as Error).message ?? String(e) }));
+    } finally {
+      upReq.current = null;
+      setUpProgress(null);
+    }
+  };
+
+  // ------------------------------------------------------------ project (.zimg, Fase 1D)
+  const saveProject = async () => {
+    if (!dims || busy) return;
+    const at = hist.i;
+    setBusy(true);
+    try {
+      const ids = [...new Set(layers.map((l) => l.src ?? l.id))];
+      const r = await call({ kind: 'exportProject', ids });
+      if (r.kind !== 'exportProject') throw new Error('worker');
+      const text = serializePhotoProject({
+        base: {
+          png: toB64(r.original),
+          edit,
+          visible: baseL.visible,
+          opacity: baseL.opacity,
+          ...(edit.cutout && r.mask ? { mask: toB64(r.mask) } : {}),
+        },
+        layers: layers.map((l) => ({
+          name: l.name,
+          visible: l.visible,
+          opacity: l.opacity,
+          blend: l.blend,
+          x: l.x,
+          y: l.y,
+          w: l.w,
+          h: l.h,
+          png: toB64(r.sources[l.src ?? l.id] ?? new ArrayBuffer(0)),
+        })),
+      });
+      const out = project ? path : await freeFile(projectName(path));
+      await api().workspace.writeBytes(out, new TextEncoder().encode(text));
+      setSavedIndex(at);
+      toast(ti('projectSaved', { name: out.split(/[\\/]/).pop() ?? out }));
+    } catch (e) {
+      if ((e as Error).message !== 'closed')
+        toast(ti('projectFailed', { err: (e as Error).message ?? String(e) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  // Opening a .zimg: its mask and layers go to the worker, its edit and layers become step 0.
+  const projectLoaded = useRef(false);
+  useEffect(() => {
+    if (!dims || !project || projectLoaded.current) return;
+    projectLoaded.current = true;
+    void (async () => {
+      try {
+        if (project.base.mask) {
+          const b = await bitmapOf(fromB64(project.base.mask));
+          await call({ kind: 'maskFromImage', bitmap: b, channel: 'red' }, [b]);
+          setMaskModel('saved');
+        }
+        const list: PhotoLayer[] = [];
+        for (const f of project.layers) {
+          const id = uid('l');
+          const b = await bitmapOf(fromB64(f.png));
+          await call({ kind: 'addSource', srcId: id, bitmap: b }, [b]);
+          const { png: _png, ...rest } = f;
+          list.push({ ...rest, id });
+        }
+        setHist({
+          list: [
+            {
+              e: cleanEdit(project.base.edit, dims.w, dims.h),
+              layers: list,
+              base: { visible: project.base.visible, opacity: project.base.opacity },
+            },
+          ],
+          i: 0,
+        });
+        setSavedIndex(0);
+        setSrcRev((n) => n + 1);
+      } catch (e) {
+        toast(ti('projectBroken', { err: (e as Error).message ?? String(e) }));
+      }
+    })();
+  }, [dims, project, call]);
 
   // ------------------------------------------------------------ save
   const save = async (replace: boolean) => {
@@ -620,7 +1053,7 @@ export function ImageEditor({
     try {
       const out = replace ? path : await freeName(path, fmt);
       // The worker does the full-size pass and the encoding: the window stays responsive.
-      const r = await call({ kind: 'save', edit, format: fmt, quality });
+      const r = await call({ kind: 'save', edit, format: fmt, quality, layers, base: baseL });
       if (r.kind !== 'save') throw new Error('worker');
       await api().workspace.writeBytes(out, new Uint8Array(r.bytes));
       setSavedIndex(at);
@@ -668,6 +1101,17 @@ export function ImageEditor({
       nudgeCrop(
         e.key === 'ArrowLeft' ? -s : e.key === 'ArrowRight' ? s : 0,
         e.key === 'ArrowUp' ? -s : e.key === 'ArrowDown' ? s : 0,
+      );
+    } else if (selLayer && !cropDraft && el.tagName !== 'INPUT' && e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      const st = e.shiftKey ? 10 : 1;
+      changeLayer(
+        selLayer.id,
+        {
+          x: selLayer.x + (e.key === 'ArrowLeft' ? -st : e.key === 'ArrowRight' ? st : 0),
+          y: selLayer.y + (e.key === 'ArrowUp' ? -st : e.key === 'ArrowDown' ? st : 0),
+        },
+        `move:${selLayer.id}`,
       );
     } else if (!mod && key === 'c' && !cropDraft && dims) {
       startCrop();
@@ -784,7 +1228,21 @@ export function ImageEditor({
         {ti('cropKeys')}
       </p>
       <div className="ie-body">
-        <div className="ie-stage" ref={stageRef}>
+        <div
+          className="ie-stage"
+          ref={stageRef}
+          // Fase 1D: pictures dropped on the photo become layers.
+          onDragOver={(e) => {
+            if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) e.preventDefault();
+          }}
+          onDrop={(e) => {
+            const files = [...e.dataTransfer.files];
+            if (!files.length || !ready) return;
+            e.preventDefault();
+            e.stopPropagation();
+            void addFiles(files);
+          }}
+        >
           {!ready && <PanelState kind="loading" label={ti('loading')} className="ie-loading" />}
           <div
             className="ie-canvas-wrap"
@@ -825,6 +1283,40 @@ export function ImageEditor({
                 </div>
               </div>
             )}
+            {selLayer && !cropDraft && !brushOn && !showOriginal && (
+              <div
+                className="ie-layer-move"
+                onPointerDown={onLayerDown}
+                onPointerMove={onLayerMove}
+                onPointerUp={onLayerUp}
+                onPointerCancel={onLayerUp}
+              >
+                <div
+                  className="ie-layer-box"
+                  style={{
+                    left: `${(selLayer.x / outSize.w) * 100}%`,
+                    top: `${(selLayer.y / outSize.h) * 100}%`,
+                    width: `${(selLayer.w / outSize.w) * 100}%`,
+                    height: `${(selLayer.h / outSize.h) * 100}%`,
+                  }}
+                />
+              </div>
+            )}
+            {(brushOn || hasZone) && !cropDraft && !showOriginal && px.w > 0 && (
+              <div className={`ie-mask-wrap${brushOn ? ' on' : ''}`}>
+                <MaskBrush
+                  ref={brushRef}
+                  width={px.w}
+                  height={px.h}
+                  viewW={view.w}
+                  viewH={view.h}
+                  size={brushSize}
+                  erase={erase}
+                  onChange={onZone}
+                  label={ti('aiZoneLabel')}
+                />
+              </div>
+            )}
           </div>
         </div>
         <aside className="ie-side">
@@ -838,6 +1330,20 @@ export function ImageEditor({
               aria-label={ti('histogram')}
             />
           </section>
+          <LayersPanel
+            layers={layers}
+            base={baseL}
+            selected={selected}
+            disabled={!ready || !!cropDraft}
+            onSelect={setSelected}
+            onChange={changeLayer}
+            onBase={changeBase}
+            onMove={moveLayer}
+            onDuplicate={duplicateLayer}
+            onDelete={deleteLayer}
+            onFit={fitToCanvas}
+            onAddFiles={(f) => void addFiles(f)}
+          />
           <section>
             <h4>{ti('geometry')}</h4>
             <div className="ie-row">
@@ -980,21 +1486,30 @@ export function ImageEditor({
             ) : (
               <>
                 <div className="ie-row ie-wrap" role="radiogroup" {...bgKeys} aria-label={ti('bg')}>
-                  {(['fast', 'precise'] as const).map((m) => (
+                  {(['fast', 'precise', 'cloud'] as const).map((m) => (
                     <Button
                       key={m}
                       size="sm"
                       role="radio"
                       aria-checked={bgModel === m}
                       variant={bgModel === m ? 'primary' : 'secondary'}
-                      title={ti(m === 'fast' ? 'bgFastHint' : 'bgPreciseHint')}
+                      title={ti(
+                        m === 'fast'
+                          ? 'bgFastHint'
+                          : m === 'precise'
+                            ? 'bgPreciseHint'
+                            : 'bgCloudHint',
+                      )}
                       onClick={() => setBgModel(m)}
                     >
-                      {ti(m === 'fast' ? 'bgFast' : 'bgPrecise')}
+                      {ti(m === 'fast' ? 'bgFast' : m === 'precise' ? 'bgPrecise' : 'bgCloud')}
                     </Button>
                   ))}
                 </div>
-                {!modelReady(bgModel) && bgStatus && (
+                {bgModel === 'cloud' && !cloudOk && (
+                  <p className="ie-hint">{ti('cloudNeedsKey')}</p>
+                )}
+                {bgModel !== 'cloud' && !modelReady(bgModel) && bgStatus && (
                   <div className="ie-row ie-wrap">
                     {dl ? (
                       <>
@@ -1103,6 +1618,33 @@ export function ImageEditor({
               </>
             )}
           </section>
+          <AiPanel
+            disabled={!ready || !!cropDraft}
+            brushOn={brushOn}
+            onBrush={(on) => {
+              setBrushOn(on);
+              if (on) setSelected(null);
+              else setErase(false);
+            }}
+            brushSize={brushSize}
+            onBrushSize={setBrushSize}
+            erase={erase}
+            onErase={setErase}
+            hasZone={hasZone}
+            onClearZone={() => brushRef.current?.clear()}
+            busy={aiBusy}
+            onEdit={(m, p, c) => void aiEdit(m, p, c)}
+            onGenerate={(m, p, c) => void aiGenerate(m, p, c)}
+            onCancel={() => aiReq.current && void api().media.abort(aiReq.current)}
+          />
+          <UpscalePanel
+            disabled={!ready || !!cropDraft}
+            outW={outSize.w}
+            outH={outSize.h}
+            progress={upProgress}
+            onRun={(k, e, f) => void upscale(k, e, f)}
+            onCancel={() => upReq.current && void api().photo.abort(upReq.current)}
+          />
           <section>
             <h4>{ti('presets')}</h4>
             <div className="ie-row ie-wrap">
@@ -1169,10 +1711,19 @@ export function ImageEditor({
               </Button>
               <Button
                 size="sm"
-                disabled={busy || !ready || !!cropDraft || !formatOf(path) || isIdentity(edit)}
+                disabled={busy || !ready || !!cropDraft || !formatOf(path) || plain}
                 onClick={() => void save(true)}
               >
                 {ti('replace')}
+              </Button>
+              <Button
+                size="sm"
+                disabled={busy || !ready || !!cropDraft}
+                title={ti('projectSaveHint')}
+                start={<Icon name="layers" size={14} />}
+                onClick={() => void saveProject()}
+              >
+                {ti('projectSave')}
               </Button>
             </div>
           </section>

@@ -100,7 +100,13 @@ function OptionalCard({
                   void run(() => api().integrations.setOption(info.id, o.key, v))
                 }
               />{' '}
-              {lang === 'en' && o.key === 'notifyAgent' ? t('intgNotifyAgent') : o.label}
+              {lang !== 'en'
+                ? o.label
+                : o.key === 'notifyAgent'
+                  ? t('intgNotifyAgent')
+                  : o.key === 'first'
+                    ? t('intgSearchFirst')
+                    : o.label}
             </label>
           ))}
           {info.id === 'mercadolibre' && hasSaved && (

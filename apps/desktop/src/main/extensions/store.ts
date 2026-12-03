@@ -111,6 +111,79 @@ export class ExtensionStore {
     return `data:${type};base64,${buf.toString('base64')}`;
   }
 
+  /**
+   * 4.5a: whether Open VSX has an extension, without downloading it: its own spelling of the id
+   * ("PKief.material-icon-theme" for "pkief.material-icon-theme"), newest version and name, or
+   * null when it is not there (404). Network errors throw.
+   */
+  async info(
+    namespace: string,
+    name: string,
+  ): Promise<{ namespace: string; name: string; version: string; displayName: string } | null> {
+    if (!NAME_RE.test(namespace) || !NAME_RE.test(name)) return null;
+    const r = await this.http(
+      `${API}/${encodeURIComponent(namespace)}/${encodeURIComponent(name)}`,
+      { headers: { accept: 'application/json' } },
+    );
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`Open VSX: HTTP ${r.status}`);
+    const j = JSON.parse((await readCapped(r, 8 * 1024 * 1024)).toString('utf8')) as {
+      namespace?: string;
+      name?: string;
+      version?: string;
+      displayName?: string;
+      error?: string;
+    };
+    if (!j.namespace || !j.name || !j.version || j.error) return null;
+    return {
+      namespace: j.namespace,
+      name: j.name,
+      version: j.version,
+      displayName: j.displayName || j.name,
+    };
+  }
+
+  /**
+   * 4.5a: an extension made here, not downloaded (the snippets imported from another editor):
+   * only contributions Zinarix applies, replacing an earlier one with the same id.
+   */
+  async installLocal(
+    meta: Omit<Meta, 'enabled' | 'installedAt' | 'icon'>,
+    contributions: Pick<InstalledExtension, 'themes' | 'languages' | 'snippets'>,
+  ): Promise<void> {
+    if (!NAME_RE.test(meta.id) || !NAME_RE.test(meta.version)) throw new Error('invalid id');
+    await this.removeAll(meta.id);
+    const target = join(this.dir, `${meta.id}-${meta.version}`);
+    await mkdir(target, { recursive: true });
+    await writeFile(
+      join(target, 'zinarix-meta.json'),
+      JSON.stringify({ ...meta, enabled: true, installedAt: Date.now() } satisfies Meta),
+    );
+    await writeFile(
+      join(target, 'zinarix-contributions.json'),
+      JSON.stringify({ ...contributions, grammars: [], unsupported: [] }),
+    );
+  }
+
+  /** 4.5a: the contributions of an installed extension as saved (for undoing an import). */
+  async contributionsOf(
+    id: string,
+  ): Promise<{ meta: Meta; contributions: Record<string, unknown> } | null> {
+    for (const d of await this.foldersOf(id)) {
+      try {
+        return {
+          meta: JSON.parse(await readFile(join(this.dir, d, 'zinarix-meta.json'), 'utf8')) as Meta,
+          contributions: JSON.parse(
+            await readFile(join(this.dir, d, 'zinarix-contributions.json'), 'utf8'),
+          ) as Record<string, unknown>,
+        };
+      } catch {
+        // half-installed
+      }
+    }
+    return null;
+  }
+
   async install(namespace: string, name: string): Promise<InstalledExtension> {
     if (!NAME_RE.test(namespace) || !NAME_RE.test(name)) throw new Error('invalid extension id');
     const info = await this.getJson<{
@@ -156,6 +229,7 @@ export class ExtensionStore {
         themes: vsix.themes,
         languages: vsix.languages,
         snippets: vsix.snippets,
+        grammars: vsix.grammars,
         unsupported: vsix.unsupported,
       }),
     );
@@ -204,7 +278,10 @@ export class ExtensionStore {
         ) as Meta;
         const c = JSON.parse(
           await readFile(join(this.dir, d, 'zinarix-contributions.json'), 'utf8'),
-        ) as Pick<InstalledExtension, 'themes' | 'languages' | 'snippets' | 'unsupported'>;
+        ) as Pick<
+          InstalledExtension,
+          'themes' | 'languages' | 'snippets' | 'grammars' | 'unsupported'
+        >;
         out.push({
           id: meta.id,
           displayName: meta.displayName,
@@ -216,6 +293,7 @@ export class ExtensionStore {
           themes: c.themes ?? [],
           languages: c.languages ?? [],
           snippets: c.snippets ?? [],
+          grammars: c.grammars ?? [],
           unsupported: c.unsupported ?? [],
         });
       } catch {

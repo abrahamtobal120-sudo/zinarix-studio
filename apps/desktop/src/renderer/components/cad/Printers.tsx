@@ -15,12 +15,22 @@ import {
   Select,
 } from '../../ui';
 import { formatDuration } from '../../../shared/gcode';
-import type { PrinterConfig, PrinterKind, PrinterStatus } from '../../../shared/slicer';
+import {
+  printerAccepts,
+  type PrinterConfig,
+  type PrinterKind,
+  type PrinterStatus,
+} from '../../../shared/slicer';
 import { tc } from './cadStrings';
 
 type Saved = PrinterConfig & { hasKey: boolean };
 const POLL_MS = 5000;
 const LAST_KEY = 'zs.printer.last';
+const KIND_LABEL: Record<PrinterKind, string> = {
+  octoprint: 'OctoPrint',
+  moonraker: 'Klipper',
+  bambu: 'Bambu Lab',
+};
 
 /** Saved printers, refreshed when one is added or removed anywhere in the window. */
 const listeners = new Set<() => void>();
@@ -141,7 +151,7 @@ function PrinterRow({ p, onEdit }: { p: Saved; onEdit: () => void }) {
       <div className="cad-printer-head">
         <span className={`cad-dot ${s.kind}`} aria-hidden />
         <strong>{p.name}</strong>
-        <span className="cad-hint">{p.kind === 'octoprint' ? 'OctoPrint' : 'Klipper'}</span>
+        <span className="cad-hint">{KIND_LABEL[p.kind]}</span>
         <span className="cad-grow" />
         <IconButton
           size="sm"
@@ -187,7 +197,9 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
   const [name, setName] = useState(p?.name ?? '');
   const [kind, setKind] = useState<PrinterKind>(p?.kind ?? 'octoprint');
   const [url, setUrl] = useState(p?.url ?? '');
+  const [serial, setSerial] = useState(p?.serial ?? '');
   const [key, setKey] = useState('');
+  const bambu = kind === 'bambu';
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const input = () => ({
@@ -195,6 +207,7 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
     name,
     kind,
     url,
+    ...(bambu ? { serial } : {}),
     ...(key.trim() ? { key } : {}),
   });
 
@@ -245,6 +258,7 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
           options={[
             { value: 'octoprint', label: 'OctoPrint' },
             { value: 'moonraker', label: 'Klipper (Moonraker: Mainsail / Fluidd)' },
+            { value: 'bambu', label: 'Bambu Lab (LAN: X1, P1, A1…)' },
           ]}
         />
       </Field>
@@ -256,15 +270,32 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
-      <Field label={tc('pUrl')} className="cad-field">
+      <Field label={bambu ? tc('pIp') : tc('pUrl')} className="cad-field">
         <Input
           value={url}
           required
-          placeholder={kind === 'octoprint' ? 'http://octopi.local' : 'http://192.168.1.50:7125'}
+          placeholder={
+            bambu
+              ? '192.168.1.50'
+              : kind === 'octoprint'
+                ? 'http://octopi.local'
+                : 'http://192.168.1.50:7125'
+          }
           onChange={(e) => setUrl(e.target.value)}
         />
       </Field>
-      <Field label={tc('pKey')} className="cad-field">
+      {bambu && (
+        <Field label={tc('pSerial')} className="cad-field">
+          <Input
+            value={serial}
+            required
+            maxLength={20}
+            placeholder="01P00A000000000"
+            onChange={(e) => setSerial(e.target.value.toUpperCase())}
+          />
+        </Field>
+      )}
+      <Field label={bambu ? tc('pCode') : tc('pKey')} className="cad-field">
         <Input
           type="password"
           autoComplete="off"
@@ -273,7 +304,9 @@ function PrinterForm({ p, onDone }: { p: Saved | null; onDone: () => void }) {
           onChange={(e) => setKey(e.target.value)}
         />
       </Field>
-      <p className="cad-hint">{kind === 'octoprint' ? tc('pKeyHintOcto') : tc('pKeyHintMoon')}</p>
+      <p className="cad-hint">
+        {bambu ? tc('pHintBambu') : kind === 'octoprint' ? tc('pKeyHintOcto') : tc('pKeyHintMoon')}
+      </p>
       {msg && (
         <p className={`cad-print-line ${msg.ok ? 'note' : 'bad'}`} role="status">
           {msg.text}
@@ -349,7 +382,9 @@ export function PrintersBox() {
 
 /** Send a G-code of the project to one of the printers (in the G-code viewer). */
 export function SendBox({ path }: { path: string }) {
-  const [{ list, loading, error }, reload] = usePrinters();
+  const [{ list: all, loading, error }, reload] = usePrinters();
+  // Only the printers that take this file (a sliced .gcode.3mf goes to Bambu Lab).
+  const list = all.filter((p) => printerAccepts(p.kind, path));
   const [id, setId] = useState<string>(() => localStorage.getItem(LAST_KEY) ?? '');
   const [start, setStart] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -403,6 +438,9 @@ export function SendBox({ path }: { path: string }) {
       <div className={`cad-printer-state ${s.kind}`} aria-live="polite">
         <span className={`cad-dot ${s.kind}`} aria-hidden /> {s.text}
       </div>
+      {chosen?.kind === 'bambu' && !/\.3mf$/i.test(path) && (
+        <p className="cad-print-line warn">{tc('bambuGcodeWarn')}</p>
+      )}
       <Checkbox
         className="cad-check"
         label={tc('sendStart')}

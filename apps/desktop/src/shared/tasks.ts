@@ -84,6 +84,15 @@ export interface TaskView {
   copyChanges?: boolean;
   /** Run .zinarix/worktree-setup after creating the worktree (the user said yes). */
   setup?: boolean;
+  /** 1.3a: one run of "Resolver con varios modelos" (the same prompt to 2–4 models). */
+  bestOf?: BestOfRef;
+}
+
+/** 1.3a: which "best of N" group a task belongs to, and its place in it (1-based). */
+export interface BestOfRef {
+  group: string;
+  index: number;
+  of: number;
 }
 
 export interface TaskApprovalView {
@@ -93,6 +102,10 @@ export interface TaskApprovalView {
   detail: string;
   /** ask_user: a question with options instead of approve / deny. */
   question?: { question: string; options: string[]; multiple: boolean };
+  /** 1.1d: approved one at a time (no "Always"), and how risky it is. */
+  noAlways?: boolean;
+  risk?: 'medium' | 'high';
+  warning?: string;
 }
 
 /** Disk taken by the worktrees (bytes). `partial`: the walk stopped at its file limit. */
@@ -119,6 +132,40 @@ export interface TaskCreateView {
   setup?: boolean;
   maxUsd?: number;
   maxMinutes?: number;
+}
+
+/** 1.3a: "Resolver con varios modelos": the same task to 2–4 models, each in its worktree. */
+export interface TaskBestOfView extends Omit<TaskCreateView, 'model'> {
+  models: string[];
+}
+
+export const BEST_OF_MIN = 2;
+export const BEST_OF_MAX = 4;
+
+/**
+ * The models of a "best of N" run: trimmed, empty ones dropped, 2–4 of them. The same model
+ * may appear twice (two attempts of one model are a fair comparison too).
+ */
+export function bestOfModels(models: readonly string[]): string[] {
+  const out = models.map((m) => m.trim()).filter(Boolean);
+  if (out.length < BEST_OF_MIN || out.length > BEST_OF_MAX)
+    throw new Error(`Elige de ${BEST_OF_MIN} a ${BEST_OF_MAX} modelos (elegiste ${out.length}).`);
+  return out;
+}
+
+/** The short name of a model for titles and branches: "openai/gpt-5-mini" → "gpt-5-mini". */
+export function modelShort(model: string): string {
+  return model.split('/').pop()!.trim() || model;
+}
+
+/** The tasks of one "best of N" group, in their order. */
+export function bestOfGroup<T extends Pick<TaskView, 'bestOf'>>(
+  tasks: readonly T[],
+  group: string,
+): T[] {
+  return tasks
+    .filter((t) => t.bestOf?.group === group)
+    .sort((a, b) => a.bestOf!.index - b.bestOf!.index);
 }
 
 export interface TasksStatusView {

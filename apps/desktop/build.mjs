@@ -1,7 +1,7 @@
 // Bundles the Electron main process (ESM) and the sandboxed preload (CJS) with esbuild,
 // and ships the provider catalog next to them. The renderer is built by Vite.
 import { build } from 'esbuild';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,16 +13,15 @@ import { homedir } from 'node:os';
 const root = dirname(fileURLToPath(import.meta.url));
 
 /**
- * Fase 1B: copies the fast background-removal model (4.6 MB, Apache-2.0) into `dir`. It is kept
- * in node_modules/.cache after the first download and always checked with SHA-256. Without
- * internet on a first build the app still works: it downloads the model when first used.
+ * Copies a model file into `dir`. It is kept in node_modules/.cache after the first download
+ * and always checked with SHA-256. Without internet on a first build the app still works: the
+ * background-removal model is downloaded when first used, and without the embedding model the
+ * project search uses BM25 (or the provider model chosen in Settings).
  */
-async function bundleFastModel(dir) {
+async function bundleModel(dir, file, url, sha, what) {
   const { createHash } = await import('node:crypto');
   const { writeFileSync } = await import('node:fs');
-  const url = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx';
-  const sha = '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8';
-  const cache = join(root, 'node_modules/.cache/zinarix-models/u2netp.onnx');
+  const cache = join(root, 'node_modules/.cache/zinarix-models', file);
   const ok = (p) =>
     existsSync(p) && createHash('sha256').update(readFileSync(p)).digest('hex') === sha;
   if (!ok(cache)) {
@@ -35,13 +34,50 @@ async function bundleFastModel(dir) {
       mkdirSync(dirname(cache), { recursive: true });
       writeFileSync(cache, buf);
     } catch (e) {
-      console.error(
-        `[build] fast background model not bundled (${e.message}); the app downloads it on first use.`,
-      );
+      console.error(`[build] ${what} not bundled (${e.message}).`);
       return;
     }
   }
-  cpSync(cache, join(dir, 'u2netp.onnx'));
+  cpSync(cache, join(dir, file));
+}
+
+/** Fase 1B: the fast background-removal model (4.6 MB, Apache-2.0). */
+const bundleFastModel = (dir) =>
+  bundleModel(
+    dir,
+    'u2netp.onnx',
+    'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx',
+    '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8',
+    'fast background model',
+  );
+
+/** Fase 1B: Real-ESRGAN general x4v3 (official weights, 4.9 MB, BSD-3); the app makes the ONNX. */
+const bundleUpscaleModel = (dir) =>
+  bundleModel(
+    dir,
+    'realesr-general-x4v3.pth',
+    'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth',
+    '8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292',
+    'upscale model',
+  );
+
+/** 0A.2: the built-in embedding model (all-MiniLM-L6-v2, int8, 23 MB, Apache-2.0) and its vocabulary. */
+async function bundleEmbedModel(dir) {
+  const hf = 'https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main';
+  await bundleModel(
+    dir,
+    'all-MiniLM-L6-v2-q8.onnx',
+    `${hf}/onnx/model_quantized.onnx`,
+    'afdb6f1a0e45b715d0bb9b11772f032c399babd23bfc31fed1c170afc848bdb1',
+    'embedding model',
+  );
+  await bundleModel(
+    dir,
+    'all-MiniLM-L6-v2-vocab.txt',
+    `${hf}/vocab.txt`,
+    '07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3',
+    'embedding vocabulary',
+  );
 }
 const require = createRequire(import.meta.url);
 const external = ['electron', '@lydell/node-pty', '@napi-rs/keyring'];
@@ -129,6 +165,49 @@ const designBuild = await build({
   logLevel: 'warning',
 });
 
+// 0C.2: the sandboxed frame that draws notebook widgets (ipywidgets' html-manager, BSD-3) and
+// Plotly figures (plotly.js strict build, MIT: no eval, so the frame's CSP needs no
+// 'unsafe-eval'). Served from znb://frame/ (main.ts), never inside the window itself.
+const nbFrameDir = join(root, 'dist/nbframe');
+rmSync(nbFrameDir, { recursive: true, force: true });
+const nbFrameBuild = await build({
+  entryPoints: [join(root, 'src/nbframe/frame.ts')],
+  metafile: true,
+  outfile: join(nbFrameDir, 'frame.js'),
+  bundle: true,
+  minify: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'chrome140',
+  // html-manager's own dependencies (fontawesome, lumino, jquery…) sit next to it in pnpm's store.
+  nodePaths: [
+    dirname(
+      dirname(
+        dirname(
+          createRequire(import.meta.url).resolve('@jupyter-widgets/html-manager/package.json'),
+        ),
+      ),
+    ),
+  ],
+  loader: {
+    '.woff': 'file',
+    '.woff2': 'file',
+    '.ttf': 'file',
+    '.eot': 'file',
+    '.svg': 'file',
+    '.png': 'file',
+    '.gif': 'file',
+  },
+  assetNames: 'assets/[name]-[hash]',
+  define: { 'process.env.NODE_ENV': '"production"', global: 'globalThis' },
+  logLevel: 'warning',
+});
+cpSync(
+  join(root, 'node_modules/plotly.js-strict-dist-min/plotly-strict.min.js'),
+  join(nbFrameDir, 'plotly.min.js'),
+);
+cpSync(join(root, 'src/nbframe/frame.html'), join(nbFrameDir, 'frame.html'));
+
 // Fase 7: the built-in OpenSCAD (WebAssembly, GPL-2.0-or-later). Like FFmpeg it ships as a separate
 // program next to the app (resources/openscad, see package.json), never inside the app bundle, with
 // its license, notice and source; it runs as its own process so a long render never blocks main.
@@ -155,6 +234,20 @@ for (const f of ['OPENSCAD-NOTICE.txt', 'OPENSCAD-SOURCE.txt'])
 // Fase 1B: background removal on this PC. ONNX Runtime Web (WebAssembly, MIT) bundled into its
 // own program next to the app (resources/bgremove, outside the app archive so its threads can load
 // their files), with the fast U²-Net model (Apache-2.0) when the build has it (cache below).
+// 0A.2: the built-in embedding model runs the same way, in its own long-lived process, with the
+// same ORT files (same folder).
+await build({
+  entryPoints: [join(root, 'src/main/knowledge/embedWorker.ts')],
+  outfile: join(root, 'dist/bgremove/embedWorker.mjs'),
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  target: 'node24',
+  banner: {
+    js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);",
+  },
+  logLevel: 'warning',
+});
 await build({
   entryPoints: [join(root, 'src/main/media/bgWorker.ts')],
   outfile: join(root, 'dist/bgremove/bgWorker.mjs'),
@@ -176,6 +269,26 @@ await build({
     join(root, 'dist/bgremove/MODELS-NOTICE.txt'),
   );
   await bundleFastModel(join(root, 'dist/bgremove'));
+  await bundleEmbedModel(join(root, 'dist/bgremove'));
+  await bundleUpscaleModel(join(root, 'dist/bgremove'));
+}
+
+// 0A.4: TypeScript's server (Apache-2.0) for the agent's code tools (go_to_definition,
+// rename_symbol, get_diagnostics…), outside the app archive (resources/typescript): it runs as
+// its own process and reads its lib.*.d.ts files. Only what tsserver loads, no compiler CLI.
+{
+  const tsDir = dirname(createRequire(import.meta.url).resolve('typescript/package.json'));
+  const out = join(root, 'dist/typescript');
+  rmSync(out, { recursive: true, force: true });
+  mkdirSync(join(out, 'lib'), { recursive: true });
+  for (const f of ['package.json', 'LICENSE.txt', 'ThirdPartyNoticeText.txt'])
+    cpSync(join(tsDir, f), join(out, f));
+  for (const f of readdirSync(join(tsDir, 'lib')))
+    if (
+      /^lib\..*\.d\.ts$/.test(f) ||
+      ['tsserver.js', '_tsserver.js', 'typescript.js', 'typesMap.json', 'watchGuard.js'].includes(f)
+    )
+      cpSync(join(tsDir, 'lib', f), join(out, 'lib', f));
 }
 
 // Fase 6: the Phaser build (MIT) for the "web-phaser" game template, so it works offline.
@@ -187,11 +300,23 @@ cpSync(
 
 const catalogDir = dirname(require.resolve('@omni/catalog/providers.json'));
 mkdirSync(join(root, 'dist/catalog/keys'), { recursive: true });
-for (const f of ['providers.json', 'providers.json.sig', 'keys/catalog.pub']) {
+// 4.3b: plugins.json is the plugin store's catalog (signed with the same key).
+for (const f of [
+  'providers.json',
+  'providers.json.sig',
+  'plugins.json',
+  'plugins.json.sig',
+  'keys/catalog.pub',
+]) {
   cpSync(join(catalogDir, f), join(root, 'dist/catalog', f));
 }
 // What "Ayuda de Zinarix" knows about the app (dist/helper/knowledge.json, packaged with dist/**).
 writeKnowledge(join(root, 'dist/helper/knowledge.json'));
 // The npm packages main/preload bundle; Vite adds the renderer's and writes the notices.
-writeMainPackages([mainBuild.metafile, preloadBuild.metafile, designBuild.metafile]);
+writeMainPackages([
+  mainBuild.metafile,
+  preloadBuild.metafile,
+  designBuild.metafile,
+  nbFrameBuild.metafile,
+]);
 process.stdout.write('main + preload built\n');

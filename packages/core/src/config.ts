@@ -4,6 +4,9 @@ import { CatalogEntry, OmniError } from '@omni/shared';
 
 const ModelRef = z.string().regex(/^[a-z0-9][a-z0-9-]*\/.+$/, 'expected <provider>/<model>');
 
+const AutoKind = z.enum(['question', 'edit', 'refactor', 'vision']);
+const AutoTierZ = z.enum(['cheap', 'mid', 'strong']);
+
 export const Budget = z.object({
   /** USD. */
   daily: z.number().positive().optional(),
@@ -67,6 +70,27 @@ export const OmniConfig = z.object({
       redactSecrets: z.boolean().default(true),
     })
     .default({ localOnly: false, redactSecrets: true }),
+  /**
+   * Fase 1.5b: the editable rules of the "Auto" model (only what differs from the defaults;
+   * see autoRouter.ts DEFAULT_AUTO_RULES, completed with normalizeAutoRules).
+   */
+  autoRules: z
+    .object({
+      tiers: z.partialRecord(AutoKind, AutoTierZ).optional(),
+      pins: z.partialRecord(AutoKind, ModelRef).optional(),
+      refactorWords: z.array(z.string().max(60)).max(100).optional(),
+      editWords: z.array(z.string().max(60)).max(100).optional(),
+      shortPrompt: z.number().int().min(20).max(20_000).optional(),
+      longPrompt: z.number().int().min(50).max(100_000).optional(),
+      refactorFiles: z.number().int().min(2).max(100).optional(),
+      local: z.enum(['free', 'last', 'never']).optional(),
+      exclude: z
+        .array(z.string().regex(/^[a-z0-9][a-z0-9-]*(?:\/\S+)?$/))
+        .max(100)
+        .optional(),
+      budgetDownshift: z.boolean().optional(),
+    })
+    .optional(),
   telemetry: z.boolean().default(false),
   modelCacheTtlHours: z.number().positive().default(24),
 });

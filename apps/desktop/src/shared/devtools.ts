@@ -133,6 +133,20 @@ export interface ExtSnippetData {
   snippets: Record<string, unknown>;
 }
 
+/** 0B.4: a TextMate grammar of an extension (contributes.grammars), kept as its file text. */
+export interface ExtGrammarData {
+  /** Language it colors; missing for grammars that are only embedded or injected. */
+  language?: string;
+  scopeName: string;
+  /** Path inside the extension: tells JSON from plist (.tmLanguage) apart. */
+  path: string;
+  content: string;
+  /** Scopes embedded inside it → language id (e.g. "source.css": "css"). */
+  embeddedLanguages?: Record<string, string>;
+  /** Scopes this grammar is injected into (injection grammars). */
+  injectTo?: string[];
+}
+
 export interface InstalledExtension {
   id: string;
   displayName: string;
@@ -144,6 +158,8 @@ export interface InstalledExtension {
   themes: ExtThemeData[];
   languages: ExtLanguageData[];
   snippets: ExtSnippetData[];
-  /** Contributions Zinarix cannot use (code, grammars, debuggers…). */
+  /** 0B.4: TextMate grammars (missing in extensions installed before). */
+  grammars?: ExtGrammarData[];
+  /** Contributions Zinarix cannot use (code, debuggers…). */
   unsupported: string[];
 }

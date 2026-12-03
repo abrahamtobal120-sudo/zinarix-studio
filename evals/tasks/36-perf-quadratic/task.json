@@ -1,0 +1,6 @@
+{
+  "title": "Make a slow function fast without changing its results",
+  "category": "bugfix",
+  "checkTimeout": 90,
+  "prompt": "findDuplicates() in src/dupes.mjs is correct but far too slow: on the 200 000 order ids of a normal day it takes minutes. Make it fast (well under a second for 200 000 items) while returning exactly the same result: every value that appears more than once, each one once, in the order in which its second occurrence appears."
+}

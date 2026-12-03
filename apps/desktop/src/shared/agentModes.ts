@@ -41,13 +41,28 @@ export function modeFrom(saved: unknown, legacyAgent?: boolean): ChatMode {
 export const usesAgent = (m: ChatMode): boolean => m !== 'ask';
 
 /**
+ * Fase 1.4: whether a second model reviews the plan and the diff before the agent finishes
+ * ("Revisar antes de terminar", see shared/critic.ts). Always in full access (nobody approved
+ * the steps); in agent and auto it is the user's setting (`criticAgent`); never in plan mode
+ * (it changes nothing) or a plain chat.
+ */
+export function criticActive(mode: ChatMode | undefined, optional: boolean): boolean {
+  if (mode === 'full') return true;
+  if (mode === 'agent' || mode === 'auto' || mode === undefined) return optional;
+  return false;
+}
+
+/**
  * Tools that plan mode adds to the read-only ones: the task list, questions, and helpers
  * (which inherit plan mode, so they cannot write either). Browser navigation reads pages;
  * clicking and typing could submit forms, so they stay out.
  */
 const PLAN_EXTRA = new Set([
   'todo_write',
+  // Fase 1.2a: a message to another agent changes nothing in the project.
+  'agent_message',
   'ask_user',
+  'web_fetch',
   'browser_open',
   'browser_read',
   'browser_scroll',

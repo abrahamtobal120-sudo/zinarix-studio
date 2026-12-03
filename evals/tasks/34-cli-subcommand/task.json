@@ -1,0 +1,5 @@
+{
+  "title": "Add a subcommand and a filter to a to-do CLI that keeps its data in a file",
+  "category": "cli",
+  "prompt": "src/todo.mjs is a small to-do CLI (`node src/todo.mjs add <text>`, `node src/todo.mjs list`) that keeps its items in todos.json in the current folder. Add `done <n>`, which marks item number n (as numbered by `list`, starting at 1) as done and saves it. `list` must then show done items as `n. [x] text` and the others as `n. [ ] text`, and `list --pending` shows only the items not done (keeping their original numbers). For `done` with a number that does not exist (or is not a number) print `error: no todo #<n>` to stderr and exit with code 1 without changing the file. Items added before this change (without a done field) count as not done."
+}

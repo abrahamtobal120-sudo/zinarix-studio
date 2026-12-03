@@ -112,7 +112,7 @@ export const GRAPHICS_READ_ONLY = new Set(['design_templates', 'svg_render']);
 export const GRAPHICS_PROMPT_PART =
   '- Logos, designs and graphics are SVG files the user edits in the design editor (shapes, text, layers). For a logo, post, thumbnail, card or poster: start from a template with design_new or write the SVG yourself with write_file — keep it editable: width/height and viewBox, real <text> (not outlined paths), parts in <g data-name="…"> with readable names, gradients in <defs>, no scripts, no external images or fonts (system fonts like Segoe UI, Arial, Georgia, Impact). Always check it with svg_render and fix what looks wrong; svg_export makes a PNG / JPEG.';
 
-function projectFile(root: string, p: unknown, what = '"path"'): string {
+export function projectFile(root: string, p: unknown, what = '"path"'): string {
   if (typeof p !== 'string' || !p.trim()) throw new Error(`${what} is required.`);
   const abs = isAbsolute(p) ? resolve(p) : resolve(root, p);
   const r = relative(root, abs);
@@ -121,7 +121,7 @@ function projectFile(root: string, p: unknown, what = '"path"'): string {
   return abs;
 }
 
-const rel = (root: string, p: string): string => relative(root, p).replace(/\\/g, '/');
+export const rel = (root: string, p: string): string => relative(root, p).replace(/\\/g, '/');
 
 /** Where design_new writes. */
 function newTarget(root: string, a: Record<string, unknown>): { out: string; replaces: boolean } {
@@ -234,6 +234,55 @@ export interface GraphicsResult {
   open?: string;
 }
 
+/**
+ * The picture of an SVG the model looks at (svg_render, diagram): up to VIEW_SIDE on its longest
+ * side, or `width` when it asks for a smaller one.
+ */
+export async function svgPicture(
+  raster: Raster,
+  svg: string,
+  width?: unknown,
+): Promise<ComputerShot & { natural: { width: number; height: number } }> {
+  const nat = svgSize(svg);
+  const fit = Math.min(1, VIEW_SIDE / Math.max(nat.width, nat.height));
+  const want =
+    typeof width === 'number' && width > 0 ? Math.min(VIEW_SIDE, width) / nat.width : fit;
+  const s = Math.min(fit, want);
+  const w = Math.max(1, Math.round(nat.width * s));
+  const h = Math.max(1, Math.round(nat.height * s));
+  const png = await raster(svg, { width: w, height: h, mime: 'image/png' });
+  return {
+    mediaType: 'image/png',
+    data: png.toString('base64'),
+    width: w,
+    height: h,
+    natural: nat,
+  };
+}
+
+/**
+ * Writes an SVG as PNG / JPEG (svg_export, diagram): natural size × "scale", or "width", on
+ * "background" (PNG transparent by default). Returns the size written.
+ */
+export async function writeSvgImage(
+  raster: Raster,
+  svg: string,
+  out: string,
+  mime: 'image/png' | 'image/jpeg',
+  a: Record<string, unknown>,
+  defaultBackground: string | null = null,
+): Promise<{ width: number; height: number }> {
+  const size = exportSize(svgSize(svg), a);
+  const bg =
+    typeof a.background === 'string' && /^#[0-9a-f]{3,8}$|^[a-z]+$/i.test(a.background)
+      ? a.background
+      : defaultBackground;
+  const buf = await raster(svg, { ...size, mime, background: bg });
+  await mkdir(dirname(out), { recursive: true });
+  await writeFile(out, buf);
+  return size;
+}
+
 async function readSvg(abs: string): Promise<string> {
   const st = await stat(abs);
   if (!st.isFile()) throw new Error('Not a file.');
@@ -292,14 +341,8 @@ export async function runGraphicsTool(
     if (name === 'svg_render') {
       const abs = projectFile(root, a.path);
       const svg = await readSvg(abs);
-      const nat = svgSize(svg);
-      const fit = Math.min(1, VIEW_SIDE / Math.max(nat.width, nat.height));
-      const want =
-        typeof a.width === 'number' && a.width > 0 ? Math.min(VIEW_SIDE, a.width) / nat.width : fit;
-      const s = Math.min(fit, want);
-      const w = Math.max(1, Math.round(nat.width * s));
-      const h = Math.max(1, Math.round(nat.height * s));
-      const png = await raster(svg, { width: w, height: h, mime: 'image/png' });
+      const { natural: nat, ...image } = await svgPicture(raster, svg, a.width);
+      const { width: w, height: h } = image;
       const notes: string[] = [];
       if (/<script\b/i.test(svg) || /\son[a-z]+\s*=/i.test(svg))
         notes.push('It has scripts or event handlers: the design editor removes them.');
@@ -310,20 +353,13 @@ export async function runGraphicsTool(
         ok: true,
         content: `${rel(root, abs)}: ${nat.width} × ${nat.height} px (picture attached at ${w} × ${h}).${notes.length ? `\n${notes.join('\n')}` : ''}`,
         summary: `vista de ${rel(root, abs)}`,
-        image: { mediaType: 'image/png', data: png.toString('base64'), width: w, height: h },
+        image,
       };
     }
     if (name === 'svg_export') {
       const t = exportTarget(root, a);
       const svg = await readSvg(t.src);
-      const size = exportSize(svgSize(svg), a);
-      const bg =
-        typeof a.background === 'string' && /^#[0-9a-f]{3,8}$|^[a-z]+$/i.test(a.background)
-          ? a.background
-          : null;
-      const buf = await raster(svg, { ...size, mime: t.mime, background: bg });
-      await mkdir(dirname(t.out), { recursive: true });
-      await writeFile(t.out, buf);
+      const size = await writeSvgImage(raster, svg, t.out, t.mime, a);
       const r = rel(root, t.out);
       return {
         ok: true,

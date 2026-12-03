@@ -1,0 +1,5 @@
+{
+  "title": "Fix a function in the middle of a very long file",
+  "category": "large",
+  "prompt": "findBySku('SKU-01034') in src/catalog.mjs returns undefined even though that product is in the catalog (try `node src/app.mjs SKU-01034`). The file is very long because of the product data. Fix the lookup so that a SKU is found however it is written (upper or lower case, surrounding spaces); change only the functions, not the data."
+}

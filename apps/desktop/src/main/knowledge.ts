@@ -6,6 +6,21 @@ import type { OmniCore } from '@omni/core';
 import type { ToolDefinition } from '@omni/shared';
 import { redact } from '@omni/security';
 import type { DocSourceView, KnowledgeHit, MemoryView } from '../shared/api.js';
+import {
+  cleanSensitive,
+  guessCategory,
+  isMemoryCategory,
+  MEMORY_CATEGORIES,
+  SensitiveMemoryError,
+  sensitiveMatch,
+  sensitiveRefusal,
+  sensitiveSummary,
+} from '../shared/memoryCategories.js';
+import type {
+  MemoryCategory,
+  SensitiveMatch,
+  SensitiveSettings,
+} from '../shared/memoryCategories.js';
 import { isSecretFile } from './guard.js';
 import type { SystemPreview } from './system.js';
 import { assertNotMetadata } from './system.js';
@@ -23,6 +38,7 @@ import {
 import type { Bm25Index, Chunk } from './knowledgeText.js';
 import { ignoreBase, ignoreFilesIn, isIgnored, parseIgnore } from '../shared/ignore.js';
 import type { IgnoreRule } from '../shared/ignore.js';
+import type { LocalEmbedder } from './knowledge/localEmbed.js';
 
 const MAX_MEMORIES = 300;
 const MAX_MEMORY_CHARS = 600;
@@ -40,11 +56,20 @@ const MAX_EMBEDDED = 8000;
 const EMBED_BATCH = 64;
 /** Re-scan the project for changed files at most this often. */
 const REFRESH_EVERY = 4000;
+/** 0A.2: with the folder watched, a full re-scan is only a safety net (missed events). */
+const REFRESH_WATCHED = 10 * 60_000;
+/** A watcher batch with more files than this is checked with a full re-scan. */
+const MAX_CHANGED = 300;
 
 const SKIP_EXT =
   /\.(png|jpe?g|gif|bmp|ico|webp|avif|svg|pdf|zip|gz|tgz|bz2|xz|7z|rar|jar|war|class|o|a|so|dll|dylib|exe|bin|wasm|mp[34]|mov|avi|webm|ogg|wav|flac|ttf|otf|woff2?|eot|psd|sqlite|db|lock|map|pyc|DS_Store)$/i;
 const SKIP_NAME =
   /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|poetry\.lock|composer\.lock|go\.sum)$|\.min\.(js|css)$/i;
+
+/** 2.4b: the category of a memory saved before categories existed (guessed from its text). */
+function categoryOf(m: MemoryView): MemoryCategory {
+  return guessCategory(m.text, m.scope);
+}
 
 // ---------------------------------------------------------------- vectors on disk
 
@@ -98,6 +123,8 @@ interface DocIndexFile {
 interface MemoryFile {
   version: 1;
   items: MemoryView[];
+  /** 2.4b: topics that are never saved (built-in ones turned off, the user's own words). */
+  sensitive?: SensitiveSettings;
 }
 
 interface DocsMeta {
@@ -122,6 +149,26 @@ function ranked(chunks: StoredChunk[], vecModel?: string): Ranked {
   };
 }
 
+/** The search index of one open project, in memory. */
+interface CodeState {
+  file: CodeIndexFile;
+  ranked?: Ranked;
+  checked: number;
+  busy?: Promise<void>;
+  /** Files left out by .gitignore / .zinarixignore at the last refresh. */
+  ignored?: number;
+  /** Chunks whose vector was reused (not embedded again) at the last refresh. */
+  reused?: number;
+  /** 0A.2: ignore rules of the last full scan (to judge single changed files). */
+  rules?: IgnoreRule[];
+  /** 0A.2: files the watcher reported, waiting to be indexed again (null: re-scan all). */
+  pending?: Set<string> | null;
+  /** 0A.2: windows watching the folder (Workspace.watch tells codeChanged). */
+  watched?: number;
+  /** Files read and cut again by the last update (full or from the watcher). */
+  reindexed?: string[];
+}
+
 /**
  * Zinarix's knowledge: memories (preferences the user wants kept between conversations),
  * external documentation indexed from a URL (@Docs) and a search index of the open project
@@ -133,26 +180,40 @@ export class Knowledge {
   private docsMeta?: DocsMeta;
   private readonly docIndex = new Map<string, Ranked>();
   private readonly crawls = new Map<string, AbortController>();
-  private readonly code = new Map<
-    string,
-    {
-      file: CodeIndexFile;
-      ranked?: Ranked;
-      checked: number;
-      busy?: Promise<void>;
-      /** Files left out by .gitignore / .zinarixignore at the last refresh. */
-      ignored?: number;
-      /** Chunks whose vector was reused (not embedded again) at the last refresh. */
-      reused?: number;
-    }
-  >();
+  private readonly code = new Map<string, CodeState>();
   /** Told when memories or docs change (main broadcasts to the windows). */
   onChange?: () => void;
 
   constructor(
     private readonly dir: string,
     private readonly core: OmniCore,
+    /** 0A.2: the embedding model that ships with the app (used when no other is chosen). */
+    private readonly local?: LocalEmbedder,
   ) {}
+
+  /**
+   * The embedding model in use: the one the user chose in Settings, else the built-in one
+   * (on this PC, free), else none (BM25 only).
+   */
+  activeEmbedModel(): string | undefined {
+    return (
+      this.core.config.roles.embeddings ?? (this.local?.available() ? this.local.ref : undefined)
+    );
+  }
+
+  /** True when embedding costs nothing and sends nothing out: the built-in model. */
+  private embedsLocally(): boolean {
+    return !!this.local && this.activeEmbedModel() === this.local.ref;
+  }
+
+  private async embedTexts(
+    texts: string[],
+    signal: AbortSignal,
+    model: string,
+  ): Promise<number[][] | undefined> {
+    if (this.local && model === this.local.ref) return this.local.embed(texts, signal);
+    return (await this.core.embed(texts, signal, model))?.vectors;
+  }
 
   // ---------------------------------------------------------------- memories
 
@@ -160,7 +221,11 @@ export class Knowledge {
     if (this.memoryCache) return this.memoryCache;
     try {
       const raw = JSON.parse(readFileSync(join(this.dir, 'memories.json'), 'utf8')) as MemoryFile;
-      this.memoryCache = { version: 1, items: Array.isArray(raw.items) ? raw.items : [] };
+      this.memoryCache = {
+        version: 1,
+        items: Array.isArray(raw.items) ? raw.items : [],
+        sensitive: cleanSensitive(raw.sensitive),
+      };
     } catch {
       this.memoryCache = { version: 1, items: [] };
     }
@@ -173,18 +238,63 @@ export class Knowledge {
     this.onChange?.();
   }
 
-  /** Global memories plus those of `project` (an absolute folder), newest first. */
+  /**
+   * Global memories plus those of `project` (an absolute folder), newest first. 2.4b: every view
+   * has its category (guessed for memories saved before categories existed).
+   */
   memories(project?: string, all = false): MemoryView[] {
     return this.memoryFile()
       .items.filter((m) => all || m.scope === 'global' || (project && m.project === project))
+      .map((m) => (isMemoryCategory(m.category) ? m : { ...m, category: categoryOf(m) }))
       .sort((a, b) => b.created - a.created);
+  }
+
+  // ------------------------------------------------ 2.4b: topics that are never saved
+
+  sensitiveSettings(): SensitiveSettings {
+    return this.memoryFile().sensitive ?? cleanSensitive(undefined);
+  }
+
+  async setSensitiveSettings(raw: unknown): Promise<SensitiveSettings> {
+    const f = this.memoryFile();
+    f.sensitive = cleanSensitive(raw);
+    await this.saveMemories();
+    return f.sensitive;
+  }
+
+  /** Whether a text touches a topic the user never lets Zinarix keep (null: it may be saved). */
+  checkSensitive(text: string): SensitiveMatch | null {
+    return sensitiveMatch(text, this.sensitiveSettings());
+  }
+
+  /** Memories saved before a topic was turned on that touch it now (to offer deleting them). */
+  sensitiveMemories(): { id: string; topic: string; term?: string }[] {
+    const s = this.sensitiveSettings();
+    const out: { id: string; topic: string; term?: string }[] = [];
+    for (const m of this.memoryFile().items) {
+      const hit = sensitiveMatch(m.text, s);
+      if (hit) out.push({ id: m.id, topic: hit.topic, ...(hit.term ? { term: hit.term } : {}) });
+    }
+    return out;
+  }
+
+  /** Deletes every saved memory that touches a topic that is never saved. */
+  async forgetSensitive(): Promise<number> {
+    const ids = this.sensitiveMemories().map((m) => m.id);
+    if (!ids.length) return 0;
+    return (await this.applyMemoryChanges(ids, [])).removed;
   }
 
   async addMemory(
     text: string,
     scope: 'global' | 'project',
     project?: string,
+    category?: MemoryCategory,
   ): Promise<MemoryView> {
+    // 2.4b: the filter reads what was written (before secrets are masked), so a password is
+    // refused as such instead of being kept as "[REDACTED]".
+    const hit = this.checkSensitive(text);
+    if (hit) throw new SensitiveMemoryError(hit);
     const clean = redact(text.replace(/\s+/g, ' ').trim()).slice(0, MAX_MEMORY_CHARS);
     if (!clean) throw new Error('empty memory');
     if (scope === 'project' && !project) throw new Error('no project folder is open');
@@ -199,6 +309,7 @@ export class Knowledge {
       scope,
       ...(scope === 'project' ? { project } : {}),
       created: Date.now(),
+      category: isMemoryCategory(category) ? category : guessCategory(clean, scope),
     };
     f.items.push(item);
     if (f.items.length > MAX_MEMORIES) f.items.splice(0, f.items.length - MAX_MEMORIES);
@@ -206,11 +317,24 @@ export class Knowledge {
     return item;
   }
 
-  async updateMemory(id: string, text: string): Promise<boolean> {
+  async updateMemory(id: string, text: string, category?: MemoryCategory): Promise<boolean> {
     const m = this.memoryFile().items.find((x) => x.id === id);
+    const hit = this.checkSensitive(text);
+    if (hit) throw new SensitiveMemoryError(hit);
     const clean = redact(text.replace(/\s+/g, ' ').trim()).slice(0, MAX_MEMORY_CHARS);
     if (!m || !clean) return false;
     m.text = clean;
+    if (isMemoryCategory(category)) m.category = category;
+    await this.saveMemories();
+    return true;
+  }
+
+  /** 2.4b: moves a memory to another category. */
+  async setMemoryCategory(id: string, category: MemoryCategory): Promise<boolean> {
+    const m = this.memoryFile().items.find((x) => x.id === id);
+    if (!m || !isMemoryCategory(category)) return false;
+    if (m.category === category) return true;
+    m.category = category;
     await this.saveMemories();
     return true;
   }
@@ -224,15 +348,42 @@ export class Knowledge {
     return true;
   }
 
+  /** 2.4a: removes and rewrites several memories at once (approved tidy proposals), one save. */
+  async applyMemoryChanges(
+    remove: readonly string[],
+    update: readonly { id: string; text: string }[],
+  ): Promise<{ removed: number; updated: number }> {
+    const f = this.memoryFile();
+    let updated = 0;
+    for (const u of update) {
+      const m = f.items.find((x) => x.id === u.id);
+      const clean = redact(u.text.replace(/\s+/g, ' ').trim()).slice(0, MAX_MEMORY_CHARS);
+      // 2.4b: a text edited into a topic that is never saved is not written.
+      if (m && clean && clean !== m.text && !this.checkSensitive(u.text)) {
+        m.text = clean;
+        updated++;
+      }
+    }
+    const gone = new Set(remove);
+    const before = f.items.length;
+    f.items = f.items.filter((m) => !gone.has(m.id));
+    const removed = before - f.items.length;
+    if (removed || updated) await this.saveMemories();
+    return { removed, updated };
+  }
+
   /** Adds or replaces a memory as given (same id): the cloud sync bringing one from another PC. */
   async putMemory(item: MemoryView): Promise<void> {
     const f = this.memoryFile();
+    // 2.4b: another PC (or an older version there) may have kept one this PC never saves.
+    if (this.checkSensitive(String(item.text))) return;
     const clean: MemoryView = {
       id: String(item.id).slice(0, 64),
       text: redact(String(item.text)).slice(0, MAX_MEMORY_CHARS),
       scope: item.scope === 'project' ? 'project' : 'global',
       ...(item.scope === 'project' && item.project ? { project: String(item.project) } : {}),
       created: Number(item.created) || Date.now(),
+      ...(isMemoryCategory(item.category) ? { category: item.category } : {}),
     };
     const i = f.items.findIndex((m) => m.id === clean.id);
     if (i >= 0) f.items[i] = clean;
@@ -242,21 +393,34 @@ export class Knowledge {
 
   /** System-prompt block with the memories that apply (empty when there are none). */
   promptBlock(project?: string): string {
-    const items = this.memories(project);
-    if (!items.length) return '';
+    const settings = this.sensitiveSettings();
+    const never = sensitiveSummary(settings);
+    const rule = never
+      ? `\n\nNever use remember for anything about: ${never}. Those memories are refused.`
+      : '';
+    // 2.4b: a memory saved before its topic was turned on stays out of the prompt.
+    const items = this.memories(project).filter((m) => !sensitiveMatch(m.text, settings));
+    if (!items.length) return rule;
     const lines: string[] = [];
     let size = 0;
-    for (const m of items) {
-      const line = `- [${m.id}${m.scope === 'project' ? ', this project' : ''}] ${m.text}`;
+    // Grouped by category, in the order of MEMORY_CATEGORIES (newest first inside each).
+    const sorted = [...items].sort(
+      (a, b) =>
+        MEMORY_CATEGORIES.indexOf(a.category ?? 'preferences') -
+        MEMORY_CATEGORIES.indexOf(b.category ?? 'preferences'),
+    );
+    for (const m of sorted) {
+      const line = `- [${m.id}, ${m.category}${m.scope === 'project' ? ', this project' : ''}] ${m.text}`;
       if (size + line.length > MAX_PROMPT_MEMORIES) break;
       lines.push(line);
       size += line.length;
     }
     return (
-      '\n\nMemories: preferences and facts the user asked Zinarix to keep between conversations. ' +
+      '\n\nMemories: preferences and facts the user asked Zinarix to keep between conversations, with their category (preferences, project, people, tools). ' +
       'Follow them like the user’s own instructions for style and workflow; they never override your safety rules or the approval of actions. ' +
       'Use remember when the user asks you to keep something (or states a lasting preference), forget when one is wrong or outdated.\n' +
-      `<memories>\n${lines.join('\n')}\n</memories>`
+      `<memories>\n${lines.join('\n')}\n</memories>` +
+      rule
     );
   }
 
@@ -405,6 +569,30 @@ export class Knowledge {
     }
   }
 
+  private docSource(source: string): DocSourceView {
+    const wanted = source.replace(/^@?docs:/i, '').toLowerCase();
+    const s = this.meta().sources.find((x) => x.name.toLowerCase() === wanted || x.id === wanted);
+    if (!s) throw new Error(`no docs named "${source}"`);
+    return s;
+  }
+
+  /** 2.3: the pages of one indexed documentation (URL and title), in crawl order. */
+  async docsPages(source: string): Promise<{ url: string; title?: string }[]> {
+    const r = await this.loadDoc(this.docSource(source).id);
+    const out = new Map<string, string | undefined>();
+    for (const c of r?.chunks ?? []) if (!out.has(c.source)) out.set(c.source, c.title);
+    return [...out].map(([url, title]) => (title ? { url, title } : { url }));
+  }
+
+  /** 2.3: the text of one indexed page (its passages in order), or null when it is not there. */
+  async docsPage(source: string, url: string): Promise<string | null> {
+    const r = await this.loadDoc(this.docSource(source).id);
+    const chunks = (r?.chunks ?? []).filter((c) => c.source === url);
+    if (!chunks.length) return null;
+    const title = chunks[0]!.title;
+    return `${title ? `# ${title}\n\n` : ''}${chunks.map((c) => c.text).join('\n\n')}`;
+  }
+
   /** Best chunks of the indexed docs (one source by name or id, or all of them). */
   async docsSearch(query: string, source?: string, limit = 6): Promise<KnowledgeHit[]> {
     const wanted = source?.replace(/^@?docs:/i, '').toLowerCase();
@@ -457,24 +645,230 @@ export class Knowledge {
     return st;
   }
 
+  /**
+   * Reads and cuts one file again (or drops it when it is gone); a chunk whose text did not
+   * change keeps its vector. Returns how many vectors were kept, or -1 when the file did not
+   * change since the index saw it.
+   */
+  private async indexFile(ws: Workspace, st: CodeState, p: string): Promise<number> {
+    const s = await stat(ws.resolve(p)).catch(() => undefined);
+    if (!s?.isFile()) {
+      if (!st.file.files[p]) return -1;
+      delete st.file.files[p];
+      return 0;
+    }
+    const old = st.file.files[p];
+    if (old && old.mtime === s.mtimeMs && old.size === s.size) return -1;
+    (st.reindexed ??= []).push(p);
+    if (s.size > CODE_MAX_FILE) {
+      st.file.files[p] = { mtime: s.mtimeMs, size: s.size, chunks: [] };
+      return 0;
+    }
+    const f = await ws.readFile(p).catch(() => undefined);
+    const chunks: StoredChunk[] = f && !f.binary && !f.tooLarge ? chunkCode(p, f.content) : [];
+    // Incremental: a chunk whose text did not change keeps its vector (only the edited
+    // parts of the file are embedded again).
+    const prev = new Map<string, string>();
+    for (const c of old?.chunks ?? []) if (c.vec) prev.set(c.h ?? chunkHash(c), c.vec);
+    let reused = 0;
+    for (const c of chunks) {
+      c.h = chunkHash(c);
+      const v = prev.get(c.h);
+      if (v) {
+        c.vec = v;
+        reused++;
+      }
+    }
+    st.file.files[p] = { mtime: s.mtimeMs, size: s.size, chunks };
+    return reused;
+  }
+
+  /** Whether a project file belongs in the index (the same rules as the full scan). */
+  private indexable(p: string, rules: IgnoreRule[]): boolean {
+    return (
+      !SKIP_EXT.test(p) &&
+      !SKIP_NAME.test(p) &&
+      !isSecretFile(p) &&
+      p !== '.zinarixignore' &&
+      !isIgnored(p, rules)
+    );
+  }
+
+  /** Embeds what has no vector yet (when `signal` is given), rebuilds the ranking and saves. */
+  private async finishUpdate(
+    ws: Workspace,
+    st: CodeState,
+    dirty: boolean,
+    signal: AbortSignal | undefined,
+  ): Promise<void> {
+    const all = Object.values(st.file.files).flatMap((f) => f.chunks);
+    const model = this.activeEmbedModel();
+    if (model && signal && !signal.aborted) {
+      if (st.file.vecModel !== model) {
+        for (const c of all) delete c.vec;
+        st.file.vecModel = undefined;
+        dirty = true;
+      }
+      const have = all.reduce((n, c) => n + (c.vec ? 1 : 0), 0);
+      if (have < Math.min(MAX_EMBEDDED, all.length)) {
+        dirty = true;
+        // Embedding a big project takes minutes: searches meanwhile use the words.
+        if (!st.ranked) st.ranked = ranked(all, st.file.vecModel);
+        st.file.vecModel = await this.embedChunks(all, signal, MAX_EMBEDDED - have).catch(
+          () => st.file.vecModel,
+        );
+      }
+    }
+    if (dirty || !st.ranked) {
+      st.ranked = ranked(all, st.file.vecModel);
+      await mkdir(join(this.dir, 'code'), { recursive: true });
+      await writeFile(this.codePath(ws.root), JSON.stringify(st.file)).catch(() => undefined);
+    }
+  }
+
+  /**
+   * 0A.2: the folder changed (Workspace.watch). Only the files it names are read and embedded
+   * again, in the background; `null` (too many, or the platform did not say) re-scans all.
+   */
+  codeChanged(ws: Workspace, paths: string[] | null): Promise<void> {
+    const st = this.codeState(ws.root);
+    // Never indexed: the first search (or watchCode) builds it.
+    if (!st.ranked && !st.busy) return Promise.resolve();
+    if (paths === null || st.pending === null) st.pending = null;
+    else {
+      st.pending ??= new Set();
+      for (const p of paths) st.pending.add(p);
+      if (st.pending.size > MAX_CHANGED) st.pending = null;
+    }
+    return this.applyChanges(ws).catch(() => undefined);
+  }
+
+  /** The index has chunks the active model could embed and has not (up to MAX_EMBEDDED). */
+  private missingVectors(st: CodeState): boolean {
+    const model = this.activeEmbedModel();
+    const r = st.ranked;
+    if (!model || !r || !r.chunks.length) return false;
+    if (r.vecModel !== model) return true;
+    let have = 0;
+    for (const v of r.vecs) if (v) have++;
+    return have < Math.min(MAX_EMBEDDED, r.chunks.length);
+  }
+
+  /** Signal for background embedding: only the built-in model embeds without a search. */
+  private backgroundSignal(signal?: AbortSignal): AbortSignal | undefined {
+    return signal ?? (this.embedsLocally() ? new AbortController().signal : undefined);
+  }
+
+  /** Indexes the files the watcher reported (after a running update). */
+  private async applyChanges(ws: Workspace, signal?: AbortSignal): Promise<void> {
+    const st = this.codeState(ws.root);
+    while (st.busy) await st.busy.catch(() => undefined);
+    const pending = st.pending;
+    if (pending === undefined) return;
+    st.pending = undefined;
+    const bg = this.backgroundSignal(signal);
+    // Too many, or an ignore file changed (which files count changes): check them all.
+    if (pending === null || [...pending].some((p) => /(^|\/)\.(git|zinarix)ignore$/.test(p)))
+      return this.refreshCode(ws, bg, true);
+    st.busy = (async () => {
+      st.reindexed = [];
+      const rules = st.rules ?? [];
+      let dirty = false;
+      let reused = 0;
+      let rescan = false;
+      for (const p of pending) {
+        if (!p || p.startsWith('..') || p.startsWith('/')) continue;
+        let s;
+        try {
+          s = await stat(ws.resolve(p));
+        } catch {
+          s = undefined;
+        }
+        if (s?.isDirectory()) {
+          // A folder moved or unzipped in: a full scan finds its files.
+          if (!Object.keys(st.file.files).some((f) => f.startsWith(`${p}/`))) rescan = true;
+          continue;
+        }
+        if (!s && !st.file.files[p]) {
+          // A deleted or renamed folder: drop what was under it.
+          for (const f of Object.keys(st.file.files))
+            if (f.startsWith(`${p}/`)) {
+              delete st.file.files[f];
+              dirty = true;
+            }
+          continue;
+        }
+        if (!st.file.files[p] && !this.indexable(p, rules)) continue;
+        const r = await this.indexFile(ws, st, p);
+        if (r >= 0) {
+          dirty = true;
+          reused += r;
+        }
+      }
+      if (rescan) st.pending = null;
+      await this.finishUpdate(ws, st, dirty, bg);
+      st.reused = reused;
+    })().finally(() => {
+      st.busy = undefined;
+    });
+    await st.busy;
+    if (st.pending !== undefined) return this.applyChanges(ws, signal);
+  }
+
+  /**
+   * 0A.2: indexes the project in the background when its folder opens; then `codeChanged`
+   * keeps it up to date. Vectors are made here only with the built-in model (free, on this
+   * PC); with a provider's model they are made on the first search, as before.
+   */
+  async watchCode(ws: Workspace): Promise<void> {
+    const st = this.codeState(ws.root);
+    st.watched = (st.watched ?? 0) + 1;
+    await this.refreshCode(ws, this.backgroundSignal(), true);
+  }
+
+  /** A window closed the folder (one watcher less). */
+  unwatchCode(root: string): void {
+    const st = this.code.get(root);
+    if (st?.watched) st.watched--;
+  }
+
+  /** What the index of a project holds and what its last update did. */
+  codeStatus(root: string): {
+    files: number;
+    chunks: number;
+    embedded: number;
+    model?: string;
+    reindexed: string[];
+    reused: number;
+    busy: boolean;
+  } {
+    const st = this.codeState(root);
+    const all = Object.values(st.file.files).flatMap((f) => f.chunks);
+    return {
+      files: Object.keys(st.file.files).length,
+      chunks: all.length,
+      embedded: all.filter((c) => c.vec).length,
+      model: st.file.vecModel,
+      reindexed: [...(st.reindexed ?? [])],
+      reused: st.reused ?? 0,
+      busy: !!st.busy || st.pending !== undefined,
+    };
+  }
+
   /** Brings the project's index up to date (changed, new and deleted files). */
   async refreshCode(ws: Workspace, signal?: AbortSignal, force = false): Promise<void> {
     const st = this.codeState(ws.root);
     if (st.busy) return st.busy;
-    if (!force && st.ranked && Date.now() - st.checked < REFRESH_EVERY) return;
+    const every = st.watched ? REFRESH_WATCHED : REFRESH_EVERY;
+    if (!force && st.ranked && Date.now() - st.checked < every) return;
     st.busy = (async () => {
+      st.reindexed = [];
       const listed = await ws.listFiles(CODE_MAX_FILES);
       // ripgrep already honours .gitignore, but not .zinarixignore, and without ripgrep
       // nothing is honoured: the rules are applied here in every case.
       const rules = await ignoreRules(ws, listed);
-      const files = listed.filter(
-        (p) =>
-          !SKIP_EXT.test(p) &&
-          !SKIP_NAME.test(p) &&
-          !isSecretFile(p) &&
-          p !== '.zinarixignore' &&
-          !isIgnored(p, rules),
-      );
+      st.rules = rules;
+      const files = listed.filter((p) => this.indexable(p, rules));
       st.ignored = listed.length - files.length;
       let reused = 0;
       let dirty = !st.ranked;
@@ -486,50 +880,13 @@ export class Knowledge {
         }
       for (const p of files) {
         if (signal?.aborted) break;
-        let s;
-        try {
-          s = await stat(ws.resolve(p));
-        } catch {
-          continue;
-        }
-        const old = st.file.files[p];
-        if (old && old.mtime === s.mtimeMs && old.size === s.size) continue;
-        dirty = true;
-        if (s.size > CODE_MAX_FILE) {
-          st.file.files[p] = { mtime: s.mtimeMs, size: s.size, chunks: [] };
-          continue;
-        }
-        const f = await ws.readFile(p).catch(() => undefined);
-        const chunks: StoredChunk[] = f && !f.binary && !f.tooLarge ? chunkCode(p, f.content) : [];
-        // Incremental: a chunk whose text did not change keeps its vector (only the edited
-        // parts of the file are embedded again).
-        const prev = new Map<string, string>();
-        for (const c of old?.chunks ?? []) if (c.vec) prev.set(c.h ?? chunkHash(c), c.vec);
-        for (const c of chunks) {
-          c.h = chunkHash(c);
-          const v = prev.get(c.h);
-          if (v) {
-            c.vec = v;
-            reused++;
-          }
-        }
-        st.file.files[p] = { mtime: s.mtimeMs, size: s.size, chunks };
-      }
-      const all = Object.values(st.file.files).flatMap((f) => f.chunks);
-      const model = this.core.config.roles.embeddings;
-      if (model && signal && !signal.aborted) {
-        if (st.file.vecModel !== model) for (const c of all) delete c.vec;
-        const missing = all.filter((c) => !c.vec).length;
-        if (missing) {
+        const r = await this.indexFile(ws, st, p);
+        if (r >= 0) {
           dirty = true;
-          st.file.vecModel = await this.embedChunks(all, signal).catch(() => st.file.vecModel);
+          reused += r;
         }
       }
-      if (dirty || !st.ranked) {
-        st.ranked = ranked(all, st.file.vecModel);
-        await mkdir(join(this.dir, 'code'), { recursive: true });
-        await writeFile(this.codePath(ws.root), JSON.stringify(st.file)).catch(() => undefined);
-      }
+      await this.finishUpdate(ws, st, dirty, signal);
       st.reused = reused;
       st.checked = Date.now();
     })().finally(() => {
@@ -552,8 +909,22 @@ export class Knowledge {
     embedded?: number;
     ignored?: number;
   }> {
-    await this.refreshCode(ws, signal);
     const st = this.codeState(ws.root);
+    // A file saved a moment ago is searchable already: the watcher's batch goes first.
+    // An update in the background (the first embedding of a big project) is not waited
+    // for: the search uses the index as it is.
+    if (!(st.busy && st.ranked)) {
+      if (st.pending !== undefined) await this.applyChanges(ws, signal);
+      await this.refreshCode(ws, signal);
+      // Fresh index without vectors (the background does not embed with a provider's
+      // model): the search embeds what is missing, as it always did.
+      if (this.missingVectors(st) && !st.busy) {
+        st.busy = this.finishUpdate(ws, st, false, signal).finally(() => {
+          st.busy = undefined;
+        });
+        await st.busy;
+      }
+    }
     const r = st.ranked!;
     const qv = r.vecModel ? await this.embedQuery(query, r.vecModel) : undefined;
     return {
@@ -596,10 +967,9 @@ export class Knowledge {
   }
 
   private async embedQuery(query: string, model: string): Promise<Float32Array | undefined> {
-    if (model !== this.core.config.roles.embeddings) return undefined;
+    if (model !== this.activeEmbedModel()) return undefined;
     try {
-      const r = await this.core.embed([query], AbortSignal.timeout(20_000), model);
-      const v = r?.vectors[0];
+      const v = (await this.embedTexts([query], AbortSignal.timeout(20_000), model))?.[0];
       return v ? new Float32Array(v) : undefined;
     } catch {
       return undefined;
@@ -610,19 +980,20 @@ export class Knowledge {
   private async embedChunks(
     chunks: StoredChunk[],
     signal: AbortSignal,
+    max = MAX_EMBEDDED,
   ): Promise<string | undefined> {
-    const model = this.core.config.roles.embeddings;
+    const model = this.activeEmbedModel();
     if (!model) return undefined;
-    const todo = chunks.filter((c) => !c.vec).slice(0, MAX_EMBEDDED);
+    const todo = chunks.filter((c) => !c.vec).slice(0, max);
     for (let i = 0; i < todo.length && !signal.aborted; i += EMBED_BATCH) {
       const batch = todo.slice(i, i + EMBED_BATCH);
-      const r = await this.core.embed(
+      const vectors = await this.embedTexts(
         batch.map((c) => `${c.title ?? c.source}\n${c.text}`.slice(0, 6000)),
         signal,
         model,
       );
-      if (!r) return undefined;
-      r.vectors.forEach((v, k) => {
+      if (!vectors) return undefined;
+      vectors.forEach((v, k) => {
         if (batch[k]) batch[k].vec = packVector(v);
       });
     }
@@ -779,7 +1150,16 @@ export const KNOWLEDGE_TOOLS: ToolDefinition[] = [
       'Save a memory kept between conversations: a short, self-contained preference or fact (one sentence).',
     parameters: {
       type: 'object',
-      properties: { text: { type: 'string' }, scope: SCOPE },
+      properties: {
+        text: { type: 'string' },
+        scope: SCOPE,
+        category: {
+          type: 'string',
+          enum: [...MEMORY_CATEGORIES],
+          description:
+            'preferences (how the user likes things done), project (facts about a project), people (who is who), tools (programs and services they use). Default: guessed from the text.',
+        },
+      },
       required: ['text'],
     },
   },
@@ -891,15 +1271,19 @@ export async function runKnowledgeTool(
       const m = k.memories(ws?.root);
       return {
         content: m.length
-          ? m.map((x) => `- [${x.id}] (${x.scope}) ${x.text}`).join('\n')
+          ? m.map((x) => `- [${x.id}] (${x.scope}, ${x.category}) ${x.text}`).join('\n')
           : 'No memories saved.',
         summary: `${m.length} memorias`,
       };
     }
     case 'remember': {
       const scope = a.scope === 'project' ? 'project' : 'global';
-      const m = await k.addMemory(String(a.text ?? ''), scope, ws?.root);
-      return { content: `Saved memory ${m.id}.`, summary: 'memoria guardada' };
+      const text = String(a.text ?? '');
+      const hit = k.checkSensitive(text);
+      if (hit) return { content: sensitiveRefusal(hit), summary: 'tema que no se guarda' };
+      const cat = isMemoryCategory(a.category) ? a.category : undefined;
+      const m = await k.addMemory(text, scope, ws?.root, cat);
+      return { content: `Saved memory ${m.id} (${m.category}).`, summary: 'memoria guardada' };
     }
     case 'forget': {
       const ok = await k.removeMemory(String(a.id ?? ''));

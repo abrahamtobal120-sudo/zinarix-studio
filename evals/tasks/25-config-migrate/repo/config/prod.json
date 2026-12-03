@@ -1,0 +1,6 @@
+{
+  "db_host": "db.prod.internal",
+  "db_port": 5433,
+  "db_name": "shop",
+  "debug": false
+}

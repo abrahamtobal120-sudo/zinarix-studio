@@ -87,8 +87,9 @@ describe('mediaGen helpers', () => {
 });
 
 describe('media agent tools', () => {
-  it('has the three tools of the plan', () => {
+  it('has the three tools of the plan, plus generate_avatar (Fase 4D)', () => {
     expect([...MEDIA_TOOL_NAMES].sort()).toEqual([
+      'generate_avatar',
       'generate_image',
       'generate_speech',
       'generate_video',

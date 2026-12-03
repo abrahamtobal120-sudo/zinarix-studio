@@ -31,7 +31,9 @@ const CORE = [
   'search',
   'edit_file',
   'write_file',
+  'apply_patch',
   'run_command',
+  'web_fetch',
   'semantic_search',
   'docs_list',
   'docs_search',
@@ -149,7 +151,8 @@ describe('the agent loop with tool groups', () => {
     expect(seen.tools[0]).toContain(USE_TOOLS);
     expect(seen.tools[0]).not.toContain('docker_ps');
     expect(seen.tools[0]).not.toContain('browser_open');
-    expect(seen.tools[0]!.length).toBeLessThanOrEqual(22);
+    // 2.5b: web_fetch is core (reading a link the user pastes or a web_search result).
+    expect(seen.tools[0]!.length).toBeLessThanOrEqual(23);
     expect(seen.system[0]).not.toContain('docker_ps');
     expect(seen.tools[1]).toContain('docker_ps');
     expect(seen.tools[1]).not.toContain('mail_list');

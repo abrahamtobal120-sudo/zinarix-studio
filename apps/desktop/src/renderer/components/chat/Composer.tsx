@@ -333,6 +333,7 @@ export function AddMenu({
   agentMode,
   computerOn,
   saverOn,
+  progressOn,
   includeFile,
   tasks,
   showTasks,
@@ -347,8 +348,10 @@ export function AddMenu({
   onReasoning,
   onToggleComputer,
   onToggleSaver,
+  onToggleProgress,
   onToggleIncludeFile,
   onTasks,
+  onUntilTests,
   onOpenTerminal,
   onTerminal,
 }: {
@@ -359,6 +362,8 @@ export function AddMenu({
   agentMode: boolean;
   computerOn: boolean;
   saverOn: boolean;
+  /** "Avance de la IA" (the progressNotes pref, for every chat). */
+  progressOn: boolean;
   includeFile: boolean;
   tasks: { active: number; waiting: number };
   showTasks: boolean;
@@ -375,8 +380,11 @@ export function AddMenu({
   onReasoning: (v: ReasoningLevel | '') => void;
   onToggleComputer: () => void;
   onToggleSaver: () => void;
+  onToggleProgress: () => void;
   onToggleIncludeFile: () => void;
   onTasks: () => void;
+  /** Fase 1.7b: "Hasta que pasen las pruebas" (null hides it: no folder). */
+  onUntilTests?: (() => void) | null;
   onOpenTerminal: () => void;
   onTerminal: (id: number, what: 'session' | 'selection') => void;
 }) {
@@ -439,6 +447,15 @@ export function AddMenu({
     },
     {
       type: 'checkbox',
+      icon: <Icon name="sparkle" size={14} />,
+      label: t('progressMenu'),
+      title: t('setProgressHint'),
+      checked: progressOn,
+      keepOpen: true,
+      onCheckedChange: onToggleProgress,
+    },
+    {
+      type: 'checkbox',
       icon: <Icon name="file" size={14} />,
       label: t('includeFile'),
       checked: includeFile,
@@ -446,6 +463,14 @@ export function AddMenu({
       onCheckedChange: onToggleIncludeFile,
     },
   );
+  if (onUntilTests) {
+    items.push({
+      icon: <Icon name="beaker" size={14} />,
+      label: t('untilTests'),
+      title: t('untilTestsTitle'),
+      onSelect: onUntilTests,
+    });
+  }
   if (showTasks) {
     items.push({
       icon: <Icon name="layers" size={14} />,

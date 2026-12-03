@@ -1,0 +1,654 @@
+{
+  "tags": ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
+  "themes": ["dark", "light"],
+  "screens": [
+    {
+      "screen": "dark-start",
+      "violations": []
+    },
+    {
+      "screen": "dark-explorer",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-ts",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-md",
+      "violations": []
+    },
+    {
+      "screen": "dark-search",
+      "violations": []
+    },
+    {
+      "screen": "dark-git",
+      "violations": []
+    },
+    {
+      "screen": "dark-run",
+      "violations": []
+    },
+    {
+      "screen": "dark-debug",
+      "violations": []
+    },
+    {
+      "screen": "dark-problems",
+      "violations": []
+    },
+    {
+      "screen": "dark-terminal",
+      "violations": []
+    },
+    {
+      "screen": "dark-chat",
+      "violations": []
+    },
+    {
+      "screen": "dark-chat-list",
+      "violations": []
+    },
+    {
+      "screen": "dark-palette",
+      "violations": []
+    },
+    {
+      "screen": "dark-quickopen",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings",
+      "violations": []
+    },
+    {
+      "screen": "dark-shortcuts",
+      "violations": []
+    },
+    {
+      "screen": "dark-licenses",
+      "violations": []
+    },
+    {
+      "screen": "dark-usage",
+      "violations": []
+    },
+    {
+      "screen": "dark-providers",
+      "violations": []
+    },
+    {
+      "screen": "dark-tests",
+      "violations": []
+    },
+    {
+      "screen": "dark-tasks",
+      "violations": []
+    },
+    {
+      "screen": "dark-vercel",
+      "violations": []
+    },
+    {
+      "screen": "dark-supabase",
+      "violations": []
+    },
+    {
+      "screen": "dark-gcloud",
+      "violations": []
+    },
+    {
+      "screen": "dark-mail",
+      "violations": []
+    },
+    {
+      "screen": "dark-watch",
+      "violations": []
+    },
+    {
+      "screen": "dark-design",
+      "violations": []
+    },
+    {
+      "screen": "dark-playground",
+      "violations": []
+    },
+    {
+      "screen": "dark-compare",
+      "violations": []
+    },
+    {
+      "screen": "dark-build",
+      "violations": []
+    },
+    {
+      "screen": "dark-browser",
+      "violations": []
+    },
+    {
+      "screen": "dark-panel-graphics",
+      "violations": []
+    },
+    {
+      "screen": "dark-panel-docker",
+      "violations": []
+    },
+    {
+      "screen": "dark-panel-hardware",
+      "violations": []
+    },
+    {
+      "screen": "dark-panel-mobile",
+      "violations": []
+    },
+    {
+      "screen": "dark-panel-games",
+      "violations": []
+    },
+    {
+      "screen": "dark-panel-cad",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-main-tscn",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-main-gd",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-caja-scad",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-pieza-stl",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-pieza-gcode",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-foto-png",
+      "violations": []
+    },
+    {
+      "screen": "dark-image-editor",
+      "violations": []
+    },
+    {
+      "screen": "dark-paint",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-logo-svg",
+      "violations": []
+    },
+    {
+      "screen": "dark-file-demo-ipynb",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-0",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-1",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-2",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-3",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-4",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-5",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-6",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-7",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-8",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-9",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-10",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-11",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-12",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-13",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-14",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-15",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-16",
+      "violations": []
+    },
+    {
+      "screen": "dark-settings-17",
+      "violations": []
+    },
+    {
+      "screen": "dark-security",
+      "violations": []
+    },
+    {
+      "screen": "dark-scanner",
+      "violations": []
+    },
+    {
+      "screen": "dark-whatsnew",
+      "violations": []
+    },
+    {
+      "screen": "dark-review",
+      "violations": []
+    },
+    {
+      "screen": "dark-video",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab0",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab1",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab2",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab3",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab4",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab5",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab6",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab7",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab8",
+      "violations": []
+    },
+    {
+      "screen": "dark-video-tab9",
+      "violations": []
+    },
+    {
+      "screen": "dark-studio3d",
+      "violations": []
+    },
+    {
+      "screen": "light-start",
+      "violations": []
+    },
+    {
+      "screen": "light-explorer",
+      "violations": []
+    },
+    {
+      "screen": "light-file-ts",
+      "violations": []
+    },
+    {
+      "screen": "light-file-md",
+      "violations": []
+    },
+    {
+      "screen": "light-search",
+      "violations": []
+    },
+    {
+      "screen": "light-git",
+      "violations": []
+    },
+    {
+      "screen": "light-run",
+      "violations": []
+    },
+    {
+      "screen": "light-debug",
+      "violations": []
+    },
+    {
+      "screen": "light-problems",
+      "violations": []
+    },
+    {
+      "screen": "light-terminal",
+      "violations": []
+    },
+    {
+      "screen": "light-chat",
+      "violations": []
+    },
+    {
+      "screen": "light-chat-list",
+      "violations": []
+    },
+    {
+      "screen": "light-palette",
+      "violations": []
+    },
+    {
+      "screen": "light-quickopen",
+      "violations": []
+    },
+    {
+      "screen": "light-settings",
+      "violations": []
+    },
+    {
+      "screen": "light-shortcuts",
+      "violations": []
+    },
+    {
+      "screen": "light-licenses",
+      "violations": []
+    },
+    {
+      "screen": "light-usage",
+      "violations": []
+    },
+    {
+      "screen": "light-providers",
+      "violations": []
+    },
+    {
+      "screen": "light-tests",
+      "violations": []
+    },
+    {
+      "screen": "light-tasks",
+      "violations": []
+    },
+    {
+      "screen": "light-vercel",
+      "violations": []
+    },
+    {
+      "screen": "light-supabase",
+      "violations": []
+    },
+    {
+      "screen": "light-gcloud",
+      "violations": []
+    },
+    {
+      "screen": "light-mail",
+      "violations": []
+    },
+    {
+      "screen": "light-watch",
+      "violations": []
+    },
+    {
+      "screen": "light-design",
+      "violations": []
+    },
+    {
+      "screen": "light-playground",
+      "violations": []
+    },
+    {
+      "screen": "light-compare",
+      "violations": []
+    },
+    {
+      "screen": "light-build",
+      "violations": []
+    },
+    {
+      "screen": "light-browser",
+      "violations": []
+    },
+    {
+      "screen": "light-panel-graphics",
+      "violations": []
+    },
+    {
+      "screen": "light-panel-docker",
+      "violations": []
+    },
+    {
+      "screen": "light-panel-hardware",
+      "violations": []
+    },
+    {
+      "screen": "light-panel-mobile",
+      "violations": []
+    },
+    {
+      "screen": "light-panel-games",
+      "violations": []
+    },
+    {
+      "screen": "light-panel-cad",
+      "violations": []
+    },
+    {
+      "screen": "light-file-main-tscn",
+      "violations": []
+    },
+    {
+      "screen": "light-file-main-gd",
+      "violations": []
+    },
+    {
+      "screen": "light-file-caja-scad",
+      "violations": []
+    },
+    {
+      "screen": "light-file-pieza-stl",
+      "violations": []
+    },
+    {
+      "screen": "light-file-pieza-gcode",
+      "violations": []
+    },
+    {
+      "screen": "light-file-foto-png",
+      "violations": []
+    },
+    {
+      "screen": "light-image-editor",
+      "violations": []
+    },
+    {
+      "screen": "light-paint",
+      "violations": []
+    },
+    {
+      "screen": "light-file-logo-svg",
+      "violations": []
+    },
+    {
+      "screen": "light-file-demo-ipynb",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-0",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-1",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-2",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-3",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-4",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-5",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-6",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-7",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-8",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-9",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-10",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-11",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-12",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-13",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-14",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-15",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-16",
+      "violations": []
+    },
+    {
+      "screen": "light-settings-17",
+      "violations": []
+    },
+    {
+      "screen": "light-security",
+      "violations": []
+    },
+    {
+      "screen": "light-scanner",
+      "violations": []
+    },
+    {
+      "screen": "light-whatsnew",
+      "violations": []
+    },
+    {
+      "screen": "light-review",
+      "violations": []
+    },
+    {
+      "screen": "light-video",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab0",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab1",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab2",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab3",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab4",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab5",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab6",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab7",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab8",
+      "violations": []
+    },
+    {
+      "screen": "light-video-tab9",
+      "violations": []
+    },
+    {
+      "screen": "light-studio3d",
+      "violations": []
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+// Ajustes de VS Code de ejemplo (JSONC: comentarios y comas al final)
+{
+  "editor.fontSize": 15,
+  "editor.fontFamily": "'Fira Code', Consolas, monospace",
+  "editor.tabSize": 2,
+  "editor.wordWrap": "on",
+  "editor.minimap.enabled": false,
+  "editor.lineNumbers": "relative",
+  "editor.formatOnSave": true,
+  "files.autoSave": "afterDelay",
+  "window.zoomLevel": 1,
+  /* un tema que viene de una extensión */
+  "workbench.colorTheme": "One Dark Pro",
+  "workbench.iconTheme": "material-icon-theme",
+  "editor.fontLigatures": true,
+  "[python]": { "editor.tabSize": 4 },
+  "git.autofetch": true,
+}

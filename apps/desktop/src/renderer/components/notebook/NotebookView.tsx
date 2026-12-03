@@ -1,6 +1,6 @@
 import { useRovingGroup } from '../../a11y';
 import { scaledFontSize } from '../../a11yPrefs';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent } from 'react';
 import { monaco } from '../../monaco';
 import { confirmDialog } from '../../confirm';
@@ -13,6 +13,7 @@ import { Markdown } from '../Markdown';
 import { runInTerminal } from '../Terminal';
 import { JUPYTER_INSTALL } from '../../../shared/notebook';
 import { OutputView } from './NotebookOutputs';
+import { NbOutputContext } from './OutputFrame';
 import { installCellIntellisense } from './cellIntellisense';
 import {
   addCell,
@@ -612,6 +613,7 @@ function Cell({
   const actionKeys = useRovingGroup('toolbar');
   const type = c.cell.cell_type;
   const outputs = c.run === 'idle' ? c.cell.outputs : c.out.outputs;
+  const outCtx = useMemo(() => ({ path, uid: c.uid }), [path, c.uid]);
   const count =
     c.run !== 'idle'
       ? '*'
@@ -760,19 +762,21 @@ function Cell({
                   onClick={() => toggleCollapsed(path, c.uid)}
                 />
               </Tooltip>
-              <div className="nb-out-list">
-                {outputs.map((o, i) => (
-                  <OutputView
-                    key={i}
-                    o={o}
-                    onFix={
-                      o.output_type === 'error' && c.run === 'idle'
-                        ? () => fixWithAi(path, c)
-                        : undefined
-                    }
-                  />
-                ))}
-              </div>
+              <NbOutputContext.Provider value={outCtx}>
+                <div className="nb-out-list">
+                  {outputs.map((o, i) => (
+                    <OutputView
+                      key={i}
+                      o={o}
+                      onFix={
+                        o.output_type === 'error' && c.run === 'idle'
+                          ? () => fixWithAi(path, c)
+                          : undefined
+                      }
+                    />
+                  ))}
+                </div>
+              </NbOutputContext.Provider>
             </div>
           ))}
       </div>

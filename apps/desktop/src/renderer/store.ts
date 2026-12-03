@@ -29,12 +29,22 @@ import { tdev } from './components/dev/devStrings';
 import { pushToast } from './ui/Toast';
 import { parseSessions, putSession } from './tabSession';
 import {
-  type EditorSplit,
+  type EditorGrid,
+  MAIN_GROUP,
+  type SplitDir,
   clampRatio,
-  splitActivate,
-  splitClose,
-  splitOpen,
-  splitPrune,
+  findGroup,
+  gridActivate,
+  gridClose,
+  gridCloseGroup,
+  gridGroups,
+  gridMove,
+  gridMoveToNew,
+  gridNeighbour,
+  gridOpen,
+  gridPrune,
+  gridSplit,
+  parseGrid,
 } from './editorSplit';
 import { diskAction, mayWarn, textFingerprint } from './diskSync';
 import { applyThemeColors, isDark, setExtThemeOverride } from './themes';
@@ -106,7 +116,8 @@ export type FileViewer =
   | 'scene'
   | 'model'
   | 'gcode'
-  | 'sketchup';
+  | 'sketchup'
+  | 'photo';
 
 /** Fase 7 (mejora): G-code opens as its toolpaths, layer by layer (with a switch to the text). */
 export const isGcodePath = (path: string): boolean => /\.(gcode|gco)$/i.test(path);
@@ -115,6 +126,8 @@ export const isGcodePath = (path: string): boolean => /\.(gcode|gco)$/i.test(pat
 export const isSvgPath = (path: string): boolean => /\.svg$/i.test(path);
 /** Layered drawings of the paint canvas. */
 export const isPaintPath = (path: string): boolean => /\.zdraw$/i.test(path);
+/** Fase 1D: photo editor projects (the photo, its adjustments and its layers). */
+export const isPhotoProjectPath = (path: string): boolean => /\.zimg$/i.test(path);
 /** Fase 6: Godot text scenes open as a node tree (with a switch to the text). */
 export const isScenePath = (path: string): boolean => /\.tscn$/i.test(path);
 
@@ -164,6 +177,7 @@ async function viewerFor(
 ): Promise<{ viewer: FileViewer; size: number } | null> {
   if (isNotebookPath(path)) return { viewer: 'notebook', size: 0 };
   if (isPaintPath(path)) return { viewer: 'paint', size: 0 };
+  if (isPhotoProjectPath(path)) return { viewer: 'photo', size: 0 };
   // Fase 7: meshes (STL, 3MF, glTF…) open in the 3D model viewer.
   if (isMeshPath(path)) return { viewer: 'model', size: 0 };
   if (isGcodePath(path)) return { viewer: 'gcode', size: 0 };
@@ -217,12 +231,13 @@ export interface State {
   workspace: WorkspaceInfo | null;
   tabs: Tab[];
   active: string | null;
-  /** B1: text files open beside the main editor (the side group); null = one editor. */
-  split: EditorSplit | null;
-  /** Share of the editor width the main group takes while split (0.2…0.8). */
-  splitRatio: number;
-  /** Which editor group has the keyboard: 0 main, 1 side. */
-  editorFocus: 0 | 1;
+  /**
+   * B1 / 0B.1: the editor groups beside the main one, as a grid of columns (each one split
+   * top to bottom), with text files that are tabs of the main group too; null = one editor.
+   */
+  split: EditorGrid | null;
+  /** Which editor group has the keyboard: MAIN_GROUP (0) or the id of a side group. */
+  editorFocus: number;
   sidebar:
     | 'explorer'
     | 'search'
@@ -350,7 +365,6 @@ let state: State = {
   tabs: [],
   active: null,
   split: null,
-  splitRatio: readSplitRatio(),
   editorFocus: 0,
   sidebar: 'explorer',
   panelOpen: false,
@@ -488,20 +502,30 @@ export function attachEditor(e: monaco.editor.IStandaloneCodeEditor | null): voi
 export function getMainEditor(): monaco.editor.IStandaloneCodeEditor | null {
   return editor;
 }
-/** B1: the editor of the side group, while it is open. */
-let sideEditor: monaco.editor.IStandaloneCodeEditor | null = null;
-export function attachSideEditor(e: monaco.editor.IStandaloneCodeEditor | null): void {
-  sideEditor = e;
+/** B1 / 0B.1: the editors of the side groups, by group id, while they are open. */
+const sideEditors = new Map<number, monaco.editor.IStandaloneCodeEditor>();
+export function attachSideEditor(id: number, e: monaco.editor.IStandaloneCodeEditor | null): void {
+  if (e) sideEditors.set(id, e);
+  else sideEditors.delete(id);
 }
-/** The editor the user is working in: the side one while it has the focus, else the main one. */
+/** The side group that has the keyboard, if one does. */
+function focusedGroup() {
+  return state.editorFocus === MAIN_GROUP ? undefined : findGroup(state.split, state.editorFocus);
+}
+/** The editor the user is working in: the side one with the focus, else the main one. */
 export function getEditor(): monaco.editor.IStandaloneCodeEditor | null {
-  return state.editorFocus === 1 && state.split && sideEditor ? sideEditor : editor;
+  const g = focusedGroup();
+  return (g && sideEditors.get(g.id)) || editor;
 }
 /** The file of the editor group that has the focus (commands like save and close act on it). */
 export function focusedPath(): string | null {
-  return state.editorFocus === 1 && state.split ? state.split.active : state.active;
+  return focusedGroup()?.active ?? state.active;
 }
-// The key is written out twice: the initial state reads it before a constant here would exist.
+/** True while a side group (not the main one) has the keyboard. */
+export function sideFocused(s: State = state): boolean {
+  return s.editorFocus !== MAIN_GROUP && !!findGroup(s.split, s.editorFocus);
+}
+/** Width share of the main group the first time the editor is split (what B1 saved). */
 function readSplitRatio(): number {
   try {
     const raw = localStorage.getItem('zx.editorSplitRatio');
@@ -510,47 +534,123 @@ function readSplitRatio(): number {
     return clampRatio(undefined);
   }
 }
-/** Moves the divider between the two editor groups; `save` once the drag ends. */
-export function setSplitRatio(ratio: number, save = true): void {
-  const splitRatio = clampRatio(ratio);
-  if (splitRatio !== state.splitRatio) setState({ splitRatio });
-  if (!save) return;
-  try {
-    localStorage.setItem('zx.editorSplitRatio', String(splitRatio));
-  } catch {
-    // storage unavailable: the width lasts until the window closes
-  }
+/** Groups resized (a divider dragged): the sizes are saved with the folder's tabs. */
+export function setEditorGrid(split: EditorGrid | null): void {
+  if (split !== state.split) setState((s) => withFocus(split, s.editorFocus));
 }
-/** A file the side group can show: open as text (a document), not a viewer-only tab. */
+/** A file a side group can show: open as text (a document), not a viewer-only tab. */
 const canSplit = (path: string): boolean => docs.has(path);
 
-/** Opens a text file beside the main editor (default: the one in front) and focuses it. */
-export function openToSide(path = focusedPath()): boolean {
+/** The focus after the grid changed: the group asked for, else the main one when it is gone. */
+function withFocus(split: EditorGrid | null, focus: number): Pick<State, 'split' | 'editorFocus'> {
+  return { split, editorFocus: findGroup(split, focus) ? focus : MAIN_GROUP };
+}
+
+/**
+ * Opens a text file (default: the one in front) in a new group beside (right) or under
+ * (down) the group with the focus, and focuses it. The first split uses the width B1 saved.
+ */
+export function splitEditor(
+  dir: SplitDir,
+  path = focusedPath(),
+  from = state.editorFocus,
+): boolean {
   if (!path || !canSplit(path)) return false;
-  setState((s) => ({ split: splitOpen(s.split, path), editorFocus: 1 }));
+  const first = !state.split;
+  const source = findGroup(state.split, from) ? from : MAIN_GROUP;
+  const split = gridSplit(state.split, source, dir, path);
+  const { id } = split;
+  let { grid } = split;
+  if (first) {
+    const r = readSplitRatio();
+    grid = { main: r, columns: grid.columns.map((c) => ({ ...c, size: 1 - r })) };
+  }
+  setState(withFocus(grid, id));
   return true;
 }
-export function activateSide(path: string): void {
-  setState((s) => ({ split: splitActivate(s.split, path), editorFocus: 1 }));
+/**
+ * "Open to the side": the file (default: the one in front) in the group right of the one with
+ * the focus (or under it when there is none to the right), or a new group when there is none.
+ */
+export function openToSide(path = focusedPath()): boolean {
+  if (!path || !canSplit(path)) return false;
+  const from = findGroup(state.split, state.editorFocus) ? state.editorFocus : MAIN_GROUP;
+  const next =
+    gridNeighbour(state.split, from, 'right') ?? gridNeighbour(state.split, from, 'down');
+  if (next !== null && next !== MAIN_GROUP) return openInGroup(next, path);
+  return splitEditor('right', path, from);
 }
-/** Closes one file of the side group (the document stays open in the main group). */
-export function closeSideTab(path: string): void {
-  setState((s) => {
-    const split = splitClose(s.split, path);
-    return { split, editorFocus: split ? s.editorFocus : 0 };
-  });
+/** Opens a file in a side group that is already there (or puts it in front). */
+export function openInGroup(id: number, path: string): boolean {
+  if (!state.split || !canSplit(path) || !findGroup(state.split, id)) return false;
+  setState(withFocus(gridOpen(state.split, id, path), id));
+  return true;
 }
-export function closeSide(): void {
-  setState({ split: null, editorFocus: 0 });
+export function activateSide(id: number, path: string): void {
+  setState((s) => withFocus(gridActivate(s.split, id, path), id));
 }
-export function focusEditorGroup(group: 0 | 1): void {
+/** Closes one file of a side group (the document stays open in the main group). */
+export function closeSideTab(id: number, path: string): void {
+  setState((s) => withFocus(gridClose(s.split, id, path), s.editorFocus));
+}
+/** Closes one side group, or (no id) every side group. */
+export function closeSide(id?: number): void {
+  if (id === undefined) return setState({ split: null, editorFocus: MAIN_GROUP });
+  setState((s) => withFocus(gridCloseGroup(s.split, id), s.editorFocus));
+}
+export function focusEditorGroup(group: number): void {
   if (state.editorFocus !== group) setState({ editorFocus: group });
 }
-/** Drops from the side group the files whose document is gone. */
+/** Moves the keyboard to the group in that direction. */
+export function focusGroupToward(dir: 'left' | 'right' | 'up' | 'down'): boolean {
+  const next = gridNeighbour(state.split, state.editorFocus, dir);
+  if (next === null) return false;
+  setState({ editorFocus: next });
+  (next === MAIN_GROUP ? editor : sideEditors.get(next))?.focus();
+  return true;
+}
+/**
+ * 0B.1: a tab dragged from one group to another (`to`, at `index` of its tabs) or onto the
+ * edge of a group (`dir`: a new group there). Tabs dragged out of the main group stay there.
+ * Viewer tabs (images, the browser…) only live in the main group: false for them.
+ */
+export function dropTab(
+  path: string,
+  from: number,
+  to: number,
+  opts: { index?: number; dir?: SplitDir } = {},
+): boolean {
+  if (!canSplit(path)) return false;
+  if (opts.dir) {
+    const { grid, id } = gridMoveToNew(state.split, path, from, to, opts.dir);
+    setState(withFocus(grid, id));
+    return true;
+  }
+  if (!state.split || from === to) return false;
+  setState(withFocus(gridMove(state.split, path, from, to, opts.index), to));
+  if (to === MAIN_GROUP) activate(path);
+  return true;
+}
+/** A tab that can be shown in a side group (a text file, not a viewer). */
+export function canOpenInGroup(path: string): boolean {
+  return canSplit(path);
+}
+/** A tab of a side group dragged to another place of its bar. */
+export function moveSideTab(id: number, path: string, index: number): void {
+  if (state.split && findGroup(state.split, id))
+    setState(withFocus(gridOpen(state.split, id, path, index), id));
+}
+/** The side groups that show a file. */
+export function groupsWith(path: string): number[] {
+  return gridGroups(state.split)
+    .filter((g) => g.paths.includes(path))
+    .map((g) => g.id);
+}
+/** Drops from the side groups the files whose document is gone. */
 function pruneSide(): void {
   if (!state.split) return;
-  const split = splitPrune(state.split, canSplit);
-  if (split !== state.split) setState((s) => ({ split, editorFocus: split ? s.editorFocus : 0 }));
+  const split = gridPrune(state.split, canSplit);
+  if (split !== state.split) setState((s) => withFocus(split, s.editorFocus));
 }
 export function getDoc(path: string): Doc | undefined {
   return docs.get(path);
@@ -591,11 +691,24 @@ export async function openFile(
 
 async function loadTab(path: string): Promise<void> {
   const name = path.split('/').pop() ?? path;
+  if (isSettingsTab(path)) {
+    await settingsSchemaReady();
+    createDoc(path, await api().app.settingsJson());
+    setState((s) => ({ tabs: [...s.tabs, { path, name, dirty: false }] }));
+    return;
+  }
+  const virtual = virtualDocs.get(path);
+  if (virtual) {
+    createDoc(path, await virtual.load());
+    setState((s) => ({ tabs: [...s.tabs, { path, name, dirty: false }] }));
+    return;
+  }
   {
     const file =
       isImagePath(path) ||
       isNotebookPath(path) ||
       isPaintPath(path) ||
+      isPhotoProjectPath(path) ||
       isMeshPath(path) ||
       isGcodePath(path) ||
       /\.skp$/i.test(path)
@@ -661,9 +774,102 @@ export async function openLargeInEditor(path: string): Promise<void> {
   }));
 }
 
+/**
+ * 0B.2: the tab of settings.json, the preferences as editable JSON. It is no file of the
+ * folder: main gives its text and applies it on save, and the Settings screen and the tab
+ * follow each other. (A workspace path never has a ':', so it cannot clash with a file.)
+ */
+export const SETTINGS_TAB = 'zinarix:/settings.json';
+export const isSettingsTab = (path: string): boolean => path === SETTINGS_TAB;
+/** Uri of its model (a function: the tests mock monaco). */
+const settingsUri = () => monaco.Uri.parse('zinarix-settings:/settings.json');
+const SETTINGS_SCHEMA_URI = 'zinarix://schemas/settings.json';
+
+let settingsSchema: Promise<void> | undefined;
+/** Hands Monaco's JSON language the schema of settings.json (validation, hover, completion). */
+function settingsSchemaReady(): Promise<void> {
+  return (settingsSchema ??= api()
+    .app.settingsSchema()
+    .then((schema) => {
+      const json = monaco.json.jsonDefaults;
+      const others = (json.diagnosticsOptions.schemas ?? []).filter(
+        (x) => x.uri !== SETTINGS_SCHEMA_URI,
+      );
+      json.setDiagnosticsOptions({
+        ...json.diagnosticsOptions,
+        validate: true,
+        schemas: [
+          ...others,
+          { uri: SETTINGS_SCHEMA_URI, fileMatch: [settingsUri().toString()], schema },
+        ],
+      });
+    })
+    .catch(() => {
+      settingsSchema = undefined;
+    }));
+}
+/**
+ * 0B.3: other tabs that are no file of the folder (keybindings.json): who owns one gives the
+ * Uri of its model, its text and what saving does (false = refused, the tab stays dirty).
+ */
+export interface VirtualDoc {
+  uri: () => monaco.Uri;
+  load: () => Promise<string>;
+  save: (text: string) => Promise<boolean>;
+}
+const virtualDocs = new Map<string, VirtualDoc>();
+export function registerVirtualDoc(path: string, doc: VirtualDoc): void {
+  virtualDocs.set(path, doc);
+}
+/** The text of a virtual tab changed elsewhere: shown, unless the tab has edits not saved. */
+export function refreshVirtualDoc(path: string, text: string): void {
+  const d = docs.get(path);
+  if (!d || d.model.isDisposed() || d.model.getValue() === text) return;
+  if (state.tabs.find((x) => x.path === path)?.dirty) return;
+  d.model.pushEditOperations([], [{ range: d.model.getFullModelRange(), text }], () => null);
+  d.savedVersion = d.model.getAlternativeVersionId();
+  updateDirty(path);
+}
+
+/** Opens settings.json in the editor (Preferencias: abrir settings.json). */
+export async function openSettingsJson(): Promise<void> {
+  setState({ modal: null });
+  await openFile(SETTINGS_TAB);
+}
+
+/**
+ * The Settings screen (or another window) changed the preferences: the settings.json tab
+ * shows them, unless it has edits of its own not saved yet (those win when saved).
+ */
+async function syncSettingsDoc(): Promise<void> {
+  const d = docs.get(SETTINGS_TAB);
+  if (!d || state.tabs.find((x) => x.path === SETTINGS_TAB)?.dirty) return;
+  const text = await api().app.settingsJson();
+  if (d.model.isDisposed() || d.model.getValue() === text) return;
+  if (state.tabs.find((x) => x.path === SETTINGS_TAB)?.dirty) return;
+  d.model.pushEditOperations([], [{ range: d.model.getFullModelRange(), text }], () => null);
+  d.savedVersion = d.model.getAlternativeVersionId();
+  updateDirty(SETTINGS_TAB);
+}
+
+/** Saving the settings.json tab: main validates and applies it; nothing changes on an error. */
+async function saveSettingsJson(text: string): Promise<boolean> {
+  const r = await api().app.setSettingsJson(text);
+  if (!r.ok) {
+    toastError(`settings.json: ${r.errors.join(' · ')}`);
+    return false;
+  }
+  setState({ prefs: r.prefs });
+  applyPrefsToDocument();
+  void syncChrome();
+  return true;
+}
+
 function createDoc(path: string, content: string): void {
   {
-    const uri = monaco.Uri.from({ scheme: 'file', path: `/${path}` });
+    const uri = isSettingsTab(path)
+      ? settingsUri()
+      : (virtualDocs.get(path)?.uri() ?? monaco.Uri.from({ scheme: 'file', path: `/${path}` }));
     const model =
       monaco.editor.getModel(uri) ?? monaco.editor.createModel(content, languageFor(path), uri);
     docs.set(path, {
@@ -766,6 +972,42 @@ export function openPlaygroundTab(mode?: 'single' | 'compare' | 'build'): void {
     );
 }
 
+/** Pseudo-path of the "Agentes" board (Fase 1.1c). */
+export const AGENTS_TAB = '::agents';
+
+/** Opens the "Agentes" board (Ctrl+Shift+A): every agent of every window, by column. */
+export function openAgentsTab(): void {
+  if (!state.tabs.some((x) => x.path === AGENTS_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: AGENTS_TAB, name: t('agentsTab'), dirty: false }],
+    }));
+  activate(AGENTS_TAB);
+}
+
+/** Pseudo-path of the project graph (Fase 2.1c). */
+export const GRAPH_TAB = '::graph';
+
+/** Opens the project graph: modules and imports of the open folder, click a file to open it. */
+export function openGraphTab(): void {
+  if (!state.tabs.some((x) => x.path === GRAPH_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: GRAPH_TAB, name: t('graphTab'), dirty: false }],
+    }));
+  activate(GRAPH_TAB);
+}
+
+/** Pseudo-path of the context collections panel (Fase 2.3). */
+export const COLLECTIONS_TAB = '::collections';
+
+/** Opens the context collections panel (.zinarix/collections of the open folder). */
+export function openCollectionsTab(): void {
+  if (!state.tabs.some((x) => x.path === COLLECTIONS_TAB))
+    setState((s) => ({
+      tabs: [...s.tabs, { path: COLLECTIONS_TAB, name: t('collectionsTab'), dirty: false }],
+    }));
+  activate(COLLECTIONS_TAB);
+}
+
 export function openBrowserTab(): void {
   if (!state.tabs.some((x) => x.path === BROWSER_TAB))
     setState((s) => ({
@@ -789,15 +1031,18 @@ export function onSaved(fn: (path: string) => void): () => void {
   return () => savedListeners.delete(fn);
 }
 
-export async function save(path = focusedPath(), format = true): Promise<void> {
-  if (!path) return;
+/** Saves a tab; false when nothing was saved (no tab, or a settings.json that does not validate). */
+export async function save(path = focusedPath(), format = true): Promise<boolean> {
+  if (!path) return false;
   const d = docs.get(path);
   if (!d) {
     await viewerSavers.get(path)?.();
-    return;
+    return true;
   }
   // Format on save works on the visible editor (Monaco formatters need a view).
-  const view = [getEditor(), editor, sideEditor].find((e) => e?.getModel() === d.model);
+  const view = [getEditor(), editor, ...sideEditors.values()].find(
+    (e) => e?.getModel() === d.model,
+  );
   if (format && state.prefs.formatOnSave && view) {
     await view
       .getAction('editor.action.formatDocument')
@@ -805,12 +1050,18 @@ export async function save(path = focusedPath(), format = true): Promise<void> {
       .catch(() => undefined);
   }
   const text = d.model.getValue();
-  await api().workspace.writeFile(path, text);
+  const virtual = virtualDocs.get(path);
+  if (isSettingsTab(path)) {
+    if (!(await saveSettingsJson(text))) return false;
+  } else if (virtual) {
+    if (!(await virtual.save(text))) return false;
+  } else await api().workspace.writeFile(path, text);
   d.disk = textFingerprint(text);
   d.savedVersion = d.model.getAlternativeVersionId();
   updateDirty(path);
   lspSaved(path);
   for (const fn of savedListeners) fn(path);
+  return true;
 }
 
 export async function saveAll(): Promise<void> {
@@ -819,8 +1070,8 @@ export async function saveAll(): Promise<void> {
 
 export async function closeTab(path?: string | null): Promise<void> {
   // No path = the shortcut: in the side group it closes that group's file only.
-  if (path === undefined && state.editorFocus === 1 && state.split)
-    return closeSideTab(state.split.active);
+  const side = path === undefined ? focusedGroup() : undefined;
+  if (side) return closeSideTab(side.id, side.active);
   path ??= state.active;
   if (!path) return;
   const tab = state.tabs.find((x) => x.path === path);
@@ -963,9 +1214,10 @@ export function resetDocs(): void {
         x.path === SECURITY_TAB ||
         x.path === DEV_TAB ||
         x.path === WHATSAPP_TAB ||
-        x.path === PLAYGROUND_TAB,
+        x.path === PLAYGROUND_TAB ||
+        x.path === AGENTS_TAB,
     );
-    return { tabs, active: tabs[0]?.path ?? null, split: null, editorFocus: 0 as const };
+    return { tabs, active: tabs[0]?.path ?? null, split: null, editorFocus: MAIN_GROUP };
   });
 }
 
@@ -1056,16 +1308,11 @@ async function restoreTabs(root: string): Promise<void> {
         ? session.active
         : (state.tabs.find((x) => isFileTab(x.path))?.path ?? state.active));
     if (front !== state.active) setState({ active: front });
-    // B1: the side group comes back with the files that could be reopened as text.
+    // B1 / 0B.1: the side groups come back, with their sizes, holding the files that could
+    // be reopened as text (a group left with none goes away).
     if (session.split && !state.split) {
-      const paths = session.split.paths.filter(canSplit);
-      if (paths.length)
-        setState({
-          split: {
-            paths,
-            active: paths.includes(session.split.active) ? session.split.active : paths[0]!,
-          },
-        });
+      const split = parseGrid(session.split, canSplit);
+      if (split) setState({ split });
     }
   } finally {
     tabsFrozen--;
@@ -1076,7 +1323,7 @@ async function restoreTabs(root: string): Promise<void> {
 {
   let seenTabs: Tab[] | null = null;
   let seenActive: string | null = null;
-  let seenSplit: EditorSplit | null = null;
+  let seenSplit: EditorGrid | null = null;
   subscribeStore(() => {
     if (state.tabs === seenTabs && state.active === seenActive && state.split === seenSplit) return;
     seenTabs = state.tabs;
@@ -1233,6 +1480,7 @@ function applyPrefsToDocument(): void {
 
 export async function loadPrefs(): Promise<void> {
   setState({ prefs: await api().app.prefs() });
+  void syncSettingsDoc();
   // The theme is painted by whoever loads the settings too (App), with these prefs already in.
   applyA11yPrefs(state.prefs);
   // reduceMotion 'system' and followSystemContrast follow the system while the app runs.
@@ -1243,6 +1491,7 @@ export async function updatePrefs(patch: Partial<Prefs>): Promise<void> {
   setState((s) => ({ prefs: { ...s.prefs, ...patch } }));
   applyA11yPrefs(state.prefs);
   setState({ prefs: await api().app.setPrefs(patch) });
+  void syncSettingsDoc();
   if (patch.followSystemContrast !== undefined) applyPrefsToDocument();
   else applyA11yPrefs(state.prefs);
   if (patch.uiZoom !== undefined || patch.windowEffects !== undefined) void syncChrome();
@@ -1654,6 +1903,10 @@ export function closeChat(id: string): void {
   }
   setState({ chats, activeChat, chatSplit, chatFocus });
   persistChats();
+  // Fase 1.1b: its card leaves the agents board (tests may have no agents API).
+  void api()
+    .agents?.forgetChat(id)
+    .catch(() => undefined);
 }
 
 /** Two chats side by side (or back to one). */

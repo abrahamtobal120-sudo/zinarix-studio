@@ -21,6 +21,7 @@ import {
 import { taskEnv } from '../../shared/sandbox.js';
 import { runWorker, type ForkUtility } from '../worker/run.js';
 import type { WasmRequest, WasmResponse } from './cadWorker.js';
+import type { CadQueryService } from './cadquery.js';
 
 export interface NativeScad {
   path: string;
@@ -56,9 +57,11 @@ export interface CadRenderResult {
   log: ScadLog;
   /** What OpenSCAD printed, with temp paths turned back into the real ones. */
   raw: string;
-  engine: 'native' | 'builtin';
+  engine: 'native' | 'builtin' | 'cadquery';
   ms: number;
   params: ScadParam[];
+  /** CadQuery version (engine 'cadquery'). */
+  version?: string;
 }
 
 export type BuiltinRunner = (
@@ -185,6 +188,8 @@ export class CadService {
   constructor(
     private readonly pickedFile: string,
     private readonly builtin: BuiltinRunner | null,
+    /** Subfase 0C.6: CadQuery scripts (.py) go here. */
+    readonly cadquery: CadQueryService | null = null,
   ) {}
 
   private picked(): string | null {
@@ -265,6 +270,23 @@ export class CadService {
     input: CadRenderInput,
     signal: AbortSignal = new AbortController().signal,
   ): Promise<CadRenderResult> {
+    if (input.file && /\.py$/i.test(input.file)) {
+      if (!this.cadquery) throw new Error('CadQuery no está disponible.');
+      const format = input.format ?? 'stl';
+      if (format !== 'stl' && format !== '3mf' && format !== 'amf')
+        throw new Error(`CadQuery no exporta ${format.toUpperCase()}: usa STL, 3MF, AMF o STEP.`);
+      return this.cadquery.render(
+        {
+          file: input.file,
+          ...(input.code !== undefined ? { code: input.code } : {}),
+          values: input.values ?? {},
+          format,
+          ...(input.root ? { root: input.root } : {}),
+          ...(input.timeoutMs ? { timeoutMs: input.timeoutMs } : {}),
+        },
+        signal,
+      ) as Promise<CadRenderResult>;
+    }
     const started = Date.now();
     const format = input.format ?? 'stl';
     const code = input.code ?? (input.file ? await readFile(input.file, 'utf8') : null);

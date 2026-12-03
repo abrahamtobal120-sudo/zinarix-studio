@@ -47,6 +47,11 @@ vi.mock('../../src/renderer/inlineReview', () => ({
   attachInlineReview: () => ({ dispose() {} }),
 }));
 vi.mock('../../src/renderer/gitGutter', () => ({ attachGitGutter: () => ({ dispose() {} }) }));
+// 3.1b: dictation in the editor (right-click action and the "microphone open" bar).
+vi.mock('../../src/renderer/components/chat/EditorDictation', () => ({
+  attachDictationAction: () => ({ dispose() {} }),
+  EditorDictation: () => null,
+}));
 vi.mock('../../src/renderer/debug', () => ({
   attachDebugToEditor: () => ({ dispose() {} }),
   installDebug() {},

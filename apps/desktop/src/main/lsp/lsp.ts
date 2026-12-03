@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { connect, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -378,6 +378,7 @@ export class LspHost {
     this.clientSink = {
       ...sink,
       diagnostics: (path, diagnostics) => {
+        this.published.set(path, diagnostics);
         for (const w of this.waiters.get(path) ?? []) w(diagnostics);
         sink.diagnostics(path, diagnostics);
       },
@@ -390,11 +391,32 @@ export class LspHost {
    * starting one can take a minute, and an edit must not wait for that. null = not known.
    */
   async check(path: string, text: string, timeout = CHECK_TIMEOUT): Promise<string | null> {
+    const last = await this.collect(path, text, timeout, false);
+    return last ? formatDiagnostics(path, last) : null;
+  }
+
+  /**
+   * 0A.4 (get_diagnostics): the raw diagnostics of a file with this text, starting its server
+   * when needed (the agent asked for them). null = no server for it, or no answer in time.
+   */
+  async diagnosticsFor(path: string, text: string, timeout = 15_000): Promise<unknown[] | null> {
+    return this.collect(path, text, timeout, true);
+  }
+
+  /** Last diagnostics each server published, by path (a file whose text did not change). */
+  private readonly published = new Map<string, unknown[]>();
+
+  private async collect(
+    path: string,
+    text: string,
+    timeout: number,
+    start: boolean,
+  ): Promise<unknown[] | null> {
     if (!this.root || !this.opts.enabled()) return null;
     const tracked = this.docs.get(path);
     const language = tracked?.language ?? languageOfPath(path);
     if (!language) return null;
-    const client = this.slots.get(language)?.client;
+    const client = start ? await this.ensure(language) : this.slots.get(language)?.client;
     if (!client) return null;
     let last: unknown[] | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
@@ -415,7 +437,7 @@ export class LspHost {
     try {
       if (tracked) {
         // Same text as the server has: it will not publish again, so there is nothing to wait for.
-        if (tracked.text === text) return null;
+        if (tracked.text === text) return start ? (this.published.get(path) ?? null) : null;
         this.change(path, text);
         this.save(path);
       } else {
@@ -434,7 +456,41 @@ export class LspHost {
         client.notify('textDocument/didClose', { textDocument: { uri: this.uri(path) } });
       }
     }
-    return last ? formatDiagnostics(path, last) : null;
+    return last ?? null;
+  }
+
+  /**
+   * 0A.4: a request of the agent's code tools (definition, references, rename) on a file of
+   * the project with its text on disk. Starts the language's server when needed and opens the
+   * file for the request when the editor does not have it open. URIs stay file:// both ways.
+   * undefined = no server for this file.
+   */
+  async query(
+    path: string,
+    text: string,
+    method: string,
+    params: (uri: string) => unknown,
+  ): Promise<unknown> {
+    if (!lspMethodAllowed(method)) throw new Error(`método LSP no permitido: ${method}`);
+    if (!this.root || !this.opts.enabled()) return undefined;
+    const tracked = this.docs.get(path);
+    const language = tracked?.language ?? languageOfPath(path);
+    if (!language) return undefined;
+    const client = await this.ensure(language);
+    if (!client) return undefined;
+    const mine: DocState = { language, version: 1, text };
+    if (!tracked) {
+      this.docs.set(path, mine);
+      this.didOpen(client, path);
+    }
+    try {
+      return await client.request(method, params(this.uri(path)));
+    } finally {
+      if (!tracked && this.docs.get(path) === mine) {
+        this.docs.delete(path);
+        client.notify('textDocument/didClose', { textDocument: { uri: this.uri(path) } });
+      }
+    }
   }
 
   /** Follows the window's folder: a different root stops every server. */
@@ -614,6 +670,9 @@ export class LspHost {
 
   async open(path: string, language: string, text: string): Promise<LspStatus | null> {
     if (!this.root) return null;
+    // 0B.5: files of an added folder ("@name/…") are not under this root: the servers run
+    // for the window's first folder only.
+    if (/^@[^/]+\//.test(path) && !existsSync(join(this.root, ...path.split('/')))) return null;
     if (!this.opts.commands()[language]?.trim() && !lspLanguageFor(language)) return null;
     const prev = this.docs.get(path);
     if (prev && prev.language !== language) this.close(path);
@@ -685,6 +744,7 @@ export class LspHost {
     const clients = [...this.slots.values()].map((s) => s.client).filter(Boolean) as LspClient[];
     this.slots.clear();
     this.docs.clear();
+    this.published.clear();
     await Promise.all(clients.map((c) => c.stop()));
   }
 }

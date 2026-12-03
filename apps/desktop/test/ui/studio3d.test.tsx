@@ -4,7 +4,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Studio3D } from '../../src/renderer/components/three/Studio3D';
-import { set3 } from '../../src/renderer/components/three/store3d';
+import { get3, set3 } from '../../src/renderer/components/three/store3d';
+import { makeMesh, newScene } from '../../src/shared/scene3d';
 
 vi.mock('../../src/renderer/monaco', () => ({}));
 vi.mock('monaco-editor', () => ({}));
@@ -47,7 +48,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  act(() => set3({ dialog: false, genOpen: false }));
+  act(() => set3({ dialog: false, genOpen: false, physOpen: false }));
   cleanup();
 });
 
@@ -81,6 +82,31 @@ describe('Studio3D dialogs and menus', () => {
     act(() => set3({ genOpen: true }));
     const dlg = await screen.findByRole('dialog', { name: /generar|generate/i });
     expect(dlg.getAttribute('aria-modal')).toBe('true');
+  });
+
+  it('the physics button bakes a fall into keys (one undoable step)', async () => {
+    act(() =>
+      set3({
+        scene: newScene({ nodes: [makeMesh('box', { id: 'c1', position: [0, 3, 0] })] }),
+        selected: null,
+        past: [],
+      }),
+    );
+    render(<Studio3D />);
+    fireEvent.click(screen.getByRole('button', { name: /^(física|physics)$/i }));
+    const dlg = await screen.findByRole('dialog', { name: /simular física|simulate physics/i });
+    fireEvent.click(
+      [...dlg.ownerDocument.querySelectorAll('button')].find((b) =>
+        /^(simular|simulate)$/i.test(b.textContent ?? ''),
+      )!,
+    );
+    const s = get3();
+    expect(s.physOpen).toBe(false);
+    expect(s.past.length).toBe(1);
+    const py = s.scene.nodes[0]!.keys?.py;
+    expect(py?.[0]?.v).toBeCloseTo(3, 3);
+    expect(py![py!.length - 1]!.v).toBeCloseTo(0.5, 1);
+    act(() => set3({ playing: false }));
   });
 
   it('opens the templates menu with the keyboard and closes it with Esc', async () => {

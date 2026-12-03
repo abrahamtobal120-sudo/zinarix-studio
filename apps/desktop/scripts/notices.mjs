@@ -21,6 +21,7 @@ import {
   realpathSync,
   writeFileSync,
 } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -291,6 +292,15 @@ export function bundledExtras() {
       text: MIT_TEXT('Copyright (c) LobeHub <i@lobehub.com>'),
     },
     {
+      name: 'Fable 5 Physics Sandbox (Zinarix Física)',
+      kind: 'code',
+      license: 'MIT',
+      homepage: 'https://github.com/l2icks0r/Fable5PhysicsSandbox',
+      // The rigid-body engine of src/shared/physics3d.ts (template web-physics, Torre game,
+      // "Simular física" of the 3D studio) is adapted from it.
+      text: MIT_TEXT('Copyright (c) 2026 l2icks0r!'),
+    },
+    {
       name: 'FFmpeg / FFprobe',
       kind: 'program',
       license: 'GPL-3.0-or-later',
@@ -318,6 +328,19 @@ export function bundledExtras() {
       license: 'MIT (ONNX Runtime) + Apache-2.0 (models)',
       homepage: 'https://onnxruntime.ai',
       text: 'A separate program, not linked into Zinarix: removes the background of pictures on this computer (Fase 1B), run as its own process. Licenses and model credits: resources/bgremove/MODELS-NOTICE.txt next to the app.',
+    },
+    {
+      name: 'TypeScript (tsserver)',
+      kind: 'program',
+      license: 'Apache-2.0',
+      homepage: 'https://www.typescriptlang.org',
+      // Copied to resources/typescript by build.mjs: the agent's code tools (0A.4) run it as its own process.
+      text: read(
+        join(
+          dirname(createRequire(import.meta.url).resolve('typescript/package.json')),
+          'LICENSE.txt',
+        ),
+      ),
     },
     {
       name: 'Electron / Chromium',

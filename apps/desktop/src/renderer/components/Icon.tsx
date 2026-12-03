@@ -617,6 +617,11 @@ const ICONS = {
     ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
     ['path', { d: 'M12 3v18' }],
   ],
+  /** 0B.1: split the editor group down. */
+  rows: [
+    ['rect', { width: '18', height: '18', x: '3', y: '3', rx: '2' }],
+    ['path', { d: 'M3 12h18' }],
+  ],
   handoff: [
     ['path', { d: 'M12 2v13' }],
     ['path', { d: 'm16 6-4-4-4 4' }],
@@ -698,6 +703,11 @@ const ICONS = {
     ['path', { d: 'M11 5 6 9H2v6h4l5 4z' }],
     ['path', { d: 'm16 9 6 6' }],
     ['path', { d: 'm22 9-6 6' }],
+  ],
+  mic: [
+    ['path', { d: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z' }],
+    ['path', { d: 'M19 10v2a7 7 0 0 1-14 0v-2' }],
+    ['path', { d: 'M12 19v3' }],
   ],
   magnet: [
     ['path', { d: 'M5 3h4v8a3 3 0 0 0 6 0V3h4v8a7 7 0 0 1-14 0z' }],

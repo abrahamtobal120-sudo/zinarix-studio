@@ -1,30 +1,42 @@
-import { useEffect, useRef } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useRef } from 'react';
 import type { Prefs } from '../../shared/api';
+import { attachDictationAction } from './chat/EditorDictation';
 import { scaledFontSize } from '../a11yPrefs';
 import { attachDebugToEditor } from '../debug';
 import { attachGitGutter } from '../gitGutter';
-import { type EditorSplit, SPLIT_DEFAULT, ratioAt } from '../editorSplit';
+import {
+  type EditorGrid,
+  type EditorGroup,
+  MAIN_GROUP,
+  type SplitDir,
+  gridColumnSizes,
+  gridEven,
+  gridResizeColumns,
+  gridResizeRows,
+  resizePair,
+} from '../editorSplit';
 import { attachInlineReview } from '../inlineReview';
 import { t } from '../i18n';
 import { monaco } from '../monaco';
 import {
   activateSide,
   attachSideEditor,
+  canOpenInGroup,
   closeSide,
   closeSideTab,
+  dropTab,
   focusEditorGroup,
   getDoc,
   getState,
-  setSplitRatio,
+  moveSideTab,
+  setEditorGrid,
   setState,
+  splitEditor,
   useStore,
 } from '../store';
 import { monacoTheme } from '../themes';
 import { Icon } from './Icon';
 import { IconButton, Tabs } from '../ui';
-
-/** The area the side group's tabs control: its own Monaco editor. */
-const SIDE_PANEL = 'editor-side-tabpanel';
 
 export function prefOptions(p: Prefs): monaco.editor.IEditorOptions {
   return {
@@ -38,12 +50,261 @@ export function prefOptions(p: Prefs): monaco.editor.IEditorOptions {
   };
 }
 
+// ---------------- dragging a tab to another group (0B.1) ----------------
+
+/** Where a dragged tab would land: a group's tab bar (at `index`), its middle or an edge. */
+interface DropTarget {
+  to: number;
+  index?: number;
+  dir?: SplitDir;
+  /** The element that shows where it lands. */
+  el: HTMLElement;
+  zone: 'tabs' | 'center' | 'right' | 'down';
+}
+
+/** Share of a group's width / height near its right / bottom edge that makes a new group. */
+const EDGE = 0.3;
+
+function dropTarget(from: number, path: string, x: number, y: number): DropTarget | null {
+  if (!canOpenInGroup(path)) return null;
+  const hit = document.elementFromPoint(x, y);
+  const group = hit?.closest<HTMLElement>('[data-editor-group]');
+  const part = hit?.closest<HTMLElement>('[data-group-part]');
+  if (!group || !part || !group.contains(part)) return null;
+  const to = Number(group.dataset.editorGroup);
+  if (!Number.isInteger(to)) return null;
+  if (part.dataset.groupPart === 'tabs') {
+    // Inside its own bar the tab just reorders.
+    if (to === from) return null;
+    const index = [...part.querySelectorAll('.ui-tab')].filter((tab) => {
+      const r = tab.getBoundingClientRect();
+      return r.left + r.width / 2 < x;
+    }).length;
+    return { to, index, el: part, zone: 'tabs' };
+  }
+  const r = part.getBoundingClientRect();
+  if (!(r.width > 0 && r.height > 0)) return null;
+  const rx = (x - r.left) / r.width;
+  const ry = (y - r.top) / r.height;
+  // The main group is never split down: its right edge is the only one.
+  if (rx > 1 - EDGE) return { to, dir: 'right', el: part, zone: 'right' };
+  if (to !== MAIN_GROUP && ry > 1 - EDGE) return { to, dir: 'down', el: part, zone: 'down' };
+  if (to === from) return null;
+  return { to, el: part, zone: 'center' };
+}
+
+let marked: HTMLElement | null = null;
+function mark(target: DropTarget | null): void {
+  if (marked && marked !== target?.el) marked.removeAttribute('data-drop');
+  marked = target?.el ?? null;
+  marked?.setAttribute('data-drop', target!.zone);
+}
+
+/** The `onDragOutside` of a group's tab bar: shows where the tab lands and moves it there. */
+export function tabDragOutside(from: number) {
+  return (path: string, x: number, y: number, phase: 'move' | 'drop' | 'end'): boolean => {
+    if (phase === 'end') {
+      mark(null);
+      return false;
+    }
+    const target = dropTarget(from, path, x, y);
+    if (phase === 'move') {
+      mark(target);
+      return !!target;
+    }
+    mark(null);
+    return !!target && dropTab(path, from, target.to, { index: target.index, dir: target.dir });
+  };
+}
+
+// ---------------- dividers ----------------
+
+/** Rows (or columns) of flex weights and the elements that draw them, for one divider. */
+interface Divider {
+  /** Items of the row the divider sits in, in order. */
+  items: () => HTMLElement[];
+  /** Index of the item before the divider. */
+  index: number;
+  vertical: boolean;
+  sizes: () => number[];
+  apply: (sizes: number[]) => void;
+}
+
+function Handle({ divider, label }: { divider: Divider; label: string }) {
+  const pair = () => {
+    const els = divider.items();
+    const a = els[divider.index]?.getBoundingClientRect();
+    const b = els[divider.index + 1]?.getBoundingClientRect();
+    if (!a || !b) return null;
+    return divider.vertical
+      ? { start: a.left, span: b.right - a.left }
+      : { start: a.top, span: b.bottom - a.top };
+  };
+  const moveTo = (pos: number) => {
+    const p = pair();
+    if (p) divider.apply(resizePair(divider.sizes(), divider.index, pos, p.start, p.span));
+  };
+  const sizes = divider.sizes();
+  const a = sizes[divider.index] ?? 1;
+  const b = sizes[divider.index + 1] ?? 1;
+  const now = Math.round((a / (a + b)) * 100);
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const back = divider.vertical ? 'ArrowLeft' : 'ArrowUp';
+    const fwd = divider.vertical ? 'ArrowRight' : 'ArrowDown';
+    const step = e.key === back ? -0.05 : e.key === fwd ? 0.05 : 0;
+    const grid = getState().split;
+    if ((e.key === 'Home' || e.key === 'Enter') && grid) setEditorGrid(gridEven(grid));
+    else if (step) {
+      const p = pair();
+      if (!p) return;
+      moveTo(p.start + p.span * (a / (a + b) + step));
+    } else return;
+    e.preventDefault();
+  };
+  return (
+    <div
+      className={`editor-split-handle ${divider.vertical ? 'is-col' : 'is-row'}`}
+      role="separator"
+      aria-orientation={divider.vertical ? 'vertical' : 'horizontal'}
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={now}
+      title={label}
+      tabIndex={0}
+      onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        e.currentTarget.classList.add('dragging');
+      }}
+      onPointerMove={(e) => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        moveTo(divider.vertical ? e.clientX : e.clientY);
+      }}
+      onPointerUp={(e) => {
+        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+        e.currentTarget.releasePointerCapture(e.pointerId);
+        e.currentTarget.classList.remove('dragging');
+      }}
+      onDoubleClick={() => {
+        const grid = getState().split;
+        if (grid) setEditorGrid(gridEven(grid));
+      }}
+      onKeyDown={onKey}
+    />
+  );
+}
+
+/** The items of the editor row: the main editor and each column, in order. */
+const rowItems = (el: HTMLElement | null): HTMLElement[] =>
+  el?.parentElement
+    ? [...el.parentElement.querySelectorAll<HTMLElement>(':scope > [data-grid-item]')]
+    : [];
+
+// ---------------- the groups ----------------
+
 /**
- * B1: the side editor group. A second Monaco editor beside the main one, with its own tabs.
- * It shows documents that are open in the main group too (same model, so both views stay in
- * sync), each with its own scroll and cursor here.
+ * B1 / 0B.1: the side editor groups, drawn as columns after the main editor in the same row.
+ * Each column has one or more groups stacked; dividers between them change their sizes.
  */
-export function SideEditor({ split }: { split: EditorSplit }) {
+export function SideGroups({ grid }: { grid: EditorGrid }) {
+  const focus = useStore((s) => s.editorFocus);
+  return (
+    <>
+      {grid.columns.map((col, c) => (
+        <Column
+          key={col.groups[0]!.id}
+          grid={grid}
+          col={c}
+          focus={focus}
+          // Groups are numbered as they are read, the main one being 1.
+          first={2 + grid.columns.slice(0, c).reduce((n, x) => n + x.groups.length, 0)}
+        />
+      ))}
+    </>
+  );
+}
+
+function Column({
+  grid,
+  col,
+  focus,
+  first,
+}: {
+  grid: EditorGrid;
+  col: number;
+  focus: number;
+  first: number;
+}) {
+  const column = grid.columns[col]!;
+  const ref = useRef<HTMLDivElement>(null);
+  const colDivider: Divider = {
+    items: () => rowItems(ref.current),
+    index: col,
+    vertical: true,
+    sizes: () => {
+      const g = getState().split;
+      return g ? gridColumnSizes(g) : [];
+    },
+    apply: (sizes) => {
+      const g = getState().split;
+      if (g) setEditorGrid(gridResizeColumns(g, sizes));
+    },
+  };
+  return (
+    <div
+      className="editor-col"
+      ref={ref}
+      data-grid-item={col + 1}
+      style={{ flexGrow: column.size }}
+    >
+      <Handle divider={colDivider} label={t('editorSplitResize')} />
+      {column.groups.map((group, row) => (
+        <SideEditor
+          key={group.id}
+          group={group}
+          n={first + row}
+          focused={focus === group.id}
+          divider={
+            row === 0
+              ? null
+              : {
+                  items: () => [
+                    ...(ref.current?.querySelectorAll<HTMLElement>(':scope > .editor-side') ?? []),
+                  ],
+                  index: row - 1,
+                  vertical: false,
+                  sizes: () => getState().split?.columns[col]?.groups.map((g) => g.size) ?? [],
+                  apply: (sizes) => {
+                    const g = getState().split;
+                    if (g) setEditorGrid(gridResizeRows(g, col, sizes));
+                  },
+                }
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * One side group: its own tabs and Monaco editor. It shows documents that are open in the
+ * main group too (same model, so every view stays in sync), each with its own scroll and
+ * cursor here.
+ */
+function SideEditor({
+  group,
+  n,
+  focused,
+  divider,
+}: {
+  group: EditorGroup;
+  n: number;
+  focused: boolean;
+  divider: Divider | null;
+}) {
+  const id = group.id;
   const prefs = useStore((s) => s.prefs);
   const tabs = useStore((s) => s.tabs);
   const host = useRef<HTMLDivElement>(null);
@@ -51,6 +312,7 @@ export function SideEditor({ split }: { split: EditorSplit }) {
   /** Scroll and cursor of each file in this group (the main group keeps its own). */
   const views = useRef(new Map<string, monaco.editor.ICodeEditorViewState | null>());
   const shown = useRef<string | null>(null);
+  const panel = `editor-side-tabpanel-${id}`;
 
   useEffect(() => {
     if (!host.current) return;
@@ -74,12 +336,14 @@ export function SideEditor({ split }: { split: EditorSplit }) {
     const gitMarks = attachGitGutter(ed);
     // C4: an AI edit asked from this group is reviewed here, with the same keys.
     const aiReview = attachInlineReview(ed);
+    // 3.1b: "Dictar comentario" in the right-click menu.
+    const dictate = attachDictationAction(ed);
     editorRef.current = ed;
-    attachSideEditor(ed);
+    attachSideEditor(id, ed);
     const subs = [
-      ed.onDidFocusEditorText(() => focusEditorGroup(1)),
+      ed.onDidFocusEditorText(() => focusEditorGroup(id)),
       ed.onDidChangeCursorPosition((e) => {
-        if (getState().editorFocus === 1)
+        if (getState().editorFocus === id)
           setState({ cursor: { line: e.position.lineNumber, column: e.position.column } });
       }),
     ];
@@ -88,11 +352,12 @@ export function SideEditor({ split }: { split: EditorSplit }) {
       dbg.dispose();
       gitMarks.dispose();
       aiReview.dispose();
-      attachSideEditor(null);
+      dictate.dispose();
+      attachSideEditor(id, null);
       editorRef.current = null;
       ed.dispose();
     };
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     editorRef.current?.updateOptions(prefOptions(prefs));
@@ -101,75 +366,32 @@ export function SideEditor({ split }: { split: EditorSplit }) {
   useEffect(() => {
     const ed = editorRef.current;
     if (!ed) return;
-    if (shown.current && shown.current !== split.active)
+    if (shown.current && shown.current !== group.active)
       views.current.set(shown.current, ed.saveViewState());
-    const doc = getDoc(split.active);
+    const doc = getDoc(group.active);
     if (ed.getModel() !== (doc?.model ?? null)) {
       ed.setModel(doc?.model ?? null);
-      const view = views.current.get(split.active);
+      const view = views.current.get(group.active);
       if (view) ed.restoreViewState(view);
     }
-    shown.current = split.active;
-    for (const p of views.current.keys()) if (!split.paths.includes(p)) views.current.delete(p);
-    if (doc && getState().editorFocus === 1) ed.focus();
-  }, [split.active, split.paths]);
-
-  const ratio = useStore((s) => s.splitRatio);
-  const side = useRef<HTMLDivElement>(null);
-  /** The share for a pointer at `x`, measured on the row both groups live in. */
-  const shareAt = (x: number): number | null => {
-    const row = side.current?.parentElement?.getBoundingClientRect();
-    return row ? ratioAt(x, row.left, row.width) : null;
-  };
+    shown.current = group.active;
+    for (const p of views.current.keys()) if (!group.paths.includes(p)) views.current.delete(p);
+    if (doc && getState().editorFocus === id) ed.focus();
+  }, [group.active, group.paths, id]);
 
   return (
     <div
-      className="editor-side"
-      ref={side}
-      style={{ flexGrow: 1 - ratio }}
-      onMouseDownCapture={() => focusEditorGroup(1)}
+      className={`editor-side${focused ? ' focused' : ''}`}
+      data-editor-group={id}
+      style={{ flexGrow: group.size }}
+      onMouseDownCapture={() => focusEditorGroup(id)}
     >
-      <div
-        className="editor-split-handle"
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={t('editorSplitResize')}
-        aria-valuemin={20}
-        aria-valuemax={80}
-        aria-valuenow={Math.round(ratio * 100)}
-        title={t('editorSplitResize')}
-        tabIndex={0}
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.preventDefault();
-          e.currentTarget.setPointerCapture(e.pointerId);
-          e.currentTarget.classList.add('dragging');
-        }}
-        onPointerMove={(e) => {
-          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          const r = shareAt(e.clientX);
-          if (r !== null) setSplitRatio(r, false);
-        }}
-        onPointerUp={(e) => {
-          if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-          e.currentTarget.releasePointerCapture(e.pointerId);
-          e.currentTarget.classList.remove('dragging');
-          setSplitRatio(getState().splitRatio);
-        }}
-        onDoubleClick={() => setSplitRatio(SPLIT_DEFAULT)}
-        onKeyDown={(e) => {
-          const step = e.key === 'ArrowLeft' ? -0.05 : e.key === 'ArrowRight' ? 0.05 : 0;
-          if (e.key === 'Home' || e.key === 'Enter') setSplitRatio(SPLIT_DEFAULT);
-          else if (step) setSplitRatio(getState().splitRatio + step);
-          else return;
-          e.preventDefault();
-        }}
-      />
-      <div className="editor-tabbar">
+      {divider && <Handle divider={divider} label={t('editorSplitResizeRow')} />}
+      <div className="editor-tabbar" data-group-part="tabs">
         <div className="editor-tabs">
           <Tabs
-            label={t('editorSplitRight')}
-            items={split.paths.map((path) => {
+            label={t('editorGroupN', { n })}
+            items={group.paths.map((path) => {
               const tab = tabs.find((x) => x.path === path);
               return {
                 value: path,
@@ -179,12 +401,14 @@ export function SideEditor({ split }: { split: EditorSplit }) {
                 closable: true,
               };
             })}
-            value={split.active}
-            onValueChange={activateSide}
-            onClose={closeSideTab}
+            value={group.active}
+            onValueChange={(path) => activateSide(id, path)}
+            onClose={(path) => closeSideTab(id, path)}
+            onReorder={(path, index) => moveSideTab(id, path, index)}
+            onDragOutside={tabDragOutside(id)}
             overflow="menu"
             activationMode="manual"
-            panelId={SIDE_PANEL}
+            panelId={panel}
             closeLabel={t('close')}
             moreLabel={t('edTabsMore')}
             dirtyLabel={t('edTabUnsaved')}
@@ -192,17 +416,30 @@ export function SideEditor({ split }: { split: EditorSplit }) {
         </div>
         <IconButton
           size="sm"
-          aria-label={t('editorCloseSide')}
+          aria-label={t('editorSplitRight')}
+          icon={<Icon name="columns" size={14} />}
+          onClick={() => splitEditor('right', group.active, id)}
+        />
+        <IconButton
+          size="sm"
+          aria-label={t('editorSplitDown')}
+          icon={<Icon name="rows" size={14} />}
+          onClick={() => splitEditor('down', group.active, id)}
+        />
+        <IconButton
+          size="sm"
+          aria-label={t('editorCloseGroup')}
           icon={<Icon name="x" size={14} />}
-          onClick={() => closeSide()}
+          onClick={() => closeSide(id)}
         />
       </div>
       <div
         className="editor-host"
         ref={host}
-        id={SIDE_PANEL}
+        id={panel}
+        data-group-part="body"
         role="tabpanel"
-        aria-label={tabs.find((x) => x.path === split.active)?.name}
+        aria-label={tabs.find((x) => x.path === group.active)?.name}
       />
     </div>
   );

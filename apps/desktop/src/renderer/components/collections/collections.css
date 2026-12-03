@@ -1,0 +1,205 @@
+@layer features {
+  /* Fase 2.3: the context collections panel (a tab of the editor area): the list on the left,
+     the collection being edited on the right (below the list when the tab is narrow). */
+  .collections-panel {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    height: 100%;
+    min-height: 0;
+    padding: var(--space-4);
+    /* room for the floating buttons of the editor area's corner */
+    padding-block-end: calc(var(--space-8) * 2);
+    overflow: auto;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  .col-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .col-title {
+    flex: 1;
+    min-width: 0;
+  }
+  .col-title h2 {
+    margin: 0;
+    font-size: var(--text-lg);
+    color: var(--fg-strong);
+  }
+  .col-title p,
+  .col-hint {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .col-error {
+    margin: 0;
+    color: var(--danger);
+    font-size: var(--text-sm);
+  }
+  .col-body {
+    display: grid;
+    grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+  @container (max-width: 640px) {
+    .col-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .col-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .col-list ul {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .col-loading {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .col-list-item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-0-5);
+    width: 100%;
+    min-height: var(--control-h-sm);
+    padding: var(--space-1-5) var(--space-2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--fg);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .col-list-item:hover:not(:disabled) {
+    background: var(--bg-2);
+  }
+  .col-list-item[aria-current='true'] {
+    border-color: var(--border);
+    background: var(--sel-soft);
+  }
+  .col-list-item:disabled {
+    cursor: default;
+    color: var(--fg-dim);
+  }
+  .col-list-item:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 1px;
+  }
+  .col-list-name {
+    overflow: hidden;
+    color: var(--fg-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .col-list-meta {
+    overflow: hidden;
+    font-size: var(--text-xs);
+    color: var(--fg-dim);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .col-editor {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-width: 0;
+    max-width: 760px;
+  }
+  .col-empty {
+    padding: var(--space-3);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .col-mention {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .col-mention code {
+    overflow-wrap: anywhere;
+  }
+  .col-sub {
+    margin: var(--space-2) 0 0;
+    font-size: var(--text-md);
+    color: var(--fg-strong);
+  }
+  .col-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .col-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    font-size: var(--text-sm);
+  }
+  .col-item-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .col-add {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+  .col-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .col-spacer {
+    flex: 1;
+  }
+  .col-dirty {
+    font-size: var(--text-sm);
+    color: var(--fg-dim);
+  }
+  .col-size {
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    font-size: var(--text-sm);
+  }
+  .col-size p {
+    margin: 0;
+  }
+  .col-size ul {
+    margin: var(--space-1) 0 0;
+    padding-inline-start: var(--space-4);
+    color: var(--fg-dim);
+  }
+}

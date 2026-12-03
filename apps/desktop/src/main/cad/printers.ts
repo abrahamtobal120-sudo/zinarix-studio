@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { BambuClient, normalizeBambuHost, normalizeBambuSerial } from './bambu.js';
 import {
   PRINTER_KINDS,
   type PrinterAction,
@@ -53,7 +54,7 @@ export function normalizePrinterUrl(raw: string): string {
   return u.toString().replace(/\/+$/, '');
 }
 
-/** File name the printer will show: safe characters, ends in .gcode. */
+/** File name the printer will show: safe characters, ends in .gcode (or .3mf for Bambu). */
 export function printerFileName(p: string): string {
   const b =
     // Both separators on every system: a Windows path can reach a Mac or Linux host as text.
@@ -62,7 +63,7 @@ export function printerFileName(p: string): string {
       .replace(/\s+/g, '_')
       .replace(/_+/g, '_')
       .slice(0, 120) || 'zinarix';
-  return /\.(gcode|gco|g|bgcode)$/i.test(b) ? b : `${b}.gcode`;
+  return /\.(gcode|gco|g|bgcode|3mf)$/i.test(b) ? b : `${b}.gcode`;
 }
 
 const num = (v: unknown): number | undefined =>
@@ -74,11 +75,33 @@ const temp = (o: unknown): Temp | undefined => {
 };
 
 export class PrinterClient {
+  private readonly bambu: BambuClient | null;
   constructor(
     private readonly cfg: PrinterConfig,
     private readonly key: string | null,
     private readonly fetchImpl: Fetch = fetch,
-  ) {}
+    /** Tests: other MQTT / FTP ports for a Bambu printer. */
+    bambuPorts: { mqttPort?: number; ftpPort?: number } = {},
+  ) {
+    this.bambu =
+      cfg.kind === 'bambu'
+        ? new BambuClient({
+            host: cfg.url,
+            serial: cfg.serial ?? '',
+            accessCode: key ?? '',
+            ...bambuPorts,
+          })
+        : null;
+  }
+
+  private needCode(): BambuClient {
+    if (!this.key)
+      throw new Error(
+        `Falta el código de acceso de ${this.cfg.name} (en la pantalla de la impresora: Ajustes → Red/WLAN).`,
+      );
+    if (!this.cfg.serial) throw new Error(`Falta el número de serie de ${this.cfg.name}.`);
+    return this.bambu!;
+  }
 
   private async call(path: string, init: RequestInit = {}, timeoutMs = 8000): Promise<Response> {
     const headers = new Headers(init.headers);
@@ -121,6 +144,7 @@ export class PrinterClient {
 
   async status(): Promise<PrinterStatus> {
     try {
+      if (this.bambu) return await this.needCode().status();
       return this.cfg.kind === 'octoprint' ? await this.octoStatus() : await this.moonStatus();
     } catch (e) {
       return {
@@ -156,11 +180,18 @@ export class PrinterClient {
       ? 'Desconectada de OctoPrint'
       : (printer.state?.text ?? job.state ?? '?');
     const c = num(job.progress?.completion);
+    // "Pausing" / "Resuming" are on the way (OctoPrint waits for the running command): still
+    // busy, not paused yet. A resume sent while pausing is ignored by OctoPrint, so "paused"
+    // must only mean really paused (found with a real OctoPrint, subfase 0C.4).
+    const js = job.state ?? '';
+    const known = Object.keys(flags).length > 0;
     return {
       online: !disconnected,
       state,
-      printing: !!flags.printing || /printing/i.test(job.state ?? ''),
-      paused: !!flags.paused || /paus/i.test(job.state ?? ''),
+      printing:
+        !!(flags.printing || flags.pausing || flags.resuming || flags.cancelling) ||
+        (!known && /^(printing|pausing|resuming|cancelling)/i.test(js)),
+      paused: known ? !!flags.paused : /^paused/i.test(js),
       ...(job.job?.file?.name ? { file: job.job.file.name } : {}),
       ...(c !== undefined ? { progress: c / 100 } : {}),
       ...(num(job.progress?.printTimeLeft) !== undefined
@@ -203,6 +234,7 @@ export class PrinterClient {
 
   /** Checks the address and the key: the version the printer software reports. */
   async test(): Promise<string> {
+    if (this.bambu) return this.needCode().test();
     if (this.cfg.kind === 'octoprint') {
       const v = (await this.json('/api/version')) as { server?: string; text?: string };
       if (!v.server && !v.text) throw new Error('Esa dirección no parece OctoPrint.');
@@ -219,6 +251,7 @@ export class PrinterClient {
 
   /** Uploads the G-code; `start` prints it right away. */
   async upload(name: string, data: Uint8Array, start: boolean): Promise<void> {
+    if (this.bambu) return this.needCode().upload(name, data, start);
     const form = new FormData();
     form.append(
       'file',
@@ -237,6 +270,7 @@ export class PrinterClient {
   }
 
   async control(action: PrinterAction): Promise<void> {
+    if (this.bambu) return this.needCode().control(action);
     if (this.cfg.kind === 'octoprint') {
       const body = action === 'cancel' ? { command: 'cancel' } : { command: 'pause', action };
       await this.json('/api/job', {
@@ -254,6 +288,7 @@ export class PrinterStore {
     private readonly file: string,
     private readonly secretFor: (id: string) => Secret,
     private readonly fetchImpl: Fetch = fetch,
+    private readonly bambuPorts: { mqttPort?: number; ftpPort?: number } = {},
   ) {}
 
   list(): (PrinterConfig & { hasKey: boolean })[] {
@@ -278,6 +313,7 @@ export class PrinterStore {
         name: String(p.name || p.url),
         kind: p.kind,
         url: p.url,
+        ...(p.kind === 'bambu' && typeof p.serial === 'string' ? { serial: p.serial } : {}),
         hasKey: !!this.secretFor(p.id).get(),
       }));
   }
@@ -287,7 +323,13 @@ export class PrinterStore {
     await writeFile(
       this.file,
       JSON.stringify(
-        list.map(({ id, name, kind, url }) => ({ id, name, kind, url })),
+        list.map(({ id, name, kind, url, serial }) => ({
+          id,
+          name,
+          kind,
+          url,
+          ...(kind === 'bambu' && serial ? { serial } : {}),
+        })),
         null,
         2,
       ),
@@ -314,14 +356,17 @@ export class PrinterStore {
     name: string;
     kind: PrinterKind;
     url: string;
+    serial?: string;
     key?: string;
   }): Promise<PrinterConfig> {
     if (!PRINTER_KINDS.includes(input.kind)) throw new Error('Tipo de impresora desconocido.');
-    const url = normalizePrinterUrl(input.url);
-    const name = input.name.trim().slice(0, 60) || new URL(url).host;
+    const bambu = input.kind === 'bambu';
+    const url = bambu ? normalizeBambuHost(input.url) : normalizePrinterUrl(input.url);
+    const serial = bambu ? normalizeBambuSerial(input.serial) : undefined;
+    const name = input.name.trim().slice(0, 60) || (bambu ? `Bambu ${url}` : new URL(url).host);
     const list = this.list().map(({ hasKey: _h, ...p }) => p);
     const id = input.id && list.some((p) => p.id === input.id) ? input.id : randomUUID();
-    const cfg: PrinterConfig = { id, name, kind: input.kind, url };
+    const cfg: PrinterConfig = { id, name, kind: input.kind, url, ...(serial ? { serial } : {}) };
     const i = list.findIndex((p) => p.id === id);
     if (i >= 0) list[i] = cfg;
     else list.push(cfg);
@@ -340,7 +385,7 @@ export class PrinterStore {
 
   client(idOrName: string): PrinterClient {
     const p = this.get(idOrName);
-    return new PrinterClient(p, this.secretFor(p.id).get(), this.fetchImpl);
+    return new PrinterClient(p, this.secretFor(p.id).get(), this.fetchImpl, this.bambuPorts);
   }
 }
 

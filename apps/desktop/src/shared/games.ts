@@ -5,6 +5,8 @@
  * project detection. No Node APIs here.
  */
 
+import { physicsTemplateFiles } from './gamePhysicsTemplate.js';
+
 // ───────────────────────── project.godot ─────────────────────────
 
 export interface GodotProjectInfo {
@@ -571,7 +573,8 @@ export type GameTemplate =
   | 'godot-empty'
   | 'web-canvas'
   | 'web-phaser'
-  | 'web-three';
+  | 'web-three'
+  | 'web-physics';
 
 export const GAME_TEMPLATES: { id: GameTemplate; engine: 'godot' | 'web' }[] = [
   { id: 'godot-platformer', engine: 'godot' },
@@ -581,6 +584,7 @@ export const GAME_TEMPLATES: { id: GameTemplate; engine: 'godot' | 'web' }[] = [
   { id: 'web-canvas', engine: 'web' },
   { id: 'web-phaser', engine: 'web' },
   { id: 'web-three', engine: 'web' },
+  { id: 'web-physics', engine: 'web' },
 ];
 
 export function isGameTemplate(t: unknown): t is GameTemplate {
@@ -1147,6 +1151,8 @@ window.juego = new Phaser.Game({
 `,
         'README.md': `# ${name}\n\nJuego web 2D con Phaser 4 (copiado en \`lib/phaser.min.js\`, licencia MIT, funciona sin internet). Ábrelo con un servidor local (en Zinarix: Más → Juegos → Jugar). Documentación: https://docs.phaser.io\n`,
       };
+    case 'web-physics':
+      return physicsTemplateFiles(name);
     case 'web-three':
       return {
         'index.html': `<!doctype html>

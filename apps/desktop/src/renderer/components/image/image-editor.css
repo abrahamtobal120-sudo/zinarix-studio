@@ -247,4 +247,102 @@
     flex: 1;
     min-width: 80px;
   }
+  /* Fase 1C: the zone an AI edit may change, painted over the preview. */
+  .ie-mask-wrap {
+    position: absolute;
+    inset: 0;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .ie-mask-wrap.on {
+    pointer-events: auto;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .ie-mask {
+    display: block;
+  }
+  /* Fase 1D: moving the chosen layer, and its outline. */
+  .ie-layer-move {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: move;
+    touch-action: none;
+  }
+  .ie-layer-box {
+    position: absolute;
+    outline: 1px dashed var(--accent);
+    outline-offset: -1px;
+    box-shadow: 0 0 0 1px var(--black);
+    pointer-events: none;
+  }
+  .ie-layer-list {
+    list-style: none;
+    margin: 0 0 var(--space-1-5);
+    padding: var(--space-0-5);
+    max-height: 190px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xs);
+  }
+  .ie-layer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: var(--target-min);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-xs);
+    cursor: pointer;
+  }
+  .ie-layer:hover {
+    background: var(--hover);
+  }
+  .ie-layer.on {
+    background: var(--bg-3);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .ie-layer.hidden .ie-layer-name {
+    color: var(--fg-dim);
+    text-decoration: line-through;
+  }
+  .ie-layer.base .ie-layer-name {
+    font-style: italic;
+  }
+  .ie-layer-pick {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    min-height: var(--target-min);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  /* The row draws the hover; the old rule for loose buttons (02-app.css) would paint this
+     one grey on top, under its dim text (axe color-contrast). */
+  .ie-layer-pick:hover,
+  .ie-layer-pick:active {
+    background: none;
+    transform: none;
+  }
+  .ie-layer-pick:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 1px;
+  }
+  .ie-layer-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ie-layer-props .ui-input:not([type='range']) {
+    width: 100%;
+  }
 }

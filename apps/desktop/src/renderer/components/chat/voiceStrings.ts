@@ -1,0 +1,76 @@
+import { lang } from '../../i18n';
+
+/** Strings of "Hablar con el agente" (3.2a). */
+const es = {
+  start: 'Hablar',
+  hint: 'Conversación por voz con el agente. El micrófono queda abierto hasta que la termines.',
+  stop: 'Terminar la conversación',
+  region: 'Conversación por voz',
+  micOpen: 'Micrófono abierto',
+  connecting: 'Conectando…',
+  listening: 'Te escucho',
+  hearing: 'Oyendo…',
+  thinking: 'Pensando…',
+  working: 'El agente está trabajando…',
+  speaking: 'Hablando…',
+  confirming: 'Esperando tu «sí» o «no»…',
+  interruptHint: 'Habla para interrumpir',
+  level: 'Nivel del micrófono',
+  you: 'Tú',
+  ai: 'Zinarix',
+  started: 'Conversación por voz encendida con {b}. El micrófono está abierto.',
+  ended: 'Conversación por voz terminada. El micrófono está cerrado.',
+  failed: 'No se pudo hablar con el agente: {e}',
+  denied:
+    'Zinarix no tiene permiso para usar el micrófono. Revísalo en la configuración de privacidad del sistema.',
+  noMic: 'No se pudo abrir el micrófono: {e}',
+  busy: 'El agente todavía está trabajando en el pedido anterior. Espera a que termine.',
+  noAnswer: 'El agente no respondió.',
+  decided: 'Aprobación respondida por voz: {d}.',
+  dApprove: 'sí',
+  dAlways: 'siempre',
+  dDeny: 'no',
+  stopped: 'Detuviste al agente por voz.',
+  cloud: 'Tu voz va al proveedor',
+  local: 'Tu voz no sale del equipo',
+  keys: 'Esc termina',
+};
+
+const en: Record<keyof typeof es, string> = {
+  start: 'Talk',
+  hint: 'Voice conversation with the agent. The microphone stays on until you end it.',
+  stop: 'End the conversation',
+  region: 'Voice conversation',
+  micOpen: 'Microphone on',
+  connecting: 'Connecting…',
+  listening: 'Listening',
+  hearing: 'Hearing you…',
+  thinking: 'Thinking…',
+  working: 'The agent is working…',
+  speaking: 'Speaking…',
+  confirming: 'Waiting for your "yes" or "no"…',
+  interruptHint: 'Speak to interrupt',
+  level: 'Microphone level',
+  you: 'You',
+  ai: 'Zinarix',
+  started: 'Voice conversation on with {b}. The microphone is on.',
+  ended: 'Voice conversation ended. The microphone is off.',
+  failed: 'Could not talk with the agent: {e}',
+  denied: 'Zinarix may not use the microphone. Check the privacy settings of your system.',
+  noMic: 'Could not open the microphone: {e}',
+  busy: 'The agent is still working on the previous request. Wait until it finishes.',
+  noAnswer: 'The agent did not answer.',
+  decided: 'Approval answered by voice: {d}.',
+  dApprove: 'yes',
+  dAlways: 'always',
+  dDeny: 'no',
+  stopped: 'You stopped the agent by voice.',
+  cloud: 'Your voice goes to the provider',
+  local: 'Your voice stays on this PC',
+  keys: 'Esc ends it',
+};
+
+export function tvoice(key: keyof typeof es, vars: Record<string, string | number> = {}): string {
+  const s = (lang === 'en' ? en : es)[key];
+  return s.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+}

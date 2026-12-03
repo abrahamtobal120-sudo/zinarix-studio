@@ -7,6 +7,7 @@ import { redact } from '@omni/security';
 import { registerAgent } from './commands/agent.js';
 import { registerAsk } from './commands/ask.js';
 import { registerAuth } from './commands/auth.js';
+import { registerMcp } from './commands/mcp.js';
 import { registerCompletion } from './commands/completion.js';
 import { registerMisc } from './commands/misc.js';
 import { registerModels } from './commands/models.js';
@@ -49,6 +50,7 @@ export function buildProgram(): Command {
   registerAsk(program);
   registerAgent(program);
   registerReview(program);
+  registerMcp(program);
 
   program
     .command('chat')

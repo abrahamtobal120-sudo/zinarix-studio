@@ -9,6 +9,12 @@ import {
   type IntegrationId,
   type IntegrationStatus,
 } from '../../shared/integrations.js';
+import {
+  AI_SEARCH_PROVIDERS,
+  LOCAL_ONLY_NOTE,
+  isWebSearchId,
+  webSearchAllowed,
+} from '../../shared/webSearch.js';
 import type { GoogleAuth } from '../mail/googleMail.js';
 import { TokenStore } from '../token-store.js';
 import {
@@ -133,6 +139,20 @@ export function checkOptionalKeys(id: IntegrationId, next: Record<string, string
           'La dirección de Home Assistant debe ser http(s)://equipo:puerto, p. ej. http://homeassistant.local:8123',
         );
       return;
+    case 'searxng':
+      trim('address');
+      if (!/^https?:\/\/[\w.:[\]-]+(\/[\w./~-]*)?$/i.test(next.address ?? ''))
+        throw new Error(
+          'La dirección de SearXNG debe ser http(s)://equipo:puerto, p. ej. http://localhost:8888',
+        );
+      return;
+    case 'aisearch':
+      if (next.provider) next.provider = next.provider.toLowerCase();
+      if (next.provider && !(AI_SEARCH_PROVIDERS as readonly string[]).includes(next.provider))
+        throw new Error('El proveedor debe ser perplexity, gemini u openai (o vacío).');
+      if (next.model && !/^[\w.:-]{1,80}$/.test(next.model))
+        throw new Error('El modelo no es válido.');
+      return;
     case 'upstash':
       if (!/^https:\/\/[\w-]+\.upstash\.io$/i.test(next.url ?? ''))
         throw new Error('La REST URL de Upstash es https://<nombre>.upstash.io');
@@ -224,7 +244,10 @@ export class OptionalIntegrations {
   private readonly sheets: TokenStore;
   private readonly ml: TokenStore;
   private pkce: { verifier: string; state: string } | null = null;
-  private activeCache: { at: number; map: Map<IntegrationId, boolean> } | null = null;
+  private activeCache: { at: number; local: boolean; map: Map<IntegrationId, boolean> } | null =
+    null;
+  /** The 100 % local mode (main sets it): every search service but SearXNG stays off. */
+  localOnly: () => boolean = () => false;
 
   constructor(
     dir: string,
@@ -272,6 +295,8 @@ export class OptionalIntegrations {
       ...(info.options?.length ? { options: this.settings.options(s.id) } : {}),
     };
     if (enabledByDefault(info)) return out;
+    if (isWebSearchId(s.id) && !webSearchAllowed(s.id, this.localOnly()))
+      return { ...out, connected: false, detail: LOCAL_ONLY_NOTE };
     const bins = CLI_OF[s.id];
     if (bins) {
       const found = bins.map((b) => findCli(b)).find(Boolean);
@@ -314,9 +339,11 @@ export class OptionalIntegrations {
   /** On AND connected: the agent sees the service's tools (cached a few seconds). */
   active(id: IntegrationId, status: () => IntegrationStatus[]): boolean {
     const now = Date.now();
-    if (!this.activeCache || now - this.activeCache.at > 5_000)
+    const local = this.localOnly();
+    if (!this.activeCache || now - this.activeCache.at > 5_000 || this.activeCache.local !== local)
       this.activeCache = {
         at: now,
+        local,
         map: new Map(status().map((s) => [s.id, s.enabled === true && s.connected])),
       };
     return this.activeCache.map.get(id) ?? false;

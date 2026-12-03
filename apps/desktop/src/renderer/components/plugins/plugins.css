@@ -1,0 +1,265 @@
+@layer features {
+  /* 4.3a: Settings → Plugins. */
+  .plugins {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .plugins p {
+    margin: 0;
+  }
+  .plugins-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .plugin {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    padding: var(--space-2) var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .plugin-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .plugin-name {
+    overflow-wrap: anywhere;
+  }
+  .plugin-buttons {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .plugin-desc {
+    overflow-wrap: anywhere;
+  }
+  .plugin-contents {
+    margin: 0;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--space-3);
+    row-gap: 2px;
+  }
+  .plugin-contents > div {
+    display: contents;
+  }
+  .plugin-contents dt {
+    color: var(--fg-dim);
+  }
+  .plugin-contents dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .plugin-err {
+    color: var(--danger);
+  }
+  .plugin-warn {
+    color: var(--warn);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  /* 4.3b: the plugin store. */
+  .store {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .store p {
+    margin: 0;
+  }
+  .store-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .store-search {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .store-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .store-signed {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--fg-dim);
+  }
+  .store-meta-err {
+    overflow-wrap: anywhere;
+  }
+  .store-meta-buttons {
+    margin-left: auto;
+    display: flex;
+    gap: var(--space-1);
+  }
+  .store-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .store-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    padding: var(--space-2) var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .store-runs {
+    overflow-wrap: anywhere;
+  }
+  .store-actions,
+  .store-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+  }
+  .store-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    border-top: 1px solid var(--border);
+    padding-top: var(--space-2);
+    margin-top: var(--space-1);
+  }
+  .store-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .store-field > input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .store-note {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  /* 4.3c: the review of a plugin (security, context cost, bench). */
+  .review-install {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-2);
+    padding: var(--space-2) var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .review-install h4,
+  .review h4 {
+    margin: 0;
+  }
+  .review {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    border-left: 3px solid var(--border);
+    padding-left: var(--space-2);
+  }
+  .review-medium {
+    border-left-color: var(--warn);
+  }
+  .review-high {
+    border-left-color: var(--danger);
+  }
+  .review p {
+    margin: 0;
+  }
+  .review-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .review-block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .review-block h4 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--fg-dim);
+  }
+  .review-commands,
+  .review-findings {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .review-commands li {
+    display: flex;
+    flex-direction: column;
+  }
+  .review-commands code,
+  .review-excerpt,
+  .review-bench code {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .review-finding {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .review-finding-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .review-excerpt {
+    color: var(--fg-dim);
+    background: var(--bg-3);
+    border-radius: var(--radius-xs);
+    padding: 1px var(--space-1);
+    margin-top: 2px;
+    white-space: pre-wrap;
+  }
+  .review-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .review-bench {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    background: var(--bg-3);
+    border-radius: var(--radius-xs);
+    padding: var(--space-1) var(--space-2);
+  }
+  .review-bench code {
+    flex: 1;
+    min-width: 0;
+  }
+  .plugin-cost {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    flex-wrap: wrap;
+  }
+}

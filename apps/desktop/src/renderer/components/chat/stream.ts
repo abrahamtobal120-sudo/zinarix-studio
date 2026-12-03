@@ -32,6 +32,8 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
       return (turn) => ({ ...turn, reasoning: (turn.reasoning ?? '') + e.delta });
     case 'notice':
       return (turn) => ({ ...turn, notices: [...(turn.notices ?? []), e.message] });
+    case 'progress':
+      return (turn) => ({ ...turn, progress: [...(turn.progress ?? []), e.text] });
     case 'tool_call':
       return (turn) => ({
         ...turn,
@@ -44,6 +46,7 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
             args: e.args,
             ...(e.agent ? { agent: e.agent } : {}),
             status: 'running',
+            startedAt: Date.now(),
           },
         ],
       });
@@ -56,7 +59,10 @@ export function eventUpdate(e: ChatEventView, meta: (c: CostEvent) => string): T
         ...s,
         status: e.ok ? 'ok' : 'error',
         summary: e.summary,
+        endedAt: Date.now(),
       }));
+    case 'tool_app':
+      return stepUpdate(e.id, (s) => ({ ...s, app: e.app }));
     case 'cost':
       return (turn) => ({ ...turn, meta: meta(e) });
     case 'error':

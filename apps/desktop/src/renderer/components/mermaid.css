@@ -1,0 +1,50 @@
+@layer features {
+  /* Mermaid diagrams in Markdown (Fase 2.2a); the frame is the .code-block of chat/turns.css. */
+  .mmd-block {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+  .mmd-svg {
+    padding: var(--space-3);
+    background: var(--bg);
+    overflow: auto;
+    max-height: 70vh;
+    text-align: center;
+  }
+  .mmd-svg[hidden] {
+    display: none;
+  }
+  /* Mermaid sets max-width to the drawing's own width: it never grows past it, only shrinks. */
+  .mmd-svg > svg {
+    height: auto;
+    max-width: 100%;
+  }
+  .mmd-drawing {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    color: var(--fg-dim);
+    font-size: var(--text-sm);
+    min-height: 64px;
+  }
+  .mmd-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    color: var(--danger);
+    font-size: var(--text-sm);
+    border-bottom: 1px solid var(--border);
+  }
+  .mmd-error > pre {
+    flex: 1 0 100%;
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--fg);
+  }
+}

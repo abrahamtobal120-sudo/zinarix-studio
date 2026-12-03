@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "stripe-docs": { "url": "https://mcp.stripe.example/mcp" }
+  }
+}

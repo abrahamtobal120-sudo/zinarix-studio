@@ -1,0 +1,11 @@
+<keymap version="1" name="Mio" parent="$default">
+  <action id="GotoFile">
+    <keyboard-shortcut first-keystroke="ctrl shift N" />
+  </action>
+  <action id="ActivateTerminalToolWindow">
+    <keyboard-shortcut first-keystroke="alt F12" />
+  </action>
+  <action id="EditorDuplicate">
+    <keyboard-shortcut first-keystroke="ctrl D" />
+  </action>
+</keymap>

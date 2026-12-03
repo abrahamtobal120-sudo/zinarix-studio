@@ -13,6 +13,7 @@ import { analyzeMesh, parseObj, parseOff, parseStl, type MeshReport } from '../.
 import { MeshViewer, type ViewName } from './meshViewer';
 import { BEDS, PrintCheck } from './PrintCheck';
 import { SliceBox } from './SliceBox';
+import { SendBox } from './Printers';
 import { ViewTools } from './ViewTools';
 import { SLICEABLE } from '../../../shared/slicer';
 import { tc } from './cadStrings';
@@ -221,6 +222,13 @@ export function ModelView({ path }: { path: string }) {
             <section className="cad-sec">
               <div className="cad-sec-head static">{tc('slice')}</div>
               <SliceBox path={path} />
+            </section>
+          )}
+          {/\.3mf$/i.test(path) && (
+            // Subfase 0C.6: a plate sliced in Bambu Studio / OrcaSlicer (.gcode.3mf) prints as is.
+            <section className="cad-sec">
+              <div className="cad-sec-head static">{tc('sendBambu')}</div>
+              <SendBox path={path} />
             </section>
           )}
         </div>

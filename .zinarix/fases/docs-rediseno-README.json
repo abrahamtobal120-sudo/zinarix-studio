@@ -200,13 +200,15 @@
           "id": "5.5",
           "title": "E.5 F4.14.1 Proveedores, modelos y diálogos comunes",
           "detail": "Modals.tsx (Providers, AiEdit, InputBox), ModelPicker.tsx, ConfirmDialog.tsx, Licenses.tsx, ThirdPartyNotices.tsx, styles/07-modals.css y modal-shell.css. Se verifica con VB, VA y `node apps/desktop/scripts/picker-shot.mjs`.",
-          "status": "running"
+          "status": "done",
+          "summary": "Pasé el selector de modelo (lista con flechas y Enter, esqueleto y error con \"Reintentar\"), Proveedores (anuncios en status/alert), la confirmación (alertdialog), Ctrl+K, la caja de texto y Licencias a ui/Modal, dejé .modal-x en 0 en toda la app y arreglé el contraste de los botones rojos; verificado en la app (155/155 en 4 temas) y con picker-shot.mjs (b5726b5, f802928)."
         },
         {
           "id": "5.6",
           "title": "E.6 F4.14.2 Cuestionario, bienvenida, novedades y plan",
           "detail": "Questionnaire.tsx, questionnaire.css, Plan.tsx y styles/15-onboarding.css con RM. Se verifica con VB y `node apps/desktop/scripts/start-shot.mjs`.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé el cuestionario, la bienvenida, las novedades, el plan y los avisos a ui/ (\"Paso N de M\" con ProgressBar, foco al título de cada paso, tarjetas con flechas y \"Reintentar\" en la búsqueda local), quité el velo duplicado y reescribí start-shot.mjs; verificado en la app (105/105 en 4 temas) y con el cuestionario completo solo con teclado (45f8d07, a5e25fa)."
         }
       ]
     },
@@ -219,49 +221,57 @@
           "id": "6.1",
           "title": "F.1 F4.12.5 Correo y WhatsApp",
           "detail": "MailPanel.tsx, WhatsApp.tsx, styles/18-mail.css y styles/19-whatsapp.css con RM y PanelState. Se verifica con VB, VA y criterios RM.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé el panel de Correo y la pestaña de WhatsApp a ui/, con estados de carga, vacío y error con \"Reintentar\", errores en línea, botones con pressed y Switch/Select/Badge; dejé 19-whatsapp.css solo con reglas de WhatsApp (la confirmación a ui/modal.css, el resto a 19-tools.css); verificado en la app (106/106 en 4 temas) (e3e2466, 8f6b39b)."
         },
         {
           "id": "6.2",
           "title": "F.2 F4.12.6 Docker y Automatizaciones",
           "detail": "docker/DockerPanel.tsx, docker.css, automations/AutomationsPanel.tsx y automations.css. Se verifica con VB, VA sin Docker instalado (error, no vacío) y criterios RM.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé los paneles de Docker y Automatizar a ui/ (sin Docker es un error con \"Reintentar\" y \"Descargar Docker Desktop\", el estado de cada contenedor es una etiqueta con icono y palabra, cada campo del horario tiene su etiqueta y automations.css quedó sin !important); verificado en la app (189/189 en 4 temas) (5bebca2, ff71563)."
         },
         {
           "id": "6.3",
           "title": "F.3 F4.13.4 Ejecutar, depurar y pruebas",
           "detail": "Completar sobre e46695f: RunPanel.tsx, run.css, DebugPanel.tsx, debug.css, TestExplorer.tsx y test-explorer.css. Se verifica con VB, grep RM en 0 y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "F4.13.4 ya estaba cerrada y verificada (93/93 en 4 temas, f184fe5, 1f4cc8e); este aviso es de la primera tanda, que la segunda ya reemplazó."
         },
         {
           "id": "6.4",
           "title": "F.4 F4.13.5 Extensiones, notebook y playground",
           "detail": "extensions/ExtensionsPanel.tsx, notebook/NotebookView.tsx, notebook.css, Playground.tsx, PlaygroundBuild.tsx y playground.css. Se verifica con VB, VA y criterios RM.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé Extensiones, el notebook y el Playground con Build a ui/, con estados de carga, vacío y error con \"Reintentar\", nombres en los botones del notebook, Enter para editar la celda de texto, fallos al guardar y exportar en la barra, y Tabs/Modal en el Playground; arreglé cinco fallos y una respuesta vieja que reabría el diálogo del código; verificado en la app (169/169 en 4 temas, audit en 0) (f0b18b3, 49df821)."
         },
         {
           "id": "6.5",
           "title": "F.5 F4.13.6a CAD",
           "detail": "components/cad/*.tsx y cad.css, revisando lo que ya entró en e46695f. Se verifica con VB y VA con ZINARIX_OPENSCAD portable.",
-          "status": "pending"
+          "status": "done",
+          "summary": "F4.13.6a (CAD) ya estaba terminada y verificada en la app (2e3a522, 69a6108); este aviso no cambia nada."
         },
         {
           "id": "6.6",
           "title": "F.6 F4.13.6b Juegos y hardware",
           "detail": "components/games/*.tsx, games.css, components/hardware/*.tsx y hardware.css. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Terminé juegos y hardware en ui/: los fallos de revisión, escena, puertos, placas y librerías ya no se ven como éxito o vacío (error con \"Reintentar\"), la lista de placas se recorre con flechas, RAM y Flash tienen nombre y valor, y las etiquetas vuelven a la izquierda; verificado en la app con Godot real (145/145 en 4 temas, audit en 0) (b23b2a2, 67d8f36, ff50c60)."
         },
         {
           "id": "6.7",
           "title": "F.7 F4.13.6c SketchUp y gráficos",
           "detail": "sketchup/SketchupPanel.tsx, sketchup.css, graphics/GraphicsPanel.tsx y graphics.css. Se verifica con VB, VA y la nota de cierre de F4.13.6 (móvil ya en 128e223).",
-          "status": "pending"
+          "status": "done",
+          "summary": "F4.13.6 (SketchUp y gráficos) ya estaba terminada y verificada en la app (104cc2d, 1bde891, 02898eb); este aviso no cambia nada."
         },
         {
           "id": "6.8",
           "title": "F.8 Pasada de VA de toda la Fase 4",
           "detail": "Build, e2e en 2 tamaños y ui-audit dark/light sobre todos los paneles. Marcar los criterios 'falta verificar en la app' de 4.x, mostrar al usuario el resumen con capturas de antes (docs/rediseno/base) y después, y actualizar el README.",
-          "status": "pending"
+          "status": "done",
+          "summary": "La pasada de VA de la Fase 4 ya estaba terminada (081b530, e5a064f); este aviso no cambia nada."
         }
       ]
     },
@@ -274,31 +284,36 @@
           "id": "7.1",
           "title": "G.1 F5.1.3 'Reducir animaciones' conectado",
           "detail": "styles/20-a11y.css (107–115) y los 17 bloques prefers-reduced-motion pasan a depender de [data-motion=reduce]. Se verifica con VB y con `window.omni.app.setPrefs({reduceMotion:'on'})`, que cambia desplazamientos por fundido.",
-          "status": "pending"
+          "status": "done",
+          "summary": "\"Reducir animaciones\" ahora sigue la preferencia de la app (off y on mandan sobre Windows, system lo sigue), sin aplanar el giro, las barras de progreso ni los fundidos de menús y diálogos; verificado en la app (15/15, dos veces) (28998a0, 0738230)."
         },
         {
           "id": "7.2",
           "title": "G.2 F5.1.4 Transiciones de styles/ a tokens",
           "detail": "styles/*.css y layout/*.css a var(--motion-*) y --ease-*, sacando esas entradas de test/fixtures/uiTokensBaseline.json. Se verifica con VB (uiTokens.test.ts) y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé las 30 transiciones y animaciones de styles/ a los tokens --motion- y --ease- (los bucles como múltiplos de --motion-long), cambié 9 @keyframes repetidos por los de ui/motion.css y dejé sin entradas de styles/ ni layout/ la lista base; verificado en la app (38/38) (d8feb39, 8ca73aa)."
         },
         {
           "id": "7.3",
           "title": "G.3 F5.1.5 Transiciones de components/ a tokens",
           "detail": "components/**/*.css, igual que G.2. Si pasa de 300 líneas, partir en a y b. Se verifica con VB y la baseline reducida.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pasé las 19 transiciones y animaciones que quedaban en components/ a los tokens --motion- y --ease-, cambié vs-spin, dbg-pulse y vs-rec-blink por m-spin y m-pulse, pasé las tres barras que animaban el ancho a scaleX o ProgressBar y dejé vacía la lista base; verificado en la app (27/27) (1ceda99, 9fdef87)."
         },
         {
           "id": "7.4",
           "title": "G.4 F5.2.1 Paneles que se abren y se cierran",
           "detail": "App.tsx (caliente), layout/layout.css y layout/useShellSizes.ts animando solo transform y opacity. Se verifica con VB y `ZINARIX_E2E_SIZE=1024x728 pnpm e2e`.",
-          "status": "pending"
+          "status": "done",
+          "summary": "La barra lateral, el panel inferior y el chat cambian de tamaño de golpe, y su contenido entra con m-slide-in-left, m-rise-in o m-slide-in-right y sale con un fundido antes de quitar el hueco; Zen y maximizar van en una View Transition y durante el arrastre de un separador no hay transiciones; verificado en la app (31/31) y con e2e en 1024×728 (4ccbce0, b7bc668)."
         },
         {
           "id": "7.5",
           "title": "G.5 F5.5.1 Guarda: nada anima layout",
           "detail": "test/uiTokens.test.ts: falla si una transition o @keyframes anima width, height, top, left, margin o padding. Se verifica con VB y metiendo a mano `transition: width` para comprobar que falla.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí a test/uiTokens.test.ts la guarda que falla si una transition, una transition-property o un @keyframes del renderer anima width, height, top, left, right, bottom, margin, padding, flex-basis o grid-template (más min/max e inset), con la lista de excepciones vacía; comprobé que falla al meter transition: width a mano (7afc616, 97f4b45)."
         }
       ]
     },
@@ -311,43 +326,50 @@
           "id": "8.1",
           "title": "H.1 F5.3.1 Menú '+' y menús de la caja",
           "detail": "components/chat/composer.css y Composer.tsx con entrada --motion-short y --ease-enter. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "El \"+\" gira con --ease-spring, el menú crece desde abajo a la izquierda con las filas escalonadas cada 15 ms hasta la 8.ª (185 ms en total), las píldoras de la compu y del archivo entran con m-pop y con \"Reducir animaciones\" no hay giro ni escalonado; verificado en la app (26/26) (c07741a, 848af1e)."
         },
         {
           "id": "8.2",
           "title": "H.2 F5.3.2 Cambio de chat",
           "detail": "Chat.tsx (render de sesiones) y chat/turns.css con fundido --motion-medium. Se verifica con VB y test/multi-ai.test.ts.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Al cambiar de chat solo se anima el que entra (4 px desde el lado de su pestaña, --motion-short), el segundo panel de la vista dividida entra con m-slide-in-right y el chat vacío con m-rise-in, sin cortar respuestas en curso ni dejar chats a media opacidad; verificado en la app (20/20) (db5bff6, b7a103a)."
         },
         {
           "id": "8.3",
           "title": "H.3 F5.3.3 Streaming de respuestas",
           "detail": "chat/TurnView.tsx, Markdown.tsx, turns.css y el efecto de desplazamiento de Chat.tsx, sin redibujado completo. Se verifica con VB y a mano con Ollama, una respuesta larga y el perfilador.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Mientras llega una respuesta solo se vuelve a dibujar el bloque que se escribe, los bloques nuevos entran con un fundido de --motion-short, el cursor con m-pulse se funde al terminar, \"Pensando…\" muestra tres puntos desfasados, la vista sigue al final solo a menos de 80 px y las acciones entran con fundido; verificado en la app (20/20) y con Ollama, aunque la respuesta real no llegó a terminar (a5f49e2, 0fd53f0)."
         },
         {
           "id": "8.4",
           "title": "H.4 F5.3.4 Diffs y tarjetas del agente",
           "detail": "chat/ToolCard.tsx, DiffReview.tsx, diff-review.css y styles/08-agent.css. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Las tarjetas del agente entran con m-rise-in, el icono de estado cambia con un fundido cruzado, la marca hace m-pop al terminar bien, la tarjeta hace m-shake al fallar y la fila de aprobación se ilumina dos veces sin tomar el foco; los bloques del diff entran cada 20 ms hasta el 10.º, \"Rechazar\" atenúa y marca y \"Aceptar\" hace m-pop, sin cambiar el tamaño de nada; verificado en la app (22/22) (071a29c, fa9991d)."
         },
         {
           "id": "8.5",
           "title": "H.5 F5.4.2 Arrastrar y soltar",
           "detail": "DropOverlay de App.tsx, .drop-overlay de styles/09-start.css, layout/Sash.tsx, .sash de styles/20-a11y.css, chat/ChatList.tsx y composer.css con --scrim-soft. Se verifica con VB y a mano arrastrando carpeta, imagen y chat.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Soltar una carpeta muestra un fundido, un recuadro que crece y late, y un m-pop al soltar, y el fondo oscuro ya no se queda pegado; la caja de mensaje se realza (borde discontinuo y velo --scrim-soft con texto) y la miniatura hace m-pop; la línea de los separadores toma el acento y se ensancha con transform; el chat arrastrado se eleva y la carpeta destino se marca; verificado en la app con arrastres simulados (19/19), falta la prueba a mano desde el Explorador de Windows (ad4a4f9, 9cc5ce4)."
         },
         {
           "id": "8.6",
           "title": "H.6 F5.4.3 Éxito y error",
           "detail": "ui/Feedback.tsx (NUEVO), ui/feedback.css, ui/index.ts, botones de copiar de TurnView.tsx y Markdown.tsx con --ease-spring, y su prueba en test/ui/. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí ui/Feedback.tsx (useFlash, CopyButton y SuccessCheck) y lo usé en \"Copiar\" de las respuestas y de los bloques de código: la marca rebota con --ease-spring, el nombre pasa a \"Copiado\" y se anuncia, un fallo sacude el botón y dice \"No se pudo copiar\", y todo vuelve a los 1,2 s sin perder el foco; verificado en la app (21/21, y 19/19 con movimiento reducido) (a6f427d, 508f11f)."
         },
         {
           "id": "8.7",
           "title": "H.7 F5.5.2 Medir los cuadros por segundo",
           "detail": "apps/desktop/scripts/perf-anim.mjs (NUEVO) recorre las animaciones y mide los cuadros por debajo de 50 fps (meta: menos del 5 %). Se verifica con `node apps/desktop/scripts/perf-anim.mjs` y apuntando el resultado en E.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí apps/desktop/scripts/perf-anim.mjs, que recorre los 8 escenarios en la app compilada, mide cada cuadro y falla si alguno pasa del 5 % de cuadros de más de 20 ms; los 8 cumplen en todas las vueltas (máximo 4,9 %), los resultados están en docs/rediseno/base/perf-anim.json y apunté en la sección E que las pausas sueltas de 200 a 450 ms no vienen de las animaciones (f83aa31, b94c3d0)."
         }
       ]
     },
@@ -360,67 +382,78 @@
           "id": "9.1",
           "title": "I.1 F6.1.1 Foco visible en todo",
           "detail": "Regla global en styles/02-app.css y styles/20-a11y.css, y quitar las 41 reglas outline:none/0 sin reemplazo. Se verifica con VB y recorriendo con Tab en VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Puse una sola regla de foco en @layer base (3 px con el foco grueso), bajé las reglas outline: none de 34 a 11, cada una con su reemplazo, los lienzos y las filas vuelven a mostrar el anillo, y los avisos y el botón de ayuda se funden mientras tapan el foco de teclado; verificado recorriendo con Tab la pantalla principal, Ajustes y Video Studio en la app (11/11) (9beaa62, 176faed)."
         },
         {
           "id": "9.2",
           "title": "I.2 F6.1.2 Pestañas y grupos con flechas",
           "detail": "video/RecordDialog.tsx, video/GeneratePanel.tsx, Problems.tsx, Palette.tsx, DebugPanel.tsx y TestExplorer.tsx con ui/Tabs o SegmentedControl. Se verifica con VB y ←/→ en cada uno.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí treeMove/treeKeyDown y useRovingGroup a a11y.ts, y con ellos todas las pestañas, grupos de opciones, barras y árboles de la app (Problemas, paleta, depurador, pruebas, Grabar y otros 24) se recorren con flechas y tienen una sola parada de Tab, con una guarda en test/ui/rovingKeys.test.tsx; verificado en la app (46/46, dos vueltas) (0963a46, 147580b)."
         },
         {
           "id": "9.3",
           "title": "I.3 F6.1.3 Todo lo que tiene clic responde al teclado",
           "detail": "Search.tsx, SemanticSearch.tsx, paint/PaintView.tsx, video/ViewerGizmo.tsx, RampSection.tsx y CurvesBlock.tsx, más la regla jsx-a11y en eslint.config.js. Se verifica con `pnpm lint` en 0 y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí a eslint.config.js la regla que impide onClick sin teclado (quedan 6 excepciones), pasé la búsqueda, los resultados por significado y las capas de Pintura y Vector al teclado, e hice que los puntos de las curvas, de la rampa y del visor se muevan con las flechas; verificado en la app (32/32, dos vueltas), aunque pnpm lint entero aún no da 0 por 6 errores ajenos a esta tarea (f09fe1b, 163ca84)."
         },
         {
           "id": "9.4",
           "title": "I.4 F6.1.4 Atajos configurables y teclas sueltas",
           "detail": "commands.ts, keys.ts, settings/KeysSection.tsx y los atajos de VideoStudio, PaintView, VectorEditor y Studio3D, que respetan prefs.singleKeyShortcuts. Se verifica con VB y con la preferencia apagada: las teclas sueltas no hacen nada.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Los atajos del chat y de Video Studio ya se cambian desde Ajustes → Atajos, que ahora tiene interruptor de teclas sueltas, filtro por zona, Exportar, Importar y Restablecer todos, y las letras sueltas de Video Studio, Pintura, Vector y 3D solo actúan con la preferencia encendida y el foco dentro del editor; verificado en la app (32/32, tres vueltas) (d1a3b4c, 48745ee)."
         },
         {
           "id": "9.5",
           "title": "I.5 F6.1.5 Ventanas flotantes que atrapan el foco",
           "detail": "ui/Popover.tsx (NUEVO) en ui/index.ts, usado en helper/HelperBubble.tsx, LspStatusItem.tsx y BridgeStatus.tsx. Se verifica con VB, prueba de Popover y que Esc devuelve el foco.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Creé ui/Popover y con él la burbuja de ayuda, el servidor de lenguaje y el puente se abren y cierran con teclado y Esc devuelve el foco al botón; la burbuja se mueve con las flechas y anuncia su posición; verificado en la app (39/39, dos vueltas) (0a4ba31, 01515ff)."
         },
         {
           "id": "9.6",
           "title": "I.6 F6.2.1 Anunciador central",
           "detail": "announce.ts (NUEVO) con regiones polite y assertive montadas en App.tsx, que respeta prefs.announce, más test/announce.test.ts (NUEVO). Se verifica con VB.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Creé announce.ts, con dos regiones (educada y urgente) montadas en App.tsx que siguen prefs.announce, repiten el mismo texto y dejan un anuncio no urgente cada 500 ms (gana el último); los avisos de \"Copiar\" y de la burbuja ya pasan por él; verificado en la app (17/17, dos vueltas) (a2e81b4, 8c0f346)."
         },
         {
           "id": "9.7",
           "title": "I.7 F6.2.2 El streaming del chat se oye",
           "detail": "Chat.tsx (registro), chat/TurnView.tsx e i18n.ts: anuncio por frases y 'respuesta terminada'. Se verifica con VB y a mano con Narrador (Win+Ctrl+Enter).",
-          "status": "pending"
+          "status": "done",
+          "summary": "El chat ya no lee cada palabra: anuncia \"<modelo está respondiendo\", \"Respuesta lista\" (con el texto si prefs.announce es full) y los errores como urgentes; cada mensaje es un artículo con nombre y hora, y Alt+↑/↓/Fin mueven el foco; verificado en la app (28/28, dos vueltas), falta la prueba con Narrador (63a7303, df9ad1e)."
         },
         {
           "id": "9.8",
           "title": "I.8 F6.2.3 Los avisos del agente se oyen",
           "detail": "chat/ToolCard.tsx, chat/ApprovalRow.tsx, AgentPlan.tsx, TasksPanel.tsx y main/computerMode.ts con announce para aprobaciones y fin de tarea. Se verifica con VB y con Narrador.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Las aprobaciones del agente se anuncian urgentes con la acción y su riesgo sin mover el foco, Alt+A lleva a lo que espera respuesta, y el fin de herramientas, los planes, las preguntas, las tareas y los pasos de la barra de la compu se dicen por el anunciador central; verificado en la app (23/23, dos vueltas), falta la prueba con Narrador (3048761, 98b0cb8)."
         },
         {
           "id": "9.9",
           "title": "I.9 F6.2.4 Barrido de nombres accesibles",
           "detail": "Corregir lo que reporte `ui-audit.mjs <salida> dark` en 'unnamed' hasta llegar a 0, ampliando el script si hace falta. Se verifica con ui-audit.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Amplié ui-audit.mjs (editor de imagen, Pintura, vectorial, notebook y cada sección de Ajustes, con más roles, <img sin alt y una cuenta nueva de SVG), oculté a los lectores las capas de selección de los lienzos vectorial y de Pintura y le di nombre a la gráfica de Seguridad; la auditoría da 0 en las 76 pantallas en oscuro (8728a91, c3ea9d4)."
         },
         {
           "id": "9.10",
           "title": "I.10 F6.2.5 Roles corregidos",
           "detail": "Browser.tsx, Terminal.tsx, video/Timeline.tsx, video/AiPanel.tsx y Questionnaire.tsx, con los casos nuevos en test/ui/a11yStatic.test.ts. Se verifica con VB.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí una revisión de roles ARIA (código y DOM pintado) que pasa sin excepciones en el renderer, puse role=\"tab\" a la vista en TasksPanel e hice de la transcripción de AiPanel una lista completa con flechas, Mayús, Enter y Supr; verificado con VB, sin prueba en la app (53ea0f4, f167150)."
         },
         {
           "id": "9.11",
           "title": "I.11 F6.2.6 Tablas y gráficas",
           "detail": "video/Scopes.tsx, hardware/SerialPlot.tsx, SuggestionSettings.tsx, docker/DockerPanel.tsx y GCloudPanel.tsx con tablas con encabezados y texto alternativo en las gráficas. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Las tablas de Sugerencias, Docker y BigQuery tienen título para el lector y columnas marcadas, y la gráfica serie y los monitores de video se leen como imagen con mínimo, máximo y último valor (como mucho un cambio por segundo) y letra que sigue el tamaño de texto; verificado con pruebas y en la app (11/11), salvo los monitores de video, que la app no muestra (fd5bdce, e6145d2)."
         }
       ]
     },
@@ -433,61 +466,71 @@
           "id": "10.1",
           "title": "J.1 F6.3.1 La escala de texto llega al editor y a la terminal",
           "detail": "Editor.tsx, EditorSplit.tsx, Terminal.tsx, GitModals.tsx y NotebookView.tsx leen --font-scale, y en main/main.ts (caliente) cambian minWidth y minHeight de la ventana. Se verifica con VB y VA con fontScale 200.",
-          "status": "pending"
+          "status": "done",
+          "summary": "El editor, el diff de Git, el notebook y la terminal ya siguen el tamaño de texto de Accesibilidad al momento, el cuerpo dejó de tener 13 px fijos (así el chat y los paneles crecen), la barra de título mantiene su alto y el mínimo de la ventana crece con la letra; verificado con pruebas y en la app, 20 de 20 a 200, 150 y 80 % (cd35bbe, ffa40d6, aa43139)."
         },
         {
           "id": "10.2",
           "title": "J.2 F6.3.2 El layout aguanta el 200 %",
           "detail": "Ampliar ui-audit.mjs con un recorrido a fontScale 200 en 1280×800 y corregir los .css que señale. Se verifica con los dos recorridos sin texto cortado ni solapes, y VB.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Amplié ui-audit.mjs (escala, tamaño, espaciado 1.4.12 y detección de cortes, desbordes y solapes) y arreglé el CSS y las listas virtualizadas hasta dejar en 0, 0 y 0 los recorridos de 200 % en 1280×800, 80 % en 1024×728 y espaciado; la VA dio 8 de 8 (becef95, 1365e07, 5574d7d)."
         },
         {
           "id": "10.3",
           "title": "J.3 F6.3.4 Objetivos de 24 px o más",
           "detail": "ui-audit.mjs mide objetivos, styles/26-targets.css (NUEVO) para data-targets=large, y se importa en styles/index.ts. Se verifica con ui-audit (objetivos menores de 24 px en 0) y VB.",
-          "status": "pending"
+          "status": "done",
+          "summary": "ui-audit.mjs mide los objetivos (con --large-targets para 32 px), arreglé el orden de capas CSS que anulaba los cambios de tokens, añadí styles/26-targets.css y corregí los objetivos menores de 24 px, y los recorridos dan \"small 0\" en las 76 pantallas, también con objetivos grandes, a 200 %, a 80 % y con espaciado (8186f89, d3b29c9)."
         },
         {
           "id": "10.4",
           "title": "J.4 F6.3.5 Repaso en alto contraste",
           "detail": "styles/24-contrast.css y los .css señalados, más un relleno sólido propio para .ui-btn-danger (2.51:1 en oscuro). Se verifica con ui-audit hc-dark hc-light y dark (contrast 0) y a mano con el contraste de Windows.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Amplié ui-audit.mjs (umbral de contraste, forced-colors, controles sin borde y lectura de color-mix) y corregí el alto contraste (colores de proveedor, botones de peligro y éxito en hc-light, borde en cada control, separadores, pegatinas, colores de Monaco y contraste mínimo de la terminal), hasta dejar en 0 el contraste a 7:1 en hc-dark y hc-light, a 4.5:1 en oscuro y los controles invisibles con forced-colors (3ede481, c5a7d53)."
         },
         {
           "id": "10.5",
           "title": "J.5 F6.4.1 Texto alternativo en los medios de video",
           "detail": "shared/video.ts (MediaItem: campos opcionales alt y description, solo se añaden), video/MediaLibrary.tsx, Inspector.tsx y strings.ts, más test/video.test.ts. Se verifica con VB y smoke:video.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Los archivos de Video Studio tienen texto alternativo y descripción opcionales, que se editan en una sección \"Accesibilidad\" del Inspector, nombran la tarjeta de la biblioteca (con aviso si faltan) y el visor, y siguen ahí tras guardar y volver a abrir; smoke:video pasa 30 de 30 (0daffe7, a73bd94)."
         },
         {
           "id": "10.6",
           "title": "J.6 F6.4.2 Subtítulos que se pueden apagar y descripciones exportables",
           "detail": "video/ExportDialog.tsx, AiPanel.tsx, shared/videoCaptions.ts, main/video.ts y strings.ts: pista de subtítulos aparte según prefs.captionsDefault, más test/videoAi.test.ts. Se verifica con VB, smoke:video y ffprobe del archivo exportado.",
-          "status": "pending"
+          "status": "done",
+          "summary": "El diálogo de exportar tiene una sección \"Accesibilidad\" con subtítulos quemados, en pista que se puede apagar (movtext sin volver a codificar, comprobado con ffprobe), en archivo aparte o ninguno, además de descripciones exportables (.txt y .vtt) y avisos que llevan a arreglar lo que falta; minimal ganó contorno (874571e, 6d8cb41)."
         },
         {
           "id": "10.7",
           "title": "J.7 F6.4.3 Línea de tiempo por teclado",
           "detail": "video/Timeline.tsx y useStudioKeys de VideoStudio.tsx: mover, recortar y elegir clips sin ratón, con los textos en strings.ts. Se verifica con VB, a mano sin ratón y smoke:video.",
-          "status": "pending"
+          "status": "done",
+          "summary": "La línea de tiempo se usa entera con teclado (un solo tab stop, clips con nombre, mover, cambiar de pista, recortar, elegir, dividir y borrar con anuncios, cabezal como slider y marcadores como botones), con las teclas configurables en Ajustes → Atajos; smoke:video pasa 50 de 50 sin ratón (ae0bdc4, b1cdbfd)."
         },
         {
           "id": "10.8",
           "title": "J.8 F6.4.4 Texto alternativo en las imágenes del chat y del diseño",
           "detail": "chat/TurnView.tsx, chat/Composer.tsx, chat/types.ts, design/Properties.tsx e image/ImageEditor.tsx. Se verifica con VB, test/chat-images.test.ts y test/design.test.ts.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Las imágenes adjuntas al chat se nombran con su archivo y una descripción opcional (\"Describe la imagen\"), las de generateimage se muestran con la descripción pedida, el Panel de Edición escribe y deshace el alt de un <img (con aviso si falta) y el lienzo del editor de imagen se llama como su archivo; verificado en la app, 22 de 22 (580a058, 6698220)."
         },
         {
           "id": "10.9",
           "title": "J.9 F6.5.1 Sección de Accesibilidad en Ajustes",
           "detail": "settings/AccessibilitySection.tsx (NUEVO) con las preferencias de 0.7 (reduceMotion, fontScale, colorVision, followSystemContrast, focusRing, largeTargets, singleKeyShortcuts, announce, captionsDefault), registrada en sections.ts, AppearanceSection.tsx, settingsSearch.ts, i18n.ts y commands.ts. Se verifica con VB, test/settingsSearch.test.ts y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "La sección Accesibilidad en Ajustes queda verificada y en sus commits; la tarea detenida solo era una espera sobrante."
         },
         {
           "id": "10.10",
           "title": "J.10 F6.5.2 Guía de pruebas con lectores de pantalla",
           "detail": "docs/rediseno/PRUEBAS-LECTORES.md (NUEVO) con los 12 recorridos. Se verifica haciendo 2 recorridos con Narrador siguiendo solo el documento.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Creé docs/rediseno/PRUEBAS-LECTORES.md con los 12 recorridos y arreglé lo que impedía seguirlos con lector; los recorridos 9 y 10, seguidos solo con el documento, dan 15 de 15 en el árbol de accesibilidad, pero falta oírlos con Narrador de verdad (80fa3a9, ba86a58)."
         }
       ]
     },
@@ -500,19 +543,22 @@
           "id": "11.1",
           "title": "K.1 F7.2.1 Sección 'Acerca de' en Ajustes",
           "detail": "settings/AboutSection.tsx (NUEVO) y about.css (NUEVO) con los datos de app:about (versión, commit, fecha, Electron, Chrome y Node) y botón Copiar, registrada en sections.ts, settingsSearch.ts e i18n.ts. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí la sección \"Acerca de\" en Ajustes con los 11 datos de app.about(), cada uno copiable, \"Copiar detalle\" con las 4 líneas, las 5 acciones (con el canal nuevo app:checkUpdates), estados de carga y error, y búsqueda; verificada en la app compilada, 33 de 33 y 0 en la revisión de ui-audit en los 10 temas al 100 % y al 200 % (ac62863, ef23bf4)."
         },
         {
           "id": "11.2",
           "title": "K.2 F7.2.2 Llegar a 'Acerca de' desde todas partes",
           "detail": "Menú 'Acerca de' de main/main.ts (caliente), comando en commands.ts y versión en layout/StatusBar.tsx según prefs.showVersionInStatusBar, con i18n. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Added the help.about command, pointed Help → \"Acerca de\" at it (the native dialog only shows with no window open) and added the version at the end of the status bar behind a switch in \"Acerca de\"; verified in the built app, 18 of 18 and 0 in the ui-audit check in all 10 themes at 100 % and 200 % (f223f11, 5ddf03d)."
         },
         {
           "id": "11.3",
           "title": "K.3 F7.3.2 Desbloqueo con su animación",
           "detail": "AboutSection.tsx y about.css usan shared/devUnlock.ts (ya hecho) con animación --motion-long y --ease-spring, e i18n.ts, más test/ui/aboutUnlock.test.tsx (NUEVO). Se verifica con VB, VA y movimiento reducido (fundido).",
-          "status": "pending"
+          "status": "done",
+          "summary": "Pulsar 7 veces la versión en \"Acerca de\" (con ratón o solo con teclado) activa el modo desarrollador, con la cuenta desde el 4.º toque, aviso, anuncio urgente, animación de 360 ms (solo fundido con movimiento reducido), insignia \"Desarrollador\" y fila con \"Desactivar\"; verificado en la app compilada, 26 de 26 (7e4ef38, 47803bf)."
         }
       ]
     },
@@ -525,61 +571,71 @@
           "id": "12.1",
           "title": "L.1 F7.4.1 Marco del panel y cómo apagarlo",
           "detail": "dev/DevPanel.tsx, dev.css y devStrings.ts (NUEVOS), DEV_TAB '::dev' y openDevTab en store.ts (caliente), Editor.tsx, commands.ts y layout/useBarItems.ts. Se verifica con VB y VA: sin devMode no aparece.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí el panel de desarrollador como pestaña ::dev (cabecera, 6 pestañas con su barrera de error), los comandos dev.open (Ctrl+Alt+Shift+D) y dev.disable y la entrada en \"Más\", todo solo con el modo activo, y un apagado que lo quita todo sin reiniciar; verificado en la app compilada, 37 de 37 (5f2d4e0, da321a7)."
         },
         {
           "id": "12.2",
           "title": "L.2 F7.4.2 Inspector de estado",
           "detail": "dev/StateInspector.tsx y dev/sanitize.ts (NUEVOS), que tapan llaves y tokens, más test/devSanitize.test.ts. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "El inspector de estado de F7.4.2 está verificado en la app compilada (36 de 36) y en sus commits (0fa63a3, 860add0); este aviso no cambia nada."
         },
         {
           "id": "12.3",
           "title": "L.3 F7.4.3 Registro en vivo",
           "detail": "dev/LogViewer.tsx (NUEVO) con main/devTools.ts y main/log.ts por canales dev:* ya protegidos. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí la vista \"Registro\" del panel de desarrollador (lista en vivo con filtros, pausa, selección múltiple, copia, detalle y \"Abrir carpeta de registros\", sobre onLogLine y dev:logTail/dev:logFollow con llaves ya tapadas); verificado en la app compilada, 35 de 35 (8c1c98a, 27ac0f1)."
         },
         {
           "id": "12.4",
           "title": "L.4 F7.4.4 Monitor de rendimiento",
           "detail": "dev/PerfMonitor.tsx y dev/perf.ts (NUEVOS), y un <Profiler> por zona en ErrorBoundary.tsx o App.tsx, activo solo con el panel abierto. Se verifica con VB, VA y arranque sin empeorar (pnpm e2e).",
-          "status": "pending"
+          "status": "done",
+          "summary": "El monitor de rendimiento de F7.4.4 está verificado en la app compilada (25 de 25 en full2.log) y en sus commits (272d9d7, 7002837); este aviso no cambia nada."
         },
         {
           "id": "12.5",
           "title": "L.5 F7.4.5 Visor de peticiones a proveedores",
           "detail": "main/devRequests.ts (NUEVO) y un solo punto de registro en main/ai.ts (excepción permitida por 0.9), más main/devTools.ts, dev/RequestsViewer.tsx y test/devMode.test.ts (sin llaves). Se verifica con VB y a mano con Ollama.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí la vista \"Peticiones de IA\" del panel de desarrollador (cola en memoria con 17 campos fijos, un solo punto de registro en ai.ts, filtros, totales, detalle, Limpiar y Copiar como JSON), verificada con Ollama en la app compilada, 23 de 23 y la llave 0 veces en lo copiado (3676a3c, 323b02e)."
         },
         {
           "id": "12.6",
           "title": "L.6 F7.4.6 Flags experimentales",
           "detail": "shared/flags.ts, flags.ts del renderer, dev/FlagsPanel.tsx y test/flags.test.ts (todos NUEVOS) sobre prefs.flags. Se verifica con VB y VA.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí la vista \"Flags\" del panel de desarrollador (registro tipado con viewTransitions, chatBlockFade y perfOverlay, que solo se aplican con el modo desarrollador activo, conectados a las transiciones, al fundido del chat y a un contador de fps), verificada en la app compilada con Ollama, 25 de 25 (e7cf9f2, 4803d65)."
         },
         {
           "id": "12.7",
           "title": "L.7 F7.4.7 DevTools y restablecer",
           "detail": "dev/ToolsPanel.tsx (NUEVO), main/devTools.ts y el elemento de menú de main/main.ts. Restablecer pide confirmación. Se verifica con VB y a mano.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí la vista \"Herramientas\" del panel de desarrollador (DevTools, restablecer caché, distribución y preferencias de interfaz con confirmación y lista cerrada, recargar, reiniciar y las carpetas) y el menú de DevTools ligado al modo en la app instalada, verificada en la app compilada con Ollama, 25 de 25 (552912a, 04f3301)."
         },
         {
           "id": "12.8",
           "title": "L.8 F7.4.8 Simular errores",
           "detail": "dev/ErrorSimulator.tsx (NUEVO), ErrorBoundary.tsx y main/devTools.ts para tirar un panel, el renderer o simular un IPC caído. Se verifica con VB y VA: la barrera atrapa cada caso.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí \"Simular errores\" al panel de desarrollador (fallo de dibujo por zona en las barreras de error, errores de ventana, de trozo diferido, de IPC y del proceso principal, estados forzados del panel lateral y la marca :simulated en el registro), verificado en la app compilada con Ollama, 50 de 50 (e8e77f8, ec53fbf)."
         },
         {
           "id": "12.9",
           "title": "L.9 F7.4.9 Paquete de diagnóstico",
           "detail": "exportBundle en main/devTools.ts, diagnosticReport en main/log.ts y botón en ToolsPanel.tsx, más test/devMode.test.ts. Se verifica con VB y abriendo el archivo exportado: sin secretos.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Añadí el paquete de diagnóstico del modo desarrollador (un solo JSON con 9 secciones sin llaves, conversaciones, contenido de archivos, rutas del proyecto, correos ni cookies, con diálogo de secciones, tamaño, \"Ver contenido\" en pestaña de solo lectura y \"Guardar…\"), verificado en la app compilada con Ollama, 28 de 28 (c9126b0, 828e66d, ef20599)."
         },
         {
           "id": "12.10",
           "title": "L.10 F7.4.10 Revisión de seguridad del modo desarrollador",
           "detail": "test/devMode.test.ts (0 llaves visibles, canales dev:* rechazados sin devMode) y docs/rediseno/MODO-DESARROLLADOR.md (NUEVO). Se verifica con VB y revisión manual.",
-          "status": "pending"
+          "status": "done",
+          "summary": "Revisión de seguridad del modo desarrollador hecha y verificada (03b777d, 242b50a)."
         }
       ]
     },

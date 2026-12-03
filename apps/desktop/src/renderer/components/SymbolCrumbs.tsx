@@ -100,7 +100,7 @@ export function SymbolCrumbs({ path }: { path: string }) {
     let seen: State['cursor'] | null = null;
     let chain: readonly SymbolNode[] = NO_SYMBOLS;
     return (s: State): readonly SymbolNode[] => {
-      if (s.editorFocus === 1 && s.split) return NO_SYMBOLS;
+      if (s.editorFocus !== 0 && s.split) return NO_SYMBOLS;
       if (s.cursor !== seen) {
         seen = s.cursor;
         chain = symbolChain(symbols, s.cursor.line, s.cursor.column);

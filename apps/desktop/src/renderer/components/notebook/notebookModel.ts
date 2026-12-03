@@ -20,6 +20,7 @@ import {
   parseNotebook,
   serializeNotebook,
   type CellType,
+  type JsonObject,
   type JupyterStatus,
   type KernelState,
   type NbCell,
@@ -572,6 +573,8 @@ function onEvent(e: NotebookEvent): void {
     });
     return;
   }
+  // Widget messages go to the frames (widgetHub.ts).
+  if (e.kind !== 'done') return;
   finishCell(e.path, e.cellId, e.status, e.executionCount);
   // Next queued cell is the running one.
   patch(
@@ -584,6 +587,29 @@ function onEvent(e: NotebookEvent): void {
   );
   // The queue ran out: what the cells left in the kernel.
   if (variablesOpen && !docs.get(e.path)?.queue.length) scheduleVariables(e.path);
+}
+
+/**
+ * 0C.2: what a widget callback printed (a button's on_click without an Output widget) goes to
+ * the cell that shows the widget, like a run of that cell. Saved with the notebook.
+ */
+export function appendWidgetOutput(
+  path: string,
+  uid: string,
+  msgType: string,
+  content: JsonObject,
+): void {
+  patch(path, (x) => {
+    const c = x.cells.find((y) => y.uid === uid);
+    if (!c) return;
+    c.out = applyIopub(c.out, msgType, content);
+    if (c.run === 'idle') c.cell = { ...c.cell, outputs: c.out.outputs };
+  });
+}
+
+/** 0C.2: the notebook's metadata (saved widget state), for widget frames without a kernel. */
+export function notebookMetadata(path: string): JsonObject {
+  return docs.get(path)?.nb?.metadata ?? {};
 }
 
 // ------------------------------------------------------------------ variables

@@ -55,6 +55,23 @@ describe('phases mode', () => {
     });
   });
 
+  it('keeps the subphase message small: only the current phase in full, no full suite', () => {
+    let p = parsePhasePlan(answer, 'CAMBIOS.md')!;
+    p = setSub(p, '1.1', { status: 'done', summary: 'agregué la ruta' });
+    // In phase 2: phase 1 is one line, without its subphases or summaries.
+    const later = subphasePrompt(p, '2.1');
+    expect(later).toContain('Fase 1: Backend — 1/2');
+    expect(later).not.toContain('agregué la ruta');
+    expect(later).not.toContain('Ruta /login');
+    // In phase 1: its subphases with what the done ones did.
+    const here = subphasePrompt(p, '1.2');
+    expect(here).toContain('agregué la ruta');
+    expect(here).toContain('Fase 2: UI — 0/1');
+    // The whole suite only at the last subphase of a phase.
+    expect(subphasePrompt(p, '1.1')).toContain('no la suite completa');
+    expect(here).toContain('corre también la suite completa una vez');
+  });
+
   it('saves and resumes the progress (a running one goes back to pending)', () => {
     let p = parsePhasePlan(answer, 'docs/CAMBIOS.md')!;
     p = setSub(setSub(p, '1.1', { status: 'done', summary: 'ok' }), '1.2', { status: 'running' });

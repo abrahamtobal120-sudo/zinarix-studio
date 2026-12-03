@@ -19,6 +19,7 @@ const ES = {
   noPlanAtAll:
     'No se pudo sacar un plan del documento. Agrégale títulos (##) o una lista de cambios.',
   resumed: 'Plan guardado retomado: {done} de {total} subfases hechas.',
+  replaced: 'Plan actualizado con la nueva respuesta: {phases} fases.',
   title: 'Fases',
   start: 'Empezar',
   resume: 'Continuar',
@@ -60,6 +61,7 @@ const EN: typeof ES = {
   noPlan: 'The AI gave no usable phases; the document headings were used.',
   noPlanAtAll: 'No plan could be made from the document. Add headings (##) or a list of changes.',
   resumed: 'Saved plan resumed: {done} of {total} subphases done.',
+  replaced: 'Plan updated from the new answer: {phases} phases.',
   title: 'Phases',
   start: 'Start',
   resume: 'Continue',
