@@ -220,62 +220,69 @@ describe('themes and magic video', () => {
 });
 
 describe.skipIf(!tools.ffmpeg || !tools.ffprobe)('ducking (FFmpeg)', () => {
-  it('the music really drops while the voice plays', async () => {
-    const tone = join(dir, 'tone.wav');
-    const quiet = join(dir, 'quiet.wav');
-    for (const [src, out] of [
-      ['sine=frequency=440:duration=6', tone],
-      ['anullsrc=r=48000:cl=stereo', quiet],
-    ] as const) {
-      const g = spawnSync(tools.ffmpeg!, [
-        ...['-hide_banner', '-v', 'error', '-y', '-f', 'lavfi', '-i', src, '-t', '6', out],
-      ]);
-      expect(g.status, g.stderr?.toString()).toBe(0);
-    }
-    const svc = new VideoService(appRoot, dir, () => undefined);
-    const { url: _a, ...mt } = await svc.probe(tone);
-    const { url: _b, ...mq } = await svc.probe(quiet);
-    let p: VideoProject = {
-      ...newProject({ width: 160, height: 90, fps: 30, name: 'duck' }),
-      media: [mt, { ...mq, duration: 2 }],
-    };
-    const a1 = p.tracks.find((t) => t.name === 'A1')!.id;
-    const a2 = p.tracks.find((t) => t.name === 'A2')!.id;
-    p = insertMedia(p, mt, { trackId: a2, start: 0 }).project;
-    // A silent "voice" from 2 s to 4 s: whatever is heard is the music.
-    p = insertMedia(p, p.media[1]!, { trackId: a1, start: 2 }).project;
-    p = setTrackDuck(p, a2, 0.1);
-    const out = join(dir, 'duck.mp4');
-    const job = svc.enqueue(
-      p,
-      { ...defaultExport(p), width: 160, height: 90, preset: 'veryfast' },
-      out,
-    );
-    await new Promise<void>((resolve) => {
-      const tick = setInterval(() => {
-        const j = svc.list().find((x) => x.id === job.id)!;
-        if (j.state !== 'queued' && j.state !== 'running') {
-          clearInterval(tick);
-          resolve();
-        }
-      }, 100);
-    });
-    const final = svc.list().find((x) => x.id === job.id)!;
-    expect(final.state, final.error).toBe('done');
-    const level = (from: number) => {
-      const r = spawnSync(tools.ffmpeg!, [
-        ...['-v', 'info', '-ss', String(from), '-t', '0.8', '-i', out],
-        ...['-af', 'volumedetect', '-vn', '-f', 'null', '-'],
-      ]);
-      const m = /mean_volume: (-?[\d.]+) dB/.exec(r.stderr.toString());
-      return Number(m?.[1]);
-    };
-    const before = level(0.6);
-    const during = level(2.6);
-    const after = level(4.8);
-    // 0.1 = −20 dB.
-    expect(before - during).toBeGreaterThan(17);
-    expect(before - during).toBeLessThan(23);
-    expect(Math.abs(before - after)).toBeLessThan(1.5);
-  }, 120_000);
+  // FFmpeg now and then never finishes on the 4-core CI runners (not reproduced on a PC), like the
+  // speed ramp of videoFase4: CI skips it; it runs on a PC and in the nightly (ZINARIX_NIGHTLY).
+  const ciRunner = !!process.env.GITHUB_ACTIONS && !process.env.ZINARIX_NIGHTLY;
+  it.skipIf(ciRunner)(
+    'the music really drops while the voice plays',
+    async () => {
+      const tone = join(dir, 'tone.wav');
+      const quiet = join(dir, 'quiet.wav');
+      for (const [src, out] of [
+        ['sine=frequency=440:duration=6', tone],
+        ['anullsrc=r=48000:cl=stereo', quiet],
+      ] as const) {
+        const g = spawnSync(tools.ffmpeg!, [
+          ...['-hide_banner', '-v', 'error', '-y', '-f', 'lavfi', '-i', src, '-t', '6', out],
+        ]);
+        expect(g.status, g.stderr?.toString()).toBe(0);
+      }
+      const svc = new VideoService(appRoot, dir, () => undefined);
+      const { url: _a, ...mt } = await svc.probe(tone);
+      const { url: _b, ...mq } = await svc.probe(quiet);
+      let p: VideoProject = {
+        ...newProject({ width: 160, height: 90, fps: 30, name: 'duck' }),
+        media: [mt, { ...mq, duration: 2 }],
+      };
+      const a1 = p.tracks.find((t) => t.name === 'A1')!.id;
+      const a2 = p.tracks.find((t) => t.name === 'A2')!.id;
+      p = insertMedia(p, mt, { trackId: a2, start: 0 }).project;
+      // A silent "voice" from 2 s to 4 s: whatever is heard is the music.
+      p = insertMedia(p, p.media[1]!, { trackId: a1, start: 2 }).project;
+      p = setTrackDuck(p, a2, 0.1);
+      const out = join(dir, 'duck.mp4');
+      const job = svc.enqueue(
+        p,
+        { ...defaultExport(p), width: 160, height: 90, preset: 'veryfast' },
+        out,
+      );
+      await new Promise<void>((resolve) => {
+        const tick = setInterval(() => {
+          const j = svc.list().find((x) => x.id === job.id)!;
+          if (j.state !== 'queued' && j.state !== 'running') {
+            clearInterval(tick);
+            resolve();
+          }
+        }, 100);
+      });
+      const final = svc.list().find((x) => x.id === job.id)!;
+      expect(final.state, final.error).toBe('done');
+      const level = (from: number) => {
+        const r = spawnSync(tools.ffmpeg!, [
+          ...['-v', 'info', '-ss', String(from), '-t', '0.8', '-i', out],
+          ...['-af', 'volumedetect', '-vn', '-f', 'null', '-'],
+        ]);
+        const m = /mean_volume: (-?[\d.]+) dB/.exec(r.stderr.toString());
+        return Number(m?.[1]);
+      };
+      const before = level(0.6);
+      const during = level(2.6);
+      const after = level(4.8);
+      // 0.1 = −20 dB.
+      expect(before - during).toBeGreaterThan(17);
+      expect(before - during).toBeLessThan(23);
+      expect(Math.abs(before - after)).toBeLessThan(1.5);
+    },
+    120_000,
+  );
 });
