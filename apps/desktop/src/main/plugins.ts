@@ -217,7 +217,8 @@ export function pluginHookCommand(
   win = process.platform === 'win32',
 ): string {
   if (!ROOT_VARS.test(command)) return command;
-  const path = root.split(sep).join('/');
+  // Forward slashes: they work in PowerShell, cmd and sh (a Windows root may come with "\").
+  const path = root.split(sep).join('/').replace(/\\/g, '/');
   const re =
     /(["']?)(?:\$\{(?:CLAUDE|ZINARIX)_PLUGIN_ROOT\}|\$(?:CLAUDE|ZINARIX)_PLUGIN_ROOT\b)([^\s"']*)\1/g;
   const out = command.replace(re, (_m, _q: string, rest: string) => `"${path}${rest}"`);

@@ -81,6 +81,8 @@ function agentTurn(
 
 function task(over: Partial<TaskView> = {}): TaskView {
   const now = Date.now();
+  // Always today, even right after midnight (CI runs at any hour, in UTC).
+  const today = dayStart(now);
   return {
     id: 'task-1',
     prompt: 'Agrega paginación a la lista de facturas',
@@ -92,8 +94,8 @@ function task(over: Partial<TaskView> = {}): TaskView {
     branch: 'zinarix/paginacion',
     baseRef: 'main',
     baseCommit: 'abc',
-    createdAt: now - 3_600_000,
-    endedAt: now - 600_000,
+    createdAt: Math.max(now - 3_600_000, today + 1),
+    endedAt: Math.max(now - 600_000, today + 2),
     workedMs: 14 * 60_000,
     usd: 0.42,
     port: 0,

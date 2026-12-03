@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -25,7 +33,8 @@ let web: string;
 let api: string;
 
 beforeEach(() => {
-  tmp = mkdtempSync(join(tmpdir(), 'zx-multiroot-'));
+  // The long real path: a runner's TEMP can be a short 8.3 name (RUNNER~1) on Windows.
+  tmp = realpathSync.native(mkdtempSync(join(tmpdir(), 'zx-multiroot-')));
   web = join(tmp, 'web');
   api = join(tmp, 'api');
   mkdirSync(join(web, 'src'), { recursive: true });

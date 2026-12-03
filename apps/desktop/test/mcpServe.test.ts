@@ -6,7 +6,15 @@
  * approvals like the user would.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -72,7 +80,8 @@ const text = (r: unknown) =>
     .join('\n');
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), 'zs-mcp-serve-'));
+  // The real path: macOS's /var is a link to /private/var, and the client reports the real cwd.
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), 'zs-mcp-serve-')));
   home = join(root, 'omni');
   project = join(root, 'proyecto');
   mkdirSync(home, { recursive: true });

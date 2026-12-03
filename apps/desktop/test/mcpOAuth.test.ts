@@ -596,8 +596,9 @@ describe('tokens in the system keychain (TokenStore)', () => {
     const { Entry } = await import('@napi-rs/keyring');
     const { KeychainStore } = await import('@omni/core');
     if (!new KeychainStore('zinarix-studio').available()) {
-      // Windows always has the Credential Manager: there the test must really run.
-      expect(process.platform).not.toBe('win32');
+      // Windows always has the Credential Manager: there the test must really run, unless the
+      // keychain is turned off on purpose (OMNI_NO_KEYCHAIN, as in CI).
+      if (!process.env.OMNI_NO_KEYCHAIN) expect(process.platform).not.toBe('win32');
       return;
     }
     const fake = await fakeOAuthServer();

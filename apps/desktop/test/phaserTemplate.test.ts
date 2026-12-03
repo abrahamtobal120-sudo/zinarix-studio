@@ -80,15 +80,20 @@ describe('Phaser web game template', () => {
         const walked = await state();
         expect(walked.x - start.x).toBeGreaterThan(80);
         await page.keyboard.down('Space');
-        await page.waitForTimeout(250);
-        const jumped = await state();
+        // The highest point of the jump (a slow runner may sample it late or early).
+        let jumped = await state();
+        for (let i = 0; i < 16; i++) {
+          await page.waitForTimeout(40);
+          const s = await state();
+          if (s.y < jumped.y) jumped = s;
+        }
         await page.keyboard.up('Space');
         expect(jumped.y).toBeLessThan(walked.y - 30);
         // Walk to the coin on the ground (x 520) and pick it.
+        // Hold right until the coin is picked (a slow runner needs longer than 1.2 s).
         await page.keyboard.down('ArrowRight');
-        await page.waitForTimeout(1200);
+        for (let i = 0; i < 40 && (await state()).puntos < 1; i++) await page.waitForTimeout(100);
         await page.keyboard.up('ArrowRight');
-        await page.waitForTimeout(300);
         expect((await state()).puntos).toBeGreaterThanOrEqual(1);
         expect(errors).toEqual([]);
       } finally {
