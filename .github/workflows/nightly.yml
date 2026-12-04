@@ -22,9 +22,9 @@ jobs:
       OMNI_NO_KEYCHAIN: '1'
       # Runs the tests that CI skips for flakiness on its runners (the speed-ramp export).
       ZINARIX_NIGHTLY: '1'
-      # Same versions the tests are written against locally (Blender 5.3 knows en_GB, the
-      # Godot templates and the debug adapter need 4.7).
-      BLENDER_VERSION: '5.3.0'
+      # Blender: the oldest the app supports (4.2; its EEVEE also renders in time without a GPU,
+      # 5.x does not). Godot: the templates and the debug adapter need 4.7.
+      BLENDER_VERSION: '4.2.0'
       GODOT_VERSION: '4.7.2'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

@@ -185,12 +185,12 @@ describe.skipIf(!blender || !recent)('Zinarix 3D Pro template', () => {
     };
     const show =
       'import bpy; p = bpy.context.preferences; print("ZXLANG", p.view.language, "zinarix_ai" in p.addons)';
-    // First start in Spanish; the user then picks British English and saves.
-    expect(run('es', `${show}; p.view.language = "en_GB"; bpy.ops.wm.save_userpref()`)).toMatch(
+    // First start in Spanish; the user then picks German (in Blender 4.2 and 5.x) and saves.
+    expect(run('es', `${show}; p.view.language = "de_DE"; bpy.ops.wm.save_userpref()`)).toMatch(
       /^es\S* True$/,
     );
-    expect(run('es', show)).toBe('en_GB True');
-    expect(run('en', show)).toBe('en_GB True');
+    expect(run('es', show)).toBe('de_DE True');
+    expect(run('en', show)).toBe('de_DE True');
   }, 300_000);
 
   it('refuses to open without the template folder', async () => {

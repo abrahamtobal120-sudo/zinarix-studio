@@ -148,7 +148,7 @@ AI_HINT = "Ask the AI: press N → Zinarix"
 
 # Spanish for the template's English literals: AI_HINT always, and the English T texts in case
 # Blender's interface is switched to Spanish while ZINARIX_LANG is "en". Blender calls Spanish
-# "es" (4.2-5.x); "es_ES" too, as _language_id() asks for it first.
+# "es" (4.2-5.x); "es_ES" too, as _set_language() tries it first.
 _ES = {("*", AI_HINT): "Pregúntale a la IA: presiona N → Zinarix"}
 for _en, _es in (
     ("About Zinarix Studio 3D", "Acerca de Zinarix Studio 3D"),
@@ -311,12 +311,18 @@ UNDO_STEPS = 64
 AUTOSAVE_MINUTES = 2
 
 
-def _language_id():
-    """The Blender locale for ``ZINARIX_LANG`` (identifiers vary a little between versions)."""
-    view = bpy.context.preferences.view
-    items = {item.identifier for item in view.bl_rna.properties["language"].enum_items}
-    wanted = ("es_ES", "es") if LANG == "es" else ("en_US", "en_GB")
-    return next((lang for lang in wanted if lang in items), None)
+def _set_language(view):
+    """Sets the first Blender locale for ``ZINARIX_LANG`` this Blender accepts (identifiers vary
+    between versions). Tried one by one: Blender 4.2 builds the list on demand, so
+    ``enum_items`` only shows DEFAULT there. Returns the locale set, or None."""
+    for lang in ("es_ES", "es") if LANG == "es" else ("en_US", "en_GB"):
+        try:
+            view.language = lang
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if view.language == lang:
+            return lang
+    return None
 
 
 def _config_dir():
@@ -379,10 +385,8 @@ def apply_language():
     """Interface in the user's language. Data names stay English (scripts and the AI use them).
     Returns the language now set."""
     view = bpy.context.preferences.view
-    lang = _language_id()
-    if lang is None or not bpy.app.build_options.international:
+    if not bpy.app.build_options.international or _set_language(view) is None:
         return view.language
-    _set(view, "language", lang)
     _set(view, "use_translate_interface", True)
     _set(view, "use_translate_tooltips", True)
     _set(view, "use_translate_reports", True)
