@@ -15,9 +15,79 @@
     <style>
       @layer reset, tokens, base, components, features, utilities;
     </style>
+    <style>
+      #root[data-starting] {
+        visibility: hidden;
+      }
+      #startup-screen {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        overflow: auto;
+        padding: 1.5rem;
+        background: radial-gradient(ellipse at 50% 0%, #173b72, #0b1628 68%);
+        color: #f3f7ff;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      .startup-content {
+        width: min(100%, 19rem);
+        text-align: center;
+      }
+      .startup-content img {
+        display: block;
+        margin: 0 auto 1rem;
+      }
+      .startup-title {
+        margin: 0 0 1.5rem;
+        font-size: 1.75rem;
+        font-weight: 650;
+      }
+      #startup-progress {
+        display: block;
+        width: 100%;
+        height: 0.5rem;
+        border: 0;
+        overflow: hidden;
+        border-radius: 999px;
+        appearance: none;
+      }
+      #startup-progress::-webkit-progress-bar {
+        background: #354b6d;
+      }
+      #startup-progress::-webkit-progress-value {
+        background: #64aeff;
+        border-radius: 999px;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        :root:not([data-motion='reduce']) #startup-progress::-webkit-progress-value {
+          transition: width 140ms ease-out;
+        }
+      }
+      #startup-status {
+        margin: 0.75rem 0 0;
+        color: #bfcee5;
+        font-size: 0.875rem;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <section id="startup-screen" aria-labelledby="startup-title">
+      <div class="startup-content">
+        <img src="./logo.svg" alt="" width="56" height="56" />
+        <div class="startup-title" id="startup-title">Zinarix Studio</div>
+        <progress
+          id="startup-progress"
+          max="100"
+          value="20"
+          aria-labelledby="startup-status"
+        ></progress>
+        <p id="startup-status" role="status">Iniciando Zinarix Studio…</p>
+      </div>
+    </section>
+    <div id="root" data-starting inert></div>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

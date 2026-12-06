@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { runCommand } from './commands';
 import { ChatPanel, runPhoneAction, setPhoneTarget } from './components/Chat';
+import { finishStartup, showStartupStage } from './startup';
 import { ActivityBar, StatusBar } from './components/Chrome';
 import { EditorArea } from './components/Editor';
 import { comboFromEvent } from './keys';
@@ -219,11 +220,16 @@ export function App() {
 
   useEffect(() => {
     void (async () => {
-      const keys = startKeybindings();
-      await Promise.all([refreshSettings(), loadPrefs(), refreshLicense(), keys]);
-      applyTheme(getState().settings.theme);
-      startExtensions();
-      initWorkspace(await api().workspace.current());
+      try {
+        const keys = startKeybindings();
+        await Promise.all([refreshSettings(), loadPrefs(), refreshLicense(), keys]);
+        applyTheme(getState().settings.theme);
+        showStartupStage('workspace');
+        startExtensions();
+        initWorkspace(await api().workspace.current());
+      } finally {
+        finishStartup();
+      }
       void api()
         .watch.status()
         .then((watch) => setState({ watch }));
