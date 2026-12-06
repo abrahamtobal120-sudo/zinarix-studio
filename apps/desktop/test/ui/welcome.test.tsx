@@ -36,6 +36,7 @@ beforeEach(() => {
   setState({
     workspace: null,
     models: [],
+    modal: null,
     settings: { ...getState().settings, defaultModel: null },
   });
 });
@@ -54,10 +55,10 @@ describe('Welcome', () => {
     await draw();
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(titles).toEqual([
-      t('stConnectTitle'),
       t('stStart'),
       t('recentFolders'),
       t('stShortcuts'),
+      t('stConnectTitle'),
     ]);
     const list = screen.getByRole('list', { name: t('recentFolders') });
     expect(within(list).getAllByRole('listitem')).toHaveLength(8);
@@ -66,20 +67,28 @@ describe('Welcome', () => {
     expect(within(keys).getAllByRole('listitem')).toHaveLength(5);
   });
 
-  it('keeps Tab in reading order: AI card, Start buttons, recents, shortcuts', async () => {
+  it('keeps Tab in reading order with project actions first', async () => {
     recent.mockResolvedValue(many.slice(0, 2));
     await draw();
     const stops = [...document.querySelectorAll<HTMLElement>('button, [tabindex]')].filter(
       (el) => el.tabIndex >= 0,
     );
     expect(stops.map((el) => el.textContent?.trim())).toEqual([
-      t('connectProvider'),
       t('openFolder'),
       t('gitClone'),
       t('stNewChat'),
+      t('stRemoteAccess'),
       expect.stringContaining('proj0'),
       expect.stringContaining(t('welcomeQuickOpen')),
+      t('connectProvider'),
     ]);
+  });
+
+  it('opens the setup for remote access from the start screen', async () => {
+    recent.mockResolvedValue([]);
+    await draw();
+    fireEvent.click(screen.getByRole('button', { name: t('stRemoteAccess') }));
+    expect(getState().modal).toEqual({ kind: 'settings', section: 'phone' });
   });
 
   it('drops the AI card once an AI is connected', async () => {

@@ -427,7 +427,7 @@ const es = {
     'Controla Zinarix desde tu celular: ve los chats, escribe mensajes, aprueba o rechaza lo que pide el agente y detén respuestas. En la misma red Wi-Fi, o desde cualquier lugar si activas el acceso a distancia.',
   phoneEnable: 'Permitir control desde el celular',
   phoneEnableHint:
-    'Se apaga al cerrar la ventana. Cada vez que lo activas hay que volver a conectar.',
+    'Deja la computadora encendida, con Internet y Zinarix abierto. En el dispositivo emparejado, abre Proyectos para ver las carpetas que ya usaste en la computadora.',
   phoneStep1: 'Conecta el celular a la misma red Wi-Fi.',
   phoneStep2: 'Abre esta dirección en el navegador del celular:',
   phoneStep3: 'Escribe este PIN:',
@@ -453,7 +453,7 @@ const es = {
   phonePaired: 'Celular conectado a Zinarix',
   phoneRemote: 'Acceso desde cualquier lugar',
   phoneRemoteHint:
-    'Para usarlo fuera de casa, con datos móviles u otra red. Crea una conexión segura (https) con Cloudflare, sin abrir puertos ni crear cuentas.',
+    'Abre tus proyectos y chats desde otro navegador, incluso fuera de casa. El enlace HTTPS de Cloudflare se crea sin abrir puertos ni crear cuentas.',
   phoneRemoteStep:
     'Envía este enlace a tu celular (por ejemplo, por WhatsApp a ti mismo), ábrelo y escribe el PIN de arriba:',
   phoneRemoteWarn:
@@ -2882,6 +2882,7 @@ const es = {
   secHashLabel: 'Ruta del archivo',
   // Rediseño F3.2.4
   stStart: 'Empezar',
+  stRemoteAccess: 'Acceso remoto',
   stNewChat: 'Chat nuevo',
   stShortcuts: 'Atajos útiles',
   stNoRecent: 'Aún no hay carpetas recientes',
@@ -3414,7 +3415,7 @@ const en: Record<Key, string> = {
     'Control Zinarix from your phone: see the chats, write messages, approve or deny what the agent asks and stop answers. On the same Wi-Fi network, or from anywhere if you turn on remote access.',
   phoneEnable: 'Allow control from the phone',
   phoneEnableHint:
-    'Turns off when the window closes. Each time you turn it on, the phone pairs again.',
+    'Keep the computer on, connected to the internet, and Zinarix open. On the paired device, open Projects to see folders you have already used on the computer.',
   phoneStep1: 'Connect the phone to the same Wi-Fi network.',
   phoneStep2: "Open this address in the phone's browser:",
   phoneStep3: 'Enter this PIN:',
@@ -3438,7 +3439,7 @@ const en: Record<Key, string> = {
   phonePaired: 'Phone connected to Zinarix',
   phoneRemote: 'Access from anywhere',
   phoneRemoteHint:
-    'To use it away from home, on mobile data or another network. Creates a secure (https) connection through Cloudflare, without opening ports or creating accounts.',
+    'Open your projects and chats from another browser, even when away from home. Cloudflare creates the HTTPS link without opening ports or creating an account.',
   phoneRemoteStep:
     'Send this link to your phone (for example, to yourself on WhatsApp), open it and enter the PIN above:',
   phoneRemoteWarn:
@@ -5848,6 +5849,7 @@ const en: Record<Key, string> = {
   secHashLabel: 'File path',
   // Rediseño F3.2.4
   stStart: 'Start',
+  stRemoteAccess: 'Remote access',
   stNewChat: 'New chat',
   stShortcuts: 'Useful shortcuts',
   stNoRecent: 'No recent folders yet',

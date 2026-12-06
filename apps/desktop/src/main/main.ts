@@ -541,13 +541,16 @@ function clearPhoneTarget(): void {
 const phoneRepos: PhoneRepos = {
   list: async () => {
     const open = phoneWin()?.workspace?.root;
-    return mapLimit(findRepos(), 8, (p) => repoView(p, p === open));
+    const projects = projectPaths().filter(isProjectFolder).slice(0, MAX_REPOS);
+    return mapLimit(projects, 8, (p) => repoView(p, p === open));
   },
   pull: async (path) => runUntrustedGit(['pull', '--ff-only'], knownRepo(path), 300_000),
   open: async (path, newWindow) => {
     const target = phoneWin();
     if (!target) throw new Error('No hay ninguna ventana conectada al celular.');
-    const abs = knownRepo(path);
+    const abs = resolve(path);
+    if (!projectPaths().includes(abs) || !isProjectFolder(abs))
+      throw new Error('Esa carpeta no está en la lista de proyectos de Zinarix.');
     // Already open somewhere: the phone just moves to that window.
     const there = [...wins.values()].find((o) => o.workspace?.root === abs);
     if (there) return setPhoneTarget(there);
@@ -897,7 +900,11 @@ phone.appApk = join(remoteAppDir, 'Zinarix-Remote.apk');
 const bots = new ChatBots({
   dir: () => ai.core.paths.home,
   action: phoneAction,
-  repos: phoneRepos,
+  repos: {
+    ...phoneRepos,
+    list: async () => (await phoneRepos.list()).filter((project) => project.git),
+    open: (path) => phoneRepos.open(knownRepo(path)),
+  },
   pair: (kind, pin, who, onWaiting) => phone.pair(kind, pin, who, onWaiting),
   onStatus: (status) => {
     if (phoneOwner) send(phoneOwner, { type: 'bots:status', status });
@@ -933,25 +940,30 @@ function stopPhone(): void {
 
 const MAX_REPOS = 150;
 const isRepo = (p: string) => existsSync(join(p, '.git'));
-
-/**
- * Repositories the user opened or cloned in Zinarix (saved in desktop.json) and the folders
- * open in its windows right now. Nothing else: running git in an arbitrary folder (an unzipped
- * download in Desktop, say) would obey that folder's .git/config.
- */
-function findRepos(): string[] {
-  const st = loadState();
-  const open = [...wins.values()].flatMap((w) => (w.workspace ? [w.workspace.root] : []));
-  const found = new Set(
-    [...open, ...(st.repos ?? []), ...(st.recentFolders ?? [])].map((p) => resolve(p)),
-  );
-  return [...found].filter(isRepo).slice(0, MAX_REPOS);
+function isProjectFolder(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
-/** A path the phone sent, only if it is one of the repositories it was shown. */
+/**
+ * Folders already open in Zinarix, folders the user opened recently and repositories they cloned.
+ */
+function projectPaths(): string[] {
+  const st = loadState();
+  const open = [...wins.values()].flatMap((w) => (w.workspace ? [w.workspace.root] : []));
+  return [
+    ...new Set([...open, ...(st.recentFolders ?? []), ...(st.repos ?? [])].map((p) => resolve(p))),
+  ];
+}
+
+/** Resolve a known project and require Git before running repository actions. */
 function knownRepo(path: string): string {
   const abs = resolve(path);
-  if (!findRepos().includes(abs)) throw new Error('Ese repositorio no está en la lista.');
+  if (!projectPaths().includes(abs) || !isRepo(abs))
+    throw new Error('Ese repositorio no está en la lista.');
   return abs;
 }
 
@@ -964,7 +976,9 @@ async function repoView(path: string, open: boolean): Promise<PhoneRepo> {
     ahead: 0,
     behind: 0,
     open,
+    git: isRepo(path),
   };
+  if (!view.git) return view;
   try {
     const out = await runUntrustedGit(['status', '--porcelain=v2', '--branch'], path, 15_000);
     for (const line of out.split('\n')) {

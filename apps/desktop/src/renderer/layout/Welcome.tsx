@@ -3,6 +3,7 @@ import type { DragEvent } from 'react';
 import { commands, runCommand } from '../commands';
 import { t } from '../i18n';
 import { Icon, type IconName } from '../components/Icon';
+import { goToSetting } from '../components/settings/settingsNav';
 import { api, openDropped, setState, useStore } from '../store';
 import { Button, Kbd, List, ListRow, PanelState } from '../ui';
 
@@ -67,19 +68,6 @@ export function Welcome() {
         <p className="start-sub">{t('welcomeSub')}</p>
       </header>
 
-      {!hasAi && (
-        <section className="start-card start-ai" aria-labelledby={ids.ai}>
-          <Icon name="key" size={18} />
-          <div className="start-ai-text">
-            <h2 id={ids.ai}>{t('stConnectTitle')}</h2>
-            <p>{t('stConnectBody')}</p>
-          </div>
-          <Button variant="primary" onClick={() => setState({ modal: { kind: 'providers' } })}>
-            {t('connectProvider')}
-          </Button>
-        </section>
-      )}
-
       <div className="start-grid">
         <section
           className={`start-card start-begin${over ? ' is-over' : ''}`}
@@ -107,6 +95,9 @@ export function Welcome() {
               onClick={() => void runCommand('chat.new')}
             >
               {t('stNewChat')}
+            </Button>
+            <Button start={<Icon name="globe" size={14} />} onClick={() => goToSetting('phone')}>
+              {t('stRemoteAccess')}
             </Button>
           </div>
         </section>
@@ -153,6 +144,19 @@ export function Welcome() {
           </List>
         </section>
       </div>
+
+      {!hasAi && (
+        <section className="start-card start-ai" aria-labelledby={ids.ai}>
+          <Icon name="key" size={18} />
+          <div className="start-ai-text">
+            <h2 id={ids.ai}>{t('stConnectTitle')}</h2>
+            <p>{t('stConnectBody')}</p>
+          </div>
+          <Button variant="primary" onClick={() => setState({ modal: { kind: 'providers' } })}>
+            {t('connectProvider')}
+          </Button>
+        </section>
+      )}
     </div>
   );
 }

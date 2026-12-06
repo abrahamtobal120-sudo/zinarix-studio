@@ -2076,7 +2076,7 @@ export interface PhoneWindow {
   current: boolean;
 }
 
-/** A git repository of this computer, as the phone lists it (to pull it from anywhere). */
+/** A project folder that was opened or cloned on this computer. */
 export interface PhoneRepo {
   path: string;
   name: string;
@@ -2088,6 +2088,7 @@ export interface PhoneRepo {
   behind: number;
   /** It is the folder open in the window the phone controls. */
   open: boolean;
+  git: boolean;
   error?: string;
 }
 

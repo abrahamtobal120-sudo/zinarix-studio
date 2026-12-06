@@ -143,6 +143,7 @@ export function App() {
   const chatSplit = useStore((s) => Boolean(s.chatSplit));
   const chatList = useStore((s) => s.chatList);
   const noTabs = useStore((s) => s.tabs.length === 0);
+  const hasWorkspace = useStore((s) => Boolean(s.workspace));
   // A dialog that failed is closed; opening another one shows it anew.
   const modalKind = useStore((s) => s.modal?.kind ?? null);
   const announceMode = useStore((s) => s.prefs.announce);
@@ -162,7 +163,7 @@ export function App() {
   // Zen: only the editor (or, with no file open, the chat) stays.
   const sideOn = sidebar && !zen;
   const panelOn = panelOpen && !zen;
-  const chatWide = chatOpen && noTabs && !panelOn && !max && !design;
+  const chatWide = chatOpen && hasWorkspace && noTabs && !panelOn && !max && !design;
   const chatOn = chatOpen && (!zen || chatWide);
   // Rediseño F5.2.1: each area keeps its place while its content fades out, then the gap goes.
   // Zen, maximizing and the design panel switch the areas at once (inside a View Transition).
@@ -353,7 +354,7 @@ export function App() {
             )}
           </>
         )}
-        {/* With no file open the chat takes the whole center, like a chat app. */}
+        {/* Keep the start screen available before the user opens a project. */}
         <main
           aria-label={t('rgEditor')}
           data-region="editor"

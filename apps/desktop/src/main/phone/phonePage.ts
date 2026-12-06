@@ -43,9 +43,9 @@ const TEXT = {
     close: 'Cerrar',
     loading: 'Cargando…',
     noRepos:
-      'No hay repositorios todavía. Abre o clona uno en Zinarix Studio en la computadora y aparecerá aquí.',
+      'Abre una carpeta o clona un repositorio en Zinarix Studio en la computadora para que aparezca aquí.',
     reposHint:
-      '"Abrir" lo abre en una ventana nueva (como en la computadora); "Aquí" lo cambia en la ventana actual.',
+      'Elige un proyecto de esta computadora. Puedes abrirlo en una ventana nueva o en la actual.',
     isOpen: 'Abierto',
     changes: 'cambios',
     pulled: 'Actualizado',
@@ -182,9 +182,9 @@ const TEXT = {
     close: 'Close',
     loading: 'Loading…',
     noRepos:
-      'No repositories yet. Open or clone one in Zinarix Studio on the computer and it will show up here.',
+      'Open a folder or clone a repository in Zinarix Studio on the computer to see it here.',
     reposHint:
-      '"Open" opens it in a new window (like on the computer); "Here" swaps the folder of the current window.',
+      'Choose a project on this computer. You can open it in a new window or the current one.',
     isOpen: 'Open',
     changes: 'changes',
     pulled: 'Updated',
@@ -412,7 +412,7 @@ export function phonePage(
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:var(--fs,15px)/1.6 system-ui,-apple-system,"Segoe UI",Ubuntu,"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}
-body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,#2475ea 26%,transparent),transparent 65%),var(--bg)}
 button,textarea,input{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid transparent;background:var(--bg-4);border-radius:6px;padding:8px 14px}
 button:active{background:var(--hover)}
@@ -445,6 +445,7 @@ header{display:flex;align-items:center;gap:4px;padding:6px;padding-top:max(6px,e
 
 /* Sheet: repositories to open */
 #sheet,#msheet{position:fixed;inset:0;z-index:12;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#sheet{background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,#2475ea 20%,transparent),transparent 65%),var(--bg)}
 .shead{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;background:var(--bg-2);border-bottom:1px solid var(--border)}
 .shead b{flex:1;color:var(--strong);font-size:15px}
 #repos{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -975,7 +976,8 @@ function repoCard(repo) {
     .then(closeSheet, (e) => show(e.message, true));
   btnPull.onclick = () => run('/api/repos/pull', { path: repo.path })
     .then((d) => show((d.output || '').trim() || L.pulled, false), (e) => show(e.message, true));
-  row.append(btnNew, btnHere, btnPull);
+  row.append(btnNew, btnHere);
+  if (repo.git) row.append(btnPull);
   c.append(row, out);
   return c;
 }
