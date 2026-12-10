@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Zinarix Studio for Android tablets: works on its own (LocalActivity) and is also the
+    <!-- Varen Studio for Android tablets: works on its own (LocalActivity) and is also the
          remote panel of a computer (MainActivity). Only tablets (smallest width 600 dp). -->
     <supports-screens
         android:largeScreens="true"
@@ -36,9 +36,9 @@
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Zinarix">
+        android:theme="@style/Theme.Varen">
 
-        <!-- Zinarix on this tablet: chats, agent, files (the page of plataformas/ipad/Web). -->
+        <!-- Varen on this tablet: chats, agent, files (the page of plataformas/ipad/Web). -->
         <activity
             android:name=".LocalActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
@@ -54,7 +54,7 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- The panel of a computer (the same as Zinarix Remote on the phone). -->
+        <!-- The panel of a computer (the same as Varen Remote on the phone). -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode|density"
@@ -62,7 +62,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="true"
             android:windowSoftInputMode="adjustResize">
-            <!-- The permanent link of the QR can open in the app (Zinarix Remote on the phone owns
+            <!-- The permanent link of the QR can open in the app (Varen Remote on the phone owns
                  the verified link, so there is no autoVerify here). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -73,7 +73,7 @@
                 <data android:path="/p" />
             </intent-filter>
 
-            <!-- "Share → Zinarix Remote" with the link copied from the computer. -->
+            <!-- "Share → Varen Remote" with the link copied from the computer. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

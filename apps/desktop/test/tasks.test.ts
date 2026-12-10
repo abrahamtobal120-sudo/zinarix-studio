@@ -94,7 +94,7 @@ describe('branch names', () => {
     expect(taskTitle('\n  Arregla   el login \nmás detalles')).toBe('Arregla el login');
     const msg = taskCommitMessage({ id: 't1', prompt: 'Arregla el login\nen móvil' });
     expect(msg.startsWith('Arregla el login\n\n')).toBe(true);
-    expect(msg.trimEnd().endsWith('Zinarix-Task: t1')).toBe(true);
+    expect(msg.trimEnd().endsWith('Varen-Task: t1')).toBe(true);
   });
 });
 

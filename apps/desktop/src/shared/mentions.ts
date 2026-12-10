@@ -419,7 +419,7 @@ export function agentMentionContext(agents: readonly SluggedAgent[]): string {
     const about = [a.kind, a.active ? 'working now' : 'idle'].filter(Boolean).join(', ');
     return `- @${a.slug} = "${a.name.replace(/"/g, "'")}" (${about})`;
   });
-  return `The user mentioned other Zinarix agents (sessions on the Agentes board):
+  return `The user mentioned other Varen agents (sessions on the Agentes board):
 ${lines.join('\n')}
 To ask or tell them something use agent_message with to = the name in quotes (Agent mode). Their answers reach you inside <agent-messages>.`;
 }

@@ -1,4 +1,4 @@
-# Zinarix Remote para iPhone. El proyecto de Xcode se genera con XcodeGen:
+# Varen Remote para iPhone. El proyecto de Xcode se genera con XcodeGen:
 #   brew install xcodegen && xcodegen generate   (dentro de esta carpeta)
 # GitHub lo hace solo: .github/workflows/ios.yml. Guía completa: LEEME.md.
 name: ZinarixRemote
@@ -34,7 +34,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Zinarix Remote
+        CFBundleDisplayName: Varen Remote
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -52,8 +52,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoadsInWebContent: true
-        NSLocalNetworkUsageDescription: Para conectarse a Zinarix Studio en tu computadora cuando están en la misma red Wi-Fi.
-        NSCameraUsageDescription: Para escanear el código QR que muestra Zinarix Studio y para adjuntar fotos al chat.
-        NSFaceIDUsageDescription: Para desbloquear el panel de Zinarix con Face ID.
+        NSLocalNetworkUsageDescription: Para conectarse a Varen Studio en tu computadora cuando están en la misma red Wi-Fi.
+        NSCameraUsageDescription: Para escanear el código QR que muestra Varen Studio y para adjuntar fotos al chat.
+        NSFaceIDUsageDescription: Para desbloquear el panel de Varen con Face ID.
         NSPhotoLibraryUsageDescription: Para adjuntar imágenes al chat.
         NSMicrophoneUsageDescription: Para grabar video cuando adjuntas uno al chat.

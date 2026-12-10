@@ -1,6 +1,6 @@
 /**
  * The "web-physics" game template: a 3D physics sandbox. three.js draws it (lib/three…, copied
- * like the "web-three" template) and Zinarix Física (lib/fisica.js, the engine of
+ * like the "web-three" template) and Varen Física (lib/fisica.js, the engine of
  * shared/physics3d.ts, added by GodotService.create) moves it. The starting scene lives in
  * escena.json so the user or the AI can change it without touching the code.
  *
@@ -89,7 +89,7 @@ export function physicsTemplateFiles(name: string): Record<string, string> {
 </html>
 `,
     'game.js': String.raw`// ${name.replace(/\n/g, ' ')}: arenero de física 3D.
-// Dibuja con three.js y mueve con Zinarix Física (lib/fisica.js, sin librerías).
+// Dibuja con three.js y mueve con Varen Física (lib/fisica.js, sin librerías).
 // La escena inicial está en escena.json: cámbiala ahí (formas, tamaños, posiciones, colores…).
 import * as THREE from 'three';
 import { World } from './lib/fisica.js';
@@ -404,10 +404,10 @@ window.juego = {
 Arenero de física 3D: suelta cajas, esferas, cilindros, conos, tetraedros y tablas, y mira cómo caen, ruedan y se apilan.
 
 - **Dibujo:** three.js (copiado en \`lib/\`, funciona sin internet).
-- **Física:** Zinarix Física (\`lib/fisica.js\`), un motor de cuerpos rígidos sin librerías adaptado de [Fable 5 Physics Sandbox](https://github.com/l2icks0r/Fable5PhysicsSandbox) (licencia MIT).
+- **Física:** Varen Física (\`lib/fisica.js\`), un motor de cuerpos rígidos sin librerías adaptado de [Fable 5 Physics Sandbox](https://github.com/l2icks0r/Fable5PhysicsSandbox) (licencia MIT).
 - **Escena inicial:** \`escena.json\`. Cada cuerpo tiene \`forma\` (caja, esfera, cilindro, cono, tetraedro, tabla), \`tam\` (caja: [ancho, alto, fondo]; esfera: [diámetro]; cilindro y cono: [diámetro, alto]), \`pos\` [x, y, z], y opcionalmente \`rot\` (grados), \`vel\`, \`giro\`, \`masa\`, \`fijo\` (no se mueve), \`color\`, \`rebote\` y \`friccion\`.
 
-Ábrelo con un servidor local (en Zinarix: Más → Juegos → Vista previa).
+Ábrelo con un servidor local (en Varen: Más → Juegos → Vista previa).
 
 ## Controles
 

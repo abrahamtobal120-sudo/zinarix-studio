@@ -1135,7 +1135,7 @@ export function parsePhotoProject(text: string): PhotoProject {
   }
   const o = j as Partial<PhotoProject>;
   if (!o || o.format !== 'zinarix-photo')
-    throw new Error('Esto no es un proyecto de imagen de Zinarix (.zimg).');
+    throw new Error('Esto no es un proyecto de imagen de Varen (.zimg).');
   const base = o.base;
   const png = b64(base?.png);
   if (!png || !/^[A-Za-z0-9+/]+=*$/.test(png)) throw new Error('El proyecto no trae la foto.');

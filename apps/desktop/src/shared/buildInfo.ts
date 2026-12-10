@@ -85,7 +85,7 @@ export interface AboutText {
  * The text "Copy details" puts on the clipboard, the same in every language (it is pasted into
  * bug reports):
  *
- *     Zinarix Studio 0.7.0 (stable, latest)
+ *     Varen Studio 0.7.0 (stable, latest)
  *     Commit: c63f004 · Build: 2026-11-25T18:04:11Z
  *     Electron 44.11.3 · Chromium 140.0.0.0 · Node 24.7.0 · V8 14.0.0
  *     Windows 11 Pro 10.0.26300 · x64

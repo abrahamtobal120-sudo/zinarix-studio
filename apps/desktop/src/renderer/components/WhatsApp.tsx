@@ -49,7 +49,7 @@ const COMMANDS: [
 
 /**
  * The WhatsApp Web tab. The page is a native view drawn by the main process over the host
- * (like the browser); the side panel sets up and shows the control of Zinarix from the
+ * (like the browser); the side panel sets up and shows the control of Varen from the
  * allowed chats.
  */
 export function WhatsAppPane({ visible }: { visible: boolean }) {
@@ -109,7 +109,7 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
     }
   };
 
-  /** Zinarix answers only while the phone remote runs: started from here too. */
+  /** Varen answers only while the phone remote runs: started from here too. */
   const ensureRemote = async () => {
     if (getState().phone.running) return;
     const p = await api().phone.start();
@@ -123,7 +123,7 @@ export function WhatsAppPane({ visible }: { visible: boolean }) {
       return api().whatsapp.status();
     });
 
-  /** The main switch: allows the open chat when none is allowed yet, and connects Zinarix. */
+  /** The main switch: allows the open chat when none is allowed yet, and connects Varen. */
   const toggle = (on: boolean) =>
     act('toggle', async () => {
       if (!on) return api().whatsapp.control(false);

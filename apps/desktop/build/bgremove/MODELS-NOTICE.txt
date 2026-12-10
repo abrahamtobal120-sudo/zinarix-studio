@@ -1,8 +1,8 @@
-Background removal in Zinarix Studio
+Background removal in Varen Studio
 ====================================
 
-This folder holds the program Zinarix uses to remove the background of pictures on this
-computer, without the internet: bgWorker.mjs (a small launcher from Zinarix bundled with
+This folder holds the program Varen uses to remove the background of pictures on this
+computer, without the internet: bgWorker.mjs (a small launcher from Varen bundled with
 ONNX Runtime Web), ONNX Runtime's WebAssembly files and, when the build includes it, the
 fast model u2netp.onnx. The precise model is downloaded only when the user asks for it,
 into the user's data folder (models/isnet-general-use.onnx), and checked with SHA-256.
@@ -48,7 +48,7 @@ https://www.apache.org/licenses/LICENSE-2.0.
 
 Search by meaning (embeddings)
 ------------------------------
-The same folder holds embedWorker.mjs, which runs the embedding model Zinarix uses to search
+The same folder holds embedWorker.mjs, which runs the embedding model Varen uses to search
 the open project by meaning on this computer (it shares ONNX Runtime's files above):
 - all-MiniLM-L6-v2-q8.onnx and all-MiniLM-L6-v2-vocab.txt: sentence-transformers
   all-MiniLM-L6-v2 (Nils Reimers and Iryna Gurevych, "Sentence-BERT", EMNLP 2019;
@@ -61,7 +61,7 @@ Better resolution (×2 / ×4)
 - realesr-general-x4v3.pth: Real-ESRGAN general x4v3 (SRVGGNetCompact). Xintao Wang, Liangbin
   Xie, Chao Dong and Ying Shan, "Real-ESRGAN: Training Real-World Blind Super-Resolution with
   Pure Synthetic Data", ICCVW 2021. https://github.com/xinntao/Real-ESRGAN — the official
-  weights file, unchanged; on first use Zinarix converts it to ONNX on this computer
+  weights file, unchanged; on first use Varen converts it to ONNX on this computer
   (realesr-general-x4v3.onnx in the user's data folder). Its license:
 
 BSD 3-Clause License

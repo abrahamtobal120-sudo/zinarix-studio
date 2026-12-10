@@ -182,15 +182,15 @@ export function deniedPath(input: string, mode: 'read' | 'write'): string | null
   const rel = underHome ? p.slice(home.length + 1) : null;
   const H = (re: RegExp) => rel !== null && (anyCase ? new RegExp(re.source, 'i') : re).test(rel);
   const secret =
-    // Zinarix's own signing keys (licences, catalog, releases, Android keystore).
+    // Varen's own signing keys (licences, catalog, releases, Android keystore).
     H(/^\.(omni-signing|zinarix-minisign|zinarix-android)(\/|$)/) ||
     H(/^AppData\/Roaming\/(gcloud|GitHub CLI|Opera Software|omni)(\/|$)/) ||
     H(/^AppData\/Local\/(Microsoft\/Edge|Vivaldi|Opera Software)(\/|$)/) ||
-    H(/^AppData\/(Roaming|Local)\/Zinarix Studio[^/]*(\/|$)/) ||
+    H(/^AppData\/(Roaming|Local)\/(Zinarix|Varen) Studio[^/]*(\/|$)/) ||
     H(/^\.ssh\/(?!config$|known_hosts$)/) ||
     H(/^\.gnupg(\/|$)/) ||
     H(/^\.omni(\/|$)/) ||
-    H(/^\.config\/Zinarix Studio(\/|$)/) ||
+    H(/^\.config\/(Zinarix|Varen) Studio(\/|$)/) ||
     H(/^\.aws\/(credentials$|sso\/cache\/|cli\/cache\/)/) ||
     H(/^\.kube\/config$/) ||
     H(/^\.npmrc$/) ||
@@ -210,10 +210,10 @@ export function deniedPath(input: string, mode: 'read' | 'write'): string | null
     H(/^\.config\/(google-chrome|chromium|BraveSoftware|microsoft-edge|vivaldi|opera)(\/|$)/) ||
     H(/^Library\/(Keychains|Cookies)(\/|$)/) ||
     H(
-      /^Library\/Application Support\/(Google|Firefox|BraveSoftware|Microsoft Edge|Zinarix Studio)(\/|$)/,
+      /^Library\/Application Support\/(Google|Firefox|BraveSoftware|Microsoft Edge|Zinarix Studio|Varen Studio)(\/|$)/,
     ) ||
     H(
-      /^AppData\/(Roaming|Local)\/(Microsoft\/(Credentials|Protect|Vault)|Google\/Chrome|Mozilla|BraveSoftware|Zinarix Studio)(\/|$)/i,
+      /^AppData\/(Roaming|Local)\/(Microsoft\/(Credentials|Protect|Vault)|Google\/Chrome|Mozilla|BraveSoftware|Zinarix Studio|Varen Studio)(\/|$)/i,
     ) ||
     /^(\/private)?\/etc\/(shadow|gshadow|sudoers|master\.passwd)(\.d)?(\/|$)/.test(p) ||
     // Another process's environment and memory hold the keys it was started with.
@@ -960,7 +960,7 @@ export function profileFile(): string {
 
 export function validateEnvName(name: string): void {
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) throw new Error('Nombre de variable inválido.');
-  if (/^OMNI_/i.test(name)) throw new Error('Las variables OMNI_* las administra Zinarix Studio.');
+  if (/^OMNI_/i.test(name)) throw new Error('Las variables OMNI_* las administra Varen Studio.');
   if (blockedEnvVar(name)) throw new Error('Por seguridad la IA no puede cambiar esa variable.');
 }
 

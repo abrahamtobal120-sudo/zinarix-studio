@@ -1,6 +1,6 @@
-# Pruebas con lectores de pantalla — Zinarix Studio 0.7
+# Pruebas con lectores de pantalla — Varen Studio 0.7
 
-Guía para que una persona compruebe, con un lector de pantalla de verdad, que Zinarix Studio se puede usar sin mirar la pantalla. Son **12 recorridos**. Cada uno dice las teclas exactas, lo que se debe oír y tiene una casilla por lector: NVDA, Narrador y VoiceOver.
+Guía para que una persona compruebe, con un lector de pantalla de verdad, que Varen Studio se puede usar sin mirar la pantalla. Son **12 recorridos**. Cada uno dice las teclas exactas, lo que se debe oír y tiene una casilla por lector: NVDA, Narrador y VoiceOver.
 
 - **Tarea del plan:** F6.5.2 (`docs/rediseno/README.md`). La pasada completa con personas es M.7 (F8.3.2).
 - **Tiempo:** unos 45 minutos por lector.
@@ -12,7 +12,7 @@ Guía para que una persona compruebe, con un lector de pantalla de verdad, que Z
 
 ### 1.1 Lo que hace falta
 
-1. **Zinarix Studio 0.7** instalado (o la app de desarrollo).
+1. **Varen Studio 0.7** instalado (o la app de desarrollo).
 2. **Una carpeta de prueba** llamada `demo` con estos tres archivos:
    - `README.md` con el texto `# Hola`
    - `package.json` con el texto `{ "name": "demo" }`
@@ -35,7 +35,7 @@ Guía para que una persona compruebe, con un lector de pantalla de verdad, que Z
 4. **Un modelo de IA conectado** que sepa usar herramientas. Sirve uno local y gratis (Ollama con `qwen2.5-coder:7b`) o cualquiera de la nube.
 5. **Para el recorrido 12:** un video corto **con voz** dentro de `demo` (por ejemplo `entrevista.mp4`) y una forma de transcribirlo (whisper.cpp instalado o un proveedor con transcripción).
 
-### 1.2 Ajustes de Zinarix para la prueba
+### 1.2 Ajustes de Varen para la prueba
 
 Abre **Ajustes → Accesibilidad** (Ctrl+, y escribe `accesibilidad`):
 
@@ -61,7 +61,7 @@ En macOS, donde la guía dice **Ctrl** usa **Cmd** (Cmd+, , Cmd+Shift+P, Cmd+Alt
 | **Modo de exploración**      | Insert+Espacio cambia entre modo foco y modo exploración                                                                                    | Narrador+Espacio (modo de examen)                                                                                                                            | VO+flechas recorre la ventana                                                                                     |
 | **Para esta guía**           | Usa el **modo foco**: NVDA entra solo al llegar a una caja de texto. Si una tecla no hace nada, pulsa Insert+Espacio hasta oír "modo foco". | Deja el **modo de examen apagado**. Si las flechas leen la página en vez de mover el control, pulsa Narrador+Espacio hasta oír "modo de examen desactivado". | Deja "Navegación rápida" apagada (flechas izquierda y derecha juntas). Para interactuar con un grupo, VO+Mayús+↓. |
 
-**Recomendado en Windows:** abre Zinarix **después** de encender el lector. El editor de código (Monaco) detecta al lector al arrancar y entra en su modo para lectores. Si encendiste el lector con Zinarix ya abierto, ciérralo y vuelve a abrirlo.
+**Recomendado en Windows:** abre Varen **después** de encender el lector. El editor de código (Monaco) detecta al lector al arrancar y entra en su modo para lectores. Si encendiste el lector con Varen ya abierto, ciérralo y vuelve a abrirlo.
 
 ---
 
@@ -104,7 +104,7 @@ En macOS, donde la guía dice **Ctrl** usa **Cmd** (Cmd+, , Cmd+Shift+P, Cmd+Alt
 | 11  | Mover un clip en la línea de tiempo         | ☐    | ☐        | ☐         |
 | 12  | Exportar un video con subtítulos            | ☐    | ☐        | ☐         |
 
-Quién probó, fecha, versión de Zinarix y versión de cada lector:
+Quién probó, fecha, versión de Varen y versión de cada lector:
 
 - NVDA: ……
 - Narrador: ……
@@ -123,7 +123,7 @@ Quién probó, fecha, versión de Zinarix y versión de cada lector:
 
 ### Recorrido 1 — Abrir una carpeta
 
-**Antes:** Zinarix abierto sin ninguna carpeta (la primera vez, o con Archivo → Cerrar carpeta).
+**Antes:** Varen abierto sin ninguna carpeta (la primera vez, o con Archivo → Cerrar carpeta).
 
 | Tecla                           | Se oye                                                                                                       |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -336,21 +336,21 @@ Notas: ……
 
 **Antes:** un video en la carpeta (`entrevista.mp4` o cualquier otro) y el foco en el explorador.
 
-| Tecla                                      | Se oye                                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| ↓ / ↑ (hasta oír "entrevista.mp4") y Enter | Se abre Video Studio con el clip en la línea de tiempo: "Zinarix Video Studio", aplicación |
-| F6                                         | "Archivo: nuevo, abrir, guardar, importar", botón con menú (barra superior)                |
-| F6                                         | "Importar", botón (panel de medios)                                                        |
-| F6                                         | "Posición de la imagen (flechas para moverla)", control deslizante (visor)                 |
-| F6                                         | "Volumen · 100 %", control deslizante (inspector)                                          |
-| F6                                         | "Clip entrevista.mp4, pista V1, de 00:00 a 00:08", botón (línea de tiempo)                 |
-| Enter                                      | 🔊 "Elegido: entrevista.mp4"                                                               |
-| Alt+→                                      | 🔊 "Movido a 00:00,03" (un cuadro). El nombre del clip cambia a "de 00:00,03 a …".         |
-| Alt+Shift+→                                | 🔊 "Movido a 00:01,03" (un segundo)                                                        |
-| Alt+←                                      | 🔊 "Movido a 00:01"                                                                        |
-| Alt+↑                                      | 🔊 "Pasado a la pista V2". El foco sigue en el clip: "Clip entrevista.mp4, pista V2, …".   |
-| Alt+↓                                      | 🔊 "Pasado a la pista V1"                                                                  |
-| Ctrl+Z                                     | Se deshace el último paso                                                                  |
+| Tecla                                      | Se oye                                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| ↓ / ↑ (hasta oír "entrevista.mp4") y Enter | Se abre Video Studio con el clip en la línea de tiempo: "Varen Video Studio", aplicación |
+| F6                                         | "Archivo: nuevo, abrir, guardar, importar", botón con menú (barra superior)              |
+| F6                                         | "Importar", botón (panel de medios)                                                      |
+| F6                                         | "Posición de la imagen (flechas para moverla)", control deslizante (visor)               |
+| F6                                         | "Volumen · 100 %", control deslizante (inspector)                                        |
+| F6                                         | "Clip entrevista.mp4, pista V1, de 00:00 a 00:08", botón (línea de tiempo)               |
+| Enter                                      | 🔊 "Elegido: entrevista.mp4"                                                             |
+| Alt+→                                      | 🔊 "Movido a 00:00,03" (un cuadro). El nombre del clip cambia a "de 00:00,03 a …".       |
+| Alt+Shift+→                                | 🔊 "Movido a 00:01,03" (un segundo)                                                      |
+| Alt+←                                      | 🔊 "Movido a 00:01"                                                                      |
+| Alt+↑                                      | 🔊 "Pasado a la pista V2". El foco sigue en el clip: "Clip entrevista.mp4, pista V2, …". |
+| Alt+↓                                      | 🔊 "Pasado a la pista V1"                                                                |
+| Ctrl+Z                                     | Se deshace el último paso                                                                |
 
 **Otras teclas sobre un clip:** ← y → van al clip anterior o siguiente de la pista. ↑ y ↓ van a la pista de arriba o de abajo. **S** divide el clip en el cabezal. **[** y **]** recortan el inicio o el final hasta el cabezal. **Supr** borra el clip. Shift+F10 abre su menú. **Tab** sale de los clips (son un solo paso de Tab).
 
@@ -392,17 +392,17 @@ Notas: ……
 
 Cosas que ya se sabe que suenan o funcionan distinto. **No** cuentan como fallo del recorrido, pero anótalas si molestan más de lo que dice aquí.
 
-1. **El primer Tab de la app va a la burbuja de ayuda** ("Chat con Zinarix AI · Ayuda de Zinarix…"). El segundo y el tercero son los enlaces "Saltar al editor" y "Saltar al chat". Para moverse es mejor F6.
+1. **El primer Tab de la app va a la burbuja de ayuda** ("Chat con Varen AI · Ayuda de Varen…"). El segundo y el tercero son los enlaces "Saltar al editor" y "Saltar al chat". Para moverse es mejor F6.
 2. **En "Mensaje para la IA", Shift+Tab no retrocede: cambia de modo** (Preguntar, Plan, Agente, Auto-aprobar) y anuncia el modo nuevo. Para salir de la caja usa Tab o F6. El atajo se puede cambiar en Ajustes → Atajos ("Chat: cambiar de modo").
 3. **El editor de código dice "Editor content", en inglés.** Es el nombre que le pone el editor (Monaco). VoiceOver puede añadir "editor".
-4. **El editor necesita que el lector esté encendido antes de abrir Zinarix** para entrar en su modo para lectores (ver la sección 2). Si no, las flechas pueden no leer las líneas: cierra y abre Zinarix.
+4. **El editor necesita que el lector esté encendido antes de abrir Varen** para entrar en su modo para lectores (ver la sección 2). Si no, las flechas pueden no leer las líneas: cierra y abre Varen.
 5. **Los avisos pueden terminar con "Cerrar"**, que es el nombre del botón × del aviso. Algunos lectores lo dicen al leer el aviso.
 6. **Las filas de Git leen todo su contenido de una vez:** "README.md Abrir archivo Descartar cambios Preparar (stage) modificado". Los tres botones se alcanzan con Tab después de la fila.
 7. **"Cambios2" se lee junto**, sin pausa entre la palabra y el número de archivos.
 8. **En el selector de modelos, cada opción se lee como una sola frase larga.** Incluye las iniciales del proveedor, el nombre, el proveedor, el contexto y el precio, por ejemplo "MO demo en uso Local Mock · demo Gratis Gratis Usar".
 9. **El selector abierto desde el botón del modelo del chat no se cierra al elegir.** Se oye "Modelo de este chat: <modelo>" y hay que pulsar Esc. Desde Ctrl+Alt+M sí se cierra.
 10. **En Video Studio, Shift+Tab desde el principio del estudio sale a los controles de la app que quedan detrás** (el chat, la barra de estado). Usa F6 y Shift+F6, que se quedan dentro del estudio.
-11. **La barra de "Controlar la compu" no recibe el foco.** Mientras la IA usa el ratón y el teclado, Zinarix se minimiza y la barra con el paso, "Pausar", "Ver chat" y "Detener" queda encima, pero no se puede alcanzar con Tab. Para detener: Ctrl+Alt+Esc.
+11. **La barra de "Controlar la compu" no recibe el foco.** Mientras la IA usa el ratón y el teclado, Varen se minimiza y la barra con el paso, "Pausar", "Ver chat" y "Detener" queda encima, pero no se puede alcanzar con Tab. Para detener: Ctrl+Alt+Esc.
 12. **Los atajos Ctrl+O, Ctrl+, , Ctrl+Shift+P, Ctrl+Shift+E y Ctrl+Shift+G son del menú de la app.** Funcionan desde cualquier sitio, también con el foco en el editor.
 13. **Ctrl+Shift+E y Ctrl+Shift+G abren y cierran.** Si el panel ya estaba abierto, la primera pulsación lo cierra. Pulsa otra vez.
 

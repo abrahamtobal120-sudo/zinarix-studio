@@ -474,7 +474,7 @@ describe('VS Code', () => {
     const r = await imp.apply('vscode', { ...ALL, extensions: ['esbenp.prettier-vscode'] });
     expect(r.settings).toBe(9);
     expect(r.extensions).toEqual({ installed: [], failed: [] });
-    // An extension already in Zinarix is not looked up again.
+    // An extension already in Varen is not looked up again.
     openVsxDown = false;
     await store.install('esbenp', 'prettier-vscode');
     const again = await imp.plan('vscode');
@@ -489,7 +489,7 @@ describe('Cursor and Windsurf', () => {
     const imp = importer();
     await imp.detect();
     const plan = await imp.plan('cursor');
-    // The later "editor.fontSize" wins; tabSize 99 is outside what Zinarix accepts.
+    // The later "editor.fontSize" wins; tabSize 99 is outside what Varen accepts.
     expect(plan.settings.map((c) => [c.key, c.value])).toEqual([['fontSize', 14]]);
     expect(plan.settingsSkipped).toEqual(['editor.tabSize', 'cursor.cpp.enableAutoImport']);
     expect(plan.theme).toEqual({ name: 'Cursor Dark', builtin: 'dark', exact: true });

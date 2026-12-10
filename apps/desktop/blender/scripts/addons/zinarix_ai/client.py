@@ -1,12 +1,12 @@
-# SPDX-FileCopyrightText: 2026 Zinarix Studio
+# SPDX-FileCopyrightText: 2026 Varen Studio
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 """HTTP client for external AI providers.
 
 Pure Python (only the standard library, no ``bpy``) so it can be tested outside
-Zinarix Studio 3D. Supports the Anthropic Messages API and any OpenAI-compatible
-``/chat/completions`` endpoint (the Zinarix Studio bridge, OpenAI, Ollama,
+Varen Studio 3D. Supports the Anthropic Messages API and any OpenAI-compatible
+``/chat/completions`` endpoint (the Varen Studio bridge, OpenAI, Ollama,
 LM Studio, OpenRouter, Groq...).
 
 Error messages are English; the add-on translates them for display. They never
@@ -22,7 +22,7 @@ __all__ = (
     "risky_calls",
     "is_local_url",
     "chat",
-    # Added for the Zinarix Studio bridge.
+    # Added for the Varen Studio bridge.
     "BRIDGE_PROVIDER",
     "BRIDGE_NOT_RUNNING",
     "bridge_available",
@@ -51,11 +51,11 @@ ANTHROPIC_VERSION = "2023-06-01"
 BRIDGE_PROVIDER = "ZINARIX"
 BRIDGE_URL_ENV = "ZINARIX_BRIDGE_URL"
 BRIDGE_TOKEN_ENV = "ZINARIX_BRIDGE_TOKEN"
-# Permanent bridge: Zinarix Studio announces it in this file so a Blender opened
-# outside Zinarix finds it too. ZINARIX_BRIDGE_FILE overrides the path.
+# Permanent bridge: Varen Studio announces it in this file so a Blender opened
+# outside Varen finds it too. ZINARIX_BRIDGE_FILE overrides the path.
 BRIDGE_FILE_ENV = "ZINARIX_BRIDGE_FILE"
 BRIDGE_NOT_RUNNING = (
-    "Zinarix Studio is not running or the bridge is closed; open 3D Pro from Zinarix Studio."
+    "Varen Studio is not running or the bridge is closed; open 3D Pro from Varen Studio."
 )
 
 # Timeouts in seconds. CLI-backed bridge models and local models can take minutes.
@@ -75,7 +75,7 @@ RETRY_AFTER_MAX = 10.0
 # timeout: seconds to wait for one answer. ZINARIX is first: it is the default.
 PROVIDERS = {
     "ZINARIX": {
-        "label": "Zinarix Studio",
+        "label": "Varen Studio",
         "kind": "openai",
         "base_url": "",
         "model": "",
@@ -159,7 +159,7 @@ def _bridge_file():
 
 
 def _pid_alive(pid):
-    """Whether a process with this id is running (the Zinarix that wrote the bridge file)."""
+    """Whether a process with this id is running (the Varen that wrote the bridge file)."""
     if not isinstance(pid, int) or isinstance(pid, bool) or pid <= 0:
         return False
     if os.name == "nt":
@@ -196,11 +196,11 @@ def _pid_alive(pid):
 
 
 def bridge_endpoint():
-    """``(url, token)`` of the Zinarix Studio bridge, or ``("", "")``.
+    """``(url, token)`` of the Varen Studio bridge, or ``("", "")``.
 
-    The environment set by Zinarix Studio ("Modo Pro") wins; otherwise the
+    The environment set by Varen Studio ("Modo Pro") wins; otherwise the
     permanent bridge's discovery file. A file URL that is not loopback is ignored,
-    so its token is never sent anywhere else, and so is a file whose Zinarix
+    so its token is never sent anywhere else, and so is a file whose Varen
     process (``pid``) is no longer running.
     """
     url = os.environ.get(BRIDGE_URL_ENV, "").strip()
@@ -217,8 +217,8 @@ def bridge_endpoint():
     token = data.get("token")
     if not isinstance(url, str) or not url.strip() or not is_local_url(url.strip()):
         return "", ""
-    # Left behind by a Zinarix that crashed: another program may now hold that port and
-    # would get the token and answer with code the add-on runs. Only a live Zinarix counts.
+    # Left behind by a Varen that crashed: another program may now hold that port and
+    # would get the token and answer with code the add-on runs. Only a live Varen counts.
     if not _pid_alive(data.get("pid")):
         return "", ""
     return url.strip(), token if isinstance(token, str) else ""
@@ -266,7 +266,7 @@ def default_timeout(provider, base_url=""):
 
 
 def bridge_available(probe=False, timeout=0.5):
-    """True when Zinarix Studio exported a bridge URL or announced a permanent bridge.
+    """True when Varen Studio exported a bridge URL or announced a permanent bridge.
 
     With ``probe=True`` also check that something accepts TCP connections on it
     (blocks up to ``timeout`` seconds, so do not probe from a draw callback).
@@ -327,7 +327,7 @@ def build_request(provider, *, base_url, model, api_key, system, messages, max_t
         raise ClientError("Set the model in the add-on preferences.")
     if info["needs_key"] and not api_key:
         raise ClientError(
-            "Missing API key. Add it in Preferences > Add-ons > Zinarix AI "
+            "Missing API key. Add it in Preferences > Add-ons > Varen AI "
             "or set the {:s} environment variable.".format(info["key_env"][-1])
         )
 
@@ -523,8 +523,8 @@ def _error_message(status, raw, provider="", model=""):
     if status == 401:
         if provider == BRIDGE_PROVIDER:
             return (
-                "The Zinarix Studio bridge rejected the session token (401). "
-                "Reopen 3D Pro from Zinarix Studio" + suffix
+                "The Varen Studio bridge rejected the session token (401). "
+                "Reopen 3D Pro from Varen Studio" + suffix
             )
         return "The server rejected the API key (401)" + suffix
     if status == 403:
@@ -611,7 +611,7 @@ def _request_json(provider, url, *, data=None, headers, timeout, model="", secre
             if _is_reset(ex) and attempt < retries:
                 delay = RETRY_DELAY
             elif _is_reset(ex) and provider == BRIDGE_PROVIDER:
-                raise fail("The Zinarix Studio bridge closed the connection; try again.") from None
+                raise fail("The Varen Studio bridge closed the connection; try again.") from None
             else:
                 raise fail("Connection to {:s} failed: {!s}".format(where, ex)) from None
         except http.client.HTTPException as ex:
@@ -690,7 +690,7 @@ def list_models(settings, timeout=TIMEOUT_LIST_MODELS):
 
 
 def _bridge_call(path, body=None, timeout=TIMEOUT_LIST_MODELS):
-    """One request to the Zinarix Studio bridge (``/v1/<path>``). Raises ``ClientError``."""
+    """One request to the Varen Studio bridge (``/v1/<path>``). Raises ``ClientError``."""
     url, token = bridge_endpoint()
     if not url:
         raise ClientError(BRIDGE_NOT_RUNNING)
@@ -710,8 +710,8 @@ def _bridge_call(path, body=None, timeout=TIMEOUT_LIST_MODELS):
 def submit_job(messages, *, system="", model="", title="", max_tokens=4096):
     """Leave a task on the permanent bridge and return its id at once.
 
-    Zinarix Studio runs it in the background and keeps the answer, also with its
-    window closed; if the computer turns off first, it runs when Zinarix opens again.
+    Varen Studio runs it in the background and keeps the answer, also with its
+    window closed; if the computer turns off first, it runs when Varen opens again.
     Read it later with ``get_job``. Raises ``ClientError``.
     """
     msgs = ([{"role": "system", "content": system}] if system else []) + list(messages)
@@ -723,7 +723,7 @@ def submit_job(messages, *, system="", model="", title="", max_tokens=4096):
     data = _bridge_call("jobs", body)
     job_id = data.get("id") if isinstance(data, dict) else None
     if not isinstance(job_id, str) or not job_id:
-        raise ClientError("The Zinarix Studio bridge did not accept the task.")
+        raise ClientError("The Varen Studio bridge did not accept the task.")
     return job_id
 
 
@@ -735,7 +735,7 @@ def get_job(job_id):
     """
     data = _bridge_call("jobs/" + urllib.parse.quote(job_id, safe=""))
     if not isinstance(data, dict):
-        raise ClientError("Invalid answer from the Zinarix Studio bridge.")
+        raise ClientError("Invalid answer from the Varen Studio bridge.")
     text = ""
     completion = data.get("completion")
     if isinstance(completion, dict):

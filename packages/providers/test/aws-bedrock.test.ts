@@ -482,7 +482,7 @@ describe('aws-bedrock chat', () => {
   it('marks the stable prefix with cache points only on models that take them (A1)', async () => {
     const tools = [{ name: 'ls', description: 'List', parameters: { type: 'object' } }];
     const messages: ChatRequest['messages'] = [
-      { role: 'system', content: 'You are Zinarix.' },
+      { role: 'system', content: 'You are Varen.' },
       { role: 'user', content: 'list' },
     ];
     const frames = [

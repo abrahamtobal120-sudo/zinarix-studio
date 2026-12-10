@@ -101,7 +101,7 @@ export class Automations {
           ? {
               ...r,
               state: 'failed' as const,
-              error: 'Zinarix se cerró durante la tarea.',
+              error: 'Varen se cerró durante la tarea.',
               endedAt: r.startedAt,
             }
           : r,

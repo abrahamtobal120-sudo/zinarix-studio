@@ -1,4 +1,4 @@
-# Informe de revisión de UI — Zinarix Studio
+# Informe de revisión de UI — Varen Studio
 
 Fecha: 2026-11-14
 Versión revisada: 0.6.1 (de `apps/desktop/package.json`)

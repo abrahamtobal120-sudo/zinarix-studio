@@ -14,7 +14,7 @@ import './studio3d.css';
 
 export function Panel3D() {
   const [template, setTemplate] = useState<TemplateId>('logo');
-  const [text, setText] = useState('Zinarix');
+  const [text, setText] = useState('Varen');
   const [color, setColor] = useState('#38a8ff');
   const [metal, setMetal] = useState(0.85);
   const [duration, setDuration] = useState(4);

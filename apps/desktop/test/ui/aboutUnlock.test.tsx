@@ -39,7 +39,7 @@ import type { AboutInfo, Prefs } from '../../src/shared/api';
 import { RESET_MS } from '../../src/shared/devUnlock';
 
 const INFO = {
-  name: 'Zinarix Studio',
+  name: 'Varen Studio',
   version: '0.7.0',
   channel: 'stable',
   edition: 'latest',

@@ -1,6 +1,6 @@
 # zinarix agent (GitHub Action)
 
-Corre el agente de Zinarix sin interfaz (`omni agent -p`) sobre el repositorio, y opcionalmente
+Corre el agente de Varen sin interfaz (`omni agent -p`) sobre el repositorio, y opcionalmente
 abre un pull request con lo que cambió.
 
 - Sigue las reglas del proyecto: `AGENTS.md`, `CLAUDE.md`, `.zinarix/rules/*.md`,

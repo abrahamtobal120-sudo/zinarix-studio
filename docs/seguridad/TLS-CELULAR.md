@@ -4,7 +4,7 @@
 
 ## El problema
 
-La app de escritorio abre un servidor en la red local (`apps/desktop/src/main/phone/phone.ts`, puerto 47390, en `0.0.0.0`) para que el celular controle Zinarix: chats, aprobaciones del agente y, si se activa, la terminal. Hoy va por **HTTP sin cifrar**. Quien esté en la misma red (un café, la red de una oficina) puede:
+La app de escritorio abre un servidor en la red local (`apps/desktop/src/main/phone/phone.ts`, puerto 47390, en `0.0.0.0`) para que el celular controle Varen: chats, aprobaciones del agente y, si se activa, la terminal. Hoy va por **HTTP sin cifrar**. Quien esté en la misma red (un café, la red de una oficina) puede:
 
 - leer lo que se escribe y lo que responde la IA;
 - copiar el token del celular emparejado y usarlo (caduca a los 30 días sin uso, la terminal viene apagada y el celular no puede activar "acceso total", pero puede aprobar acciones);
@@ -20,7 +20,7 @@ Lo que ya hay: el emparejamiento con PIN (`pairing.ts`) y un túnel opcional con
 
 ## La decisión
 
-1. **App Android (Zinarix Remote): HTTPS con certificado propio fijado al emparejar.**
+1. **App Android (Varen Remote): HTTPS con certificado propio fijado al emparejar.**
    - La primera vez que se activa el control desde el celular, el escritorio crea un par de llaves y un certificado propio (ECDSA P-256, válido 10 años) y los guarda en la carpeta de datos, con permisos solo para el usuario. Para crearlo sin dependencias nuevas se usa `crypto.generateKeyPairSync` y un certificado X.509 armado a mano en DER (unas 150 líneas, con pruebas contra `crypto.X509Certificate`).
    - El servidor escucha en **HTTPS** en el mismo puerto.
    - El código QR de emparejamiento lleva, además de la dirección y el PIN, la **huella SHA-256 del certificado**. La app Android solo acepta ese certificado (fijado), nunca el sistema de confianza del teléfono. Si la huella no coincide, no envía nada y pide volver a emparejar.
@@ -40,7 +40,7 @@ Lo que ya hay: el emparejamiento con PIN (`pairing.ts`) y un túnel opcional con
 
 ## Lo que se hizo (2026-11-30)
 
-- **Certificado** (`apps/desktop/src/main/phone/phoneCert.ts`): llave ECDSA P-256 con `crypto.generateKeyPairSync` y certificado X.509 v3 autofirmado armado a mano en DER (CN "Zinarix Studio", 10 años desde un día antes de crearlo para relojes atrasados, `basicConstraints` sin CA, `keyUsage` firma digital, `extKeyUsage` servidor, `subjectAltName` con `localhost`, `127.0.0.1` y las IP de la red al crearlo; solo informativo, porque la app fija la huella y no la dirección). Se crea la primera vez que se enciende el control desde el celular y se guarda en `phone-cert.json` junto a `phone-remote.json` en la carpeta de datos, escrito con modo `0600` (en Windows la carpeta de datos del usuario ya es solo suya).
+- **Certificado** (`apps/desktop/src/main/phone/phoneCert.ts`): llave ECDSA P-256 con `crypto.generateKeyPairSync` y certificado X.509 v3 autofirmado armado a mano en DER (CN "Varen Studio", 10 años desde un día antes de crearlo para relojes atrasados, `basicConstraints` sin CA, `keyUsage` firma digital, `extKeyUsage` servidor, `subjectAltName` con `localhost`, `127.0.0.1` y las IP de la red al crearlo; solo informativo, porque la app fija la huella y no la dirección). Se crea la primera vez que se enciende el control desde el celular y se guarda en `phone-cert.json` junto a `phone-remote.json` en la carpeta de datos, escrito con modo `0600` (en Windows la carpeta de datos del usuario ya es solo suya).
 - **Servidor** (`phone.ts`): un solo puerto (47390) que mira el primer byte de cada conexión: un saludo TLS (`0x16`) va al servidor HTTPS con ese certificado; lo demás, al de HTTP. Se eligió así (y no un segundo puerto) porque el túnel (`cloudflared --url http://127.0.0.1:47390`, o el túnel propio que el usuario apuntó a `http://localhost:47390`) sigue funcionando sin cambiar nada, los enlaces guardados no cambian de puerto y el modo "sin cifrar" opcional no abre otro puerto en el firewall.
   - HTTP sin cifrar desde la red: `GET` de páginas → aviso estático (sin script ni datos) con el enlace a la app Android y, si el túnel está encendido, a su dirección **sin** la llave; `/api/*` → `426` con un mensaje y nada más, incluido `/api/pair` (el PIN no viaja en claro). La APK tampoco se ofrece por HTTP en la red (alguien en la Wi-Fi podría cambiarla); la tarjeta de la app la descarga por el túnel o, si no hay túnel, de GitHub.
   - HTTPS en la red: la API completa. La página del panel solo para la app (agente `ZinarixRemote/`); un navegador que haya aceptado el aviso de "no es seguro" recibe el mismo aviso.

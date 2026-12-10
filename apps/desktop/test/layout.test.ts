@@ -101,7 +101,7 @@ describe('migrateLayout', () => {
     expect(migrateLayout(JSON.parse(JSON.stringify(l))).layout.spaces.code.sidebar).toBeNull();
   });
 
-  it('a layout from a newer Zinarix keeps what this version knows', () => {
+  it('a layout from a newer Varen keeps what this version knows', () => {
     const raw = {
       ...JSON.parse(JSON.stringify(defaultLayout())),
       version: 7,

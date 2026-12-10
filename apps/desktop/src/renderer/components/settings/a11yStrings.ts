@@ -4,7 +4,7 @@ import { lang } from '../../i18n';
 const es = {
   title: 'Accesibilidad',
   intro:
-    'Todo lo que cambia cómo se ve, cómo se mueve y cómo se oye Zinarix. Cada cambio se aplica al momento y se guarda.',
+    'Todo lo que cambia cómo se ve, cómo se mueve y cómo se oye Varen. Cada cambio se aplica al momento y se guarda.',
   groupSee: 'Ver',
   groupMotion: 'Movimiento',
   groupKeyboard: 'Teclado',
@@ -59,12 +59,12 @@ const es = {
   navApproval: 'Ir a la aprobación que espera el agente',
   announce: 'Anuncios al lector de pantalla',
   announceHint:
-    'Lo que Zinarix le dice al lector de pantalla: nada, avisos breves o también el texto de las respuestas.',
+    'Lo que Varen le dice al lector de pantalla: nada, avisos breves o también el texto de las respuestas.',
   announceOff: 'Ninguno',
   announceBrief: 'Breves',
   announceFull: 'Completos',
   announceTest: 'Probar anuncio',
-  announceTestText: 'Prueba de anuncio: así suenan los avisos de Zinarix.',
+  announceTestText: 'Prueba de anuncio: así suenan los avisos de Varen.',
   announceTestSent: 'Se envió el anuncio de prueba al lector de pantalla.',
   announceTestOff: 'Los anuncios están apagados: el lector de pantalla no recibirá nada.',
   captions: 'Subtítulos activados al exportar',
@@ -95,7 +95,7 @@ const es = {
 const en: typeof es = {
   title: 'Accessibility',
   intro:
-    'Everything that changes how Zinarix looks, moves and sounds. Each change applies at once and is saved.',
+    'Everything that changes how Varen looks, moves and sounds. Each change applies at once and is saved.',
   groupSee: 'Seeing',
   groupMotion: 'Motion',
   groupKeyboard: 'Keyboard',
@@ -150,12 +150,12 @@ const en: typeof es = {
   navApproval: 'Go to the approval the agent waits for',
   announce: 'Screen reader announcements',
   announceHint:
-    'What Zinarix tells the screen reader: nothing, short notices, or the text of the answers too.',
+    'What Varen tells the screen reader: nothing, short notices, or the text of the answers too.',
   announceOff: 'None',
   announceBrief: 'Brief',
   announceFull: 'Full',
   announceTest: 'Test announcement',
-  announceTestText: 'Test announcement: this is how Zinarix notices sound.',
+  announceTestText: 'Test announcement: this is how Varen notices sound.',
   announceTestSent: 'The test announcement was sent to the screen reader.',
   announceTestOff: 'Announcements are off: the screen reader will get nothing.',
   captions: 'Captions on when exporting',

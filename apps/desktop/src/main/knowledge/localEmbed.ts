@@ -13,7 +13,7 @@ import type { EmbedResponse } from './embedWorker.js';
 import type { ForkUtility } from '../worker/run.js';
 import { EMBED_MODEL_FILE, EMBED_VOCAB_FILE } from './wordpiece.js';
 
-/** How Zinarix names the built-in model (it is not a provider/model of the catalog). */
+/** How Varen names the built-in model (it is not a provider/model of the catalog). */
 export const BUILTIN_EMBED_REF = 'zinarix/all-MiniLM-L6-v2';
 const IDLE_MS = 60_000;
 /** One request waits at most this long (a batch of 64 chunks takes a few seconds). */
@@ -110,7 +110,7 @@ export class ProcessEmbedder implements LocalEmbedder {
       const env = { ...taskEnv(process.env), ...this.env };
       delete env.ELECTRON_RUN_AS_NODE;
       const child = this.fork(script, [], {
-        serviceName: 'Zinarix embeddings',
+        serviceName: 'Varen embeddings',
         stdio: ['ignore', 'ignore', 'pipe'],
         env,
       });

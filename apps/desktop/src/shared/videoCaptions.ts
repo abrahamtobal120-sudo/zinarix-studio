@@ -330,7 +330,7 @@ export function toAss(
   }
   return [
     '[Script Info]',
-    '; Zinarix Studio',
+    '; Varen Studio',
     'ScriptType: v4.00+',
     `PlayResX: ${W}`,
     `PlayResY: ${H}`,

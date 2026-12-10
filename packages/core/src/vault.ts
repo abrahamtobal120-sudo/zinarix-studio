@@ -236,7 +236,7 @@ function argon2Unsupported(file: string): OmniError {
   return new OmniError(
     'unsupported',
     `${file} was encrypted with Argon2id, which this app cannot read (the desktop app's ` +
-      `runtime has no Argon2). Unlock it once with the Zinarix CLI (\`omni auth list\`) to ` +
+      `runtime has no Argon2). Unlock it once with the Varen CLI (\`omni auth list\`) to ` +
       `re-save it in the compatible scrypt format, or remove the file and add the keys again.`,
     { retryable: false },
   );
@@ -320,7 +320,7 @@ async function withFileLock<T>(lock: string, fn: () => Promise<T>): Promise<T> {
       if (Date.now() > deadline)
         throw new OmniError(
           'config',
-          `the vault is locked by another Zinarix process (${lock}); retry, or delete that file if no other Zinarix process is running`,
+          `the vault is locked by another Varen process (${lock}); retry, or delete that file if no other Varen process is running`,
         );
       await new Promise((r) => setTimeout(r, 50));
     }

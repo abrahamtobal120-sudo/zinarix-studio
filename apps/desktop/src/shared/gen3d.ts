@@ -80,7 +80,7 @@ export const isGen3dImage = (p: unknown): p is string =>
 /** What is wrong with a request, in words for the user, or null. */
 export function gen3dIssue(r: Gen3DRequest): string | null {
   const m = findGen3dModel(r.model);
-  if (!m) return `"${r.model}" no es un modelo 3D de Zinarix.`;
+  if (!m) return `"${r.model}" no es un modelo 3D de Varen.`;
   const prompt = r.prompt?.trim() ?? '';
   if (prompt.length > GEN3D_PROMPT_MAX)
     return `La descripción pasa de ${GEN3D_PROMPT_MAX} caracteres.`;

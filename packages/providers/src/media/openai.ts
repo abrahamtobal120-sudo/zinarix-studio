@@ -198,7 +198,7 @@ export const openAiMedia: MediaGenProvider = {
       'unsupported',
       req.kind === 'video'
         ? 'OpenAI cerró su API de video (Sora) el 24 de septiembre de 2026.'
-        : `OpenAI no genera ${req.kind} desde Zinarix.`,
+        : `OpenAI no genera ${req.kind} desde Varen.`,
       { provider: cfg.entry.id, retryable: false },
     );
   },

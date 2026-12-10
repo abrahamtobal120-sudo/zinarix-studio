@@ -2,7 +2,7 @@
   "name": "@omni/catalog",
   "version": "0.6.1",
   "private": true,
-  "license": "GPL-3.0-or-later",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Catálogo de respaldo de proveedores de IA (actualizable en caliente con firma Ed25519)",
   "exports": {
     "./providers.json": "./providers.json",

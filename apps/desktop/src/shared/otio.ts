@@ -1,6 +1,6 @@
 /**
  * OpenTimelineIO (.otio JSON) interchange for the video project: cuts, tracks, markers and speed.
- * Colour, effects, transforms, titles and transitions stay in Zinarix (they have no OTIO form).
+ * Colour, effects, transforms, titles and transitions stay in Varen (they have no OTIO form).
  * Pure: no Node, DOM or Electron. Times in the project are seconds; OTIO uses RationalTime.
  */
 import type { Clip, MediaItem, Marker, Track, VideoProject } from './video.js';

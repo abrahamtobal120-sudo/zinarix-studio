@@ -26,7 +26,7 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * What "Zinarix on this tablet" keeps on the device (the twin of Keys / LocalStore / Project
+ * What "Varen on this tablet" keeps on the device (the twin of Keys / LocalStore / Project
  * in LocalViewController.swift): the API keys, the chats and settings of the page, and the
  * project folder the AI works on.
  */

@@ -254,7 +254,7 @@ export function LicensePanel() {
         <img src="./logo.svg" alt="" />
         <div>
           <div className="plan-name" id="plan-name">
-            Zinarix Studio {planLabel(l)}
+            Varen Studio {planLabel(l)}
           </div>
           <div className="plan-sub">
             {l.email ? `${l.name ? `${l.name} · ` : ''}${l.email} · ` : ''}
@@ -350,12 +350,12 @@ function store(key: string, value: string): void {
   }
 }
 
-/** Chats saved by an earlier session: this person used Zinarix before this version. */
+/** Chats saved by an earlier session: this person used Varen before this version. */
 const USED_BEFORE = ['zs.chats', 'zs.lastConversation'].some((k) => stored(k) !== null);
 
 /**
  * On start: the guided setup for someone who has never connected an AI; "what's new" for
- * someone who already used Zinarix and just got a new version. Never both, never twice.
+ * someone who already used Varen and just got a new version. Never both, never twice.
  */
 export function introOnStart(version: string, hasModels: boolean): void {
   // Before anything else, once: the questionnaire that sets the app up for this person.
@@ -373,7 +373,7 @@ export function introOnStart(version: string, hasModels: boolean): void {
 
 /**
  * What to show on start (pure, F9.1.1): the guided setup for a first start without an AI;
- * "what's new" once per version for someone who used Zinarix before; else nothing.
+ * "what's new" once per version for someone who used Varen before; else nothing.
  */
 export function introToShow(o: {
   seen: string | null;
@@ -533,7 +533,7 @@ export function Onboarding() {
               ? t('onbFreeAll')
               : l.plan === 'trial'
                 ? t('onbTrial', { n: l.trialDaysLeft ?? TRIAL_DAYS })
-                : `Zinarix Studio ${planLabel(l)}`}
+                : `Varen Studio ${planLabel(l)}`}
           </h2>
           <p className="dim">{l.plan === 'open' ? t('planOpenBody') : t('onbTrialLead')}</p>
           {l.plan === 'open' ? <Included /> : <ProTable />}
@@ -612,7 +612,7 @@ export function WhatsNew() {
     void api()
       .ai.settings()
       .then((s) => setVersion(s.version))
-      // Without the number the title still reads well ("Novedades de Zinarix Studio").
+      // Without the number the title still reads well ("Novedades de Varen Studio").
       .catch(() => undefined);
   }, []);
   return (

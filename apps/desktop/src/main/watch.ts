@@ -33,7 +33,7 @@ export const DEFAULT_WATCH: WatchSettings = {
 };
 
 const WATCH_SYSTEM =
-  'You are the Watcher of Zinarix Studio: a senior engineer who looks at a project now and then and tells ' +
+  'You are the Watcher of Varen Studio: a senior engineer who looks at a project now and then and tells ' +
   'its owner the few things most worth doing. You get the file tree, the recent commits and the changes since ' +
   'your last look. Point out real bugs, security problems, broken or risky code first ("fix"), then the ' +
   'improvements with the best value for the effort ("improve"). Be concrete: name the file and what to change. ' +

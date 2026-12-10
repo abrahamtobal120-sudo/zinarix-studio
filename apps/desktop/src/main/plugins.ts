@@ -31,11 +31,11 @@ import { reviewPlugin, type ReviewOptions } from './pluginScan.js';
 import { contextCost, type PluginReview, type ScanRisk } from '../shared/pluginScan.js';
 
 /**
- * 4.3a — Zinarix plugins: a folder (or a .zip of one) that adds skills, "/" commands, hooks,
+ * 4.3a — Varen plugins: a folder (or a .zip of one) that adds skills, "/" commands, hooks,
  * subagents and MCP servers to the agent, for every project.
  *
  * Formats read (the first that matches):
- * - Zinarix      zinarix-plugin.json (or .zinarix-plugin/plugin.json)
+ * - Varen      zinarix-plugin.json (or .zinarix-plugin/plugin.json)
  * - Claude Code  .claude-plugin/plugin.json — commands/, agents/, skills/<name>/SKILL.md,
  *                hooks/hooks.json, .mcp.json, and the extra paths (or inline hooks /
  *                mcpServers) the manifest lists. ${CLAUDE_PLUGIN_ROOT} is the plugin folder.
@@ -83,7 +83,7 @@ export interface Plugin {
   mcpServers: PluginMcpServers;
   /** 4.3b: the values it asks for (userConfig). */
   inputs: PluginInput[];
-  /** What the plugin has that Zinarix does not use (unknown hook events, LSP servers…). */
+  /** What the plugin has that Varen does not use (unknown hook events, LSP servers…). */
   warnings: string[];
 }
 
@@ -295,7 +295,7 @@ function serversOf(v: unknown): PluginMcpServers {
   return out;
 }
 
-/** Hook events of a hooks object that Zinarix does not run (SessionStart, Notification…). */
+/** Hook events of a hooks object that Varen does not run (SessionStart, Notification…). */
 function unknownHookEvents(v: unknown): string[] {
   const hooks = (v as { hooks?: unknown } | null)?.hooks;
   if (!hooks || typeof hooks !== 'object') return [];
@@ -332,7 +332,7 @@ export function loadPlugin(dir: string): Plugin {
     const mcp = existsSync(join(dir, 'mcp.json')) ? readJson(join(dir, 'mcp.json')) : undefined;
     mcpServers = serversOf(mcp);
     if (existsSync(join(dir, 'hooks')) || existsSync(join(dir, '.kiro/hooks')))
-      warnings.push('Los hooks de Kiro (al guardar archivos, etc.) no se usan en Zinarix.');
+      warnings.push('Los hooks de Kiro (al guardar archivos, etc.) no se usan en Varen.');
     return {
       name,
       description,
@@ -444,8 +444,7 @@ export function loadPlugin(dir: string): Plugin {
       })),
     );
     const skipped = unknownHookEvents(json);
-    if (skipped.length)
-      warnings.push(`Eventos de hooks que Zinarix no usa: ${skipped.join(', ')}.`);
+    if (skipped.length) warnings.push(`Eventos de hooks que Varen no usa: ${skipped.join(', ')}.`);
   }
   // MCP servers: the manifest's (path or inline) or .mcp.json (mcp.json too).
   if (man.mcpServers && typeof man.mcpServers === 'object' && !Array.isArray(man.mcpServers))
@@ -460,7 +459,7 @@ export function loadPlugin(dir: string): Plugin {
     }
   }
   for (const k of ['lspServers', 'outputStyles'])
-    if (man[k]) warnings.push(`«${k}» del plugin no se usa en Zinarix.`);
+    if (man[k]) warnings.push(`«${k}» del plugin no se usa en Varen.`);
 
   return {
     name,

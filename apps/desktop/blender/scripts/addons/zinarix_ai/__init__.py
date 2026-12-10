@@ -1,8 +1,8 @@
-# SPDX-FileCopyrightText: 2026 Zinarix Studio
+# SPDX-FileCopyrightText: 2026 Varen Studio
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Zinarix AI: an AI agent that works inside Zinarix Studio 3D, with the user in control.
+"""Varen AI: an AI agent that works inside Varen Studio 3D, with the user in control.
 
 The loop: the user sends a request; the model answers with at most one ``bpy``
 code block; the code goes to the text "zinarix_ai.py" and runs (automatically
@@ -15,18 +15,18 @@ Only the network request runs in a worker thread. Everything that touches
 ``bpy`` runs on the main thread, from a ``bpy.app.timers`` callback that polls
 a queue. Each loop has a run id: results of a stopped loop are ignored.
 
-Zinarix Studio (the desktop app) configures this add-on when it launches
-Zinarix Studio 3D, through the environment variables ``ZINARIX_AI_PROVIDER``,
+Varen Studio (the desktop app) configures this add-on when it launches
+Varen Studio 3D, through the environment variables ``ZINARIX_AI_PROVIDER``,
 ``ZINARIX_AI_MODEL``, ``ZINARIX_AI_BASE_URL``, ``ZINARIX_AI_KEY``,
 ``ZINARIX_BRIDGE_URL`` / ``ZINARIX_BRIDGE_TOKEN`` and ``ZINARIX_LANG``.
 """
 
 bl_info = {
-    "name": "Zinarix AI",
-    "author": "Zinarix Studio",
+    "name": "Varen AI",
+    "author": "Varen Studio",
     "version": (2, 0, 0),
     "blender": (4, 2, 0),
-    "location": "3D Viewport > Sidebar > Zinarix",
+    "location": "3D Viewport > Sidebar > Varen",
     "description": "An AI agent that builds and edits your scene step by step, with your approval",
     "category": "Interface",
     "support": 'OFFICIAL',
@@ -104,7 +104,7 @@ def _lang():
 
 
 def _bridge_env():
-    """A bridge URL from Zinarix Studio: its environment or the permanent bridge's file."""
+    """A bridge URL from Varen Studio: its environment or the permanent bridge's file."""
     if os.environ.get("ZINARIX_BRIDGE_URL"):
         return True
     return bool(hasattr(client, "bridge_endpoint") and client.bridge_endpoint()[0])
@@ -181,7 +181,7 @@ class ZinarixAIPreferences(bpy.types.AddonPreferences):
         settings = _settings(context)
         info = client.PROVIDERS.get(self.provider, {})
         if os.environ.get("ZINARIX_AI_PROVIDER"):
-            layout.label(text="Zinarix Studio chose the provider for this session.", icon='INFO')
+            layout.label(text="Varen Studio chose the provider for this session.", icon='INFO')
         layout.prop(self, "provider")
         row = layout.row(align=True)
         row.prop(self, "model", placeholder=info.get("model") or "model-id")
@@ -210,7 +210,7 @@ def _prefs(context=None):
 
 
 def _settings(context=None):
-    """Effective settings: environment (set by Zinarix Studio) over preferences."""
+    """Effective settings: environment (set by Varen Studio) over preferences."""
     prefs = _prefs(context)
     provider = os.environ.get("ZINARIX_AI_PROVIDER", "").upper() or (prefs.provider if prefs else "")
     if provider not in client.PROVIDERS:
@@ -553,7 +553,7 @@ def _check_online(op, settings):
     op.report(
         {'ERROR'},
         "Online access is disabled. Enable it in Preferences > System > Network, "
-        "or use Zinarix Studio or a local server (Ollama).",
+        "or use Varen Studio or a local server (Ollama).",
     )
     return False
 
@@ -829,12 +829,12 @@ def _connection(settings):
     model = settings["model"] or info.get("model") or ""
     if provider == "ZINARIX":
         if not _bridge_env():
-            return False, _iface("Zinarix Studio not connected")
+            return False, _iface("Varen Studio not connected")
         if _state.bridge is True:
-            return True, _iface("Zinarix Studio connected") + (" · " + model if model else "")
+            return True, _iface("Varen Studio connected") + (" · " + model if model else "")
         if _state.bridge is False:
-            return False, _iface("Zinarix Studio not connected")
-        return None, _iface("Zinarix Studio") + (" · " + model if model else "")
+            return False, _iface("Varen Studio not connected")
+        return None, _iface("Varen Studio") + (" · " + model if model else "")
     label = "{:s} · {:s}".format(info.get("label", provider), model or "?")
     if info.get("needs_key") and not settings["api_key"]:
         return False, label
@@ -844,8 +844,8 @@ def _connection(settings):
 class VIEW3D_PT_zinarix_ai(bpy.types.Panel):
     bl_space_type = 'VIEW_3D'
     bl_region_type = 'UI'
-    bl_category = "Zinarix"
-    bl_label = "Zinarix AI"
+    bl_category = "Varen"
+    bl_label = "Varen AI"
 
     def draw(self, context):
         layout = self.layout
@@ -961,7 +961,7 @@ _FALLBACK_TRANSLATIONS = {
         ("*", "Server URL"): "URL del servidor",
         ("*", "API Key"): "Clave de API",
         ("*", "Max Tokens"): "Tokens máximos",
-        ("*", "Zinarix Studio connected"): "Zinarix Studio conectado",
+        ("*", "Varen Studio connected"): "Varen Studio conectado",
         ("*", "Step {:d}/{:d}"): "Paso {:d}/{:d}",
         ("*", "Add an API key in the add-on preferences"): "Agrega una clave de API en las preferencias del complemento",
     },
@@ -1008,7 +1008,7 @@ def register():
     try:
         bpy.app.translations.register(__package__, _translations_dict())
     except Exception as ex:  # Already registered (reload) or a bad dictionary.
-        print("Zinarix AI: translations not registered:", ex)
+        print("Varen AI: translations not registered:", ex)
     if _on_load_pre not in bpy.app.handlers.load_pre:
         bpy.app.handlers.load_pre.append(_on_load_pre)
     if "ZINARIX" in client.PROVIDERS and _bridge_env() and hasattr(client, "bridge_available"):

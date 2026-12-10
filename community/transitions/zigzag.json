@@ -4,7 +4,7 @@
   "id": "zigzag",
   "name": "Zigzag",
   "description": "Entra desde arriba moviéndose a los lados en zigzag.",
-  "author": "Zinarix Studio",
+  "author": "Varen Studio",
   "ease": "linear",
   "channels": {
     "dy": [

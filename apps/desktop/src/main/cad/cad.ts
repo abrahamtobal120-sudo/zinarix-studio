@@ -80,7 +80,7 @@ const MAX_BYTES = 150 * 1024 * 1024;
 export function builtinViaProcess(script: string, fork?: ForkUtility): BuiltinRunner {
   return async (req, signal, timeoutMs) => {
     const r = await runWorker<WasmResponse>(script, req, {
-      serviceName: 'Zinarix OpenSCAD',
+      serviceName: 'Varen OpenSCAD',
       timeoutMs,
       signal,
       fork,

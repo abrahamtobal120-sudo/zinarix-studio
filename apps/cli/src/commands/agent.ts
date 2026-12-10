@@ -7,7 +7,7 @@ import { interruptSignal, omni } from '../context.js';
 import { c, errln, fmtTokens, fmtUsd, out, outln, printJson, readStdin } from '../io.js';
 
 /**
- * Fase 15 — `omni agent -p "…"`: the Zinarix agent without a UI, for CI and scripts.
+ * Fase 15 — `omni agent -p "…"`: the Varen agent without a UI, for CI and scripts.
  *
  *   omni agent -p "fix the failing test" --approve=full --json
  *   git diff | omni agent --approve=read-only "review this diff"

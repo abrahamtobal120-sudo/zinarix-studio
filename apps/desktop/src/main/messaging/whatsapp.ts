@@ -12,8 +12,8 @@ const ERR_NO_CHAT = 'wa:noChat';
 const ERR_OPEN_CHAT = 'wa:openChat';
 /** Answers that approve a pending action (same words bots.ts accepts). */
 const APPROVE = /^(s[ií]|ok|aprobar|apruebo|yes|y)$/i;
-/** Marks the messages Zinarix writes, so they are never read back as orders. */
-const MARK = '[Zinarix]';
+/** Marks the messages Varen writes, so they are never read back as orders. */
+const MARK = '[Varen]';
 /** Longest message WhatsApp Web takes comfortably in one go. */
 export const WHATSAPP_LIMIT = 3000;
 
@@ -212,13 +212,13 @@ export interface WhatsAppDeps {
 }
 
 /**
- * WhatsApp Web inside Zinarix: the official web client in its own sandboxed view and session
+ * WhatsApp Web inside Varen: the official web client in its own sandboxed view and session
  * (the login is kept, nothing else of the app reaches it). Used by hand like on the browser,
  * so the account runs no more risk than WhatsApp Web in Chrome.
  *
  * Optional control: the user allows some chats ("Message yourself", or people they trust).
  * What is written there (by the user, by the other person, or both: chosen per chat) goes to
- * Zinarix like a Telegram message, and the answers are typed back into the same chat.
+ * Varen like a Telegram message, and the answers are typed back into the same chat.
  * WhatsApp Web shows one chat at a time: a change in an allowed chat's row of the list means
  * a new message, and the page opens that chat by itself (right away when nobody is looking
  * at the tab, after a few idle seconds when the user is using it), and the chat an answer is
@@ -432,7 +432,7 @@ export class WhatsApp {
     return this.status();
   }
 
-  /** The chat open right now is allowed to control Zinarix (and the control turns on). */
+  /** The chat open right now is allowed to control Varen (and the control turns on). */
   async useCurrent(): Promise<WhatsAppStatus> {
     // Read here (not through read(), which skips while another read runs).
     const now = await this.run<Read>(readJs([]));
@@ -627,7 +627,7 @@ export class WhatsApp {
   }
 
   /**
-   * The new messages of an allowed chat open in the page go to Zinarix (woke: the chat was
+   * The new messages of an allowed chat open in the page go to Varen (woke: the chat was
    * opened because its row changed).
    */
   private take(chat: WhatsAppChat, msgs: Read['msgs'], woke: boolean): void {
@@ -658,14 +658,14 @@ export class WhatsApp {
       if (!m.mine && APPROVE.test(m.text.trim())) {
         this.queue(
           chat.id,
-          'Solo el dueño de la computadora puede aprobar acciones (desde Zinarix o su celular vinculado).',
+          'Solo el dueño de la computadora puede aprobar acciones (desde Varen o su celular vinculado).',
         );
         continue;
       }
       if (!this.deps.incoming(chat.id, m.text))
         this.queue(
           chat.id,
-          'Zinarix no está conectado en la computadora en este momento. Inténtalo en un rato.',
+          'Varen no está conectado en la computadora en este momento. Inténtalo en un rato.',
         );
     }
     if (this.seen.size > 3000) this.seen = new Set([...this.seen].slice(-1000));

@@ -7,7 +7,7 @@ import {
 } from '../../shared/videoTransitions.js';
 
 /**
- * The transitions people shared in the Zinarix Studio repository (community/transitions),
+ * The transitions people shared in the Varen Studio repository (community/transitions),
  * downloaded from GitHub. Each file is validated with the same rules as an import: only data,
  * numbers clamped, broken files skipped. Kept for 10 minutes (GitHub limits anonymous calls).
  */

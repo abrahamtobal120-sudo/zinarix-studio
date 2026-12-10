@@ -24,7 +24,7 @@ si la desactivaste, descarga la última desde la página de versiones.
 - El sitio y sus funciones (`website/`): licencias y configuración remota.
 
 No entran los proveedores de IA, los servidores MCP de terceros ni los programas externos que
-la app abre (Blender, Godot, Docker…), salvo que el fallo esté en cómo Zinarix los usa.
+la app abre (Blender, Godot, Docker…), salvo que el fallo esté en cómo Varen los usa.
 
 ## Qué ya está pensado
 

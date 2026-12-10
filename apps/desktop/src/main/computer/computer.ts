@@ -64,7 +64,7 @@ export class Computer implements ComputerService {
     if (!src || src.thumbnail.isEmpty())
       throw new Error(
         process.platform === 'darwin'
-          ? 'Could not capture the screen. Ask the user to allow Zinarix Studio in System Settings → Privacy & Security → Screen Recording.'
+          ? 'Could not capture the screen. Ask the user to allow Varen Studio in System Settings → Privacy & Security → Screen Recording.'
           : 'Could not capture the screen.',
       );
     let img = src.thumbnail;
@@ -167,7 +167,7 @@ export class Computer implements ComputerService {
   }
 
   async windows(): Promise<WindowInfo[]> {
-    // Zinarix's own windows (the chat, the bar) are not the AI's to switch to.
+    // Varen's own windows (the chat, the bar) are not the AI's to switch to.
     const list = await this.driver.windows();
     return list
       .filter((w) => w.pid !== process.pid)

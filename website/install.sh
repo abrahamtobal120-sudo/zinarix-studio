@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Zinarix Studio installer for Linux and macOS.
+# Varen Studio installer for Linux and macOS.
 #
 #   curl -fsSL https://zinarix-studio.vercel.app/install.sh | bash
 #
 # Options (pass after `bash -s --`, e.g. `curl ... | bash -s -- --appimage`):
 #   --appimage        Linux: install the AppImage in your home folder (no sudo)
 #   --version X.Y.Z   install a specific version instead of the latest
-#   --uninstall       remove Zinarix Studio
+#   --uninstall       remove Varen Studio
 #   --dry-run         show what would be done without changing anything
 #   --insecure        install even if the SHA-256 cannot be checked (not recommended;
 #                     same as ZINARIX_INSECURE=1)
@@ -24,7 +24,7 @@ trap 'printf "\033[31m✗ Falló el paso: %s (línea %s)\033[0m\n" "$BASH_COMMAN
 
 REPO="abrahamtobal120-sudo/zinarix-studio"
 SITE="https://zinarix-studio.vercel.app"
-APP="Zinarix Studio"
+APP="Varen Studio"
 
 MODE="auto"
 VERSION=""
@@ -68,7 +68,7 @@ OS="$(uname -s)"
 ARCH="$(uname -m)"
 BIN_DIR="${HOME}/.local/bin"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
-APPIMAGE_PATH="${DATA_DIR}/zinarix-studio/Zinarix-Studio.AppImage"
+APPIMAGE_PATH="${DATA_DIR}/zinarix-studio/Varen-Studio.AppImage"
 
 linux_family() {
   local id="" like=""
@@ -94,13 +94,13 @@ if [ "$UNINSTALL" = 1 ]; then
       [ -d "$d" ] && run rm -rf "$d" && ok "Eliminado $d"
     done
   else
-    if command -v dpkg >/dev/null 2>&1 && dpkg -s zinarix-studio >/dev/null 2>&1; then
-      run $SUDO apt-get purge -y zinarix-studio && ok "Paquete .deb eliminado"
+    if command -v dpkg >/dev/null 2>&1 && dpkg -s varen-studio >/dev/null 2>&1; then
+      run $SUDO apt-get purge -y varen-studio && ok "Paquete .deb eliminado"
     fi
     if command -v pacman >/dev/null 2>&1; then
-      # Look the package up by the file it owns: early builds were named "Zinarix Studio".
+      # Look the package up by the file it owns: early builds were named "Varen Studio".
       PKG="$(pacman -Qqo "/opt/${APP}/zinarix-studio" 2>/dev/null || true)"
-      [ -z "$PKG" ] && pacman -Q zinarix-studio >/dev/null 2>&1 && PKG="zinarix-studio"
+      [ -z "$PKG" ] && pacman -Q varen-studio >/dev/null 2>&1 && PKG="varen-studio"
       if [ -n "$PKG" ]; then run $SUDO pacman -R --noconfirm "$PKG" && ok "Paquete pacman eliminado"; fi
     fi
     if [ -f "$APPIMAGE_PATH" ]; then
@@ -362,12 +362,12 @@ link_cli() { # target command line
   if [ "$DRY_RUN" = 1 ]; then printf '%s\n' "  [dry-run] crear ${BIN_DIR}/zinarix-studio" >&2; return; fi
   printf '#!/usr/bin/env bash\n%s "$@"\n' "$1" >"${BIN_DIR}/zinarix-studio"
   chmod +x "${BIN_DIR}/zinarix-studio"
-  case ":$PATH:" in *":${BIN_DIR}:"*) ;; *) warn "Agrega ${BIN_DIR} a tu PATH para usar el comando 'zinarix-studio'." ;; esac
+  case ":$PATH:" in *":${BIN_DIR}:"*) ;; *) warn "Agrega ${BIN_DIR} a tu PATH para usar el comando 'varen-studio'." ;; esac
 }
 
 install_appimage() {
   local file
-  file="$(download "Zinarix-Studio-${V}-x86_64.AppImage")"
+  file="$(download "Varen-Studio-${V}-x86_64.AppImage")"
   run mkdir -p "$(dirname "$APPIMAGE_PATH")" "${DATA_DIR}/applications" "${DATA_DIR}/icons/hicolor/512x512/apps"
   run install -m 755 "$file" "$APPIMAGE_PATH"
   run curl -fsSL -o "${DATA_DIR}/icons/hicolor/512x512/apps/zinarix-studio.png" "${SITE}/assets/logo-512.png" || true
@@ -378,7 +378,7 @@ Type=Application
 Name=${APP}
 Comment=Editor de código con cualquier modelo de IA
 Exec="${APPIMAGE_PATH}" %F
-Icon=zinarix-studio
+Icon=varen-studio
 Terminal=false
 Categories=Development;IDE;
 StartupWMClass=${APP}
@@ -393,13 +393,13 @@ DESKTOP
 }
 
 # ---------------------------------------------------------------- install
-printf '%s\n' "${B}Zinarix Studio ${V}${N} · ${OS} ${ARCH}"
+printf '%s\n' "${B}Varen Studio ${V}${N} · ${OS} ${ARCH}"
 case "$OS" in
   Linux)
     FAMILY="$(linux_family)"
     [ "$MODE" = "appimage" ] && FAMILY="appimage"
     # Every Linux build (.deb, .pacman and AppImage) is x86_64 only for now.
-    [ "$ARCH" = "x86_64" ] || die "Por ahora Zinarix Studio solo se publica para Linux x86_64 (tu equipo: $ARCH); no hay .deb, .pacman ni AppImage para esta arquitectura."
+    [ "$ARCH" = "x86_64" ] || die "Por ahora Varen Studio solo se publica para Linux x86_64 (tu equipo: $ARCH); no hay .deb, .pacman ni AppImage para esta arquitectura."
     if [ "$FAMILY" != "appimage" ] && [ -z "$SUDO" ] && [ "$(id -u)" -ne 0 ]; then
       warn "No hay sudo disponible: se instalará el AppImage en tu carpeta personal."
       FAMILY="appimage"
@@ -409,23 +409,23 @@ case "$OS" in
         FILE="$(download "zinarix-studio_${V}_amd64.deb")"
         say "Instalando con apt (puede pedir tu contraseña)…"
         run $SUDO apt-get install -y "$FILE"
-        ok "Instalado. Ábrelo desde el menú de aplicaciones o con: zinarix-studio"
+        ok "Instalado. Ábrelo desde el menú de aplicaciones o con: varen-studio"
         ;;
       arch)
-        FILE="$(download "zinarix-studio-${V}-x64.pacman")"
+        FILE="$(download "varen-studio-${V}-x64.pacman")"
         say "Instalando con pacman (puede pedir tu contraseña)…"
         run $SUDO pacman -U --noconfirm "$FILE"
-        ok "Instalado. Ábrelo desde el menú de aplicaciones o con: zinarix-studio"
+        ok "Instalado. Ábrelo desde el menú de aplicaciones o con: varen-studio"
         ;;
       *)
         install_appimage
-        ok "Ábrelo desde el menú de aplicaciones o con: zinarix-studio"
+        ok "Ábrelo desde el menú de aplicaciones o con: varen-studio"
         ;;
     esac
     ;;
   Darwin)
     need hdiutil
-    case "$ARCH" in arm64) DMG="Zinarix-Studio-${V}-arm64.dmg" ;; *) DMG="Zinarix-Studio-${V}-x64.dmg" ;; esac
+    case "$ARCH" in arm64) DMG="Varen-Studio-${V}-arm64.dmg" ;; *) DMG="Varen-Studio-${V}-x64.dmg" ;; esac
     FILE="$(download "$DMG")"
     DEST="/Applications"
     [ -w "$DEST" ] || DEST="$HOME/Applications"
@@ -460,7 +460,7 @@ case "$OS" in
       fi
     fi
     link_cli "open -a \"${DEST}/${APP}.app\" --args"
-    ok "Instalado en ${DEST}/${APP}.app — ábrelo desde Launchpad o con: zinarix-studio"
+    ok "Instalado en ${DEST}/${APP}.app — ábrelo desde Launchpad o con: varen-studio"
     ;;
   *)
     die "Sistema no soportado: $OS. En Windows usa PowerShell: irm ${SITE}/install.ps1 | iex"

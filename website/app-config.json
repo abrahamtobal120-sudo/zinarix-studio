@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Archivo de control de Zinarix Studio. Las apps instaladas lo leen cada pocas horas. billing=false: todo gratis para todos. billing=true: prueba Pro de trialDays días y luego el plan gratis (free) o Pro. notice: mensaje para todas las apps (cambia el id para mandar uno nuevo). latestVersion: anuncia una versión nueva. price, priceNote y stripeLink: precio y enlace de pago que muestra la página. ai y combo: precio, nota y enlace de Stripe de los planes AI y Pro + AI en la página /pro (sin stripeLink salen como 'muy pronto'). revoked: ids de licencias canceladas (reembolsos, disputas; el id es el session_id de Stripe). IMPORTANTE: después de cada cambio corre `pnpm config:sign` y publica también app-config.json.sig; las apps ignoran el archivo si la firma no coincide.",
+  "_ayuda": "Archivo de control de Varen Studio. Las apps instaladas lo leen cada pocas horas. billing=false: todo gratis para todos. billing=true: prueba Pro de trialDays días y luego el plan gratis (free) o Pro. notice: mensaje para todas las apps (cambia el id para mandar uno nuevo). latestVersion: anuncia una versión nueva. price, priceNote y stripeLink: precio y enlace de pago que muestra la página. ai y combo: precio, nota y enlace de Stripe de los planes AI y Pro + AI en la página /pro (sin stripeLink salen como 'muy pronto'). revoked: ids de licencias canceladas (reembolsos, disputas; el id es el session_id de Stripe). IMPORTANTE: después de cada cambio corre `pnpm config:sign` y publica también app-config.json.sig; las apps ignoran el archivo si la firma no coincide.",
   "billing": false,
   "trialDays": 14,
   "revoked": [],
@@ -24,5 +24,5 @@
     "priceNote": "Pro para siempre + 1 mes de AI · ahorras US$6",
     "stripeLink": ""
   },
-  "seq": 1796089028
+  "seq": 1796861722
 }

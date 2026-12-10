@@ -41,7 +41,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Zinarix Studio on this tablet, on its own (no computer): the same page as the iPad app
+ * Varen Studio on this tablet, on its own (no computer): the same page as the iPad app
  * (assets/web, copied from plataformas/ipad/Web), with the bridge it needs. It is the twin of
  * LocalViewController.swift: the API keys (encrypted with the Android Keystore), a small store
  * for the chats, the project folder and the network.
@@ -50,7 +50,7 @@ import java.util.concurrent.Executors;
  * shows what the AI answers, so the bridge still gives it little: it never gets a key back, a
  * key is only sent to the host it was saved for, and files stay inside the project folder.
  *
- * On a wide screen the page uses the layout of Zinarix on the computer (activity bar, chats,
+ * On a wide screen the page uses the layout of Varen on the computer (activity bar, chats,
  * explorer and editor, chat, status bar). Its "computers" button opens {@link MainActivity},
  * the remote panel of a computer.
  */
@@ -292,7 +292,7 @@ public class LocalActivity extends Activity {
         switch (action) {
             case "copy": {
                 ClipboardManager cm = getSystemService(ClipboardManager.class);
-                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Zinarix", value));
+                if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Varen", value));
                 break;
             }
             case "options":

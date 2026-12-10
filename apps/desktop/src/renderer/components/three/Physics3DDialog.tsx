@@ -1,5 +1,5 @@
 /**
- * "Simular física": drops the scene's objects with Zinarix Física and bakes the motion into
+ * "Simular física": drops the scene's objects with Varen Física and bakes the motion into
  * keyframes (shared/scenePhysics.ts). One undoable step; the playhead goes back to the start
  * and plays so the user sees the fall right away.
  */

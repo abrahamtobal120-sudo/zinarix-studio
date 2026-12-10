@@ -35,7 +35,7 @@ const IMAGE_TYPES: Record<string, string> = {
   '.webp': 'image/webp',
 };
 
-/** Contribution points Zinarix applies; everything else is listed as unsupported. */
+/** Contribution points Varen applies; everything else is listed as unsupported. */
 const SUPPORTED = new Set(['themes', 'snippets', 'languages', 'grammars']);
 
 function uiBase(ui: unknown): ExtThemeData['base'] {

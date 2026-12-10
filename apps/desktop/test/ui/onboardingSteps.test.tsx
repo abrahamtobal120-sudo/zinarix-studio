@@ -52,7 +52,7 @@ describe('Questionnaire', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     const h = heading();
     expect(h.tagName).toBe('H2');
-    expect(h.textContent).toBe('What do you want to do with Zinarix?');
+    expect(h.textContent).toBe('What do you want to do with Varen?');
     const said = document.getElementById(h.getAttribute('aria-describedby')!);
     expect(said?.textContent).toBe('Step 2 of 7');
     expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('29');
@@ -87,9 +87,9 @@ describe('Questionnaire', () => {
     // Enter on a focused button presses it; Enter on a step title goes on.
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
     enter(heading()); // no use picked: stays
-    expect(heading().textContent).toBe('What do you want to do with Zinarix?');
+    expect(heading().textContent).toBe('What do you want to do with Varen?');
     fireEvent.click(screen.getByRole('checkbox', { name: /Video and social media/ }));
-    const first = screen.getByRole('heading', { name: 'What do you want to do with Zinarix?' });
+    const first = screen.getByRole('heading', { name: 'What do you want to do with Varen?' });
     first.focus();
     enter(first);
     for (const title of [

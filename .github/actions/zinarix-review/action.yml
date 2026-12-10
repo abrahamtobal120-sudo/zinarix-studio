@@ -1,6 +1,6 @@
 name: zinarix review
 description: >-
-  AI code review of a pull request with the Zinarix `omni` CLI: findings by severity, file and
+  AI code review of a pull request with the Varen `omni` CLI: findings by severity, file and
   line, a verification pass that drops false positives, and (optionally) one PR review with
   inline comments.
 branding:
@@ -58,7 +58,7 @@ runs:
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
       with:
         node-version: 24
-    # The CLI is built from the same checkout of Zinarix as this action (no npm download).
+    # The CLI is built from the same checkout of Varen as this action (no npm download).
     - name: Build the omni CLI
       shell: bash
       working-directory: ${{ github.action_path }}/../../..

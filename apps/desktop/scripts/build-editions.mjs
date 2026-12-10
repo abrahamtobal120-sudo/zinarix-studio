@@ -1,5 +1,5 @@
-// Builds one installer set per plan: Zinarix Studio (standard, free), Zinarix Studio Pro,
-// Zinarix Studio AI and Zinarix Studio Pro + AI. Each edition is its own app: own name,
+// Builds one installer set per plan: Varen Studio (standard, free), Varen Studio Pro,
+// Varen Studio AI and Varen Studio Pro + AI. Each edition is its own app: own name,
 // app id, package name, installer file names and update channel (pro.yml, ai.yml…), so
 // they install side by side and each one only updates to itself.
 //
@@ -27,12 +27,12 @@ verifyFfmpeg(
 );
 // Keep in sync with src/shared/edition.ts (the app reads its edition from there).
 const EDITIONS = {
-  standard: { name: 'Zinarix Studio', slug: 'zinarix-studio', appId: 'dev.zinarix.studio' },
-  pro: { name: 'Zinarix Studio Pro', slug: 'zinarix-studio-pro', appId: 'dev.zinarix.studio.pro' },
-  ai: { name: 'Zinarix Studio AI', slug: 'zinarix-studio-ai', appId: 'dev.zinarix.studio.ai' },
+  standard: { name: 'Varen Studio', slug: 'varen-studio', appId: 'dev.zinarix.studio' },
+  pro: { name: 'Varen Studio Pro', slug: 'varen-studio-pro', appId: 'dev.zinarix.studio.pro' },
+  ai: { name: 'Varen Studio AI', slug: 'varen-studio-ai', appId: 'dev.zinarix.studio.ai' },
   proai: {
-    name: 'Zinarix Studio Pro + AI',
-    slug: 'zinarix-studio-proai',
+    name: 'Varen Studio Pro + AI',
+    slug: 'varen-studio-proai',
     appId: 'dev.zinarix.studio.proai',
   },
 };
@@ -71,9 +71,9 @@ function configFor(id) {
     delete c.electronFuses;
   }
   if (id === 'standard') return c;
-  // "Zinarix Studio Pro + AI" -> "Zinarix-Studio-ProAI" in file names.
+  // "Varen Studio Pro + AI" -> "Varen-Studio-ProAI" in file names.
   const file = e.name.replace(' + ', '').replaceAll(' ', '-');
-  const swap = (s) => s.replaceAll('Zinarix-Studio', file).replaceAll('zinarix-studio', e.slug);
+  const swap = (s) => s.replaceAll('Varen-Studio', file).replaceAll('varen-studio', e.slug);
   c.appId = e.appId;
   c.productName = e.name;
   c.executableName = e.slug;

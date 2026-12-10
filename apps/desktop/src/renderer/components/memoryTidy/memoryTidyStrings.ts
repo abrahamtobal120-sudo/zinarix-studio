@@ -4,7 +4,7 @@ import { lang } from '../../i18n';
 const es = {
   title: 'Ordenar las memorias',
   intro:
-    'De noche y al cerrar Zinarix se buscan memorias repetidas, viejas o que se contradicen. Nada cambia hasta que apruebas los cambios aquí.',
+    'De noche y al cerrar Varen se buscan memorias repetidas, viejas o que se contradicen. Nada cambia hasta que apruebas los cambios aquí.',
   auto: 'Ordenarlas solas (de noche y al cerrar)',
   autoHint:
     'Solas usan reglas y, si tienes uno, un modelo en esta PC. «Revisar ahora» también puede usar el modelo más barato conectado.',
@@ -42,7 +42,7 @@ const es = {
 const en: typeof es = {
   title: 'Tidy up memories',
   intro:
-    'At night and when Zinarix closes it looks for repeated, old or contradicting memories. Nothing changes until you approve the changes here.',
+    'At night and when Varen closes it looks for repeated, old or contradicting memories. Nothing changes until you approve the changes here.',
   auto: 'Tidy them by themselves (at night and when closing)',
   autoHint:
     'By themselves they use rules and, when you have one, a model on this PC. "Review now" may also use the cheapest connected model.',

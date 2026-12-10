@@ -1,4 +1,4 @@
-// Zinarix Studio accounts, license keys and messages: the logic behind /api/account,
+// Varen Studio accounts, license keys and messages: the logic behind /api/account,
 // /api/admin and /api/feed. No dependencies (node:crypto only); the data lives behind a
 // "store" (store.mjs: Supabase in production, memory in tests and the local dev server).
 //

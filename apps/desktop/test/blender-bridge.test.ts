@@ -1,5 +1,5 @@
 /**
- * Zinarix 3D Pro bridge: the OpenAI-compatible local server Blender's add-on talks to.
+ * Varen 3D Pro bridge: the OpenAI-compatible local server Blender's add-on talks to.
  * The model list and the completion are fakes, so no Electron or AI provider is needed.
  */
 import { request } from 'node:http';
@@ -142,7 +142,7 @@ describe('Blender bridge', () => {
     });
   });
 
-  it('uses the Zinarix default model for empty or unknown names', async () => {
+  it('uses the Varen default model for empty or unknown names', async () => {
     for (const model of [undefined, '', 'gpt-4o']) {
       const r = await call('POST', '/v1/chat/completions', {
         body: { model, messages: [{ role: 'user', content: 'hi' }] },

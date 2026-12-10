@@ -1,5 +1,5 @@
 /**
- * Zinarix Video Studio, Fase 12: colour grading (lift / gamma / gain, temperature, tint) and
+ * Varen Video Studio, Fase 12: colour grading (lift / gamma / gain, temperature, tint) and
  * 3D LUTs in the .cube format. Pure maths shared by the preview and the export:
  *
  * - The grade is a per-channel curve. The preview samples it into 256-entry tables (an SVG

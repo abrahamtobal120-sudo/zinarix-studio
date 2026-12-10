@@ -1,8 +1,8 @@
 {
   "name": "@omni/cli",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": false,
-  "license": "GPL-3.0-or-later",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -24,5 +24,5 @@
   "bin": {
     "omni": "./dist/index.js"
   },
-  "description": "Zinarix Studio CLI — chat, modelos y agentes de cualquier proveedor de IA desde la terminal"
+  "description": "Varen Studio CLI — chat, modelos y agentes de cualquier proveedor de IA desde la terminal"
 }

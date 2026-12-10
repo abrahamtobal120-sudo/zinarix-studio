@@ -1,5 +1,5 @@
 /**
- * Zinarix Video Studio, main-process side: finds FFmpeg, probes media, makes timeline
+ * Varen Video Studio, main-process side: finds FFmpeg, probes media, makes timeline
  * thumbnails and waveforms, serves media to the renderer through the zmedia:// protocol and
  * runs the export queue. No Electron imports (main.ts wires dialogs, IPC and the protocol), so
  * the tests can drive it directly.

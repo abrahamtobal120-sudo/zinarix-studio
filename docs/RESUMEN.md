@@ -1,4 +1,4 @@
-# Zinarix Studio: lo hecho y lo que falta
+# Varen Studio: lo hecho y lo que falta
 
 Fecha: 2026-11-30. Un solo documento con el estado de todo el proyecto, armado a partir de:
 
@@ -177,11 +177,11 @@ Chat, Agente, Editor, Terminal, Navegador, Git, Seguridad, Edición, Video Studi
   - OAuth 2.1 con PKCE, recursos, prompts y roots.
   - Elicitación, sampling y MCP Apps.
   - Permisos por herramienta.
-- **Zinarix como servidor MCP:**
+- **Varen como servidor MCP:**
   - `omni mcp` por stdio, o por HTTP local con token.
   - Lista blanca de herramientas editable.
 - **Tienda de plugins:**
-  - Formatos de Zinarix, Claude Code y Kiro.
+  - Formatos de Varen, Claude Code y Kiro.
   - Catálogo firmado.
   - Escaneo de seguridad y costo de contexto.
 - **Agentes externos por ACP:** 13 instalables desde la tienda.
@@ -294,7 +294,7 @@ Chat, Agente, Editor, Terminal, Navegador, Git, Seguridad, Edición, Video Studi
   - Pantalla en vivo y toques.
   - Apps y logcat.
   - Conexión por Wi-Fi.
-- **App Zinarix Remote para Android:** con sus mejoras y opciones.
+- **App Varen Remote para Android:** con sus mejoras y opciones.
 - **Script `hw-check`** con informe automático. La corrida del 2026-11-30 salió en verde:
   - **Emulador Android 15:** captura, toques, instalar, abrir, logcat y cerrar.
   - **OctoPrint 2.0.2 con impresora virtual:** conectar, estado, subir, imprimir, pausar, reanudar, cancelar y rechazar una clave mala.
@@ -610,7 +610,7 @@ De `README-LO-QUE-FALTA.md`. Entre paréntesis, la estimación del plan.
 - **Modelo "Auto":** no se puede elegir como modelo por defecto de la app.
 - **Juez local y `/meta`:** no existen en la CLI.
 - **`web_fetch`:** no lee PDFs.
-- **Zinarix como servidor MCP:**
+- **Varen como servidor MCP:**
   - El instalador no pone `omni` en el PATH.
   - No expone recursos ni prompts.
   - HTTP va sin OAuth.
@@ -635,7 +635,7 @@ De `README-LO-QUE-FALTA.md`. Entre paréntesis, la estimación del plan.
   - Nodos de color.
 - **Juegos:** al renombrar un nodo no se actualizan las rutas que se arman al ejecutar.
 - **3D:**
-  - Ver el `.blend` en vivo dentro de Zinarix.
+  - Ver el `.blend` en vivo dentro de Varen.
   - Rebanar con la línea de comandos de Bambu Studio.
 
 ---

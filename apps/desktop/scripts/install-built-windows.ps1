@@ -4,13 +4,13 @@
 # Electron exe run (build with ZINARIX_KEEP_ELECTRON_EXE=1, see build-editions.mjs).
 #
 #   ZINARIX_KEEP_ELECTRON_EXE=1 node scripts/build-editions.mjs ai -- --win dir --publish never
-#   powershell -ExecutionPolicy Bypass -File scripts\install-built-windows.ps1 -Slug zinarix-studio-ai -Name 'Zinarix Studio AI'
+#   powershell -ExecutionPolicy Bypass -File scripts\install-built-windows.ps1 -Slug varen-studio-ai -Name 'Varen Studio AI'
 #
 # Waits until the running app is closed, copies the new files, points the shortcuts at the
 # app icon (the untouched exe carries Electron's) and opens the app again.
 param(
-  [string]$Slug = 'zinarix-studio-ai',
-  [string]$Name = 'Zinarix Studio AI',
+  [string]$Slug = 'varen-studio-ai',
+  [string]$Name = 'Varen Studio AI',
   [string]$Source = (Join-Path $PSScriptRoot '..\release\win-unpacked')
 )
 $ErrorActionPreference = 'Stop'

@@ -299,7 +299,7 @@ export async function runWebSearch(
 async function probe(id: WebSearchId, ctx: IntegrationCtx): Promise<string> {
   if (host && !webSearchAllowed(id, host.localOnly()))
     throw new Error('Modo 100 % local: este buscador queda apagado (solo SearXNG funciona).');
-  const a = await searchWith(id, { query: 'Zinarix Studio', limit: 3 }, ctx);
+  const a = await searchWith(id, { query: 'Varen Studio', limit: 3 }, ctx);
   return `Conectado: ${a.label} respondió con ${a.results.length} ${a.results.length === 1 ? 'resultado' : 'resultados'}.`;
 }
 

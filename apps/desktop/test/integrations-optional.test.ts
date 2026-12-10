@@ -189,7 +189,7 @@ describe('the tool filter', () => {
       const r = loadGroups(new Set(), [id], off);
       expect(r.ok).toBe(false);
     }
-    // Groups of the rest of Zinarix stay.
+    // Groups of the rest of Varen stay.
     const off = (t: string) => toolOffered(t, only());
     expect(groupOffered('browser', off)).toBe(true);
     expect(useToolsTool(off).description).toContain('- browser:');
@@ -320,7 +320,7 @@ describe('field checks', () => {
 
 describe('notices', () => {
   it('says what happened and cuts long texts', () => {
-    expect(noticeText('done', '')).toBe('✅ Zinarix: el agente terminó.');
+    expect(noticeText('done', '')).toBe('✅ Varen: el agente terminó.');
     expect(noticeText('build_failed', 'npm run build')).toContain('falló un build');
     expect(noticeText('failed', 'x'.repeat(2000)).length).toBeLessThan(700);
   });

@@ -1,4 +1,4 @@
-// Zinarix Studio — sketch de prueba para hardware real.
+// Varen Studio — sketch de prueba para hardware real.
 // - Cada 2 s:   "ZINARIX-HW-OK <entorno> <n>"  (la prueba sabe que subió ESTE sketch)
 // - Cada 0,5 s: "n:<n>,t:<segundos>"           (números para la gráfica y serial_monitor values)
 // - Si recibe una línea "ping <texto>", responde "pong <texto>" (prueba de enviar).

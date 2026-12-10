@@ -10,7 +10,7 @@ import type {
 } from './types.js';
 
 /**
- * Fase 10C: local generators the user already runs. Zinarix installs nothing; it connects to
+ * Fase 10C: local generators the user already runs. Varen installs nothing; it connects to
  * the address in Settings (defaults below) and pays nothing.
  *
  * ComfyUI:            GET /object_info/CheckpointLoaderSimple (checkpoints), POST /prompt
@@ -60,7 +60,7 @@ export function seedFor(req: MediaRequest): number {
 
 function noEdits(req: MediaRequest, warnings: string[]): void {
   if (req.edit || req.reference)
-    warnings.push('El servidor local recibe solo texto desde Zinarix: la imagen no se envió.');
+    warnings.push('El servidor local recibe solo texto desde Varen: la imagen no se envió.');
   if (req.transparent)
     warnings.push('Fondo transparente no disponible en local: se generó con fondo.');
 }
@@ -124,7 +124,7 @@ export const comfyMedia: MediaGenProvider = {
   kinds: ['image'],
   async generate(cfg, req, signal, onProgress): Promise<MediaResult> {
     if (req.kind !== 'image')
-      throw new OmniError('unsupported', 'ComfyUI solo genera imágenes desde Zinarix.', {
+      throw new OmniError('unsupported', 'ComfyUI solo genera imágenes desde Varen.', {
         provider: cfg.entry.id,
         retryable: false,
       });
@@ -234,7 +234,7 @@ export const a1111Media: MediaGenProvider = {
   kinds: ['image'],
   async generate(cfg, req, signal, onProgress): Promise<MediaResult> {
     if (req.kind !== 'image')
-      throw new OmniError('unsupported', 'AUTOMATIC1111 solo genera imágenes desde Zinarix.', {
+      throw new OmniError('unsupported', 'AUTOMATIC1111 solo genera imágenes desde Varen.', {
         provider: cfg.entry.id,
         retryable: false,
       });

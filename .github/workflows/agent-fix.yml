@@ -1,4 +1,4 @@
-# Fase 15: the Zinarix agent in CI. Run it by hand (Actions → "Agente: arreglar pruebas"):
+# Fase 15: the Varen agent in CI. Run it by hand (Actions → "Agente: arreglar pruebas"):
 # it runs the tests, lets `omni agent -p` fix what fails, and opens a pull request.
 name: 'Agente: arreglar pruebas'
 

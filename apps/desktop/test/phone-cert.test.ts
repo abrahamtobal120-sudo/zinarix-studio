@@ -22,8 +22,8 @@ describe('D1: the phone server certificate (hand-made DER)', () => {
     const now = new Date('2026-11-30T12:34:56.789Z');
     const c = createPhoneCert(['192.168.1.20', 'not-an-ip'], now);
     const x = new X509Certificate(c.cert);
-    expect(x.subject).toBe('CN=Zinarix Studio');
-    expect(x.issuer).toBe('CN=Zinarix Studio');
+    expect(x.subject).toBe('CN=Varen Studio');
+    expect(x.issuer).toBe('CN=Varen Studio');
     expect(x.ca).toBe(false);
     // Signed by its own key, and that key is the one the server uses.
     expect(x.verify(x.publicKey)).toBe(true);

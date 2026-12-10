@@ -857,7 +857,7 @@ export function DesignPanel() {
                 className="dz-frame"
                 title={title || page || shownPath}
                 src={url}
-                // Opaque origin: the project's scripts can't reach Zinarix (only postMessage).
+                // Opaque origin: the project's scripts can't reach Varen (only postMessage).
                 sandbox="allow-scripts allow-forms allow-modals"
                 style={{
                   width: frameW,

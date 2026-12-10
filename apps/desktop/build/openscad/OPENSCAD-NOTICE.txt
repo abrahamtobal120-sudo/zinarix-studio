@@ -1,16 +1,16 @@
-OpenSCAD (WebAssembly) in Zinarix Studio
+OpenSCAD (WebAssembly) in Varen Studio
 ========================================
 
-Zinarix Studio (GNU GPL v3 or later) ships OpenSCAD as a separate program in this
+Varen Studio (GNU GPL v3 or later) ships OpenSCAD as a separate program in this
 folder: cadWorker.mjs. It is the OpenSCAD project's code (https://openscad.org)
-compiled to WebAssembly, plus a small launcher from Zinarix, and it runs as its own
-process (Node.js inside Electron). Zinarix starts it to turn .scad files into 3D
+compiled to WebAssembly, plus a small launcher from Varen, and it runs as its own
+process (Node.js inside Electron). Varen starts it to turn .scad files into 3D
 models when OpenSCAD is not installed on the computer; it does not link to it.
 
 OpenSCAD is distributed under the GNU General Public License, version 2 or (at your
 option) any later version. The full text of version 2 is in COPYING.GPLv2.txt, next
-to this file. As combined with Zinarix's launcher it is distributed under the GNU
-GPL version 3 or later, the same license as Zinarix Studio (see its LICENSE file).
+to this file. As combined with Varen's launcher it is distributed under the GNU
+GPL version 3 or later, the same license as Varen Studio (see its LICENSE file).
 You may copy, change and share it under that license.
 
 Build included

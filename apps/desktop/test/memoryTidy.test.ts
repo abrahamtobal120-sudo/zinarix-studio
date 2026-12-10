@@ -143,7 +143,7 @@ describe('memoryTidy: rules', () => {
     const ok: TidyMemory[] = [
       { id: 'a', text: 'Usa pnpm.', scope: 'global', created: NOW },
       { id: 'b', text: 'Responde en español.', scope: 'global', created: NOW },
-      { id: 'c', text: 'Mi editor es Zinarix.', scope: 'global', created: NOW },
+      { id: 'c', text: 'Mi editor es Varen.', scope: 'global', created: NOW },
     ];
     expect(tidyRules(ok, { now: NOW })).toEqual([]);
   });

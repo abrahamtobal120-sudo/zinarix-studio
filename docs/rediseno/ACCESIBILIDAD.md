@@ -1,6 +1,6 @@
-# Accesibilidad de Zinarix Studio
+# Accesibilidad de Varen Studio
 
-Esta guía dice qué hace Zinarix para que se pueda usar con teclado, con lector de pantalla, con texto grande o con poca visión del color. También dice **cómo se comprueba** cada cosa y qué falta.
+Esta guía dice qué hace Varen para que se pueda usar con teclado, con lector de pantalla, con texto grande o con poca visión del color. También dice **cómo se comprueba** cada cosa y qué falta.
 
 Las rutas son relativas a `apps/desktop/` salvo que digan otra cosa.
 
@@ -8,7 +8,7 @@ Las rutas son relativas a `apps/desktop/` salvo que digan otra cosa.
 
 "Prueba" es una prueba automática que corre con `pnpm test`. "Auditoría" es un script que abre la app de verdad (ver la sección 2).
 
-| Criterio                                         | Nivel | Qué hace Zinarix                                                                                                                                           | Cómo se comprueba                                                                                                                                                              |
+| Criterio                                         | Nivel | Qué hace Varen                                                                                                                                             | Cómo se comprueba                                                                                                                                                              |
 | ------------------------------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1.1.1 Contenido no textual                       | A     | Todo `<svg>` es decoración (`aria-hidden`) o tiene nombre. Toda `<img>` tiene `alt`. El Panel de Edición pide texto alternativo.                           | Pruebas `test/ui/a11yNames.test.ts`, `test/ui/imageAlt.test.tsx` y `test/ui/a11yStatic.test.tsx`. Auditoría: "svg" e "img" en 0.                                               |
 | 1.3.1 Información y relaciones                   | A     | Las tablas de datos tienen `<caption>` y `<th scope>`. Pestañas, opciones y menús tienen el rol de su contenedor. Las gráficas tienen un resumen en texto. | `test/ui/tablesCharts.test.tsx` (todas las tablas, **sin excepciones**) y las comprobaciones de roles de `test/ui/a11yStatic.test.tsx`. axe.                                   |
@@ -109,7 +109,7 @@ node scripts/visual-regression.mjs --update   # guardar nuevas referencias
 | Video              | **Subtítulos activados al exportar** | **No**, Sí                                                                             | `captionsDefault`                | —                                 |
 | —                  | **Restablecer accesibilidad**        | Vuelve las 9 opciones a sus valores por defecto. El tema no cambia.                    | `A11Y_KEYS`                      | —                                 |
 
-Con **Alto contraste → Seguir al sistema**, si Windows o macOS piden contraste alto, Zinarix pinta `hc-dark` o `hc-light` sin cambiar el tema guardado (`contrastTheme` en `src/renderer/a11yPrefs.ts`).
+Con **Alto contraste → Seguir al sistema**, si Windows o macOS piden contraste alto, Varen pinta `hc-dark` o `hc-light` sin cambiar el tema guardado (`contrastTheme` en `src/renderer/a11yPrefs.ts`).
 
 La paleta de comandos tiene además (`src/renderer/a11yCommands.ts`): "Accesibilidad…", "Aumentar tamaño del texto", "Reducir tamaño del texto", "Alternar alto contraste" y "Alternar reducir animaciones". Cada uno anuncia el resultado.
 
@@ -151,7 +151,7 @@ Los marcados con "menú" son aceleradores del menú de la app (`src/main/main.ts
 | Ctrl+Alt+Space             | Dictar un comentario                                                        | menú                                                     |
 | Ctrl+L                     | Preguntar sobre la selección                                                | menú                                                     |
 | Ctrl+Alt+M                 | Elegir modelo                                                               | menú                                                     |
-| Ctrl+Shift+V               | Zinarix Video Studio                                                        | menú                                                     |
+| Ctrl+Shift+V               | Varen Video Studio                                                          | menú                                                     |
 | Ctrl+= (o Ctrl++)          | Agrandar todo                                                               | menú                                                     |
 | Ctrl+-                     | Achicar todo                                                                | menú                                                     |
 | Ctrl+0                     | Tamaño real                                                                 | menú                                                     |
@@ -293,10 +293,10 @@ Estas cosas fallaban en la guía de `docs/rediseno/PRUEBAS-LECTORES.md` y ya no:
 
 ## 8. Limitaciones conocidas
 
-1. **La barra de "Controlar la compu" no recibe el foco.** Mientras la IA usa el ratón y el teclado, Zinarix se minimiza y una barra con el paso, **Pausar**, **Ver chat** y **Detener** queda encima. Esa ventana se crea con `focusable: false` (`src/main/computer/computerMode.ts`) para no robarle el teclado al programa que la IA está usando, así que no se alcanza con Tab. Para detener: **Ctrl+Alt+Esc** desde cualquier programa, o mover el ratón a la esquina de arriba a la izquierda.
+1. **La barra de "Controlar la compu" no recibe el foco.** Mientras la IA usa el ratón y el teclado, Varen se minimiza y una barra con el paso, **Pausar**, **Ver chat** y **Detener** queda encima. Esa ventana se crea con `focusable: false` (`src/main/computer/computerMode.ts`) para no robarle el teclado al programa que la IA está usando, así que no se alcanza con Tab. Para detener: **Ctrl+Alt+Esc** desde cualquier programa, o mover el ratón a la esquina de arriba a la izquierda.
 2. **Nada se probó con VoiceOver.** No hay Mac disponible.
 3. **Ninguna persona ha oído todavía los recorridos.** Las 36 casillas de `docs/rediseno/PRUEBAS-LECTORES.md` (12 recorridos × NVDA, Narrador y VoiceOver) siguen vacías. Lo de la sección 1 lo comprueban máquinas, no oídos.
-4. **El editor (Monaco) necesita que el lector esté encendido antes de abrir Zinarix.** Monaco detecta al lector al arrancar. Si lo enciendes con Zinarix abierto, las flechas pueden no leer las líneas: cierra y abre Zinarix.
+4. **El editor (Monaco) necesita que el lector esté encendido antes de abrir Varen.** Monaco detecta al lector al arrancar. Si lo enciendes con Varen abierto, las flechas pueden no leer las líneas: cierra y abre Varen.
 5. **El primer Tab de la app va a la burbuja de ayuda.** El segundo y el tercero son "Saltar al editor" y "Saltar al chat". Para moverse es mejor F6. (Diferencia 1 de `PRUEBAS-LECTORES.md`.)
 6. **En la caja del chat, Shift+Tab sigue cambiando de modo** después de un clic o de escribir algo. Para salir: Tab, F6 o Alt+End. El atajo se puede cambiar en **Ajustes → Atajos** ("Chat: cambiar de modo").
 7. **Los avisos pueden terminar con "Cerrar"**, el nombre del botón × del aviso (`closeLabel` en `src/renderer/ui/Toast.tsx`). Algunos lectores lo leen junto con el aviso.

@@ -1,5 +1,5 @@
 /**
- * Zinarix 3D Pro permanent bridge: fixed port and token, the busy-port fallback, and the
+ * Varen 3D Pro permanent bridge: fixed port and token, the busy-port fallback, and the
  * settings / discovery files the Blender add-on reads.
  */
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
@@ -97,7 +97,7 @@ describe('BridgeStore', () => {
     });
     store.unpublish();
     expect(existsSync(disc)).toBe(false);
-    // Another Zinarix instance's file stays.
+    // Another Varen instance's file stays.
     writeFileSync(disc, JSON.stringify({ url: 'u', token: 't', pid: -1 }));
     store.unpublish();
     expect(existsSync(disc)).toBe(true);

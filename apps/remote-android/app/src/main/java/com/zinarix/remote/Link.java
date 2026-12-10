@@ -7,7 +7,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A link of the Zinarix Studio remote, as the computer shows it (Settings → Phone):
+ * A link of the Varen Studio remote, as the computer shows it (Settings → Phone):
  *
  * <ul>
  *   <li>permanent: https://zinarix-studio.vercel.app/p#g=&lt;gist&gt;&amp;k=&lt;key&gt; (the website finds
@@ -56,7 +56,7 @@ final class Link {
     }
 
     /**
-     * Like {@link #find} but only links that are surely of Zinarix (the permanent one, the
+     * Like {@link #find} but only links that are surely of Varen (the permanent one, the
      * Wi-Fi one, or one with the remote's key): for text shared from other apps, where any
      * https address (an article to ask the AI about) must not replace the computer.
      */

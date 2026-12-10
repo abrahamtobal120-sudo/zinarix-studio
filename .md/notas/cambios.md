@@ -50,11 +50,11 @@ Validación de IPC (origen y Zod), servidor del teléfono (Host, clave del túne
 
 ---
 
-# Cambios: funciones que tiene Cursor y Zinarix Studio no
+# Cambios: funciones que tiene Cursor y Varen Studio no
 
-Este documento pide crear las funciones que le faltan a Zinarix Studio frente a Cursor. Sale de revisar el código del repositorio y toda la documentación oficial de Cursor (cursor.com/docs y cursor.com/help, 12 de noviembre de 2026). Cada petición dice qué existe hoy, qué hay que crear, en qué archivos y cómo saber que quedó bien.
+Este documento pide crear las funciones que le faltan a Varen Studio frente a Cursor. Sale de revisar el código del repositorio y toda la documentación oficial de Cursor (cursor.com/docs y cursor.com/help, 12 de noviembre de 2026). Cada petición dice qué existe hoy, qué hay que crear, en qué archivos y cómo saber que quedó bien.
 
-**Solo cosas locales.** Zinarix corre en la PC del usuario. Por eso se quitó todo lo que en Cursor depende de sus servidores: agentes en la nube, BugBot en GitHub, automatizaciones, Origin, integraciones con Slack/Teams/Jira/Linear, SDK, cuentas de equipo, app móvil, transcripciones compartidas, el clasificador de permisos en la nube y el chat de voz con Grok. La lista completa está al final, en "Lo que se dejó fuera".
+**Solo cosas locales.** Varen corre en la PC del usuario. Por eso se quitó todo lo que en Cursor depende de sus servidores: agentes en la nube, BugBot en GitHub, automatizaciones, Origin, integraciones con Slack/Teams/Jira/Linear, SDK, cuentas de equipo, app móvil, transcripciones compartidas, el clasificador de permisos en la nube y el chat de voz con Grok. La lista completa está al final, en "Lo que se dejó fuera".
 
 Las peticiones 1 a 13 son de la primera revisión. De la 14 a la 44 salen de revisar la documentación de Cursor a fondo. La 12 se quitó porque depende de servidores.
 
@@ -148,7 +148,7 @@ Para cualquier canal IPC nuevo se siguen 4 pasos, y `apps/desktop/test/ipc-contr
 **Crear:**
 
 1. Un módulo `main/mcp.ts` que use `@modelcontextprotocol/sdk` como cliente y soporte servidores `stdio` (lanzar un comando) y `http` (Streamable HTTP, con cabeceras para tokens).
-2. Configuración en `.zinarix/mcp.json` (por proyecto) y en el inicio de Zinarix (global), con el mismo formato que usan Cursor y Claude Code (`{"mcpServers": {"nombre": {"command", "args", "env"} | {"url", "headers"}}}`). Así se pueden reusar las configuraciones que el usuario ya tiene.
+2. Configuración en `.zinarix/mcp.json` (por proyecto) y en el inicio de Varen (global), con el mismo formato que usan Cursor y Claude Code (`{"mcpServers": {"nombre": {"command", "args", "env"} | {"url", "headers"}}}`). Así se pueden reusar las configuraciones que el usuario ya tiene.
 3. Guardar los tokens y las variables `env` secretas en el almacén cifrado que ya usan Vercel y Supabase (`main/token-store.ts`), no en texto plano.
 4. Seguir el patrón de `cloudTools.ts`:
    - Exponer `mcpTools()`, con nombres `mcp__<servidor>__<herramienta>`.
@@ -221,7 +221,7 @@ Para cualquier canal IPC nuevo se siguen 4 pasos, y `apps/desktop/test/ipc-contr
 **Crear:**
 
 1. En `main/git.ts`: `worktreeAdd(path, branch)`, `worktreeList()`, `worktreeRemove(path)`, usando la validación de nombres de rama que ya existe (`checkBranch`, :58).
-2. Una opción "Trabajar en copia aislada" al crear un chat. Crea la rama `zinarix/<nombre-chat>` y un worktree en una carpeta fuera del proyecto (por ejemplo, `<inicio Zinarix>/worktrees/<repo>/<chat>`), y pasa esa ruta como `folder` del chat.
+2. Una opción "Trabajar en copia aislada" al crear un chat. Crea la rama `zinarix/<nombre-chat>` y un worktree en una carpeta fuera del proyecto (por ejemplo, `<inicio Varen>/worktrees/<repo>/<chat>`), y pasa esa ruta como `folder` del chat.
 3. Al terminar, botones en el chat:
    - "Ver cambios" (diff contra la rama base).
    - "Fusionar" (usa `merge`, :318).
@@ -293,7 +293,7 @@ Para cualquier canal IPC nuevo se siguen 4 pasos, y `apps/desktop/test/ipc-contr
 2. "Revisar PR": elegir un PR, la IA revisa el diff (más el contexto de los archivos tocados) y devuelve una lista de problemas en JSON con archivo, línea, gravedad y sugerencia. Se puede reusar el formato del Vigilante.
 3. Mostrar los hallazgos en un panel. El usuario elige cuáles publicar como comentarios en GitHub, y nada se publica sin aprobación.
 4. Botón "Arreglar" por hallazgo, que manda la corrección al agente.
-5. Opcional: que el Vigilante revise solo los PR nuevos de los repos que el usuario marque, con el mismo límite diario que ya tiene (4 por día). Corre en la PC, así que solo revisa mientras Zinarix está abierto.
+5. Opcional: que el Vigilante revise solo los PR nuevos de los repos que el usuario marque, con el mismo límite diario que ya tiene (4 por día). Corre en la PC, así que solo revisa mientras Varen está abierto.
 6. Leer un archivo `.zinarix/review.md` (y `BUGBOT.md` si existe, por compatibilidad) con lo que el usuario quiere que se revise.
 
 **Listo cuando:** eliges un PR, ves los problemas encontrados, apruebas dos y aparecen como comentarios en las líneas correctas del PR en GitHub.
@@ -369,7 +369,7 @@ Para cualquier canal IPC nuevo se siguen 4 pasos, y `apps/desktop/test/ipc-contr
 
 ## 12. Quitada: agentes en la nube
 
-En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no se hace. Lo que sí sirve en la PC, que es correr el agente sin la ventana abierta desde la terminal, está en la #38. Para los avisos al teléfono cuando termina una tarea ya están `phone.ts` y `bots.ts`.
+En Cursor estos agentes corren en sus servidores. Varen es local, así que no se hace. Lo que sí sirve en la PC, que es correr el agente sin la ventana abierta desde la terminal, está en la #38. Para los avisos al teléfono cuando termina una tarea ya están `phone.ts` y `bots.ts`.
 
 ---
 
@@ -381,7 +381,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 
 1. **Temas de VS Code.**
    - Importar un archivo `.json` de tema (o un `.vsix` y sacar el tema de adentro).
-   - Convertir `colors` a las variables CSS de Zinarix y `tokenColors` a reglas de Monaco. El parecido no será exacto, porque Monaco usa Monarch y no TextMate.
+   - Convertir `colors` a las variables CSS de Varen y `tokenColors` a reglas de Monaco. El parecido no será exacto, porque Monaco usa Monarch y no TextMate.
    - Cambiar `ThemeId` a texto libre y quitar el `z.enum`.
 2. **Gramáticas TextMate (opcional).** `vscode-textmate` + `vscode-oniguruma` para colorear igual que VS Code y aceptar gramáticas de lenguajes que Monaco no trae.
 3. **Complementos propios.**
@@ -405,12 +405,12 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 2. **Planear:**
    - El agente hace preguntas para aclarar el pedido, investiga el código en modo solo lectura y escribe un plan en Markdown con pasos y archivos.
    - El plan se abre como documento editable. Botón **Construir**, que pasa a modo Agente con el plan como instrucción.
-   - Guardar los planes en el inicio de Zinarix, con un botón "Guardar en el proyecto" (`.zinarix/plans/`).
+   - Guardar los planes en el inicio de Varen, con un botón "Guardar en el proyecto" (`.zinarix/plans/`).
    - Sugerir este modo cuando el pedido parece grande.
    - Opcional: "Construir en paralelo", que corre a la vez los pasos independientes (depende de la #22).
 3. **Depurar:**
    - El agente propone varias causas posibles del error.
-   - Agrega líneas de registro que mandan datos a un pequeño servidor local de Zinarix (en `127.0.0.1`, puerto al azar).
+   - Agrega líneas de registro que mandan datos a un pequeño servidor local de Varen (en `127.0.0.1`, puerto al azar).
    - Le dice al usuario los pasos exactos para reproducir el error.
    - Lee los registros, hace un arreglo pequeño, el usuario confirma y el agente borra todas las líneas que agregó.
 4. **Modos propios:** cualquier skill (#21) se puede usar como modo fijo que dura hasta que lo quitas, con su icono y color.
@@ -511,7 +511,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
    - Nada: solo cuando el usuario la menciona con `@nombre`.
 2. `AGENTS.md` en subcarpetas: se aplica a esa parte del proyecto y gana el más cercano.
 3. Juntar todos los archivos que existan, no solo el primero. `CLAUDE.md` en la raíz siempre se aplica.
-4. Reglas del usuario para todos los proyectos, en el inicio de Zinarix (`~/.zinarix/rules/`, y leer `~/.cursor/rules`). Orden: proyecto antes que usuario.
+4. Reglas del usuario para todos los proyectos, en el inicio de Varen (`~/.zinarix/rules/`, y leer `~/.cursor/rules`). Orden: proyecto antes que usuario.
 5. Las reglas no se mandan al Tab.
 6. Una pantalla en Configuración con todas las reglas, de dónde vienen, su tipo y un interruptor. Comando `/crear-regla`.
 7. Avisar si una regla pasa de 500 líneas.
@@ -542,7 +542,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 5. Skills incluidas: `/crear-skill`, `/crear-regla`, `/crear-hook`, `/crear-subagente`, `/revisar` y `/dividir-en-prs`.
 6. Los scripts de una skill se corren con la misma aprobación que cualquier comando.
 
-**Listo cuando:** copias una skill de Claude Code a `.claude/skills/` y Zinarix la usa sola cuando el pedido coincide con su descripción.
+**Listo cuando:** copias una skill de Claude Code a `.claude/skills/` y Varen la usa sola cuando el pedido coincide con su descripción.
 
 ---
 
@@ -575,7 +575,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 
 1. Archivos:
    - Del proyecto: `.zinarix/hooks.json`, y leer `.cursor/hooks.json`. Solo si el usuario confió en el proyecto.
-   - Del usuario: en el inicio de Zinarix.
+   - Del usuario: en el inicio de Varen.
    - Se vuelven a cargar al guardarlos.
 2. Formato:
 
@@ -632,11 +632,11 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 
 1. Un plugin es una carpeta con `plugin.json` (`name`, `description`, `version`, `author`) que puede traer reglas, skills, subagentes, comandos, hooks y `mcp.json`.
 2. Leer también el formato de Cursor (`.cursor-plugin/plugin.json`) y el estándar abierto (`plugin.json` con `$schema` de agent-plugins.org).
-3. Instalar desde una carpeta local o un repo de Git, para todos los proyectos o solo para uno. Carpeta de desarrollo: `<inicio Zinarix>/plugins/local/<nombre>/`.
+3. Instalar desde una carpeta local o un repo de Git, para todos los proyectos o solo para uno. Carpeta de desarrollo: `<inicio Varen>/plugins/local/<nombre>/`.
 4. Variable `${PLUGIN_ROOT}` en su `mcp.json`.
 5. Una lista de plugins con interruptor para cada uno.
 
-**Listo cuando:** clonas un repo de plugin de Cursor y sus skills, reglas y servidores MCP aparecen en Zinarix.
+**Listo cuando:** clonas un repo de plugin de Cursor y sus skills, reglas y servidores MCP aparecen en Varen.
 
 ---
 
@@ -676,7 +676,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 4. Protecciones que se respetan aunque esté en Ejecutar todo:
    - Borrar archivos (`rm`, `del`, `Remove-Item`) siempre pregunta.
    - Escribir fuera del proyecto siempre pregunta.
-   - Nunca tocar `.git/config`, `.git/hooks`, `.zinarixignore` ni la configuración de Zinarix.
+   - Nunca tocar `.git/config`, `.git/hooks`, `.zinarixignore` ni la configuración de Varen.
 5. Opción "Leer solo dentro del proyecto": lo de fuera pide aprobación, con una lista de carpetas permitidas.
 6. En vez del clasificador en la nube de Cursor, ofrecer uno opcional con el modelo que elija el usuario (puede ser local), que lea instrucciones en lenguaje normal (`allow_instructions` y `block_instructions`).
 7. Variable `ZINARIX_AGENT=1` en la terminal del agente, para que la configuración de la terminal del usuario se salte cosas pesadas (Cursor usa `CURSOR_AGENT`).
@@ -777,7 +777,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 1. **Ctrl+K en la terminal:** escribir en lenguaje normal ("borra las ramas ya fusionadas") y recibir el comando para PowerShell o bash, que se revisa antes de correrlo.
 2. **"Resolver en el chat"** para conflictos de merge: manda los dos lados y el ancestro común al agente, y muestra el resultado como diff para aceptar.
 3. **"Arreglar con IA"** sobre un comando que falló en la terminal (manda el comando y el error).
-4. Opcional: agregar una línea `Co-authored-by: Zinarix` a los commits que hace el agente, con un ajuste para apagarlo.
+4. Opcional: agregar una línea `Co-authored-by: Varen` a los commits que hace el agente, con un ajuste para apagarlo.
 
 **Listo cuando:** un merge con conflicto se resuelve desde el chat y el archivo queda sin marcas `<<<<<<<`.
 
@@ -830,7 +830,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
    - `zinarix://mcp/install?name=&config=<base64>`: instala un servidor MCP.
 3. Nunca se ejecutan solos: siempre se muestra qué van a hacer y el usuario confirma. Límite de 10 000 caracteres.
 
-**Listo cuando:** abres un enlace `zinarix://mcp/install…` desde el navegador y Zinarix pregunta si quieres agregar ese servidor.
+**Listo cuando:** abres un enlace `zinarix://mcp/install…` desde el navegador y Varen pregunta si quieres agregar ese servidor.
 
 ---
 
@@ -870,7 +870,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
    - `--worktree` (#5).
    - `--force` para no pedir aprobación, respetando los permisos de la #27.
 3. Modo interactivo en la terminal: Shift+Tab para cambiar de modo y Ctrl+R para revisar los diffs. Comandos `/model`, `/plan`, `/ask`, `/resumir`, `/rewind` y `/mcp`.
-4. **ACP** (`omni acp`): JSON-RPC por stdio para que editores como Zed, JetBrains o Neovim usen el agente de Zinarix. Métodos:
+4. **ACP** (`omni acp`): JSON-RPC por stdio para que editores como Zed, JetBrains o Neovim usen el agente de Varen. Métodos:
    - `initialize`.
    - `session/new`, `session/load`, `session/prompt` y `session/cancel`.
    - `session/request_permission`.
@@ -951,7 +951,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 
 **Hoy.** El Vigilante (`watch.ts`) revisa cambios en automático, con un límite diario.
 
-**Crear (todo corre en la PC mientras Zinarix está abierto):**
+**Crear (todo corre en la PC mientras Varen está abierto):**
 
 1. `/objetivo <meta>`: el agente sigue trabajando, mensaje tras mensaje, hasta cumplir la meta o hasta el límite de pasos y de gasto. Se puede pausar.
 2. `/repetir <intervalo> <prompt>`: corre un prompt o una skill cada cierto tiempo (por ejemplo, "cada 30 min revisa si pasaron los tests"). Con aviso al teléfono cuando hay algo importante (`phone.ts`, `bots.ts`).
@@ -995,7 +995,7 @@ En Cursor estos agentes corren en sus servidores. Zinarix es local, así que no 
 
 ## Lo que no hace falta copiar
 
-Zinarix ya tiene cosas que Cursor no. Hay que cuidarlas al hacer estos cambios:
+Varen ya tiene cosas que Cursor no. Hay que cuidarlas al hacer estos cambios:
 
 - 62 proveedores, modelos locales y presupuesto por proveedor.
 - Navegador que controla la IA.

@@ -38,7 +38,7 @@ export function optionalTest(
 
 /**
  * Whether the agent is offered a tool now: tools of the first integrations and of the rest
- * of Zinarix always are; an optional tool only when its service is on and connected.
+ * of Varen always are; an optional tool only when its service is on and connected.
  */
 export function toolOffered(tool: string, active: (id: IntegrationId) => boolean): boolean {
   const svcs = optionalToolServices(tool);
@@ -109,10 +109,10 @@ export function notifiers(): ReadonlyMap<IntegrationId, Notifier> {
 export function noticeText(kind: 'done' | 'failed' | 'build_failed', text: string): string {
   const head =
     kind === 'done'
-      ? '✅ Zinarix: el agente terminó.'
+      ? '✅ Varen: el agente terminó.'
       : kind === 'failed'
-        ? '❌ Zinarix: el agente se detuvo con un error.'
-        : '🔴 Zinarix: falló un build.';
+        ? '❌ Varen: el agente se detuvo con un error.'
+        : '🔴 Varen: falló un build.';
   const body = text.trim().replace(/\s+\n/g, '\n');
   return body ? `${head}\n${body.length > 600 ? `${body.slice(0, 600)}…` : body}` : head;
 }

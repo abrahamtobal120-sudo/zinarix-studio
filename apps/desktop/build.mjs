@@ -310,7 +310,7 @@ for (const f of [
 ]) {
   cpSync(join(catalogDir, f), join(root, 'dist/catalog', f));
 }
-// What "Ayuda de Zinarix" knows about the app (dist/helper/knowledge.json, packaged with dist/**).
+// What "Ayuda de Varen" knows about the app (dist/helper/knowledge.json, packaged with dist/**).
 writeKnowledge(join(root, 'dist/helper/knowledge.json'));
 // The npm packages main/preload bundle; Vite adds the renderer's and writes the notices.
 writeMainPackages([

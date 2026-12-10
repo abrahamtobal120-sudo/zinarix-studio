@@ -36,7 +36,7 @@ const es = {
   googleLogout: 'Cerrar sesión',
   googleWait: 'Termina el inicio de sesión en el navegador…',
   askAgent: 'Pídeselo a la IA, por ejemplo:',
-  bots: 'Telegram y Discord (controlar Zinarix desde el chat) están en Configuración → Celular → Bots.',
+  bots: 'Telegram y Discord (controlar Varen desde el chat) están en Configuración → Celular → Bots.',
 };
 const en: typeof es = {
   intro:
@@ -56,7 +56,7 @@ const en: typeof es = {
   googleLogout: 'Sign out',
   googleWait: 'Finish signing in in the browser…',
   askAgent: 'Ask the AI, for example:',
-  bots: 'Telegram and Discord (control Zinarix from a chat) are in Settings → Phone → Bots.',
+  bots: 'Telegram and Discord (control Varen from a chat) are in Settings → Phone → Bots.',
 };
 
 function ti(key: keyof typeof es, vars: Record<string, string> = {}): string {

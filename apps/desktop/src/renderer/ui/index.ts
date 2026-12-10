@@ -1,4 +1,4 @@
-// Zinarix UI primitives (Phase 16C). Styles live in ui.css, in the `components` layer, and use
+// Varen UI primitives (Phase 16C). Styles live in ui.css, in the `components` layer, and use
 // only tokens. Menu, Dialog, Tooltip and Tabs are built on Radix Primitives (MIT).
 import './ui.css';
 

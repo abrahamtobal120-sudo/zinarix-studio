@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Compila Zinarix Studio sobre VSCodium (VS Code libre: sin telemetria, Open VSX).
+# Compila Varen Studio sobre VSCodium (VS Code libre: sin telemetria, Open VSX).
 # Uso (Git Bash):  bash scripts/vscodium.sh [check|prepare|build|package]
 #   check    comprueba herramientas requeridas
-#   prepare  clona VSCodium en la revision fijada y aplica la marca Zinarix
+#   prepare  clona VSCodium en la revision fijada y aplica la marca Varen
 #   build    prepare + descarga VS Code en el tag de VSCodium, aplica parches y compila
 #   package  igual que build y ademas genera instaladores (necesita WiX en Windows)
 set -euo pipefail
@@ -59,7 +59,7 @@ prepare() {
   git checkout -q --detach "${VSCODIUM_COMMIT}"
 
   # VSCodium fusiona su product.json sobre el de VS Code al final de prepare_vscode.sh;
-  # fusionamos aqui la marca Zinarix para que gane sobre los valores de VSCodium.
+  # fusionamos aqui la marca Varen para que gane sobre los valores de VSCodium.
   node -e '
     const fs = require("fs");
     const [base, overlay] = process.argv.slice(1);
@@ -74,7 +74,7 @@ prepare() {
     fs.writeFileSync(base, JSON.stringify(out, null, 2) + "\n");
   ' "${VSCODIUM_DIR}/product.json" "${OVERLAY}"
 
-  # Parches propios de Zinarix (se aplican despues de los de VSCodium).
+  # Parches propios de Varen (se aplican despues de los de VSCodium).
   if compgen -G "${ROOT}/config/code-oss/patches/*.patch" >/dev/null; then
     mkdir -p patches/user
     cp "${ROOT}"/config/code-oss/patches/*.patch patches/user/
@@ -83,7 +83,7 @@ prepare() {
   # dev/build.sh fija la marca VSCodium; generamos una copia que respeta nuestras variables.
   sed -E 's/^export (APP_NAME|ASSETS_REPOSITORY|BINARY_NAME|GH_REPO_PATH|ORG_NAME)=.*$/: # \1 lo define Zinarix/' \
     dev/build.sh > dev/zinarix-build.sh
-  echo "VSCodium preparado en ${VSCODIUM_DIR} con la marca Zinarix."
+  echo "VSCodium preparado en ${VSCODIUM_DIR} con la marca Varen."
 }
 
 run_build() {
@@ -91,9 +91,9 @@ run_build() {
   prepare
   cd "${VSCODIUM_DIR}"
   # Sin espacios: VSCodium lo usa en nombres de archivo. El nombre visible viene de product.json.
-  export APP_NAME="Zinarix"
+  export APP_NAME="Varen"
   export BINARY_NAME="zinarix-code"
-  export ORG_NAME="Zinarix"
+  export ORG_NAME="Varen"
   export GH_REPO_PATH="abrahamtobal120-sudo/zinarix-studio"
   export ASSETS_REPOSITORY="abrahamtobal120-sudo/zinarix-studio"
   export GLOBAL_DIRNAME="zinarix-code"

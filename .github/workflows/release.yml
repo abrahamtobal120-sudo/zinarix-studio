@@ -47,7 +47,7 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-              --title "${GITHUB_REF_NAME#v}" --notes "Zinarix Studio ${GITHUB_REF_NAME#v}"
+              --title "${GITHUB_REF_NAME#v}" --notes "Varen Studio ${GITHUB_REF_NAME#v}"
 
   build:
     needs: create-release
@@ -108,7 +108,7 @@ jobs:
           AZURE_SIGNING_PROFILE: ${{ runner.os == 'Windows' && secrets.AZURE_SIGNING_PROFILE || '' }}
           AZURE_SIGNING_PUBLISHER: ${{ runner.os == 'Windows' && secrets.AZURE_SIGNING_PUBLISHER || '' }}
         # electron-builder's publish config uses releaseType "draft": it uploads to the
-        # draft created above and never publishes it. One app per plan: Zinarix Studio
+        # draft created above and never publishes it. One app per plan: Varen Studio
         # (free), Pro, AI and Pro + AI, each with its own installers and update channel.
         run: node scripts/build-editions.mjs -- ${{ matrix.target }} --publish always
       # Without an Apple certificate the app is not signed, but Apple Silicon only starts
@@ -126,7 +126,7 @@ jobs:
             else echo "::warning::$app no tiene una firma válida: Apple Silicon dirá que está dañada"; fi
           done
 
-  # The Android app of the phone remote (apps/remote-android): Zinarix-Remote.apk on the
+  # The Android app of the phone remote (apps/remote-android): Varen-Remote.apk on the
   # release (the desktop app and the phone panel link to releases/latest/download/…).
   # Signed with the project's permanent key (Android only installs updates signed with
   # the same key): secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD.
@@ -139,7 +139,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - name: Build Zinarix-Remote.apk
+      - name: Build Varen-Remote.apk
         working-directory: apps/remote-android
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -155,10 +155,10 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/zinarix-remote.jks"
           ZX_KEYSTORE="$RUNNER_TEMP/zinarix-remote.jks" ZX_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"             ./gradlew --no-daemon assembleRelease lintRelease -PzxVersion="$GITHUB_REF_NAME"
           rm -f "$RUNNER_TEMP/zinarix-remote.jks"
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Zinarix-Remote.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/Zinarix-Remote.apk"
-      # Zinarix Studio for Android tablets (plataformas/android-tablet): same key, its own app.
-      - name: Build Zinarix-Studio-Tablet.apk
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Varen-Remote.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/Varen-Remote.apk"
+      # Varen Studio for Android tablets (plataformas/android-tablet): same key, its own app.
+      - name: Build Varen-Studio-Tablet.apk
         working-directory: plataformas/android-tablet
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -172,15 +172,21 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/zinarix-remote.jks"
           ZX_KEYSTORE="$RUNNER_TEMP/zinarix-remote.jks" ZX_KEYSTORE_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"             ./gradlew --no-daemon assembleRelease lintRelease -PzxVersion="$GITHUB_REF_NAME"
           rm -f "$RUNNER_TEMP/zinarix-remote.jks"
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Varen-Studio-Tablet.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/Varen-Studio-Tablet.apk"
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          [ -f "$RUNNER_TEMP/Zinarix-Remote.apk" ] || exit 0
+          [ -f "$RUNNER_TEMP/Varen-Remote.apk" ] || exit 0
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/Varen-Remote.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          # Apps from before 0.8.0 download releases/latest/download/Zinarix-Remote.apk.
+          cp "$RUNNER_TEMP/Varen-Remote.apk" "$RUNNER_TEMP/Zinarix-Remote.apk"
           gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/Zinarix-Remote.apk" --repo "$GITHUB_REPOSITORY" --clobber
-          if [ -f "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk" ]; then
+          if [ -f "$RUNNER_TEMP/Varen-Studio-Tablet.apk" ]; then
+            gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/Varen-Studio-Tablet.apk" --repo "$GITHUB_REPOSITORY" --clobber
+            # Links from before 0.8.0 point to Zinarix-Studio-Tablet.apk.
+            cp "$RUNNER_TEMP/Varen-Studio-Tablet.apk" "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk"
             gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/Zinarix-Studio-Tablet.apk" --repo "$GITHUB_REPOSITORY" --clobber
           fi
 

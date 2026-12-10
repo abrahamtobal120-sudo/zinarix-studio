@@ -1,9 +1,9 @@
 {
   "name": "zinarix-studio",
   "private": true,
-  "version": "0.7.1",
-  "description": "Zinarix Studio — IDE multi-IA (monorepo)",
-  "license": "GPL-3.0-or-later",
+  "version": "0.8.0",
+  "description": "Varen Studio — IDE multi-IA (monorepo)",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "packageManager": "pnpm@12.9.1",
   "engines": {

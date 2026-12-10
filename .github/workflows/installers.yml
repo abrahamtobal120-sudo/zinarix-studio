@@ -29,8 +29,8 @@ jobs:
       - name: Check installed
         shell: pwsh
         run: |
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'zinarix-studio.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $exe) { throw 'zinarix-studio.exe not found' }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'varen-studio.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw 'varen-studio.exe not found' }
           Write-Host "Installed at $($exe.FullName)"
       - name: Uninstall
         shell: pwsh
@@ -38,7 +38,7 @@ jobs:
           $env:ZINARIX_UNINSTALL = '1'
           Get-Content website/install.ps1 -Raw | Invoke-Expression
           Start-Sleep -Seconds 5
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'zinarix-studio.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'varen-studio.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($exe) { throw 'still installed' }
 
   macos:
@@ -49,18 +49,18 @@ jobs:
       # macOS only ships LibreSSL, so it needs minisign (as the installer tells users).
       - run: brew install minisign
       - run: bash website/install.sh
-      - run: test -d "/Applications/Zinarix Studio.app" && test -x "$HOME/.local/bin/zinarix-studio"
-      - run: bash website/install.sh --uninstall && test ! -d "/Applications/Zinarix Studio.app"
+      - run: test -d "/Applications/Varen Studio.app" && test -x "$HOME/.local/bin/zinarix-studio"
+      - run: bash website/install.sh --uninstall && test ! -d "/Applications/Varen Studio.app"
 
   ubuntu:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: bash website/install.sh
-      - run: dpkg -s zinarix-studio && test -e "/opt/Zinarix Studio/zinarix-studio"
+      - run: dpkg -s varen-studio && test -e "/opt/Varen Studio/zinarix-studio"
       - name: Fallback without the GitHub API
         run: ZINARIX_NO_API=1 GITHUB_TOKEN= bash website/install.sh --dry-run --appimage
-      - run: bash website/install.sh --uninstall && ! dpkg -s zinarix-studio
+      - run: bash website/install.sh --uninstall && ! dpkg -s varen-studio
 
   arch:
     runs-on: ubuntu-latest
@@ -69,8 +69,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: pacman -Sy --noconfirm curl
       - run: bash website/install.sh
-      - run: pacman -Qo '/opt/Zinarix Studio/zinarix-studio'
-      - run: bash website/install.sh --uninstall && ! test -e '/opt/Zinarix Studio/zinarix-studio'
+      - run: pacman -Qo '/opt/Varen Studio/zinarix-studio'
+      - run: bash website/install.sh --uninstall && ! test -e '/opt/Varen Studio/zinarix-studio'
 
   fedora-appimage:
     runs-on: ubuntu-latest
@@ -80,5 +80,5 @@ jobs:
       # The base image has no openssl command; minisign checks the SHA256SUMS signature.
       - run: dnf install -y minisign
       - run: bash website/install.sh
-      - run: test -x "$HOME/.local/share/zinarix-studio/Zinarix-Studio.AppImage" && test -x "$HOME/.local/bin/zinarix-studio"
+      - run: test -x "$HOME/.local/share/zinarix-studio/Varen-Studio.AppImage" && test -x "$HOME/.local/bin/zinarix-studio"
       - run: bash website/install.sh --uninstall && test ! -e "$HOME/.local/share/zinarix-studio"

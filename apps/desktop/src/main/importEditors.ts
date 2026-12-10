@@ -525,7 +525,7 @@ export class EditorImporter {
         {
           id: snippetId,
           displayName: `Fragmentos de ${s.view.label}`,
-          publisher: 'Zinarix',
+          publisher: 'Varen',
           version: '1.0.0',
           description: `Importados de ${s.view.label} (${s.view.path})`,
         },

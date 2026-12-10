@@ -1,12 +1,12 @@
 /**
- * 4.2a: Zinarix Studio as an MCP server over stdio (`omni mcp`).
+ * 4.2a: Varen Studio as an MCP server over stdio (`omni mcp`).
  *
  * Other agents (Claude Code, Cursor, Codex…) start `omni mcp` and speak MCP to it on stdin /
  * stdout. The tools themselves live in the desktop app (browser, Video Studio, CAD, Godot,
  * Blender, Docker, search, mail): `omni mcp` is a thin relay that reaches the running app over
  * a local bridge (a named pipe on Windows, a Unix socket elsewhere) with a random token. The
  * app writes where the bridge is and its token in `<omni home>/mcp-bridge.json` (only for this
- * user) while "Exponer Zinarix por MCP" is on, runs each call with the same approval rules as
+ * user) while "Exponer Varen por MCP" is on, runs each call with the same approval rules as
  * its own agent and answers. No Electron and no MCP SDK here: both sides are plain Node.
  *
  * Bridge protocol: one JSON object per line.
@@ -289,23 +289,23 @@ export interface McpStdioOptions {
 const TEXT = {
   es: {
     'not-enabled':
-      'Zinarix Studio no está exponiendo sus herramientas. Ábrelo y activa «Exponer Zinarix por MCP» en Ajustes → MCP.',
+      'Varen Studio no está exponiendo sus herramientas. Ábrelo y activa «Exponer Varen por MCP» en Ajustes → MCP.',
     'not-running':
-      'Zinarix Studio no está abierto. Ábrelo (con «Exponer Zinarix por MCP» activado en Ajustes → MCP) y las herramientas aparecerán solas.',
-    refused: 'Zinarix Studio rechazó la conexión. Vuelve a activar «Exponer Zinarix por MCP».',
+      'Varen Studio no está abierto. Ábrelo (con «Exponer Varen por MCP» activado en Ajustes → MCP) y las herramientas aparecerán solas.',
+    refused: 'Varen Studio rechazó la conexión. Vuelve a activar «Exponer Varen por MCP».',
     status:
-      'Herramientas de Zinarix Studio (navegador, video, CAD, Godot, Blender, Docker, búsqueda, correo). Dice si la app está disponible y cómo activarla.',
-    ok: 'Conectado a Zinarix Studio.',
+      'Herramientas de Varen Studio (navegador, video, CAD, Godot, Blender, Docker, búsqueda, correo). Dice si la app está disponible y cómo activarla.',
+    ok: 'Conectado a Varen Studio.',
   },
   en: {
     'not-enabled':
-      'Zinarix Studio is not exposing its tools. Open it and turn on "Exponer Zinarix por MCP" in Settings → MCP.',
+      'Varen Studio is not exposing its tools. Open it and turn on "Exponer Varen por MCP" in Settings → MCP.',
     'not-running':
-      'Zinarix Studio is not open. Open it (with "Exponer Zinarix por MCP" on in Settings → MCP) and its tools will appear.',
-    refused: 'Zinarix Studio refused the connection. Turn "Exponer Zinarix por MCP" on again.',
+      'Varen Studio is not open. Open it (with "Exponer Varen por MCP" on in Settings → MCP) and its tools will appear.',
+    refused: 'Varen Studio refused the connection. Turn "Exponer Varen por MCP" on again.',
     status:
-      'Zinarix Studio tools (browser, video, CAD, Godot, Blender, Docker, search, mail). Tells whether the app is available and how to turn it on.',
-    ok: 'Connected to Zinarix Studio.',
+      'Varen Studio tools (browser, video, CAD, Godot, Blender, Docker, search, mail). Tells whether the app is available and how to turn it on.',
+    ok: 'Connected to Varen Studio.',
   },
 } as const;
 
@@ -358,7 +358,7 @@ export function runMcpStdio(o: McpStdioOptions): Promise<void> {
 
   const statusTool: McpServeTool = {
     name: STATUS_TOOL,
-    title: 'Zinarix Studio',
+    title: 'Varen Studio',
     description: TEXT[lang].status,
     inputSchema: { type: 'object', properties: {} },
     annotations: { readOnlyHint: true },
@@ -449,11 +449,11 @@ export function runMcpStdio(o: McpStdioOptions): Promise<void> {
           reply(id, {
             protocolVersion: MCP_SERVE_VERSIONS.includes(asked) ? asked : MCP_SERVE_VERSIONS[1],
             capabilities: { tools: { listChanged: true } },
-            serverInfo: { name: 'zinarix-studio', title: 'Zinarix Studio', version: o.version },
+            serverInfo: { name: 'zinarix-studio', title: 'Varen Studio', version: o.version },
             instructions:
               lang === 'es'
-                ? 'Herramientas de Zinarix Studio, que corren en la app abierta en esta PC. Las acciones que cambian algo las aprueba el usuario en Zinarix (tablero Agentes); si te las rechaza, no insistas.'
-                : 'Zinarix Studio tools, run by the app open on this PC. Actions that change something are approved by the user in Zinarix (Agents board); if one is denied, do not retry it.',
+                ? 'Herramientas de Varen Studio, que corren en la app abierta en esta PC. Las acciones que cambian algo las aprueba el usuario en Varen (tablero Agentes); si te las rechaza, no insistas.'
+                : 'Varen Studio tools, run by the app open on this PC. Actions that change something are approved by the user in Varen (Agents board); if one is denied, do not retry it.',
           });
           return;
         }

@@ -25,7 +25,7 @@ const MAX_BUFFER = 64 * 1024 * 1024;
 const GIT_ALWAYS = ['-c', 'core.fsmonitor=false'];
 
 /**
- * Extra hardening for repositories Zinarix touches in the background or from the phone (no
+ * Extra hardening for repositories Varen touches in the background or from the phone (no
  * click on the desktop): no hooks (post-merge on pull, etc.) and no exotic transports.
  */
 export const GIT_UNTRUSTED = [

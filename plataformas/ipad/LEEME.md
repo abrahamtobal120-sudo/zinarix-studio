@@ -1,8 +1,8 @@
-# Zinarix Studio para iPad
+# Varen Studio para iPad
 
-Zinarix Studio en el iPad, como **sesión independiente**: el iPad trabaja solo, sin computadora. Tiene sus propios chats, sus propias llaves de IA y su propia carpeta de proyectos. Además puede conectarse a tu PC o Mac cuando quieras (panel a distancia).
+Varen Studio en el iPad, como **sesión independiente**: el iPad trabaja solo, sin computadora. Tiene sus propios chats, sus propias llaves de IA y su propia carpeta de proyectos. Además puede conectarse a tu PC o Mac cuando quieras (panel a distancia).
 
-- **Nombre:** Zinarix Studio
+- **Nombre:** Varen Studio
 - **Identificador (bundle ID):** `com.zinarix.studio.ipad`
 - **Funciona en:** solo iPad, con iPadOS 16 o más nuevo
 - **Código:** esta carpeta (`Web/` es la app independiente) + [`../ios-comun`](../ios-comun/LEEME.md)
@@ -10,18 +10,18 @@ Zinarix Studio en el iPad, como **sesión independiente**: el iPad trabaja solo,
 
 ## Qué hace el iPad solo (sin computadora)
 
-Al abrir la app entras a **Zinarix en este iPad**:
+Al abrir la app entras a **Varen en este iPad**:
 
 - **Chats con la IA** que tú conectes: OpenAI, Anthropic, Google Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI, Together, o tu propio servidor (Ollama, LM Studio) en tu red. Toca **Modelos y llaves**, pega tu llave de API y elige el modelo. La lista de modelos se baja del proveedor, así siempre está al día.
 - **Modo Agente**: la IA lee, busca, crea y cambia archivos de tu carpeta de proyectos. Cada escritura te pide permiso (Permitir / Permitir siempre en este chat / Rechazar).
-- **Archivos**: panel con tus carpetas y un editor de texto. La misma carpeta se ve en la app **Archivos → En mi iPad → Zinarix Studio**, así puedes meter y sacar proyectos.
+- **Archivos**: panel con tus carpetas y un editor de texto. La misma carpeta se ve en la app **Archivos → En mi iPad → Varen Studio**, así puedes meter y sacar proyectos.
 - **Varias ventanas** (botón de ventanas, o ⌘N): dos chats lado a lado con Split View o Stage Manager. Cada ventana es su propia sesión.
-- **Privacidad**: las llaves se guardan en el llavero del iPad y solo se mandan a su proveedor. Los chats y archivos se quedan en el iPad. Zinarix no tiene servidores en medio.
+- **Privacidad**: las llaves se guardan en el llavero del iPad y solo se mandan a su proveedor. Los chats y archivos se quedan en el iPad. Varen no tiene servidores en medio.
 - Bloqueo con Face ID / Touch ID (Opciones).
 
 ## Conectarse a tu computadora (opcional)
 
-En la barra lateral (botón de arriba a la izquierda) están tus computadoras. Escanea el QR de Configuración → Celular y el iPad maneja el Zinarix de tu PC o Mac: ahí sí hay terminal, Git y todo lo demás. Para volver, toca **Zinarix en este iPad**.
+En la barra lateral (botón de arriba a la izquierda) están tus computadoras. Escanea el QR de Configuración → Celular y el iPad maneja el Varen de tu PC o Mac: ahí sí hay terminal, Git y todo lo demás. Para volver, toca **Varen en este iPad**.
 
 ## Lo que debes saber (límites)
 
@@ -68,7 +68,7 @@ gh secret set APPSTORE_PRIVATE_KEY < "C:\ruta\a\AuthKey_XXXXXXXXXX.p8"
 1. <https://developer.apple.com/account/resources/identifiers/list> → **+** → **App IDs** → **App** → Bundle ID **Explicit**: `com.zinarix.studio.ipad` → Register.
 2. <https://appstoreconnect.apple.com/apps> → **+** → **New App**:
    - Platform: **iOS**
-   - Name: `Zinarix Studio` (si está ocupado: `Zinarix Studio para iPad`)
+   - Name: `Varen Studio` (si está ocupado: `Varen Studio para iPad`)
    - Primary language: Spanish (Mexico)
    - Bundle ID: `com.zinarix.studio.ipad`
    - SKU: `zinarix-studio-ipad`
@@ -88,7 +88,7 @@ El mismo workflow sube las dos apps (iPhone y iPad). Si una todavía no tiene su
 
 1. App Store Connect → tu app → **TestFlight** → **Internal Testing** → crea un grupo y agrégate.
 2. En el iPad instala **TestFlight** desde la App Store y entra con tu Apple ID.
-3. Instala Zinarix Studio. Toca **Modelos y llaves**, pega una llave de API y manda un mensaje. Prueba también el modo Agente («crea un archivo hola.txt») y el panel de Archivos.
+3. Instala Varen Studio. Toca **Modelos y llaves**, pega una llave de API y manda un mensaje. Prueba también el modo Agente («crea un archivo hola.txt») y el panel de Archivos.
 
 ### Paso 9. Mandarla a la App Store
 
@@ -112,14 +112,14 @@ Cada etiqueta `v…` sube una compilación nueva. Para publicarla: **+ Version**
 
 ## Nota: dos apps o una sola
 
-Hoy hay dos apps separadas, como pediste: **Zinarix Studio** (solo iPad) y **Zinarix Remote** (solo iPhone). Apple a veces rechaza dos apps muy parecidas del mismo desarrollador (regla 4.3). Si pasa, la solución es fácil: publicar **una sola app universal**. En `plataformas/iphone/project.yml` cambia `TARGETED_DEVICE_FAMILY: '1'` por `'1,2'` y en `App/Variante.swift` pon:
+Hoy hay dos apps separadas, como pediste: **Varen Studio** (solo iPad) y **Varen Remote** (solo iPhone). Apple a veces rechaza dos apps muy parecidas del mismo desarrollador (regla 4.3). Si pasa, la solución es fácil: publicar **una sola app universal**. En `plataformas/iphone/project.yml` cambia `TARGETED_DEVICE_FAMILY: '1'` por `'1,2'` y en `App/Variante.swift` pon:
 
 ```swift
 import UIKit
 
 enum Variante {
     static var esIPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-    static let nombre = "Zinarix Remote"
+    static let nombre = "Varen Remote"
 }
 ```
 

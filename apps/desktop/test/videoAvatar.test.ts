@@ -183,7 +183,7 @@ describe('avatar: pure parts', () => {
     expect(heygenVideoBody('av1', { audioAssetId: 'as1' }, '9:16')).toEqual({
       type: 'avatar',
       avatar_id: 'av1',
-      title: 'Zinarix Studio',
+      title: 'Varen Studio',
       resolution: '720p',
       aspect_ratio: '9:16',
       audio_asset_id: 'as1',
@@ -371,7 +371,7 @@ describe.skipIf(!ffmpeg || !tools.ffprobe)('avatar: real render with FFmpeg', ()
       const svc = new AvatarService({ ffmpeg: () => ffmpeg, keys: memKeys(), speak: speakLocally });
       const r = await svc.generate(
         't4',
-        { provider: 'local', text: 'Hola, soy el avatar de Zinarix Studio.' },
+        { provider: 'local', text: 'Hola, soy el avatar de Varen Studio.' },
         join(dir, 'out'),
       );
       expect(r.seconds).toBeGreaterThan(1);
@@ -523,7 +523,7 @@ describe.skipIf(!ffmpeg || !tools.ffprobe)('avatar: real render with FFmpeg', ()
     expect(((seen[0]!.body as FormData).get('file') as File).type).toBe('image/jpeg');
     expect(JSON.parse(seen[1]!.body as string)).toEqual({
       type: 'photo',
-      name: 'Zinarix Studio',
+      name: 'Varen Studio',
       file: { type: 'asset_id', asset_id: 'photo1' },
     });
     expect(((seen[2]!.body as FormData).get('file') as File).type).toBe('audio/mpeg');

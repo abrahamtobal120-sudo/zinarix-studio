@@ -1,6 +1,20 @@
-# Cambios de Zinarix Studio
+# Cambios de Varen Studio
 
 Lo nuevo de cada versión, para quien usa la app. El detalle técnico está en el historial de git.
+
+## 0.8.0 — 2026-12-09
+
+### Ahora se llama Varen Studio
+
+- **Nombre y logo nuevos**: Zinarix Studio ahora es **Varen Studio**, con su "V" azul. Cambian la ventana, los menús, el ícono, los instaladores (`Varen-Studio-Setup-0.8.0.exe`…), el comando `varen-studio` y el sitio.
+- **No pierdes nada al actualizar**: tus ajustes, chats, claves de IA y licencia siguen en la misma carpeta de antes, y tu clave Pro sigue funcionando.
+- **Código cerrado**: Varen Studio ahora es software propietario (ver **Ayuda → Acerca de → Licencias**). Los programas de terceros que trae, como FFmpeg, conservan sus propias licencias.
+
+### Inicio y Varen Remote
+
+- **Progreso al iniciar**: mientras la app arranca ves qué está cargando.
+- **Abrir carpetas desde Varen Remote**: desde el celular eliges una carpeta y se abre en la compu.
+- **Varen Studio 3D**: el idioma también se pone en Blender 4.2.
 
 ## 0.7.1 — 2026-12-02
 

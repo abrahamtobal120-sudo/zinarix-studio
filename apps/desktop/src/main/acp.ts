@@ -1,6 +1,6 @@
 /**
  * 4.4a: the ACP client (Agent Client Protocol). Runs external coding agents — Claude Code,
- * Codex, Gemini CLI, Junie, OpenCode or one the user adds — inside Zinarix:
+ * Codex, Gemini CLI, Junie, OpenCode or one the user adds — inside Varen:
  *
  * - One process per session, started in the project folder; JSON-RPC 2.0 over its stdio,
  *   one message per line (`AcpPeer`).
@@ -13,7 +13,7 @@
  *     write is recorded (before / after) so the view lists the changes and can undo them.
  *   - `terminal/*`: commands run here, output kept up to the agent's byte limit.
  * - Every turn is a card on the board (main/agentsBoard.ts): the tool calls, the approvals,
- *   the files changed and the end, like a chat of Zinarix's own agent.
+ *   the files changed and the end, like a chat of Varen's own agent.
  *
  * No Electron here: main.ts gives the host (board, roots, where to send the view); the test
  * runs it against a fake ACP agent.
@@ -320,7 +320,7 @@ function killTree(child: ChildProcess): void {
   }, 3000).unref();
 }
 
-/** The user's environment for the agent (its own login lives there), minus Zinarix's own. */
+/** The user's environment for the agent (its own login lives there), minus Varen's own. */
 function agentEnv(extra?: Record<string, string>): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const k of Object.keys(env)) if (/^(OMNI_|ZINARIX_|ELECTRON_)/i.test(k)) delete env[k];
@@ -575,13 +575,13 @@ export class AcpClient {
         clientCapabilities: { fs: { readTextFile: true, writeTextFile: true }, terminal: true },
         clientInfo: {
           name: 'zinarix-studio',
-          title: 'Zinarix Studio',
+          title: 'Varen Studio',
           version: this.host.version ?? '0',
         },
       })) as Json;
       if (init?.protocolVersion !== ACP_PROTOCOL_VERSION)
         throw new Error(
-          `${a.name} habla ACP versión ${String(init?.protocolVersion)} y Zinarix la ${ACP_PROTOCOL_VERSION}.`,
+          `${a.name} habla ACP versión ${String(init?.protocolVersion)} y Varen la ${ACP_PROTOCOL_VERSION}.`,
         );
       const caps = (init.agentCapabilities ?? {}) as Json;
       const prompt = (caps.promptCapabilities ?? {}) as Json;
@@ -781,7 +781,7 @@ export class AcpClient {
         return null;
       }
       default:
-        throw new AcpRpcError(-32601, `Zinarix no implementa ${method}.`);
+        throw new AcpRpcError(-32601, `Varen no implementa ${method}.`);
     }
   }
 
@@ -859,12 +859,12 @@ export class AcpClient {
     if (!insideRoots(abs, this.roots(s)))
       throw new AcpRpcError(
         -32602,
-        `Zinarix solo deja ${write ? 'escribir' : 'leer'} dentro de la carpeta del proyecto (${s.view.cwd}).`,
+        `Varen solo deja ${write ? 'escribir' : 'leer'} dentro de la carpeta del proyecto (${s.view.cwd}).`,
       );
     if (write) {
       const rel = relative(s.view.cwd, abs).split(sep);
       if (rel.includes('.git'))
-        throw new AcpRpcError(-32602, 'Zinarix no deja escribir dentro de .git.');
+        throw new AcpRpcError(-32602, 'Varen no deja escribir dentro de .git.');
     }
     return abs;
   }
@@ -940,10 +940,7 @@ export class AcpClient {
       : [];
     const cwd = typeof p.cwd === 'string' && p.cwd ? resolve(p.cwd) : s.view.cwd;
     if (!insideRoots(cwd, this.roots(s)))
-      throw new AcpRpcError(
-        -32602,
-        'Zinarix solo corre comandos dentro de la carpeta del proyecto.',
-      );
+      throw new AcpRpcError(-32602, 'Varen solo corre comandos dentro de la carpeta del proyecto.');
     const env: Record<string, string> = {};
     if (Array.isArray(p.env))
       for (const e of p.env)

@@ -1,4 +1,4 @@
-# Zinarix Studio installer for Windows (PowerShell 5.1+ / PowerShell 7).
+# Varen Studio installer for Windows (PowerShell 5.1+ / PowerShell 7).
 #
 #   irm https://zinarix-studio.vercel.app/install.ps1 | iex
 #
@@ -15,7 +15,7 @@ $ProgressPreference = 'SilentlyContinue' # Invoke-WebRequest is much faster with
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $Repo = 'abrahamtobal120-sudo/zinarix-studio'
-$App = 'Zinarix Studio'
+$App = 'Varen Studio'
 $Insecure = $env:ZINARIX_INSECURE -eq '1'
 
 function Say($m) { Write-Host "› $m" -ForegroundColor Cyan }
@@ -154,7 +154,7 @@ if ($env:ZINARIX_UNINSTALL -eq '1') {
   return
 }
 
-if (-not [Environment]::Is64BitOperatingSystem) { Fail 'Zinarix Studio requiere Windows de 64 bits.' }
+if (-not [Environment]::Is64BitOperatingSystem) { Fail 'Varen Studio requiere Windows de 64 bits.' }
 
 $api = if ($env:ZINARIX_VERSION) {
   "https://api.github.com/repos/$Repo/releases/tags/v$($env:ZINARIX_VERSION.TrimStart('v'))"
@@ -168,7 +168,7 @@ if ($token) { $headers.Authorization = "Bearer $token" }
 $release = $null
 try { $release = Invoke-RestMethod -Uri $api -Headers $headers } catch { $release = $null }
 if ($release) {
-  $asset = $release.assets | Where-Object { $_.name -match '^Zinarix-Studio-Setup-.*\.exe$' } | Select-Object -First 1
+  $asset = $release.assets | Where-Object { $_.name -match '^Varen-Studio-Setup-.*\.exe$' } | Select-Object -First 1
   if (-not $asset) { Fail "La versión $($release.tag_name) no tiene instalador para Windows." }
 } else {
   # API unavailable (rate limit, proxy): resolve the version from the release page redirect.
@@ -182,7 +182,7 @@ if ($release) {
   }
   if ($tag -match '[/:\s]') { Fail "Versión inválida obtenida de GitHub: '$tag'. Define `$env:ZINARIX_VERSION = 'X.Y.Z'." }
   $v = $tag.TrimStart('v')
-  $name = "Zinarix-Studio-Setup-$v.exe"
+  $name = "Varen-Studio-Setup-$v.exe"
   $release = [pscustomobject]@{ tag_name = $tag }
   $asset = [pscustomobject]@{ name = $name; size = 0; digest = $null; browser_download_url = "https://github.com/$Repo/releases/download/$tag/$name" }
 }

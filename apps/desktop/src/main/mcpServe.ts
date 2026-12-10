@@ -1,5 +1,5 @@
 /**
- * 4.2a: Zinarix as an MCP server. `omni mcp` (packages/core/src/mcpServe.ts) is the MCP
+ * 4.2a: Varen as an MCP server. `omni mcp` (packages/core/src/mcpServe.ts) is the MCP
  * server other agents start on stdio; it reaches this app over a local bridge (named pipe /
  * Unix socket + token in `<omni home>/mcp-bridge.json`). This file is the app's side, without
  * Electron so the tests run it for real:
@@ -43,7 +43,7 @@ export const EXPOSED_EXTRA = [
 ] as const;
 /**
  * 4.2b: groups the user may add to the white list (off by default). Still never commands,
- * file editing, computer control, system or cloud accounts: those stay with Zinarix's chat.
+ * file editing, computer control, system or cloud accounts: those stay with Varen's chat.
  */
 export const OPTIONAL_GROUPS = [
   'media',
@@ -322,7 +322,7 @@ export class McpBridgeServer {
         since: Date.now(),
         calls: 0,
       };
-      send({ id, result: { app: 'Zinarix Studio', version: this.o.version } });
+      send({ id, result: { app: 'Varen Studio', version: this.o.version } });
       this.o.handlers.onConnections?.(this.connections());
       return;
     }
@@ -470,9 +470,9 @@ export class ExternalRunner<S> {
       isError: true,
     });
     if (!this.o.tools().some((t) => t.name === name))
-      return text(`Zinarix Studio does not offer the tool "${name}" over MCP.`);
+      return text(`Varen Studio does not offer the tool "${name}" over MCP.`);
     const place = this.o.place(conn.cwd);
-    if (!place) return text('Zinarix Studio has no window open. Ask the user to open it.');
+    if (!place) return text('Varen Studio has no window open. Ask the user to open it.');
     const who = clientTitle(conn.client.name);
     const requestId = `${BRIDGE_REQUEST}${conn.id}:${++this.seq}`;
     const callId = `m${this.seq}`;

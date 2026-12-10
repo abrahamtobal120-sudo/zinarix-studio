@@ -1,4 +1,4 @@
-// Builds the knowledge of "Ayuda de Zinarix" (the help assistant): the hand-written user guide
+// Builds the knowledge of "Ayuda de Varen" (the help assistant): the hand-written user guide
 // (knowledge/guia-zinarix.md), the app docs (.md/es, .md/en, README.md) and a reference that is
 // generated from the code itself (menus of main.ts, commands of commands.ts, panels of the
 // activity bar in layout/ and options of Settings.tsx, with their Spanish labels from i18n.ts), cut into
@@ -93,7 +93,7 @@ function activityBar(chromeTsx, es) {
   for (const m of chromeTsx.matchAll(/^\s+(\w+): (?:view|tool)\(\s*'[^']+',\s*([^,]+?),/gm)) {
     const raw = m[2].trim();
     titles[m[1]] = raw.startsWith('tv(')
-      ? 'Zinarix Video Studio'
+      ? 'Varen Video Studio'
       : /t[a-z]?\('/.test(raw) || raw.startsWith("'")
         ? label(raw.replace(/^t[a-z]\(/, 't('), es)
         : '';
@@ -185,7 +185,7 @@ export function buildKnowledge() {
     if (existsSync(p)) Object.assign(es, spanishStrings(read(p)));
   }
   const generated = [
-    '# Referencia de Zinarix Studio (generada del código)',
+    '# Referencia de Varen Studio (generada del código)',
     '## Menús de la barra superior',
     menus(src('main/main.ts')),
     '## Comandos y atajos (Paleta de comandos, Ctrl+Shift+P)',

@@ -1,5 +1,5 @@
 /**
- * Zinarix 3D Pro: the "Zinarix" app template loaded by a real Blender (4.2+). Skipped unless
+ * Varen 3D Pro: the "Varen" app template loaded by a real Blender (4.2+). Skipped unless
  * Blender is found (installed, on PATH, or named by ZINARIX_BLENDER, e.g. a portable build).
  */
 import { spawnSync } from 'node:child_process';
@@ -66,7 +66,7 @@ ai._stop()
 print("ZXJSON" + json.dumps(out))
 `;
 
-describe.skipIf(!blender || !recent)('Zinarix 3D Pro template', () => {
+describe.skipIf(!blender || !recent)('Varen 3D Pro template', () => {
   it('dresses Blender: menus, splash, violet theme, plain screens, AI that acts', () => {
     const r = spawnSync(
       blender!.path,
@@ -74,7 +74,7 @@ describe.skipIf(!blender || !recent)('Zinarix 3D Pro template', () => {
         '-b',
         '--factory-startup',
         '--app-template',
-        'Zinarix',
+        'Varen',
         '--python-exit-code',
         '1',
         '--python-expr',
@@ -129,7 +129,7 @@ describe.skipIf(!blender || !recent)('Zinarix 3D Pro template', () => {
         '-b',
         '--factory-startup',
         '--app-template',
-        'Zinarix',
+        'Varen',
         '--python-exit-code',
         '1',
         '--python-expr',

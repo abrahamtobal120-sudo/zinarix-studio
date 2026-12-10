@@ -569,7 +569,7 @@ export class AvatarService {
           headers: jsonHeaders,
           body: JSON.stringify({
             type: 'photo',
-            name: 'Zinarix Studio',
+            name: 'Varen Studio',
             file: { type: 'asset_id', asset_id: photo },
           }),
         },

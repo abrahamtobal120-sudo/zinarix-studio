@@ -1,31 +1,31 @@
 /**
- * The Zinarix extension for SketchUp (Ruby), written to SketchUp's Plugins folder by
+ * The Varen extension for SketchUp (Ruby), written to SketchUp's Plugins folder by
  * sketchup_install_extension / the SketchUp panel. It is shipped inside the app as text
  * (like the Blender runner in shared/blenderOps.ts) so the validator and the runner always
  * match the app version.
  *
- * How it talks to Zinarix: while SketchUp runs, a timer looks at ~/.zinarix-sketchup/jobs
- * (ZINARIX_SKETCHUP_HOME overrides it) for JSON jobs that Zinarix validated, applies their
+ * How it talks to Varen: while SketchUp runs, a timer looks at ~/.zinarix-sketchup/jobs
+ * (ZINARIX_SKETCHUP_HOME overrides it) for JSON jobs that Varen validated, applies their
  * ops with the FIXED dispatcher below (there is no eval: unknown ops are refused), writes
- * results/<id>.json and keeps alive.json fresh so Zinarix knows SketchUp is open.
+ * results/<id>.json and keeps alive.json fresh so Varen knows SketchUp is open.
  */
 
 export const SKETCHUP_EXT_VERSION = '1.0.0';
 export const SKETCHUP_LOADER_NAME = 'zinarix_sketchup.rb';
 export const SKETCHUP_MAIN_DIR = 'zinarix_sketchup';
 
-export const SKETCHUP_LOADER_RB = String.raw`# Zinarix Studio for SketchUp: lets the Zinarix AI model in SketchUp (validated ops only).
+export const SKETCHUP_LOADER_RB = String.raw`# Varen Studio for SketchUp: lets the Varen AI model in SketchUp (validated ops only).
 # ZINARIX_EXT_VERSION = '${SKETCHUP_EXT_VERSION}'
 require 'sketchup.rb'
 require 'extensions.rb'
 
-module Zinarix
+module Varen
   module SketchupBridge
     unless file_loaded?(__FILE__)
-      ex = SketchupExtension.new('Zinarix Studio', File.join(File.dirname(__FILE__), '${SKETCHUP_MAIN_DIR}', 'main'))
-      ex.description = 'Lets Zinarix Studio (and its AI) build and export models through a fixed list of operations.'
+      ex = SketchupExtension.new('Varen Studio', File.join(File.dirname(__FILE__), '${SKETCHUP_MAIN_DIR}', 'main'))
+      ex.description = 'Lets Varen Studio (and its AI) build and export models through a fixed list of operations.'
       ex.version = '${SKETCHUP_EXT_VERSION}'
-      ex.creator = 'Zinarix Studio'
+      ex.creator = 'Varen Studio'
       Sketchup.register_extension(ex, true)
       file_loaded(__FILE__)
     end
@@ -33,13 +33,13 @@ module Zinarix
 end
 `;
 
-export const SKETCHUP_MAIN_RB = String.raw`# Zinarix Studio bridge (version ${SKETCHUP_EXT_VERSION}). Runs only the operations listed in
-# Zinarix::SketchupBridge::OPS; jobs are JSON files Zinarix leaves in the jobs folder.
+export const SKETCHUP_MAIN_RB = String.raw`# Varen Studio bridge (version ${SKETCHUP_EXT_VERSION}). Runs only the operations listed in
+# Varen::SketchupBridge::OPS; jobs are JSON files Varen leaves in the jobs folder.
 require 'sketchup.rb'
 require 'json'
 require 'fileutils'
 
-module Zinarix
+module Varen
   module SketchupBridge
     VERSION = '${SKETCHUP_EXT_VERSION}'
     HOME = (ENV['ZINARIX_SKETCHUP_HOME'].to_s.empty? ? File.join(Dir.home, '.zinarix-sketchup') : ENV['ZINARIX_SKETCHUP_HOME'])
@@ -61,7 +61,7 @@ module Zinarix
       FileUtils.mkdir_p(RESULTS)
       UI.start_timer(0.5, true) { tick }
     rescue StandardError => e
-      puts "Zinarix: #{e.message}"
+      puts "Varen: #{e.message}"
     end
 
     def self.tick
@@ -72,7 +72,7 @@ module Zinarix
         job_file = Dir.glob(File.join(JOBS, '*.json')).min
         run_file(job_file) if job_file
       rescue StandardError => e
-        puts "Zinarix: #{e.message}"
+        puts "Varen: #{e.message}"
       ensure
         @busy = false
       end
@@ -143,7 +143,7 @@ module Zinarix
       end
       raise OpError, 'SketchUp has no model open.' unless model
       ops = job['ops'].is_a?(Array) ? job['ops'] : []
-      model.start_operation('Zinarix', true)
+      model.start_operation('Varen', true)
       begin
         ops.each_with_index do |op, i|
           begin
@@ -367,7 +367,7 @@ module Zinarix
         find(model, op['target']).erase!
       when 'material'
         e = find(model, op['target'])
-        mname = op['name'] ? text(op['name'], 80) : "Zinarix #{op['color'] || File.basename(op['texture'].to_s)}"
+        mname = op['name'] ? text(op['name'], 80) : "Varen #{op['color'] || File.basename(op['texture'].to_s)}"
         mat = model.materials[mname] || model.materials.add(mname)
         mat.color = color(op['color']) if op['color']
         if op['texture']
@@ -422,7 +422,7 @@ module Zinarix
         raise OpError, "no file #{file}" unless File.exist?(file) && file =~ /\.skp\z/i
         model.commit_operation
         raise OpError, "SketchUp could not open #{file}" unless Sketchup.open_file(file)
-        Sketchup.active_model.start_operation('Zinarix', true)
+        Sketchup.active_model.start_operation('Varen', true)
       end
       nil
     end

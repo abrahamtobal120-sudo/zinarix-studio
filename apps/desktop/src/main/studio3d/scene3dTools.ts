@@ -236,7 +236,7 @@ export function scene3dPreview(name: string, a: Record<string, unknown>): System
     const blender = text(a, 'engine') === 'blender';
     return {
       risk: 'medium',
-      action: `renderizar la escena 3D abierta ${blender ? `con Zinarix Pro (${text(a, 'quality') === 'cycles' ? 'realista' : 'calidad'})` : 'con Zinarix (rápido)'}`,
+      action: `renderizar la escena 3D abierta ${blender ? `con Varen Pro (${text(a, 'quality') === 'cycles' ? 'realista' : 'calidad'})` : 'con Varen (rápido)'}`,
       warning: 'El video se guarda en media/3d y se agrega a Video Studio.',
     };
   }
@@ -261,7 +261,7 @@ export function scene3dPreview(name: string, a: Record<string, unknown>): System
       action: 'ejecutar un script de Python en el motor Pro (Blender)',
       warning: tooLong
         ? `El script tiene ${script.length} caracteres y no cabe entero aquí (máximo ${MAX_SCRIPT}): no se ejecutará aunque lo apruebes.`
-        : 'El script corre con tus permisos: puede leer o cambiar cualquier archivo tuyo (también los de configuración de Zinarix, como el token del puente con Blender). Léelo entero antes de aprobar.',
+        : 'El script corre con tus permisos: puede leer o cambiar cualquier archivo tuyo (también los de configuración de Varen, como el token del puente con Blender). Léelo entero antes de aprobar.',
       // What is approved is what runs: a longer script is refused in runScene3dTool.
       command: script.slice(0, MAX_SCRIPT),
     };
@@ -271,7 +271,7 @@ export function scene3dPreview(name: string, a: Record<string, unknown>): System
     const blender = text(a, 'engine') === 'blender';
     return {
       risk: 'medium',
-      action: `renderizar una animación 3D ${blender ? `con Zinarix Pro (${text(a, 'quality') === 'cycles' ? 'realista' : 'calidad'})` : 'con Zinarix (rápido)'}`,
+      action: `renderizar una animación 3D ${blender ? `con Varen Pro (${text(a, 'quality') === 'cycles' ? 'realista' : 'calidad'})` : 'con Varen (rápido)'}`,
       warning: `${describeScene(s)}. El video se guarda en media/3d y se agrega a Video Studio.`,
     };
   } catch (e) {

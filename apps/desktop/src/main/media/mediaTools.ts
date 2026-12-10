@@ -139,7 +139,7 @@ export async function mediaRequest(
     model = models.find((m) => m.provider === provider && m.id === rest.join('/'));
     if (!model)
       return {
-        error: `"${asked}" is not a ${kind} model in Zinarix. Available: ${models.map((m) => `${m.provider}/${m.id}`).join(', ')}.`,
+        error: `"${asked}" is not a ${kind} model in Varen. Available: ${models.map((m) => `${m.provider}/${m.id}`).join(', ')}.`,
       };
   } else {
     // Connected first, then with a published price (so the user sees a real cost).

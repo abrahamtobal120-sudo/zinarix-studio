@@ -1,5 +1,5 @@
 /**
- * Play tests for Godot games (Fase 6 del plan de funciones): the AI "plays" the game. Zinarix
+ * Play tests for Godot games (Fase 6 del plan de funciones): the AI "plays" the game. Varen
  * adds a temporary autoload (through the project's override.cfg, removed after the run) that
  * reads a plan of timed events: press / release input actions or keys, click or move the
  * mouse, read node properties ("probes") and take screenshots. Game time is fixed (60 fps), so
@@ -8,11 +8,11 @@
  */
 
 export const PLAYTEST_AUTOLOAD = 'ZinarixPlaytest';
-const MARK = '; zinarix-playtest (temporary, Zinarix Studio removes it)';
+const MARK = '; zinarix-playtest (temporary, Varen Studio removes it)';
 
 /** The driver (GDScript 4). Prints ZS_PROBE / ZS_SHOT lines with JSON. */
 export const PLAYTEST_GD = `extends Node
-# Zinarix Studio play test (temporary autoload; Zinarix removes it after the run).
+# Varen Studio play test (temporary autoload; Varen removes it after the run).
 
 var events: Array = []
 var fps := 60.0

@@ -1,5 +1,5 @@
 // Builds the Android app of the phone remote (apps/remote-android) as a signed release APK and
-// leaves it in apps/desktop/build/remote-app/Zinarix-Remote.apk, where build.mjs picks it up so
+// leaves it in apps/desktop/build/remote-app/Varen-Remote.apk, where build.mjs picks it up so
 // the desktop app ships it (resources/remote-app) and serves it to phones on the same Wi-Fi.
 //
 //   node scripts/build-remote-apk.mjs
@@ -80,15 +80,15 @@ if (existsSync(apksigner)) {
 }
 const out = join(desktop, 'build/remote-app');
 mkdirSync(out, { recursive: true });
-copyFileSync(apk, join(out, 'Zinarix-Remote.apk'));
+copyFileSync(apk, join(out, 'Varen-Remote.apk'));
 // The desktop app shows this version next to the download.
 writeFileSync(
-  join(out, 'Zinarix-Remote.json'),
+  join(out, 'Varen-Remote.json'),
   `${JSON.stringify({ version }, null, 2)}
 `,
 );
 console.log(
-  `Zinarix-Remote.apk ${version} (${Math.round(statSync(apk).size / 1024)} KB) -> build/remote-app`,
+  `Varen-Remote.apk ${version} (${Math.round(statSync(apk).size / 1024)} KB) -> build/remote-app`,
 );
 
 function fail(msg) {

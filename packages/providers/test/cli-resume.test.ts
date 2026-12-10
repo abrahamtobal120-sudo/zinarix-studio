@@ -311,7 +311,7 @@ describe('cli-agent: resuming CLI sessions', () => {
     expect(fake.calls()[1]!.argv).not.toContain('--resume');
     expect(fake.calls()[1]!.input).toContain('<conversation-history>');
 
-    // OpenCode has no resume in Zinarix: it keeps getting the history (its output has no id
+    // OpenCode has no resume in Varen: it keeps getting the history (its output has no id
     // either; this fake prints one anyway).
     const oc = fakeCli('gemini');
     const co = cfg('opencode', oc.bin);

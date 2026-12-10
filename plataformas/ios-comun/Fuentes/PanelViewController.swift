@@ -8,7 +8,7 @@ protocol PanelDelegate: AnyObject {
     func panelWantsOptions(_ panel: PanelViewController)
 }
 
-/// The panel of one computer: the page Zinarix Studio serves (phonePage.ts on the desktop)
+/// The panel of one computer: the page Varen Studio serves (phonePage.ts on the desktop)
 /// inside a web view, with the same `ZinarixNative` bridge the Android app gives it.
 final class PanelViewController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     weak var delegate: PanelDelegate?

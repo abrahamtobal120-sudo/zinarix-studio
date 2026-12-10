@@ -25,8 +25,8 @@ import { optionalToolService } from '../shared/integrations.js';
 
 /**
  * Tool groups (estudio, punto A2): the agent starts every conversation with the core coding
- * tools only. Everything else Zinarix can do (browser, mail, video, CAD…) lives in groups
- * that are loaded when the task needs them: by the model with use_tools, or by Zinarix when
+ * tools only. Everything else Varen can do (browser, mail, video, CAD…) lives in groups
+ * that are loaded when the task needs them: by the model with use_tools, or by Varen when
  * the user's message or the open folder makes the need obvious. A Python project no longer
  * pays, in every step, for the definitions of ~150 tools it will never call.
  */
@@ -308,7 +308,7 @@ export function useToolsTool(offer?: ToolOffer): ToolDefinition {
   const groups = offeredGroups(offer);
   return {
     name: USE_TOOLS,
-    description: `Load extra tool groups for this conversation. You start with the core tools only (project files, search, commands, knowledge); everything else Zinarix can do is in the groups below. Call this when the task needs one: its tools are available from your next step on, and the result tells you how to use them. Free, no approval. Groups:\n${groups
+    description: `Load extra tool groups for this conversation. You start with the core tools only (project files, search, commands, knowledge); everything else Varen can do is in the groups below. Call this when the task needs one: its tools are available from your next step on, and the result tells you how to use them. Free, no approval. Groups:\n${groups
       .map((g) => `- ${g.id}: ${g.summary}`)
       .join('\n')}`,
     parameters: {
@@ -328,7 +328,7 @@ export function useToolsTool(offer?: ToolOffer): ToolDefinition {
 export const USE_TOOLS_TOOL: ToolDefinition = useToolsTool();
 
 /** The line of the system prompt that tells the model the groups exist. */
-export const GROUPS_PROMPT_PART = `- ${USE_TOOLS}: Zinarix can do much more than code (${GROUP_IDS.filter(
+export const GROUPS_PROMPT_PART = `- ${USE_TOOLS}: Varen can do much more than code (${GROUP_IDS.filter(
   // Groups of optional integrations are named only by use_tools, and only while they are on.
   (id) => !BY_ID.get(id)!.tools.every((t) => optionalToolService(t.name)),
 ).join(
@@ -368,7 +368,7 @@ export function loadedPrompt(loaded: ReadonlySet<string>): string {
 
 /**
  * use_tools: loads the groups asked for. The answer lists the new tools and how to use them;
- * it is written by Zinarix (not by a web page or a file), so it is not marked as untrusted.
+ * it is written by Varen (not by a web page or a file), so it is not marked as untrusted.
  */
 export function loadGroups(
   loaded: Set<string>,

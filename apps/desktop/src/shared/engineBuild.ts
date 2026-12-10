@@ -2,7 +2,7 @@
  * Fase 6 (plan de funciones): building Unity and Unreal projects with their own command line
  * tools, like Godot. Pure parts shared by main (the service), the AI tools and the Games
  * panel: build targets, the arguments of Unity -batchmode and of UnrealBuildTool /
- * AutomationTool, the editor script Zinarix drops in a Unity project to build it, which
+ * AutomationTool, the editor script Varen drops in a Unity project to build it, which
  * installed engine version fits a project, and the errors of their logs (C# compiler, MSVC,
  * clang, Unreal Header Tool, Unreal log categories) with file and line.
  */
@@ -30,7 +30,7 @@ export const ENGINE_TARGETS_OF: Record<EngineKindBuild, EngineTarget[]> = {
   unreal: ['windows', 'mac', 'linux', 'android', 'ios'],
 };
 
-/** The target of the computer Zinarix runs on. */
+/** The target of the computer Varen runs on. */
 export function hostTarget(platform: string = process.platform): EngineTarget {
   return platform === 'win32' ? 'windows' : platform === 'darwin' ? 'mac' : 'linux';
 }
@@ -193,7 +193,7 @@ export function parseRegBuilds(text: string): Record<string, string> {
 
 // ───────────────────────── Unity ─────────────────────────
 
-/** Folder (inside Assets) where Zinarix drops its build script; removed after the build. */
+/** Folder (inside Assets) where Varen drops its build script; removed after the build. */
 export const UNITY_TEMP_DIR = 'ZinarixBuildTemp';
 
 /** Static method -executeMethod calls. */
@@ -207,7 +207,7 @@ export const UNITY_RESULT_MARK = 'ZINARIX_RESULT ';
  * same as File → Build). Reads -zxTarget, -zxOut and -zxDev; prints the report summary
  * and exits with 0 only when the build succeeded.
  */
-export const UNITY_BUILD_CS = `// Written by Zinarix Studio for one build; it removes this folder afterwards.
+export const UNITY_BUILD_CS = `// Written by Varen Studio for one build; it removes this folder afterwards.
 using System;
 using System.Linq;
 using UnityEditor;

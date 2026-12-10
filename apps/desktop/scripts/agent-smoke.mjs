@@ -15,8 +15,8 @@ const steps = [
     name: 'edit_file',
     args: {
       path: 'hola.txt',
-      old_string: 'Hola Zinarix',
-      new_string: 'Hola Zinarix Studio — editado por la IA',
+      old_string: 'Hola Varen',
+      new_string: 'Hola Varen Studio — editado por la IA',
     },
   },
 ];
@@ -75,7 +75,7 @@ const home = mkdtempSync(join(tmpdir(), 'zs-agent-'));
 // Outside OMNI_HOME: the agent never touches the app's own data folder.
 const proj = join(mkdtempSync(join(tmpdir(), 'zs-ws-')), 'proyecto');
 mkdirSync(proj);
-writeFileSync(join(proj, 'hola.txt'), 'Hola Zinarix');
+writeFileSync(join(proj, 'hola.txt'), 'Hola Varen');
 writeFileSync(
   join(home, 'config.json'),
   JSON.stringify({

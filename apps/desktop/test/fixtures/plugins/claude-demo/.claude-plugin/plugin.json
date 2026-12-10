@@ -2,7 +2,7 @@
   "name": "claude-demo",
   "version": "1.2.0",
   "description": "Demo plugin in Claude Code format: commands, a subagent, a skill, a hook and an MCP server.",
-  "author": { "name": "Zinarix tests", "email": "tests@example.com" },
+  "author": { "name": "Varen tests", "email": "tests@example.com" },
   "license": "MIT",
   "keywords": ["demo", "release"],
   "commands": ["./extra/review.md"]

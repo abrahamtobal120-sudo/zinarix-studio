@@ -130,7 +130,7 @@ export function parseRule(path: string, text: string, kind: RuleKind): Rule {
     if (declared === 'always' || declared === 'glob' || declared === 'manual') applies = declared;
     else if (data.alwaysApply === true) applies = 'always';
     else if (globs.length) applies = 'glob';
-    // Cursor / Copilot: no alwaysApply and no globs = "agent requested". Zinarix: plain = always.
+    // Cursor / Copilot: no alwaysApply and no globs = "agent requested". Varen: plain = always.
     else applies = kind === 'zinarix' ? 'always' : 'manual';
     // "glob" without globs could never match: keep it reachable as manual.
     if (applies === 'glob' && !globs.length) applies = 'manual';

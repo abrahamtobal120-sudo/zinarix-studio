@@ -263,9 +263,9 @@ describe('Fase 14: Blender bridge', () => {
     const c = blenderCandidates({ ZINARIX_BLENDER: 'D:\\b\\blender.exe', PATH: bin }, 'win32');
     expect(c[0]).toBe('D:\\b\\blender.exe');
     expect(c).toContain(join(bin, 'blender.exe'));
-    // Our own Zinarix 3D build wins over any other Blender on the PC.
+    // Our own Varen 3D build wins over any other Blender on the PC.
     const own = blenderCandidates({ LOCALAPPDATA: 'C:\\L', PATH: 'C:\\bin' }, 'win32');
-    expect(own[0]).toBe(join('C:\\L', 'Programs', 'Zinarix Studio 3D', 'blender.exe'));
+    expect(own[0]).toBe(join('C:\\L', 'Programs', 'Varen Studio 3D', 'blender.exe'));
     expect(blenderCandidates({}, 'darwin')).toContain(
       '/Applications/Blender.app/Contents/MacOS/Blender',
     );
@@ -289,7 +289,7 @@ describe('Fase 14: agent tools', () => {
     expect(sceneOf({ scene: { nodes: [{ kind: 'mesh', shape: 'torus' }] } }).nodes[0]!.shape).toBe(
       'torus',
     );
-    expect(scene3dPreview('render_3d', { template: 'logo' }).action).toContain('Zinarix (rápido)');
+    expect(scene3dPreview('render_3d', { template: 'logo' }).action).toContain('Varen (rápido)');
   });
 });
 

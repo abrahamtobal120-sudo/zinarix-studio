@@ -1,4 +1,4 @@
-/* Zinarix UI primitives (Phase 16C). Only tokens: no hex, no px font sizes, named layers.
+/* Varen UI primitives (Phase 16C). Only tokens: no hex, no px font sizes, named layers.
  * They live in the `components` layer, under `features` (the app CSS). The generic element rules
  * of the app (button, input…) skip [data-ui] elements, so they do not repaint the primitives. */
 @layer components {

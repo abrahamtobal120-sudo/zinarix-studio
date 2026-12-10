@@ -648,7 +648,7 @@ export class PluginStore {
 
   private acpPick(e: StoreEntry): AcpPick {
     if (e.source.type !== 'acp') return { unavailable: 'No es un agente ACP.' };
-    if (!this.opts.acp) return { unavailable: 'Esta versión de Zinarix no instala agentes ACP.' };
+    if (!this.opts.acp) return { unavailable: 'Esta versión de Varen no instala agentes ACP.' };
     const hasNpm = !!this.opts.which?.('npm');
     return pickAcpDistribution(e.source.distribution, this.platformKey(), hasNpm);
   }

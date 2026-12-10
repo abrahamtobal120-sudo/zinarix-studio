@@ -1,14 +1,14 @@
 name: Todas las plataformas
 
-# Builds every Zinarix app at once, each one in ITS OWN folder:
+# Builds every Varen app at once, each one in ITS OWN folder:
 #
-#   windows/          Zinarix Studio for Windows (.exe installer, .zip)
-#   mac/              Zinarix Studio for Mac (.dmg, .zip; Apple Silicon and Intel)
-#   android/          Zinarix Remote for Android phones (.apk)
-#   android-tablet/   Zinarix Studio for Android tablets (.apk)
-#   ipad/             Zinarix Studio for iPad (.ipa when the Apple secrets exist, else the
+#   windows/          Varen Studio for Windows (.exe installer, .zip)
+#   mac/              Varen Studio for Mac (.dmg, .zip; Apple Silicon and Intel)
+#   android/          Varen Remote for Android phones (.apk)
+#   android-tablet/   Varen Studio for Android tablets (.apk)
+#   ipad/             Varen Studio for iPad (.ipa when the Apple secrets exist, else the
 #                     simulator app)
-#   iphone/           Zinarix Remote for iPhone (same)
+#   iphone/           Varen Remote for iPhone (same)
 #
 # Each app is its own artifact (zinarix-<folder>) and the last job puts them all together
 # in "zinarix-todas-las-plataformas", one folder per app. Nothing is published: releases
@@ -116,10 +116,10 @@ jobs:
         include:
           - dir: android
             project: apps/remote-android
-            apk: Zinarix-Remote
+            apk: Varen-Remote
           - dir: android-tablet
             project: plataformas/android-tablet
-            apk: Zinarix-Studio-Tablet
+            apk: Varen-Studio-Tablet
     runs-on: ubuntu-latest
     steps:
       - name: Wanted?
@@ -266,7 +266,7 @@ jobs:
           for d in zinarix-*; do [ -d "$d" ] && mv "$d" "${d#zinarix-}"; done
           ls -R
           {
-            echo "## Zinarix: todas las plataformas"
+            echo "## Varen: todas las plataformas"
             echo
             echo "| Carpeta | Archivos |"
             echo "| --- | --- |"

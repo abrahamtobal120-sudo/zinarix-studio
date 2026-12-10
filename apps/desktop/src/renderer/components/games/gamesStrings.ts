@@ -42,7 +42,7 @@ const es = {
   'tpl.web-three.d': 'Escena 3D con three.js (incluido, funciona sin internet).',
   'tpl.web-physics': 'Web · Física 3D',
   'tpl.web-physics.d':
-    'Arenero de física: cajas, esferas y cilindros que caen, ruedan y se apilan (three.js + Zinarix Física, sin internet).',
+    'Arenero de física: cajas, esferas y cilindros que caen, ruedan y se apilan (three.js + Varen Física, sin internet).',
   godot: 'Godot',
   project: 'Proyecto',
   mainScene: 'Escena principal',
@@ -217,7 +217,7 @@ const en: typeof es = {
   'tpl.web-three.d': 'A 3D scene with three.js (included, works offline).',
   'tpl.web-physics': 'Web · 3D physics',
   'tpl.web-physics.d':
-    'A physics sandbox: boxes, spheres and cylinders that fall, roll and stack (three.js + Zinarix Física, works offline).',
+    'A physics sandbox: boxes, spheres and cylinders that fall, roll and stack (three.js + Varen Física, works offline).',
   godot: 'Godot',
   project: 'Project',
   mainScene: 'Main scene',

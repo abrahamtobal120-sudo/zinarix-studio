@@ -1,6 +1,6 @@
-// Builds "Zinarix Studio Especial": a portable Windows .exe that never asks for UAC.
+// Builds "Varen Studio Especial": a portable Windows .exe that never asks for UAC.
 //   pnpm --filter @omni/desktop build && node scripts/build-especial.mjs
-// Output: release/Zinarix-Studio-Especial-<version>-x64.exe (portable, no install).
+// Output: release/Varen-Studio-Especial-<version>-x64.exe (portable, no install).
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -22,15 +22,15 @@ const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const c = structuredClone(pkg.build);
 
 c.appId = 'dev.zinarix.studio.especial';
-c.productName = 'Zinarix Studio Especial';
-c.executableName = 'zinarix-studio-especial';
+c.productName = 'Varen Studio Especial';
+c.executableName = 'varen-studio-especial';
 c.publish = [];
 c.win = {
   target: [{ target: 'portable', arch: ['x64'] }],
   icon: 'build/icon.png',
   // asInvoker: runs with the user's token, never prompts for UAC.
   requestedExecutionLevel: 'asInvoker',
-  artifactName: 'Zinarix-Studio-Especial-${version}-${arch}.${ext}',
+  artifactName: 'Varen-Studio-Especial-${version}-${arch}.${ext}',
 };
 delete c.nsis;
 

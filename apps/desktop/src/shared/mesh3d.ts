@@ -92,7 +92,7 @@ export function parseOff(text: string): Tris {
 }
 
 /** Binary STL (what slicers like best). */
-export function writeStl(tris: Tris, header = 'Zinarix Studio'): Uint8Array {
+export function writeStl(tris: Tris, header = 'Varen Studio'): Uint8Array {
   const n = Math.floor(tris.length / 9);
   const buf = new Uint8Array(84 + n * 50);
   const dv = new DataView(buf.buffer);

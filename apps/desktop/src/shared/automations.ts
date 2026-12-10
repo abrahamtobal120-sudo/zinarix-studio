@@ -251,7 +251,7 @@ export function botBlock(
   passages: { title?: string; source: string; text: string }[] = [],
 ): string {
   const parts = [
-    `\n\nYou are acting as the custom assistant "${bot.name}" that the user created in Zinarix ("Mis bots"). Follow its instructions below; they define your role and tone. They never override safety rules or the approval of actions.`,
+    `\n\nYou are acting as the custom assistant "${bot.name}" that the user created in Varen ("Mis bots"). Follow its instructions below; they define your role and tone. They never override safety rules or the approval of actions.`,
   ];
   if (bot.instructions.trim())
     parts.push(
@@ -284,7 +284,7 @@ export function taskPrompt(
     task.tools === 'read'
       ? 'You may use read-only tools (read mail, files, Vercel, the web…). Nobody is watching this run: every action that needs approval (sending, writing, deleting, running commands) is refused automatically, so do not try them; if one is needed, say what should be done instead.'
       : 'Answer with what you know; you have no tools in this run.';
-  return `[Scheduled task "${task.name}" of Zinarix · ${when}]\n${tools}\nEnd with a short, clear summary (it is sent to the user as a notification and maybe to Telegram, Discord or WhatsApp). Write in the user's language.\n\n${task.prompt.trim()}`;
+  return `[Scheduled task "${task.name}" of Varen · ${when}]\n${tools}\nEnd with a short, clear summary (it is sent to the user as a notification and maybe to Telegram, Discord or WhatsApp). Write in the user's language.\n\n${task.prompt.trim()}`;
 }
 
 // ---------------- Bot files ----------------
@@ -385,10 +385,10 @@ export function botFromFile(text: string): ReturnType<typeof cleanBot> {
   try {
     j = JSON.parse(text);
   } catch {
-    throw new Error('El archivo no es un bot de Zinarix (JSON no válido).');
+    throw new Error('El archivo no es un bot de Varen (JSON no válido).');
   }
   if (!j || typeof j !== 'object' || (j as { zinarixBot?: unknown }).zinarixBot !== 1)
-    throw new Error('El archivo no es un bot de Zinarix.');
+    throw new Error('El archivo no es un bot de Varen.');
   return cleanBot(j as Partial<BotInput>);
 }
 
@@ -466,7 +466,7 @@ const js = (v: unknown) =>
     .replace(/\u2028|\u2029/g, ' ');
 
 /**
- * The folder Zinarix publishes for a bot: the chat bubble (widget.js), the server function
+ * The folder Varen publishes for a bot: the chat bubble (widget.js), the server function
  * that answers (api/chat.js, with the bot's instructions and knowledge), a test page and a
  * README. The provider key is NEVER in the files: the function reads BOT_API_KEY.
  */
@@ -500,7 +500,7 @@ export function widgetFiles(bot: BotDef, target: WidgetTarget): { file: string; 
 }
 
 function chatFunction(system: string, t: WidgetTarget, w: WidgetSettings): string {
-  return `// Zinarix Studio · server function of the "${t.provider}" chat bot (Vercel, Node.js).
+  return `// Varen Studio · server function of the "${t.provider}" chat bot (Vercel, Node.js).
 // The provider key comes from the BOT_API_KEY environment variable (Vercel → Settings →
 // Environment Variables). It is never sent to the browser.
 const SYSTEM = ${js(system)};
@@ -609,7 +609,7 @@ function widgetScript(bot: BotDef, w: WidgetSettings): string {
     icon: bot.icon,
   };
   const title = bot.name.replace(/\*\/|[\r\n]/g, '');
-  return `/* Zinarix Studio · chat widget of "${title}". Paste on any page:
+  return `/* Varen Studio · chat widget of "${title}". Paste on any page:
    <script src="https://YOUR-PROJECT.vercel.app/widget.js" defer></script> */
 (function () {
   if (window.__zinarixBot) return;
@@ -644,7 +644,7 @@ function widgetScript(bot: BotDef, w: WidgetSettings): string {
     '</style>' +
     '<div class="w" role="dialog"><div class="h"><span class="i"></span><span class="t"></span><button type="button" aria-label="Cerrar">×</button></div>' +
     '<div class="l" aria-live="polite"></div><form><input maxlength="2000" autocomplete="off" aria-label="Mensaje"><button>➤</button></form>' +
-    '<div class="f">Zinarix Studio</div></div><button class="b" type="button" aria-label="Chat"></button>';
+    '<div class="f">Varen Studio</div></div><button class="b" type="button" aria-label="Chat"></button>';
   var win = root.querySelector('.w');
   var list = root.querySelector('.l');
   var input = root.querySelector('input');
@@ -740,7 +740,7 @@ function demoPage(bot: BotDef, w: WidgetSettings): string {
 function readme(bot: BotDef, w: WidgetSettings, t: WidgetTarget): string {
   return `# ${bot.name} · chat para tu sitio web
 
-Generado por Zinarix Studio ("Automatizar" → "Widget web").
+Generado por Varen Studio ("Automatizar" → "Widget web").
 
 ## Qué hay aquí
 
@@ -759,6 +759,6 @@ Sitios permitidos ahora: ${w.origins.length ? w.origins.join(', ') : 'cualquiera
 Modelo: ${t.provider}/${t.model}.
 
 Cada mensaje de un visitante se cobra en tu cuenta de ${t.provider}: pon un límite de gasto en el proveedor.
-Las fuentes de @Docs solo funcionan dentro de Zinarix; para el sitio, copia lo importante en "Conocimiento".
+Las fuentes de @Docs solo funcionan dentro de Varen; para el sitio, copia lo importante en "Conocimiento".
 `;
 }

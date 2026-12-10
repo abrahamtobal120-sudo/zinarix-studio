@@ -1,6 +1,6 @@
 /**
  * Subfase 0C.6: CadQuery (Python) as a second CAD engine next to OpenSCAD. CadQuery is not
- * bundled (Python + OpenCascade weigh ~500 MB): Zinarix uses a Python that has it
+ * bundled (Python + OpenCascade weigh ~500 MB): Varen uses a Python that has it
  * (ZINARIX_CADQUERY_PYTHON, the one picked in the CAD panel, the project's venv, conda, PATH).
  * A script is real Python, so it only runs after the user said yes (the 3D view asks per file;
  * the agent's cad_render asks like any command). A fixed runner execs the script in its own

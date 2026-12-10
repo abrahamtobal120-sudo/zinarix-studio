@@ -3,7 +3,7 @@ name: stripe-helper
 displayName: Stripe helper
 description: Builds Stripe checkout flows the right way
 keywords: [stripe, payments, checkout]
-author: Zinarix tests
+author: Varen tests
 ---
 
 # Stripe helper

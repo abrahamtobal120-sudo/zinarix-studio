@@ -113,10 +113,10 @@ describe('notify_slack / notify_discord', () => {
     );
     const get = stubFetch(
       200,
-      JSON.stringify({ name: 'Zinarix', channel_id: '42', token: 'SECRET' }),
+      JSON.stringify({ name: 'Varen', channel_id: '42', token: 'SECRET' }),
     );
     const msg = await notify.tests.discord!(ctx({ discord: { webhook: DISCORD } }));
-    expect(msg).toContain('Zinarix');
+    expect(msg).toContain('Varen');
     expect(msg).not.toContain('SECRET');
     expect(get[0]!.init.method ?? 'GET').toBe('GET');
   });

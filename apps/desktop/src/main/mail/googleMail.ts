@@ -118,11 +118,11 @@ export class GoogleAuth {
         const ok = u.searchParams.get('state') === state && u.searchParams.get('code');
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(
-          `<!doctype html><meta charset="utf-8"><title>Zinarix Studio</title>` +
+          `<!doctype html><meta charset="utf-8"><title>Varen Studio</title>` +
             `<body style="font-family:system-ui;text-align:center;padding:4em">` +
             (ok
-              ? '<h2>Listo ✔</h2><p>Ya puedes cerrar esta pestaña y volver a Zinarix Studio.</p>'
-              : '<h2>No se pudo iniciar sesión</h2><p>Vuelve a intentarlo desde Zinarix Studio.</p>'),
+              ? '<h2>Listo ✔</h2><p>Ya puedes cerrar esta pestaña y volver a Varen Studio.</p>'
+              : '<h2>No se pudo iniciar sesión</h2><p>Vuelve a intentarlo desde Varen Studio.</p>'),
         );
         done();
         if (ok) resolve(ok);

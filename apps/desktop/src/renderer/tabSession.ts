@@ -1,6 +1,6 @@
 /**
  * Open tabs per folder (estudio, punto B4): which files were open in a folder, which one was
- * in front and where the cursor was, so reopening the folder (or Zinarix) brings them back.
+ * in front and where the cursor was, so reopening the folder (or Varen) brings them back.
  * Pure: no DOM, no storage. renderer/store.ts reads and writes it in localStorage.
  */
 

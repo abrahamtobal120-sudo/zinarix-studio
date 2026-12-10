@@ -33,7 +33,7 @@ export function defaultDirs(
   };
 }
 
-/** Root of all Zinarix Studio user data (database, vault, logs, catalog updates). */
+/** Root of all Varen Studio user data (database, vault, logs, catalog updates). */
 export function omniHome(env: NodeJS.ProcessEnv = process.env): string {
   return defaultDirs(env).data;
 }

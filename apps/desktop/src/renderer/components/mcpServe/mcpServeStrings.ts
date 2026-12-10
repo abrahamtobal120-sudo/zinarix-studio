@@ -1,10 +1,10 @@
 import { lang } from '../../i18n';
 
-/** Strings of "Zinarix como servidor MCP" in Settings → MCP (4.2a, 4.2b). */
+/** Strings of "Varen como servidor MCP" in Settings → MCP (4.2a, 4.2b). */
 const es = {
-  title: 'Zinarix como servidor MCP',
-  switch: 'Exponer Zinarix por MCP',
-  hint: 'Claude Code, Cursor, Codex y otros agentes usan las herramientas de Zinarix con «omni mcp» mientras la app está abierta. Lo que cambia algo lo apruebas en el tablero Agentes.',
+  title: 'Varen como servidor MCP',
+  switch: 'Exponer Varen por MCP',
+  hint: 'Claude Code, Cursor, Codex y otros agentes usan las herramientas de Varen con «omni mcp» mientras la app está abierta. Lo que cambia algo lo apruebas en el tablero Agentes.',
   listening: 'Escuchando · {n} herramientas',
   starting: 'Iniciando…',
   failed: 'No se pudo iniciar: {e}',
@@ -15,7 +15,7 @@ const es = {
   others: 'Cursor, Codex y otros (JSON)',
   copy: 'Copiar',
   copied: 'Copiado',
-  needsCli: 'Necesita el comando «omni» de Zinarix en el PATH.',
+  needsCli: 'Necesita el comando «omni» de Varen en el PATH.',
   connected: 'Agentes conectados',
   none: 'Ningún agente conectado.',
   conn: '{client} · {calls} llamadas · desde las {since}',
@@ -64,9 +64,9 @@ const es = {
 };
 
 const en: Record<keyof typeof es, string> = {
-  title: 'Zinarix as an MCP server',
-  switch: 'Expose Zinarix over MCP',
-  hint: 'Claude Code, Cursor, Codex and other agents use Zinarix tools through “omni mcp” while the app is open. You approve what changes something on the Agents board.',
+  title: 'Varen as an MCP server',
+  switch: 'Expose Varen over MCP',
+  hint: 'Claude Code, Cursor, Codex and other agents use Varen tools through “omni mcp” while the app is open. You approve what changes something on the Agents board.',
   listening: 'Listening · {n} tools',
   starting: 'Starting…',
   failed: 'Could not start: {e}',
@@ -77,7 +77,7 @@ const en: Record<keyof typeof es, string> = {
   others: 'Cursor, Codex and others (JSON)',
   copy: 'Copy',
   copied: 'Copied',
-  needsCli: 'Needs Zinarix’s “omni” command on the PATH.',
+  needsCli: 'Needs Varen’s “omni” command on the PATH.',
   connected: 'Connected agents',
   none: 'No agent connected.',
   conn: '{client} · {calls} calls · since {since}',

@@ -234,7 +234,7 @@ export class GCloud {
   private readonly prepared = new Set<string>();
 
   /**
-   * Turns on, in one call, the APIs Zinarix needs that the project still has off. Once per
+   * Turns on, in one call, the APIs Varen needs that the project still has off. Once per
    * account and project each session. Returns the ones it turned on.
    */
   async prepare(project: string): Promise<string[]> {

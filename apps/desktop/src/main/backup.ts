@@ -277,7 +277,7 @@ const safeRel = (p: string) =>
 /** Opens a backup file. Throws BackupError 'password' when the passphrase is wrong. */
 export function openBackup(file: Buffer, passphrase: string): BackupContents {
   if (file.subarray(0, MAGIC.length).toString('utf8') !== MAGIC)
-    throw new BackupError('format', 'not a Zinarix backup');
+    throw new BackupError('format', 'not a Varen backup');
   const nl = file.indexOf(0x0a, MAGIC.length);
   if (nl < 0) throw new BackupError('format', 'damaged backup');
   let meta: {

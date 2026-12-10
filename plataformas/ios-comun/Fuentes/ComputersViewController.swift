@@ -4,12 +4,12 @@ protocol ComputersDelegate: AnyObject {
     func computers(_ list: ComputersViewController, didPick link: Link)
     func computers(_ list: ComputersViewController, didForget link: Link)
     func computersWantsOptions(_ list: ComputersViewController)
-    /// "Zinarix on this iPad" (only where the app works on its own).
+    /// "Varen on this iPad" (only where the app works on its own).
     func computersWantsLocal(_ list: ComputersViewController)
 }
 
 /// The saved computers and the ways to add one (QR, paste, type). On the iPhone it is the
-/// first screen; on the iPad it is the side bar, with "Zinarix on this iPad" on top.
+/// first screen; on the iPad it is the side bar, with "Varen on this iPad" on top.
 final class ComputersViewController: UITableViewController {
     weak var delegate: ComputersDelegate?
     private var saved: [Computers.Saved] = []

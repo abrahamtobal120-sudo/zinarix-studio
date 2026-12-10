@@ -1,6 +1,6 @@
 name: Especial
 
-# Builds the portable, no-UAC Windows .exe "Zinarix Studio Especial" and uploads it as an artifact.
+# Builds the portable, no-UAC Windows .exe "Varen Studio Especial" and uploads it as an artifact.
 on:
   workflow_dispatch:
   push:
@@ -25,5 +25,5 @@ jobs:
       - run: pnpm --filter @omni/desktop exec node scripts/build-especial.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Zinarix-Studio-Especial
-          path: apps/desktop/release/Zinarix-Studio-Especial-*.exe
+          name: Varen-Studio-Especial
+          path: apps/desktop/release/Varen-Studio-Especial-*.exe

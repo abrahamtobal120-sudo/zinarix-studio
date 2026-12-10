@@ -28,7 +28,7 @@ export type BgRunner = (req: BgRequest, signal?: AbortSignal) => Promise<BgRespo
 export function bgViaProcess(script: string, fork?: ForkUtility): BgRunner {
   return async (req, signal) => {
     const r = await runWorker<BgResponse>(script, req, {
-      serviceName: 'Zinarix quitar fondo',
+      serviceName: 'Varen quitar fondo',
       timeoutMs: 180_000,
       signal,
       fork,

@@ -289,7 +289,7 @@ public class Options extends Activity {
                 .setMessage(R.string.reset_text)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.reset, (d, w) -> {
-                    // The keys and chats of "Zinarix on this tablet"; MainActivity / LocalActivity
+                    // The keys and chats of "Varen on this tablet"; MainActivity / LocalActivity
                     // erase the rest (they own the panel and its storage).
                     LocalData.wipe(this);
                     setResult(RESULT_OK, new Intent().putExtra(EXTRA_RESET, true));

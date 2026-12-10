@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Zinarix Studio</string>
-    <string name="here">Zinarix en esta tablet</string>
-    <string name="setup_title">Conecta la tablet a Zinarix Studio de tu computadora</string>
-    <string name="setup_hint">En la computadora abre Zinarix Studio → Configuración → Celular. Escanea el código QR con la cámara (se abre en esta app) o copia el enlace y pégalo aquí.</string>
-    <string name="link_hint">Enlace de Zinarix Studio</string>
+    <string name="app_name" translatable="false">Varen Studio</string>
+    <string name="here">Varen en esta tablet</string>
+    <string name="setup_title">Conecta la tablet a Varen Studio de tu computadora</string>
+    <string name="setup_hint">En la computadora abre Varen Studio → Configuración → Celular. Escanea el código QR con la cámara (se abre en esta app) o copia el enlace y pégalo aquí.</string>
+    <string name="link_hint">Enlace de Varen Studio</string>
     <string name="paste">Pegar</string>
     <string name="connect">Conectar</string>
-    <string name="bad_link">Ese no es un enlace de Zinarix Studio. Cópialo otra vez desde Configuración → Celular.</string>
+    <string name="bad_link">Ese no es un enlace de Varen Studio. Cópialo otra vez desde Configuración → Celular.</string>
     <string name="clipboard_empty">No hay nada copiado.</string>
     <string name="tip">Consejo: el enlace de «Desde cualquier lugar» funciona fuera de tu casa y no cambia aunque reinicies la computadora.</string>
     <string name="failed_title">No se pudo abrir el panel</string>
-    <string name="failed_lan">La computadora no responde. Revisa que Zinarix Studio esté abierto con el control a distancia encendido y que la tablet esté en la misma red Wi-Fi.</string>
-    <string name="failed_remote">No se pudo conectar. Revisa el internet dla tablet y que Zinarix Studio esté abierto en la computadora.</string>
+    <string name="failed_lan">La computadora no responde. Revisa que Varen Studio esté abierto con el control a distancia encendido y que la tablet esté en la misma red Wi-Fi.</string>
+    <string name="failed_remote">No se pudo conectar. Revisa el internet dla tablet y que Varen Studio esté abierto en la computadora.</string>
     <string name="retry">Intentar otra vez</string>
     <string name="change">Cambiar de computadora</string>
     <string name="loading">Conectando…</string>
-    <string name="channel">Avisos de Zinarix</string>
+    <string name="channel">Avisos de Varen</string>
     <string name="channel_hint">Cuando la IA pide permiso o termina una respuesta.</string>
     <string name="saved_title">Tus computadoras</string>
     <string name="saved_hint">Toca una para abrirla. Mantenla presionada para renombrarla, crear un acceso directo u olvidarla.</string>
@@ -41,7 +41,7 @@
     </plurals>
     <string name="stop">Detener</string>
     <string name="sc_new">Nuevo chat</string>
-    <string name="sc_new_long">Nuevo chat en Zinarix</string>
+    <string name="sc_new_long">Nuevo chat en Varen</string>
     <string name="sc_dictate">Dictar</string>
     <string name="sc_dictate_long">Dictarle a la IA</string>
     <string name="sc_stop_long">Detener la IA</string>
@@ -76,7 +76,7 @@
     <string name="opt_sound_hint">Ajustes de Android de esta app.</string>
     <string name="opt_battery">Que Android no la duerma</string>
     <string name="opt_battery_on">Listo: sin límite de batería.</string>
-    <string name="opt_battery_off">Toca y elige «Sin restricciones» para Zinarix Studio. Así llegan los avisos aunque la tablet esté en reposo.</string>
+    <string name="opt_battery_off">Toca y elige «Sin restricciones» para Varen Studio. Así llegan los avisos aunque la tablet esté en reposo.</string>
     <string name="opt_app">App</string>
     <string name="opt_start">Al abrir la app</string>
     <string name="start_last">Entrar a la última computadora</string>
@@ -92,10 +92,10 @@
     <string name="reset_title">¿Borrar todo?</string>
     <string name="reset_text">La app olvida todas tus computadoras. Para entrar otra vez tendrás que emparejar la tablet de nuevo. En cada computadora puedes quitar esta tablet en Configuración → Celular.</string>
     <string name="reset">Borrar todo</string>
-    <string name="opt_version">Zinarix Studio %1$s</string>
-    <string name="locked_title">Zinarix Studio está bloqueada</string>
+    <string name="opt_version">Varen Studio %1$s</string>
+    <string name="locked_title">Varen Studio está bloqueada</string>
     <string name="unlock">Desbloquear</string>
-    <string name="unlock_reason">Para abrir el panel de Zinarix</string>
+    <string name="unlock_reason">Para abrir el panel de Varen</string>
     <string name="pc_open">Abrir</string>
     <string name="pc_rename">Renombrar</string>
     <string name="pc_pin">Acceso directo en la pantalla de inicio</string>
@@ -103,5 +103,5 @@
     <string name="pc_pin_none">Tu pantalla de inicio no permite accesos directos.</string>
     <string name="pc_gone">Esa computadora ya no está en la lista.</string>
     <string name="save">Guardar</string>
-    <string name="pin_alert">Zinarix Studio tiene un aviso</string>
+    <string name="pin_alert">Varen Studio tiene un aviso</string>
 </resources>

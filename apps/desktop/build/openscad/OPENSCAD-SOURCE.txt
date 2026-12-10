@@ -9,12 +9,12 @@ OpenSCAD is distributed under the GNU General Public License, version 2 or later
   https://github.com/lorenzowritescode/openscad-wasm
 - The npm package itself, with the compiled files:
   https://www.npmjs.com/package/openscad-wasm-prebuilt/v/1.2.0
-- Zinarix's launcher (cadWorker.mjs is built from it with esbuild):
-  src/main/cad/cadWorker.ts in the Zinarix Studio source code.
+- Varen's launcher (cadWorker.mjs is built from it with esbuild):
+  src/main/cad/cadWorker.ts in the Varen Studio source code.
 
 Written offer
 -------------
-For at least three years after we distribute this version of Zinarix
+For at least three years after we distribute this version of Varen
 Studio, anyone can ask for the complete corresponding source code of
 this build, at no charge beyond the cost of delivery, by opening an
 issue titled "OpenSCAD source request" at
@@ -23,4 +23,4 @@ https://github.com/abrahamtobal120-sudo/zinarix-studio/issues
 ----------------------------------------------------------------------
 Español: arriba están los enlaces al código fuente exacto del OpenSCAD
 incluido. También puedes pedir el código abriendo un issue
-"OpenSCAD source request" en el repositorio de Zinarix Studio.
+"OpenSCAD source request" en el repositorio de Varen Studio.

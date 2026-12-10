@@ -1,4 +1,4 @@
-// Permanent link of the Zinarix Studio phone remote: /p#g=<gist>&k=<key>.
+// Permanent link of the Varen Studio phone remote: /p#g=<gist>&k=<key>.
 // The computer writes its current tunnel address in a secret gist (the free Cloudflare
 // address changes each time it opens); this page reads it and goes on to it. Everything
 // travels after the #, so none of it reaches this website's server.
@@ -16,7 +16,7 @@
   if (!/^[0-9a-f]{20,40}$/.test(gist) || !/^[0-9a-f]{32,}$/.test(key)) {
     say(
       'Enlace incompleto',
-      'Copia otra vez el enlace de Zinarix Studio (Configuración → Celular → Desde cualquier lugar).',
+      'Copia otra vez el enlace de Varen Studio (Configuración → Celular → Desde cualquier lugar).',
       false,
     );
     return;
@@ -42,7 +42,7 @@
     check();
   };
   async function check() {
-    say('Buscando tu computadora…', 'Abriendo Zinarix Studio en su dirección actual.', true);
+    say('Buscando tu computadora…', 'Abriendo Varen Studio en su dirección actual.', true);
     let url;
     try {
       // The query skips GitHub's cache (the address may have changed seconds ago).
@@ -77,21 +77,17 @@
     if (url === null || url === undefined) {
       say(
         'El control a distancia está apagado',
-        'Enciéndelo en Zinarix Studio (Configuración → Celular). Esta página entra sola cuando esté listo.',
+        'Enciéndelo en Varen Studio (Configuración → Celular). Esta página entra sola cuando esté listo.',
         true,
       );
       return later(10_000);
     }
     // Only a Cloudflare tunnel address: the gist can never send the phone anywhere else.
     if (typeof url !== 'string' || !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url)) {
-      say(
-        'Dirección no válida',
-        'Apaga y enciende el control a distancia en Zinarix Studio.',
-        false,
-      );
+      say('Dirección no válida', 'Apaga y enciende el control a distancia en Varen Studio.', false);
       return;
     }
-    // Only an address that answers: Zinarix closed or reconnecting leaves the old one dead.
+    // Only an address that answers: Varen closed or reconnecting leaves the old one dead.
     let alive = false;
     try {
       alive = (await fetch(`${url}/api/alive?n=${Date.now()}`, { cache: 'no-store' })).ok;
@@ -101,7 +97,7 @@
     if (!alive) {
       say(
         'Esperando a la computadora…',
-        'Zinarix Studio está cerrado, sin internet o reconectando. Esta página entra sola cuando vuelva.',
+        'Varen Studio está cerrado, sin internet o reconectando. Esta página entra sola cuando vuelva.',
         true,
       );
       return later(5000);

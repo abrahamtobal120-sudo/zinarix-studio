@@ -1,8 +1,8 @@
-# Zinarix Remote para Android
+# Varen Remote para Android
 
-La app para manejar Zinarix Studio desde el celular Android. **Ya está lista y firmada.**
+La app para manejar Varen Studio desde el celular Android. **Ya está lista y firmada.**
 
-- **Nombre:** Zinarix Remote
+- **Nombre:** Varen Remote
 - **Identificador (package):** `com.zinarix.remote`
 - **Funciona en:** Android 8 o más nuevo
 - **Código:** [`apps/remote-android`](../../apps/remote-android) (no se movió, para no romper la compilación)
@@ -14,7 +14,7 @@ La app para manejar Zinarix Studio desde el celular Android. **Ya está lista y 
 | ------------------------------------ | --------------------------------------------------------------------------- |
 | Llave de firma                       | Hecha: `C:\Users\<tú>\.zinarix-android\zinarix-remote.jks` + `password.txt` |
 | Secretos en GitHub                   | Puestos: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`             |
-| APK firmado en cada versión          | Automático: `Zinarix-Remote.apk` en la página de Releases                   |
+| APK firmado en cada versión          | Automático: `Varen-Remote.apk` en la página de Releases                     |
 | Enlaces que abren la app (App Links) | Listo: `website/.well-known/assetlinks.json`                                |
 | Google Play                          | Falta: necesitas la cuenta (pasos de abajo)                                 |
 
@@ -25,10 +25,10 @@ La app para manejar Zinarix Studio desde el celular Android. **Ya está lista y 
 ## A. Publicar el APK (gratis, ya funciona)
 
 1. Publica una versión (etiqueta `v…`, mira [`../LEEME.md`](../LEEME.md)).
-2. GitHub compila y firma `Zinarix-Remote.apk` y lo deja en la versión.
+2. GitHub compila y firma `Varen-Remote.apk` y lo deja en la versión.
 3. La liga fija para descargarlo es:
-   `https://github.com/abrahamtobal120-sudo/zinarix-studio/releases/latest/download/Zinarix-Remote.apk`
-   (Zinarix Studio ya la muestra en Configuración → Celular.)
+   `https://github.com/abrahamtobal120-sudo/zinarix-studio/releases/latest/download/Varen-Remote.apk`
+   (Varen Studio ya la muestra en Configuración → Celular.)
 
 Para compilarlo en tu PC:
 
@@ -50,7 +50,7 @@ Quien lo instala tiene que permitir "instalar apps de orígenes desconocidos". P
 ### Paso 2. Crear la app
 
 1. Play Console → **Crear app**.
-2. Nombre: `Zinarix Remote` · Idioma: Español (Latinoamérica) · **App** · **Gratis**.
+2. Nombre: `Varen Remote` · Idioma: Español (Latinoamérica) · **App** · **Gratis**.
 3. Acepta las declaraciones.
 
 ### Paso 3. Compilar el archivo para Play (.aab)
@@ -85,14 +85,14 @@ En **Política y programas → Contenido de la app**:
 - **Clasificación de contenido**: llena el cuestionario (herramienta/utilidad).
 - **Público objetivo**: 18 años o más.
 - **Anuncios**: no tiene.
-- **Acceso a la app**: indica que necesita Zinarix Studio en una computadora y deja un enlace de prueba con su PIN para el revisor.
+- **Acceso a la app**: indica que necesita Varen Studio en una computadora y deja un enlace de prueba con su PIN para el revisor.
 
 ### Paso 6. Prueba cerrada (obligatoria en cuentas personales nuevas)
 
 Google pide a las cuentas personales nuevas una **prueba cerrada con al menos 12 personas durante 14 días** antes de publicar.
 
 1. **Probar y publicar → Pruebas → Prueba cerrada → Crear versión**.
-2. Sube `Zinarix-Remote.aab`.
+2. Sube `Varen-Remote.aab`.
 3. Agrega los correos de tus 12 testers y mándales la liga de invitación.
 4. Espera 14 días con los testers dentro.
 

@@ -132,7 +132,7 @@ describe('.zdraw files', () => {
 
   it('refuses broken files', () => {
     expect(() => parsePaintFile('{')).toThrow(/damaged/);
-    expect(() => parsePaintFile('{"format":"x"}')).toThrow(/not a Zinarix drawing/);
+    expect(() => parsePaintFile('{"format":"x"}')).toThrow(/not a Varen drawing/);
     expect(() =>
       parsePaintFile('{"format":"zinarix-draw","width":0,"height":5,"layers":[{}]}'),
     ).toThrow(/size/);

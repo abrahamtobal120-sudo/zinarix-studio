@@ -8,7 +8,7 @@ const es = {
   noFolder: 'Abre una carpeta para crear y ver modelos CAD.',
   engineNative: 'OpenSCAD {v} instalado',
   engineNativeFast: 'OpenSCAD {v} instalado (rápido)',
-  engineBuiltin: 'OpenSCAD incluido en Zinarix',
+  engineBuiltin: 'OpenSCAD incluido en Varen',
   engineBuiltinHint:
     'Funciona sin instalar nada. Con OpenSCAD instalado los modelos grandes salen más rápido.',
   engineNone: 'No hay ningún motor de OpenSCAD disponible.',
@@ -99,7 +99,7 @@ const es = {
   sliceOpen: 'Ver capas',
   sliceFail: 'No se pudo rebanar: {err}',
   sliceWarn: 'Avisos del rebanador',
-  noSlicer: 'Para rebanar falta PrusaSlicer (gratis). Si lo instalas, Zinarix lo encuentra solo.',
+  noSlicer: 'Para rebanar falta PrusaSlicer (gratis). Si lo instalas, Varen lo encuentra solo.',
   downloadSlicer: 'Descargar PrusaSlicer',
   pickSlicer: 'Elegir PrusaSlicer…',
   notSlicer: 'Ese programa no es PrusaSlicer ni SuperSlicer.',
@@ -135,11 +135,11 @@ const es = {
   outOfBed: 'Se sale de la cama',
   printers: 'Impresoras',
   noPrinters:
-    'Agrega tu impresora con OctoPrint o Klipper (Mainsail / Fluidd) para mandarle el G-code desde Zinarix.',
+    'Agrega tu impresora con OctoPrint o Klipper (Mainsail / Fluidd) para mandarle el G-code desde Varen.',
   addPrinter: 'Agregar impresora',
   editPrinter: 'Editar',
   removePrinter: 'Quitar',
-  removeConfirm: '¿Quitar la impresora \"{name}\" de Zinarix? (La impresora no cambia.)',
+  removeConfirm: '¿Quitar la impresora \"{name}\" de Varen? (La impresora no cambia.)',
   pName: 'Nombre',
   pKind: 'Tipo',
   pUrl: 'Dirección',
@@ -196,7 +196,7 @@ const es = {
   cqNew: 'Nuevo modelo CadQuery (.py)',
   cqTrustTitle: 'Este modelo es un script de Python',
   cqTrustBody:
-    'Para verlo en 3D, Zinarix lo ejecuta en tu PC con tu Python ({py}). Un script puede hacer cualquier cosa que puedas hacer tú: ábrelo solo si confías en él.',
+    'Para verlo en 3D, Varen lo ejecuta en tu PC con tu Python ({py}). Un script puede hacer cualquier cosa que puedas hacer tú: ábrelo solo si confías en él.',
   cqTrustBtn: 'Ejecutar y ver',
   cqNoPython:
     'No encontré un Python con CadQuery. Instálalo con «pip install cadquery» y elige ese Python en Más → CAD 3D.',
@@ -220,7 +220,7 @@ const en: Record<keyof typeof es, string> = {
   noFolder: 'Open a folder to create and view CAD models.',
   engineNative: 'OpenSCAD {v} installed',
   engineNativeFast: 'OpenSCAD {v} installed (fast)',
-  engineBuiltin: 'OpenSCAD built into Zinarix',
+  engineBuiltin: 'OpenSCAD built into Varen',
   engineBuiltinHint:
     'Works without installing anything. With OpenSCAD installed big models come out faster.',
   engineNone: 'No OpenSCAD engine is available.',
@@ -309,7 +309,7 @@ const en: Record<keyof typeof es, string> = {
   sliceOpen: 'View layers',
   sliceFail: 'Could not slice: {err}',
   sliceWarn: 'Slicer warnings',
-  noSlicer: 'Slicing needs PrusaSlicer (free). Once installed, Zinarix finds it by itself.',
+  noSlicer: 'Slicing needs PrusaSlicer (free). Once installed, Varen finds it by itself.',
   downloadSlicer: 'Download PrusaSlicer',
   pickSlicer: 'Choose PrusaSlicer…',
   notSlicer: 'That program is not PrusaSlicer or SuperSlicer.',
@@ -344,11 +344,11 @@ const en: Record<keyof typeof es, string> = {
   outOfBed: 'It goes outside the bed',
   printers: 'Printers',
   noPrinters:
-    'Add your printer with OctoPrint or Klipper (Mainsail / Fluidd) to send it G-code from Zinarix.',
+    'Add your printer with OctoPrint or Klipper (Mainsail / Fluidd) to send it G-code from Varen.',
   addPrinter: 'Add printer',
   editPrinter: 'Edit',
   removePrinter: 'Remove',
-  removeConfirm: 'Remove the printer \"{name}\" from Zinarix? (The printer does not change.)',
+  removeConfirm: 'Remove the printer \"{name}\" from Varen? (The printer does not change.)',
   pName: 'Name',
   pKind: 'Type',
   pUrl: 'Address',
@@ -404,7 +404,7 @@ const en: Record<keyof typeof es, string> = {
   cqNew: 'New CadQuery model (.py)',
   cqTrustTitle: 'This model is a Python script',
   cqTrustBody:
-    'To show it in 3D, Zinarix runs it on your PC with your Python ({py}). A script can do anything you can do: only open it if you trust it.',
+    'To show it in 3D, Varen runs it on your PC with your Python ({py}). A script can do anything you can do: only open it if you trust it.',
   cqTrustBtn: 'Run and show',
   cqNoPython:
     'No Python with CadQuery found. Install it with "pip install cadquery" and choose that Python in More → CAD 3D.',

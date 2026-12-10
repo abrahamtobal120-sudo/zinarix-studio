@@ -97,7 +97,7 @@ const ECDSA_SHA256 = seq(oid('1.2.840.10045.4.3.2'));
 export function createPhoneCert(ips: string[] = [], now = new Date()): PhoneCert {
   const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
   const spki = publicKey.export({ type: 'spki', format: 'der' });
-  const name = seq(set(seq(oid('2.5.4.3'), tlv(0x0c, Buffer.from('Zinarix Studio', 'utf8')))));
+  const name = seq(set(seq(oid('2.5.4.3'), tlv(0x0c, Buffer.from('Varen Studio', 'utf8')))));
   // Whole seconds; a day back so a phone whose clock is a bit behind does not see it "not yet valid".
   const from = new Date(Math.floor(now.getTime() / 1000) * 1000 - 24 * 3600_000);
   const to = new Date(from);

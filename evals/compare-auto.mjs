@@ -208,7 +208,7 @@ function finish(opts, fixed, rules, pairs, autoRows, fixedRows, c) {
   console.log(r.text);
   console.log(
     command
-      ? `\n${opts.lang === 'es' ? 'Para aplicarlas' : 'To apply them'}:\n  ${command}\n${opts.lang === 'es' ? '(o en Zinarix: Ajustes → Modelo Auto)' : '(or in Zinarix: Settings → Auto model)'}`
+      ? `\n${opts.lang === 'es' ? 'Para aplicarlas' : 'To apply them'}:\n  ${command}\n${opts.lang === 'es' ? '(o en Varen: Ajustes → Modelo Auto)' : '(or in Varen: Settings → Auto model)'}`
       : `\n${opts.lang === 'es' ? 'Las reglas actuales se quedan como están.' : 'The current rules stay as they are.'}`,
   );
   const summary = {

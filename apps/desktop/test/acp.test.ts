@@ -175,7 +175,7 @@ describe('ACP client with a fake agent', () => {
     ]);
     const tool = view(id).items.find((i) => i.kind === 'tool');
     expect(tool).toMatchObject({ id: 'edit-1', status: 'completed', toolKind: 'edit' });
-    // Changed files → "Para revisar", like a chat of Zinarix's own agent.
+    // Changed files → "Para revisar", like a chat of Varen's own agent.
     expect(card(id)).toMatchObject({ state: 'review', files: 1, approvals: [] });
 
     // A new file, then "Deshacer" removes it; the edited one goes back.

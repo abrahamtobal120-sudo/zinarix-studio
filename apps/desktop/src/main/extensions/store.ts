@@ -57,7 +57,7 @@ interface Meta {
 /**
  * Extensions from Open VSX (the open registry; Microsoft's marketplace only allows VS Code
  * itself). Installed into <userData>/extensions/<id>-<version>/ with only the manifest and
- * the files of contributions Zinarix can apply.
+ * the files of contributions Varen can apply.
  */
 export class ExtensionStore {
   readonly dir: string;
@@ -145,7 +145,7 @@ export class ExtensionStore {
 
   /**
    * 4.5a: an extension made here, not downloaded (the snippets imported from another editor):
-   * only contributions Zinarix applies, replacing an earlier one with the same id.
+   * only contributions Varen applies, replacing an earlier one with the same id.
    */
   async installLocal(
     meta: Omit<Meta, 'enabled' | 'installedAt' | 'icon'>,

@@ -1,6 +1,6 @@
 // Vercel function: GET /api/license?session_id=cs_…
 // Checks a Stripe Checkout session (paid, not refunded, not disputed) and answers with a
-// Zinarix Studio license key (Pro, AI or Pro + AI).
+// Varen Studio license key (Pro, AI or Pro + AI).
 // No database: Ed25519 signatures are deterministic, so the same purchase always yields the
 // same key (the thank-you page can be reloaded). Environment variables (Vercel → Settings →
 // Environment Variables):
@@ -128,7 +128,7 @@ export default async function handler(req, res) {
 
   // The plan comes from the Payment Link used.
   const match = known.find(([, l]) => session.payment_link === l);
-  if (!match) return send(403, { error: 'Esa compra no es de Zinarix Studio.' });
+  if (!match) return send(403, { error: 'Esa compra no es de Varen Studio.' });
   const plan = match[0];
   const paid =
     session.status === 'complete' &&

@@ -27,7 +27,7 @@
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Zinarix">
+        android:theme="@style/Theme.Varen">
 
         <activity
             android:name=".MainActivity"
@@ -53,7 +53,7 @@
                 <data android:path="/p" />
             </intent-filter>
 
-            <!-- "Share → Zinarix Remote" with the link copied from the computer. -->
+            <!-- "Share → Varen Remote" with the link copied from the computer. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

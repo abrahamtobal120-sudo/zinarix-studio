@@ -210,7 +210,7 @@ describe('ollama: native API so the context size can be set', () => {
     expect(srv.requests.some((r) => r.url === '/v1/chat/completions')).toBe(false);
   });
 
-  it('lists models with the window Zinarix will really use', async () => {
+  it('lists models with the window Varen will really use', async () => {
     const srv = await mockServer((req, res) => {
       if (req.url === '/api/show') {
         const { model } = JSON.parse(req.body) as { model: string };

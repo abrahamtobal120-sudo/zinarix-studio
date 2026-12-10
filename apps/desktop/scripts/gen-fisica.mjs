@@ -1,4 +1,4 @@
-// Turns src/shared/physics3d.ts (the Zinarix physics engine) into the plain JavaScript that the
+// Turns src/shared/physics3d.ts (the Varen physics engine) into the plain JavaScript that the
 // "web-physics" game template copies to lib/fisica.js, and writes it to
 // src/shared/physics3dSource.ts. Run it after changing physics3d.ts:
 //   node apps/desktop/scripts/gen-fisica.mjs
@@ -12,10 +12,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(root, 'src/shared/physics3d.ts');
 const OUT = join(root, 'src/shared/physics3dSource.ts');
 
-const HEADER = `// Zinarix Física: motor de física 3D de cuerpos rígidos, sin librerías.
+const HEADER = `// Varen Física: motor de física 3D de cuerpos rígidos, sin librerías.
 // Adaptado de Fable 5 Physics Sandbox (https://github.com/l2icks0r/Fable5PhysicsSandbox),
-// licencia MIT, Copyright (c) 2026 l2icks0r!. Cambios de Zinarix Studio (MIT).
-// Generado desde apps/desktop/src/shared/physics3d.ts: no lo edites a mano en Zinarix.
+// licencia MIT, Copyright (c) 2026 l2icks0r!. Cambios de Varen Studio (MIT).
+// Generado desde apps/desktop/src/shared/physics3d.ts: no lo edites a mano en Varen.
 `;
 
 /** The engine as an ES module of plain JavaScript (comments are dropped by esbuild). */

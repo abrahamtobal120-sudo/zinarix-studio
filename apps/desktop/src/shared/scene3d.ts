@@ -265,7 +265,7 @@ export function makeMesh(shape: Shape, over: Partial<Node3D> = {}): Node3D {
     name: SHAPE_NAMES[shape],
     kind: 'mesh',
     shape,
-    ...(shape === 'text' ? { text: 'Zinarix', depth: 0.25 } : {}),
+    ...(shape === 'text' ? { text: 'Varen', depth: 0.25 } : {}),
     position: [0, 0, 0],
     rotation: shape === 'plane' ? [-90, 0, 0] : [0, 0, 0],
     scale: [1, 1, 1],
@@ -381,7 +381,7 @@ export function fromTemplate(id: TemplateId, o: TemplateOptions = {}): Scene3D {
       : id === 'logo'
         ? makeMesh('text', {
             name: 'Logo',
-            text: cleanText(o.text) || 'Zinarix',
+            text: cleanText(o.text) || 'Varen',
             material,
           })
         : makeMesh(o.shape && o.shape !== 'text' ? o.shape : 'box', { material });

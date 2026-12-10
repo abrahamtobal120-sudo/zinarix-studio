@@ -41,8 +41,7 @@ const es = {
   'use.set': 'Modelo por defecto: {model}',
   'use.no_default': 'No hay modelo por defecto. Usa `omni use <proveedor>/<modelo>` o `-m`.',
   'ask.no_prompt': 'Escribe una pregunta o envía texto por stdin.',
-  'chat.welcome':
-    'Zinarix Studio chat · {model}  —  /model <p/m> cambia de modelo · /clear · /exit',
+  'chat.welcome': 'Varen Studio chat · {model}  —  /model <p/m> cambia de modelo · /clear · /exit',
   'chat.thinking': 'pensando…',
   'chat.switched': 'Modelo cambiado a {model}',
   'usage.none': 'Sin uso registrado en el periodo.',
@@ -102,7 +101,7 @@ const en: Record<MessageKey, string> = {
   'use.set': 'Default model: {model}',
   'use.no_default': 'No default model. Use `omni use <provider>/<model>` or `-m`.',
   'ask.no_prompt': 'Type a question or pipe text through stdin.',
-  'chat.welcome': 'Zinarix Studio chat · {model}  —  /model <p/m> switches model · /clear · /exit',
+  'chat.welcome': 'Varen Studio chat · {model}  —  /model <p/m> switches model · /clear · /exit',
   'chat.thinking': 'thinking…',
   'chat.switched': 'Model switched to {model}',
   'usage.none': 'No usage recorded in this period.',

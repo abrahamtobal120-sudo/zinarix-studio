@@ -130,11 +130,11 @@ describe('OpenAI prompt cache', () => {
       apiKey: new Secret('sk-test-0000000000000000'),
       fetch: fetchImpl,
     };
-    await run(openAiResponses, cfg, step('gpt-5.2', 'You are Zinarix.', 'list files'));
+    await run(openAiResponses, cfg, step('gpt-5.2', 'You are Varen.', 'list files'));
     const chunks = await run(
       openAiResponses,
       cfg,
-      step('gpt-5.2', 'You are Zinarix.', 'now read main.ts'),
+      step('gpt-5.2', 'You are Varen.', 'now read main.ts'),
     );
     await run(openAiResponses, cfg, step('gpt-5.2', 'Another system prompt.', 'hi'));
 
@@ -143,7 +143,7 @@ describe('OpenAI prompt cache', () => {
     expect(keys[1]).toBe(keys[0]); // same prefix, same cache
     expect(keys[2]).not.toBe(keys[0]); // another system prompt, another cache
     // The prefix itself is still sent first, unchanged.
-    expect(sent[1]!.body?.instructions).toBe('You are Zinarix.');
+    expect(sent[1]!.body?.instructions).toBe('You are Varen.');
 
     const u = usageOf(chunks);
     expect(u).toMatchObject({ inputTokens: 10_000, cachedTokens: 8_000, outputTokens: 100 });
@@ -210,7 +210,7 @@ describe('OpenAI prompt cache', () => {
 // ---------------------------------------------------------------- Gemini / Vertex
 
 /** A system prompt over the 1 024-token floor, like the agent's. */
-const BIG_SYSTEM = 'You are Zinarix AI, the agent of Zinarix Studio. '.repeat(120);
+const BIG_SYSTEM = 'You are Varen AI, the agent of Varen Studio. '.repeat(120);
 
 const geminiEvents = (prompt: number, cached?: number) => [
   { candidates: [{ content: { parts: [{ text: 'ok' }] } }] },

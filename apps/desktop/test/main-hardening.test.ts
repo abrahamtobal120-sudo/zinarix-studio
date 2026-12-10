@@ -20,7 +20,7 @@ import {
 import { Workspace } from '../src/main/workspace.js';
 
 /**
- * Hardening of the main process (Zinarix scan report S1-S14, B3-B20): what the agent may
+ * Hardening of the main process (Varen scan report S1-S14, B3-B20): what the agent may
  * read, run and send, and that failures leave consistent state.
  */
 

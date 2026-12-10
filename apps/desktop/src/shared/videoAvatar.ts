@@ -3,7 +3,7 @@
  * tests. Pure (no Node, no DOM).
  *
  * Three ways to make one:
- * - "local": a drawn character of Zinarix whose mouth follows the loudness of the voice. Free,
+ * - "local": a drawn character of Varen whose mouth follows the loudness of the voice. Free,
  *   nothing leaves the computer; the frames are drawn here and FFmpeg makes the MP4.
  * - "heygen" (API v3) and "did" (D-ID Talks): a photo of a real person that talks. Paid, with
  *   the user's own key; the photo and the voice are uploaded to that service.
@@ -468,7 +468,7 @@ export function heygenVideoBody(
   return {
     type: 'avatar',
     avatar_id: avatarId,
-    title: 'Zinarix Studio',
+    title: 'Varen Studio',
     resolution: '720p',
     aspect_ratio: aspect,
     ...('audioAssetId' in voice

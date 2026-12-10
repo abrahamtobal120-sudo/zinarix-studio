@@ -336,15 +336,15 @@ describe('Controlar la compu: the bar', () => {
     expect(await run.before()).toBeUndefined();
   });
 
-  it('the bar says which Zinarix is driving, with the edition name', () => {
-    expect(aiName('Zinarix Studio')).toBe('Zinarix Studio AI');
-    expect(aiName('Zinarix Studio AI')).toBe('Zinarix Studio AI');
-    expect(aiName('Zinarix Studio Pro + AI')).toBe('Zinarix Studio Pro + AI');
-    expect(aiName('Zinarix Studio Pro')).toBe('Zinarix Studio Pro AI');
-    expect(barLabelsFor('es', 'Zinarix Studio').title).toBe('Zinarix Studio AI navegando…');
-    expect(barLabelsFor('es', 'Zinarix Studio AI').pausedTitle).toBe('Zinarix Studio AI en pausa');
-    expect(barLabelsFor('en', 'Zinarix Studio').title).toBe('Zinarix Studio AI navigating…');
-    expect(barLabelsFor('en', 'Zinarix Studio').pause).toBe('Pause');
+  it('the bar says which Varen is driving, with the edition name', () => {
+    expect(aiName('Varen Studio')).toBe('Varen Studio AI');
+    expect(aiName('Varen Studio AI')).toBe('Varen Studio AI');
+    expect(aiName('Varen Studio Pro + AI')).toBe('Varen Studio Pro + AI');
+    expect(aiName('Varen Studio Pro')).toBe('Varen Studio Pro AI');
+    expect(barLabelsFor('es', 'Varen Studio').title).toBe('Varen Studio AI navegando…');
+    expect(barLabelsFor('es', 'Varen Studio AI').pausedTitle).toBe('Varen Studio AI en pausa');
+    expect(barLabelsFor('en', 'Varen Studio').title).toBe('Varen Studio AI navigating…');
+    expect(barLabelsFor('en', 'Varen Studio').pause).toBe('Pause');
   });
 
   it('the bar speaks English too', () => {

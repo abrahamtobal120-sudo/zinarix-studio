@@ -4,7 +4,7 @@
  * The renderer records with MediaRecorder (screen or window, the computer's sound, the
  * microphone and the camera) and streams the chunks here; this file writes them to disk and,
  * when it ends, remuxes the WebM with FFmpeg (no re-encode) so it gets a duration and seek
- * points. getDisplayMedia() only gets the screen or window the user picked in Zinarix's own
+ * points. getDisplayMedia() only gets the screen or window the user picked in Varen's own
  * picker: the request handler answers with that choice and refuses anything else.
  */
 import { spawn } from 'node:child_process';
@@ -62,7 +62,7 @@ interface CursorRec {
 const CURSOR_MAX = 4 * 3600 * CURSOR_RATE;
 
 export class Recorder {
-  /** The source picked in Zinarix's picker, for the next getDisplayMedia() (valid 30 s). */
+  /** The source picked in Varen's picker, for the next getDisplayMedia() (valid 30 s). */
   private pick: { id: string; audio: boolean; at: number } | null = null;
   private recs = new Map<string, Rec>();
   private seq = 0;

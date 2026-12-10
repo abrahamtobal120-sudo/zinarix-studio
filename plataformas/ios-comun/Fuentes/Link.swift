@@ -1,6 +1,6 @@
 import Foundation
 
-/// A link of the Zinarix Studio remote, as the computer shows it (Settings → Phone). Same
+/// A link of the Varen Studio remote, as the computer shows it (Settings → Phone). Same
 /// rules as the Android app (apps/remote-android, Link.java):
 ///
 /// - permanent: https://zinarix-studio.vercel.app/p#g=<gist>&k=<key> (the website finds the

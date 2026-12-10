@@ -1,5 +1,5 @@
 /**
- * 4.2a: Zinarix as an MCP server. An MCP client of the official SDK
+ * 4.2a: Varen as an MCP server. An MCP client of the official SDK
  * (@modelcontextprotocol/sdk) starts the real `omni mcp` (apps/cli/dist) on stdio; the app's
  * side is the real bridge (McpBridgeServer), the real Agent (callExternal: same checks and
  * approval cards as its own agent) and the real Agents board, where the test answers the
@@ -188,7 +188,7 @@ describe('4.2a omni mcp with an MCP client of the SDK', () => {
     expect(r.tools.map((t) => t.name)).toEqual(['zinarix_status']);
     const s = await client.callTool({ name: 'zinarix_status', arguments: {} });
     expect(s.isError).toBe(true);
-    expect(text(s)).toMatch(/Exponer Zinarix por MCP/);
+    expect(text(s)).toMatch(/Exponer Varen por MCP/);
     const d = await client.callTool({ name: 'docker_ps', arguments: {} });
     expect(d.isError).toBe(true);
   });
@@ -332,7 +332,7 @@ describe('4.2a omni mcp with an MCP client of the SDK', () => {
     const r = await client.listTools();
     expect(r.tools.map((t) => t.name)).toEqual(['zinarix_status']);
     const s = await client.callTool({ name: 'zinarix_status', arguments: {} });
-    expect(text(s)).toMatch(/Exponer Zinarix por MCP/);
+    expect(text(s)).toMatch(/Exponer Varen por MCP/);
     // And it comes back by itself when the app listens again.
     const again = changes;
     await bridge.start();

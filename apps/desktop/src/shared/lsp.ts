@@ -1,5 +1,5 @@
 /**
- * Language servers (LSP) Zinarix knows how to start, by Monaco language id. Shared by the
+ * Language servers (LSP) Varen knows how to start, by Monaco language id. Shared by the
  * main process (which spawns them) and the renderer (which registers the Monaco providers).
  * TypeScript/JavaScript, JSON, CSS and HTML are left to Monaco's own workers unless the user
  * sets a command for them in Settings.
@@ -52,7 +52,7 @@ export interface LspLanguage {
 
 export const LSP_LANGUAGES: LspLanguage[] = [
   {
-    // Godot 4's own server (Zinarix starts a headless editor for it; see main/games/godot.ts).
+    // Godot 4's own server (Varen starts a headless editor for it; see main/games/godot.ts).
     ids: ['gdscript'],
     label: 'GDScript',
     candidates: [

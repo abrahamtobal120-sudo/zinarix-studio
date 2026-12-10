@@ -1,4 +1,4 @@
-# Investigación para el rediseño de Zinarix Studio
+# Investigación para el rediseño de Varen Studio
 
 Fecha: 2026-11-25 · Versión revisada: 0.6.6 · Commit base: `c63f004` (rama `main`)
 
@@ -291,16 +291,16 @@ Ideas tomadas de VS Code, Cursor, Zed, Linear, Raycast y Arc, por conocimiento g
 
 ### 6.1 Densidad de información
 
-- **Una escala corta y estricta.** Los editores densos usan 3 o 4 tamaños de texto en el 95 % de la interfaz (11, 12, 13 px) y un solo alto de fila por densidad. Zinarix ya tiene la escala; falta aplicarla al espaciado.
+- **Una escala corta y estricta.** Los editores densos usan 3 o 4 tamaños de texto en el 95 % de la interfaz (11, 12, 13 px) y un solo alto de fila por densidad. Varen ya tiene la escala; falta aplicarla al espaciado.
 - **Jerarquía por contraste, no por tamaño.** Texto principal, secundario y apagado, en vez de negritas y tamaños mezclados.
 - **Líneas antes que cajas.** Separar con un borde de 1 px y espacio; reservar sombras para lo que flota.
-- **Mostrar al pasar o enfocar.** Acciones de fila ocultas hasta el `hover` o el foco (Zinarix ya lo hace: `styles/20-a11y.css:36-51`).
+- **Mostrar al pasar o enfocar.** Acciones de fila ocultas hasta el `hover` o el foco (Varen ya lo hace: `styles/20-a11y.css:36-51`).
 - **Dos densidades reales.** "Cómoda" y "compacta" deben cambiar alto de fila y de control con un token, no con reglas sueltas.
 
 ### 6.2 Navegación
 
 - **Regiones claras y un atajo para saltar entre ellas** (F6 en VS Code). Hoy no existe.
-- **Barra lateral corta + "todo lo demás" buscable.** Zinarix ya lo resolvió con "Más".
+- **Barra lateral corta + "todo lo demás" buscable.** Varen ya lo resolvió con "Más".
 - **Centro de comandos en la barra de título:** una píldora que abre la paleta con el nombre del proyecto.
 - **Las pestañas son objetos:** menú contextual, reordenar, fijar, desborde con lista.
 - **Recordar el lugar:** cada espacio de trabajo guarda su distribución (ya existe).
@@ -335,7 +335,7 @@ Ideas tomadas de VS Code, Cursor, Zed, Linear, Raycast y Arc, por conocimiento g
 
 ### 6.6 Criterios WCAG 2.2 que más pesan aquí
 
-| Criterio                                                                        | Nivel  | Estado en Zinarix                                                                                       |
+| Criterio                                                                        | Nivel  | Estado en Varen                                                                                         |
 | ------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
 | 1.1.1 Contenido no textual                                                      | A      | Parcial (A-10, B-07, M-15)                                                                              |
 | 1.2.2 / 1.2.5 Subtítulos y audiodescripción (lo que el editor permite producir) | A / AA | Falta (A-09)                                                                                            |

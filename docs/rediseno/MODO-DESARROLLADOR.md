@@ -1,4 +1,4 @@
-# Modo desarrollador de Zinarix Studio
+# Modo desarrollador de Varen Studio
 
 El modo desarrollador abre un panel con el estado interno de la app, el registro, el rendimiento, las peticiones a los proveedores de IA, los flags experimentales y algunas herramientas de diagnóstico. Sirve para entender un fallo y para mandar un informe útil.
 
@@ -12,7 +12,7 @@ Todo se queda en esta PC: no hay telemetría y nada se envía a ningún servidor
    - Si pasa más de 1,5 s entre dos toques, la cuenta empieza de nuevo.
 3. Al 7.º toque sale el aviso "¡Modo desarrollador activado!" y junto a la versión aparece la etiqueta **Desarrollador**.
 
-El modo se guarda en las preferencias de esta PC (`devMode`). No viaja con la cuenta ni con la licencia, y el teléfono (Zinarix Remote) no puede encenderlo.
+El modo se guarda en las preferencias de esta PC (`devMode`). No viaja con la cuenta ni con la licencia, y el teléfono (Varen Remote) no puede encenderlo.
 
 ## Cómo se abre el panel
 

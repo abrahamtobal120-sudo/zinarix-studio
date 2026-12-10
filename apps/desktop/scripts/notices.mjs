@@ -1,4 +1,4 @@
-// Third-party notices (Fase 20): which open-source packages ship inside Zinarix Studio, under
+// Third-party notices (Fase 20): which open-source packages ship inside Varen Studio, under
 // which license, with their full license texts — and a gate that fails the build when a
 // package with a copyleft (GPL, AGPL, LGPL…) or unknown license gets into the bundle.
 //
@@ -28,9 +28,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * Licenses accepted for npm packages in the bundle (they only ask for this notice). Zinarix is
- * GPL-3.0-or-later, but the bundle stays free of copyleft npm packages on purpose: anything
- * GPL goes in as reviewed source or as a separate program (like FFmpeg or Blender).
+ * Licenses accepted for npm packages in the bundle (they only ask for this notice). Varen is
+ * proprietary, so the bundle must stay free of copyleft npm packages: anything GPL ships only
+ * as a separate program (like FFmpeg, OpenSCAD or Blender).
  */
 export const ALLOWED = new Set([
   'MIT',
@@ -66,7 +66,7 @@ export const REVIEWED = {};
 const shippedDeps = () =>
   Object.keys(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).dependencies ?? {});
 
-/** Our own workspace packages (GPL-3.0-or-later, part of Zinarix): never listed as third party. */
+/** Our own workspace packages (proprietary, part of Varen): never listed as third party. */
 const OWN = /^@omni\//;
 
 const norm = (p) => p.replace(/\\/g, '/');
@@ -292,7 +292,7 @@ export function bundledExtras() {
       text: MIT_TEXT('Copyright (c) LobeHub <i@lobehub.com>'),
     },
     {
-      name: 'Fable 5 Physics Sandbox (Zinarix Física)',
+      name: 'Fable 5 Physics Sandbox (Varen Física)',
       kind: 'code',
       license: 'MIT',
       homepage: 'https://github.com/l2icks0r/Fable5PhysicsSandbox',
@@ -305,14 +305,14 @@ export function bundledExtras() {
       kind: 'program',
       license: 'GPL-3.0-or-later',
       homepage: 'https://ffmpeg.org',
-      text: 'Separate programs, not linked into Zinarix. License, notice and the source code of each build: resources/ffmpeg/FFMPEG-NOTICE.txt, FFMPEG-SOURCE.txt and COPYING.GPLv3.txt next to the app.',
+      text: 'Separate programs, not linked into Varen. License, notice and the source code of each build: resources/ffmpeg/FFMPEG-NOTICE.txt, FFMPEG-SOURCE.txt and COPYING.GPLv3.txt next to the app.',
     },
     {
       name: 'OpenSCAD (WebAssembly)',
       kind: 'program',
       license: 'GPL-2.0-or-later',
       homepage: 'https://openscad.org',
-      text: 'A separate program, not linked into Zinarix: the built-in CAD engine (Fase 7), run as its own process when OpenSCAD is not installed. License, notice and source code: resources/openscad/OPENSCAD-NOTICE.txt, OPENSCAD-SOURCE.txt and COPYING.GPLv2.txt next to the app.',
+      text: 'A separate program, not linked into Varen: the built-in CAD engine (Fase 7), run as its own process when OpenSCAD is not installed. License, notice and source code: resources/openscad/OPENSCAD-NOTICE.txt, OPENSCAD-SOURCE.txt and COPYING.GPLv2.txt next to the app.',
     },
     {
       name: 'Phaser 4 (web game template)',
@@ -327,7 +327,7 @@ export function bundledExtras() {
       kind: 'program',
       license: 'MIT (ONNX Runtime) + Apache-2.0 (models)',
       homepage: 'https://onnxruntime.ai',
-      text: 'A separate program, not linked into Zinarix: removes the background of pictures on this computer (Fase 1B), run as its own process. Licenses and model credits: resources/bgremove/MODELS-NOTICE.txt next to the app.',
+      text: 'A separate program, not linked into Varen: removes the background of pictures on this computer (Fase 1B), run as its own process. Licenses and model credits: resources/bgremove/MODELS-NOTICE.txt next to the app.',
     },
     {
       name: 'TypeScript (tsserver)',
@@ -356,9 +356,9 @@ export function bundledExtras() {
 export function renderMarkdown(pkgs, extras, version) {
   const cell = (s) => String(s).replace(/\|/g, '\\|');
   const out = [
-    `# Third-party notices — Zinarix Studio ${version}`,
+    `# Third-party notices — Varen Studio ${version}`,
     '',
-    'Zinarix Studio is licensed under the GNU GPL version 3 or later (LICENSE). It includes the',
+    'Varen Studio is licensed under the GNU GPL version 3 or later (LICENSE). It includes the',
     'open-source software',
     'listed below, under the license of each one. This file is generated at build time from',
     'what is actually bundled in the app (scripts/notices.mjs).',

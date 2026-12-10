@@ -1,6 +1,6 @@
-# Rediseño Zinarix Studio
+# Rediseño Varen Studio
 
-Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Zinarix Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
+Plan ejecutable del rediseño de la interfaz de escritorio. Lo lee una IA orquestadora y reparte las tareas entre los agentes de Varen Studio. Los hallazgos que lo justifican están en [`INVESTIGACION.md`](./INVESTIGACION.md); los códigos `C-01`, `A-05`, `M-12`, `B-03` de este documento son problemas de esa lista.
 
 **Estado general:** Fases 1 a 7 terminadas y verificadas; Fase 8 hecha salvo F8.3.2 (lectores de pantalla reales, la hace una persona); Fase 9: F9.1.1 hecha, el resto es la publicación · **Versión de partida:** 0.6.6 (`c63f004`) · **Versión de llegada:** 0.7.0
 
@@ -333,7 +333,7 @@ flowchart TD
 Una tarea por llamada, en modo `agent`. Como máximo 4 ayudantes a la vez (6 en la Fase 4). El texto del encargo sigue esta plantilla:
 
 ```text
-Eres <rol> en el rediseño de Zinarix Studio. Trabajas en el repo abierto, en la rama rediseno/ui-2.
+Eres <rol> en el rediseño de Varen Studio. Trabajas en el repo abierto, en la rama rediseno/ui-2.
 
 REGLAS GLOBALES
 <pega aquí la sección 0 completa de docs/rediseno/README.md>
@@ -691,7 +691,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **Pruebas:** `testExplorer.test.ts`, `testTree.test.ts` y `logpoints.test.ts` pasan. Typecheck, eslint y prettier pasan en lo tocado. vitest entero: 3069 bien y 3 en rojo: las dos conocidas de `optional-integrations.css` y `packages/providers/test/cli-agent.test.ts`, de `packages/providers`, cambiado sin commit por otra sesión.
 
 - **2026-11-29 · F4.13.5 (F.4, `f0b18b3`):** Extensiones, notebook y playground.
-  - **Extensiones:** botones y búsqueda con `Button`, `IconButton` (cabecera) e `Input`; "Usar" lleva `pressed` y el nombre del tema ("Usar: Dracula"), y la pista de volver al tema de Zinarix va en `Tooltip`. Estados con `PanelState`: esqueleto al leer la lista y al buscar, error con "Reintentar" en los dos, vacío con icono, y "sin resultados" ofrece "Quitar la búsqueda".
+  - **Extensiones:** botones y búsqueda con `Button`, `IconButton` (cabecera) e `Input`; "Usar" lleva `pressed` y el nombre del tema ("Usar: Dracula"), y la pista de volver al tema de Varen va en `Tooltip`. Estados con `PanelState`: esqueleto al leer la lista y al buscar, error con "Reintentar" en los dos, vacío con icono, y "sin resultados" ofrece "Quitar la búsqueda".
   - **Fallo que encontré y arreglé:** `loadExtensions()` (`extensions.ts`, fuera de la lista de archivos) se tragaba el fallo de la lista y dejaba `[]`, así que un error se veía como "Todavía no hay extensiones". Ahora guarda si ya leyó y el motivo del fallo.
   - **Notebook (paso 2):** guardar (con Ctrl+S en el tooltip), interrumpir, reiniciar, reiniciar y ejecutar, ejecutar, subir, bajar, cambiar de tipo y borrar celda son `IconButton` con nombre (antes ▲, ▼ y "M↓" con `title`); la barra y la de cada celda son `toolbar` con nombre, y la de la celda también aparece con el foco dentro. La celda de texto se enfoca con Tab y se edita con Enter. Los fallos al guardar y al exportar quedan en la barra (`role="alert"`, con botón para cerrarlos) hasta que el siguiente sale bien, además del aviso. Un notebook roto es `PanelState` de error con "Reintentar" y "Abrir como texto"; el selector de Python es `Select` y el filtro de variables `Input`.
   - **Fallo que encontré y arreglé:** si fallaba la lectura de las variables del kernel, el panel decía "Ejecuta una celda para ver las variables". Ahora es error con "Reintentar".
@@ -1061,7 +1061,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - El commit, probado solo sobre HEAD en un worktree: typecheck, eslint, prettier (salvo `main.ts`, que en HEAD ya no estaba formateado) y 132 pruebas relacionadas.
     - vitest entero: pasan 3595 y fallan 3, las de siempre: 2 de `optional-integrations.css` y la búsqueda real de PlatformIO en internet.
   - **Archivos compartidos:** `ToolCard.tsx`, `TasksPanel.tsx`, `Chat.tsx`, `shared/api.ts` y `main.ts` tienen cambios sin commit de otra sesión. En el commit solo entraron las líneas de F6.2.3. El campo `risk` de las aprobaciones de tareas es de esa sesión: el anuncio lo usa si viene, pero el commit no depende de él.
-  - **Queda para una persona:** con Narrador o NVDA, oír qué se pide aprobar y su riesgo, y oír los pasos de la barra con Zinarix minimizado (un lector puede no leer regiones de una ventana sin foco).
+  - **Queda para una persona:** con Narrador o NVDA, oír qué se pide aprobar y su riesgo, y oír los pasos de la barra con Varen minimizado (un lector puede no leer regiones de una ventana sin foco).
 - **2026-11-30 · F6.2.4 (`8728a91`):** barrido de nombres accesibles.
   - **Punto de partida:** `ui-audit.mjs` ya daba "unnamed 0" y "titleOnly 0" en sus 59 pantallas, pero miraba pocos roles y no entraba en varias vistas.
   - **`ui-audit.mjs` ampliado:** visita también el editor de imagen y Pintura (desde `foto.png`; el editor se cierra con su botón, Esc no lo cierra), el editor vectorial (`logo.svg`), el notebook (`demo.ipynb`) y las 13 secciones de Ajustes: 76 pantallas en dark (Video Studio con sus 10 pestañas y el Estudio 3D ya estaban). La comprobación de nombres cuenta también `checkbox`, `radio`, `switch`, `slider`, `spinbutton`, `combobox`, `textbox`, `searchbox`, `option`, `treeitem`, `link`, `img`, `dialog`, `alertdialog` y los `menuitem` con marca; lee `aria-labelledby` con varios ids, las `<label>` del control y el texto sin las partes `aria-hidden` (un botón con solo un icono oculto ya no cuenta como nombrado). Cuenta como "unnamed" un `<img>` sin `alt` y tiene una cuenta nueva, "svg": un `<svg>` visible que no es `aria-hidden` ni `role="img"` con nombre, salvo que esté dentro de un control con nombre.
@@ -1257,7 +1257,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - Para poder escribirlos sin poner el archivo en la línea de tiempo, pulsar una tarjeta de la biblioteca (o Espacio sobre ella) la elige y el Inspector muestra el archivo. Es `mediaSel` en `videoStore.ts`, solo en memoria; manda el clip elegido si lo hay.
   - **Paso 3 (biblioteca):** cada tarjeta es `role="group"` con el `alt` (o el nombre del archivo) como nombre, y sus datos y la marca como descripción. Sin `alt` muestra "Sin texto alternativo" con icono y palabras, en `--warn` (de 4,9:1 a 11,4:1 sobre `--bg-3` en los 8 temas con color propio).
     - Video Studio coge las teclas en la fase de captura, así que Espacio sobre una tarjeta reproducía y Supr nunca llegaba a quitar el archivo. Ahora deja Enter, Espacio y Supr a un elemento enfocado con `data-vs-keys`, como ya hacía con las listas. Las teclas que vienen de los botones de dentro de la tarjeta ya no llegan a la tarjeta.
-  - **Paso 4 (visor):** el lienzo pasa a `role="img"` y su nombre es `mediaLabel` del medio visto en el cursor de reproducción. Sin nada que ver, queda "Zinarix Video Studio".
+  - **Paso 4 (visor):** el lienzo pasa a `role="img"` y su nombre es `mediaLabel` del medio visto en el cursor de reproducción. Sin nada que ver, queda "Varen Video Studio".
   - **VB:**
     - eslint y prettier bien en lo tocado; la app compila. Typecheck: un solo error, en `test/chatHistorySearch.test.ts`, un archivo nuevo de otra sesión.
     - **`test/video.test.ts`** (4 pruebas nuevas): abre un proyecto guardado sin los campos, guarda y vuelve a abrir por el mismo camino que `main` (archivo, `validProject` y `fromStored`), edita, quita y recorta los textos, rechaza tipos y largos malos, y nombra el visor saltando títulos. Pasan las 25, con el bloque de FFmpeg.
@@ -1422,14 +1422,14 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
   - **VA (app compilada, `%TEMP%\zs-f721\va.mjs`, 33 de 33):**
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, pantalla por pantalla, da 0 en todo en los 10 temas al 100 % y al 200 % (1280×800; 7:1 en los de alto contraste). Después solo cambiaron el espacio del icono de "Copiar detalle" y el `<caption>` oculto; la vuelta final con oscuro y alto contraste claro, al 100 % y al 200 %, volvió a dar 0.
     - **Datos:** los 11 coinciden con la app (versión 0.6.6, canal Desarrollo, Electron, Chromium, Node, V8 y arquitectura de `process.versions`, Windows 11 Pro 10.0.26300) y el commit con `git rev-parse HEAD` (7 caracteres, hash de tooltip y "con cambios locales"), con la fecha local y la ISO de tooltip.
-    - **Copiar:** "Copiar detalle" deja en el portapapeles de Windows las 4 líneas (`Zinarix Studio 0.6.6 (dev, latest)`, `Commit: ba86a58 (dirty) · Build: …`, `Electron 44.11.3 · Chromium … · Node … · V8 …`, `Windows 11 Pro 10.0.26300 · x64`; Windows guarda los saltos como CRLF) y dice "Copiado"; un clic en Node copia "24.22.2", el commit copia el hash entero y se anuncia "Commit copiado"; el botón grande copia la versión; Tab pasa de un valor al siguiente y Enter copia.
+    - **Copiar:** "Copiar detalle" deja en el portapapeles de Windows las 4 líneas (`Varen Studio 0.6.6 (dev, latest)`, `Commit: ba86a58 (dirty) · Build: …`, `Electron 44.11.3 · Chromium … · Node … · V8 …`, `Windows 11 Pro 10.0.26300 · x64`; Windows guarda los saltos como CRLF) y dice "Copiado"; un clic en Node copia "24.22.2", el commit copia el hash entero y se anuncia "Commit copiado"; el botón grande copia la versión; Tab pasa de un valor al siguiente y Enter copia.
     - **Acciones** (diálogo de guardar y navegador externo simulados en el proceso principal): "Sitio web" abre zinarix-studio.vercel.app; "Exportar diagnóstico" escribe el archivo con el commit; "Buscar actualizaciones" respondió de verdad "Tienes la versión más reciente (0.6.6)."; "Licencias" y "Novedades" abren sus diálogos.
     - **Búsqueda:** "acerca", "versión", "commit" y "actualizaciones" llevan a la sección, resaltan la fila y dejan el foco en su control. Sin errores de página.
   - **Quedan:** que una persona la recorra con NVDA o Narrador (M.7). Si se abren Novedades o Licencias desde la sección, Ajustes se cierra (hay un solo diálogo a la vez).
 
 - **2026-11-30 · F7.2.2 (`f223f11`):** llegar a "Acerca de" desde todas partes.
-  - **Comando `help.about`** ("Acerca de Zinarix Studio", en `commands.ts`): llama a `goToSetting('about')`, así que abre Ajustes en "Acerca de" y, si Ajustes ya está abierto en otra sección, lo lleva a esa.
-  - **Menú Ayuda → "Acerca de Zinarix Studio"** (`main.ts`): envía `help.about` a la ventana desde la que se usó. Solo sin ninguna ventana abierta (macOS) queda el diálogo nativo, ahora sin el botón "Licencias", que necesitaba una ventana.
+  - **Comando `help.about`** ("Acerca de Varen Studio", en `commands.ts`): llama a `goToSetting('about')`, así que abre Ajustes en "Acerca de" y, si Ajustes ya está abierto en otra sección, lo lleva a esa.
+  - **Menú Ayuda → "Acerca de Varen Studio"** (`main.ts`): envía `help.about` a la ventana desde la que se usó. Solo sin ninguna ventana abierta (macOS) queda el diálogo nativo, ahora sin el botón "Licencias", que necesitaba una ventana.
   - **Barra de estado** (`layout/VersionStatus.tsx`, nuevo, último elemento de la barra de la derecha): con `prefs.showVersionInStatusBar`, "v0.7.0", con " •" (oculto al lector) si el canal no es `stable`. Su nombre es "Versión 0.7.0. Abrir Acerca de", o "Versión 0.7.0, canal Beta. Abrir Acerca de". Al pulsarlo (o con Enter) corre `help.about`. Lee `app.about()` una vez por ventana, y solo con la preferencia encendida.
   - **El interruptor** "Mostrar la versión en la barra de estado" está en "Acerca de", bajo "Copiar detalle". El buscador lo encuentra con "barra de estado" y "status bar".
   - **Textos:** en `aboutStrings.ts` (es/en), como en F7.2.1, con `channelText()` para el nombre del canal.
@@ -1439,7 +1439,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **vitest entero:** pasan 4631 y fallan solo las 3 de siempre (2 de `uiTokens` por `optional-integrations.css`, y PlatformIO en internet).
   - **VA (app compilada, `%TEMP%\zs-f722\va.mjs`, 18 de 18):**
     - **Menú real:** el clic en el elemento del menú de la aplicación (`Menu.getApplicationMenu()`) abre "Acerca de" con Ajustes cerrado y con Ajustes abierto en Apariencia, sin diálogo nativo.
-    - **Paleta:** "Acerca de Zinarix" da "Acerca de Zinarix Studio" y Enter abre la sección.
+    - **Paleta:** "Acerca de Varen" da "Acerca de Varen Studio" y Enter abre la sección.
     - **Barra de estado:** sin la preferencia no hay versión. Con el interruptor aparece "v0.6.6 •" (desde el código el canal es Desarrollo) como último elemento, con el nombre "Versión 0.6.6, canal Desarrollo (desde el código). Abrir Acerca de". Un clic y Enter sobre ella abren "Acerca de". Tras reiniciar sigue ahí y el interruptor sigue encendido; al apagarlo desaparece y, tras otro reinicio, sigue sin estar.
     - **Medición:** con el `inspect()` de `ui-audit.mjs`, "Acerca de" (con el interruptor) y el elemento de la barra dan 0 en los 10 temas al 100 % y al 200 % (1280×800). El elemento cabe en la barra y mide lo mismo que los demás (23 px en una barra de 24 al 100 %, como los otros; `ui-audit` lo acepta por la excepción de espaciado). Sin errores de página.
   - **Quedan:** el caso sin ventanas (diálogo nativo) solo se comprueba en la prueba, porque en Windows la app se cierra al cerrar su última ventana. En alto contraste claro, el `ui/Switch` encendido se ve como una media luna (es de `ui/Switch`, compartido por todas las secciones; no se tocó aquí).
@@ -1680,7 +1680,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **Otros errores:** el clic y la promesa quedan en el registro como `renderer:window:simulated` y `renderer:promise:simulated` sin tirar ninguna zona. El trozo diferido muestra "No se pudo cargar este panel" solo en su hueco y "Reintentar" lo carga. El IPC lento responde en 5009 ms con el botón ocupado, y otra llamada hecha mientras tanto responde al momento. El IPC que falla se dice en la vista. El error y el rechazo de main quedan como `main:uncaughtException:simulated` y `main:unhandledRejection:simulated`, y la app sigue en la misma ventana, sin el diálogo de Electron.
     - **Estados:** el esqueleto, el vacío "Nada que mostrar (simulado)" y el error con `role="alert"` y "Reintentar" salen en el panel lateral; "Reintentar" lo devuelve y el vacío se va solo a los 10 s.
     - **Registro:** la vista "Registro" muestra los 14 ámbitos `…:simulated`, y uno nuevo sale en 115 ms (el criterio pendiente de F7.4.3).
-    - **Toda la app:** confirmación; la barrera raíz con "Zinarix Studio tuvo un error", la versión, "Recargar la ventana" y "Copiar detalle"; `renderer:app:simulated` en el registro; "Recargar la ventana" vuelve a la app.
+    - **Toda la app:** confirmación; la barrera raíz con "Varen Studio tuvo un error", la versión, "Recargar la ventana" y "Copiar detalle"; `renderer:app:simulated` en el registro; "Recargar la ventana" vuelve a la app.
     - **Temas:** 0 en `inspect()` en los 10 temas al 100 % y al 200 % (en la primera vuelta también con el error forzado, el trozo fallido y la barra lateral caída). Los únicos errores de página son los simulados a propósito.
 
 - **2026-11-30 · F7.4.9 (`c9126b0`, `828e66d`):** paquete de diagnóstico, en la vista "Herramientas" del panel de desarrollador (grupo "Paquete de diagnóstico", antes de "Simular errores").
@@ -1701,7 +1701,7 @@ Al cerrar cada fase, muéstrale al usuario un resumen corto (tareas hechas, bloq
     - **`test/ui/bundleDialog.test.tsx`** (7, nuevo) y **`test/ui/bundleTab.test.ts`** (3, nuevo): las casillas y el tamaño; desmarcar vuelve a medir; sin secciones; "Ver contenido"; cancelar y guardar; fallo al medir con "Reintentar" y fallo al guardar; y la pestaña (abre, refresca, no abre con el modo apagado, no se guarda con la sesión).
     - **vitest entero:** pasan 4898 y fallan 3: las 2 de siempre de `uiTokens` y `pluginStore.test.ts` (catálogo de plugins firmado), que con su código y `catalog/plugins.json` es trabajo sin commit de otra sesión. PlatformIO pasó esta vez.
   - **VA (app compilada, `%TEMP%\zs-f749\va.mjs`, 28 de 28):**
-    - **Modo apagado:** `dev:exportBundle` rechaza con "dev mode is off", y "Exportar diagnóstico" sigue dando el `.txt` de siempre (`app: Zinarix Studio …`, `--- log ---`) en `zinarix-diagnostico-<fecha>.txt`.
+    - **Modo apagado:** `dev:exportBundle` rechaza con "dev mode is off", y "Exportar diagnóstico" sigue dando el `.txt` de siempre (`app: Varen Studio …`, `--- log ---`) en `zinarix-diagnostico-<fecha>.txt`.
     - **Preparación:** una llave falsa guardada de verdad para mistral (en el almacén cifrado; sin forma conocida), una llave con forma de OpenAI pegada en `fontFamily`, un atajo propio, dos líneas crudas en `main.log` con las dos llaves, una ruta del proyecto, un correo y una ruta de la carpeta personal, un archivo del proyecto con una marca y una conversación real con Ollama (`qwen2.5:1.5b`).
     - **Diálogo:** las 9 casillas y "Incluir atajos" marcadas, "Tamaño: 6,3 KB" y lo que nunca lleva; sin "Registro" baja a 5,8 KB; sin "Preferencias" se desactiva "Incluir atajos"; sin secciones no se puede guardar ni ver; Esc lo cierra.
     - **"Ver contenido":** la pestaña "zinarix-diagnostico.json" con el JSON; escribir no cambia nada y sale el aviso en español; se anuncia.
@@ -4380,7 +4380,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
   4. Botón "Copiar detalle" (`CopyButton`): copia el texto de `formatAbout(info)`, con este formato exacto:
 
      ```text
-     Zinarix Studio 0.7.0 (stable, latest)
+     Varen Studio 0.7.0 (stable, latest)
      Commit: c63f004 · Build: 2026-11-25T18:04:11Z
      Electron 44.11.3 · Chromium 140.0.0.0 · Node 24.7.0 · V8 14.0.0
      Windows 11 Pro 10.0.26300 · x64
@@ -4404,7 +4404,7 @@ Una sección "Acerca de" con el detalle completo de la versión, copiable con un
 - **Depende de:** F7.2.1, F3.1.6
 - **Archivos:** `main/main.ts` (elemento de menú "Acerca de", 5770–5782), `commands.ts`, `layout/StatusBar.tsx`, `i18n.ts`
 - **Pasos:**
-  1. Comando `help.about` ("Acerca de Zinarix Studio") que abre Ajustes en la sección "Acerca de".
+  1. Comando `help.about` ("Acerca de Varen Studio") que abre Ajustes en la sección "Acerca de".
   2. El elemento de menú Ayuda → "Acerca de" envía ese comando en lugar de abrir el diálogo nativo. Si no hay ninguna ventana abierta, conserva el diálogo nativo.
   3. Barra de estado: con `prefs.showVersionInStatusBar`, un elemento "v0.7.0" al final (con un punto si el canal no es `stable`); al pulsarlo abre "Acerca de". El interruptor de esta preferencia va en la sección "Acerca de".
 - **Aceptación:**

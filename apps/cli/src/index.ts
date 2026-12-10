@@ -36,7 +36,7 @@ const VERSION = (createRequire(import.meta.url)('../package.json') as { version:
 export function buildProgram(): Command {
   const program = new Command()
     .name('omni')
-    .description('Zinarix Studio CLI — cualquier modelo de cualquier proveedor desde la terminal')
+    .description('Varen Studio CLI — cualquier modelo de cualquier proveedor desde la terminal')
     .version(VERSION)
     .option('--lang <es|en>', 'idioma de la interfaz')
     .hook('preAction', (cmd) => {

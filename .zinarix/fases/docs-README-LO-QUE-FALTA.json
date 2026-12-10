@@ -1,6 +1,6 @@
 {
   "source": "docs/README-LO-QUE-FALTA.md",
-  "title": "Plan: lo que le falta a Zinarix Studio",
+  "title": "Plan: lo que le falta a Varen Studio",
   "phases": [
     {
       "id": "1",
@@ -152,7 +152,7 @@
           "title": "0C.6 CadQuery y Bambu (7)",
           "detail": "main/cad: motor CadQuery (python) junto a OpenSCAD, y envío a Bambu (LAN o Bambu Studio CLI) en el flujo del slicer. Pruebas test/cad-cadquery.test.ts.",
           "status": "done",
-          "summary": "CadQuery funciona junto a OpenSCAD y Zinarix manda trabajos a impresoras Bambu Lab por la red local; lo prueban test/cad-cadquery.test.ts (22/22, con CadQuery 2.8 real y una Bambu simulada) y Playwright en la app (31/31). Los 3 fallos que causé en la suite ya están corregidos."
+          "summary": "CadQuery funciona junto a OpenSCAD y Varen manda trabajos a impresoras Bambu Lab por la red local; lo prueban test/cad-cadquery.test.ts (22/22, con CadQuery 2.8 real y una Bambu simulada) y Playwright en la app (31/31). Los 3 fallos que causé en la suite ya están corregidos."
         }
       ]
     },
@@ -396,8 +396,8 @@
     },
     {
       "id": "7",
-      "title": "Fase 4A: MCP completo y Zinarix como servidor MCP",
-      "goal": "Que funcionen los MCP de hoy (OAuth) y que otros agentes usen las herramientas de Zinarix.",
+      "title": "Fase 4A: MCP completo y Varen como servidor MCP",
+      "goal": "Que funcionen los MCP de hoy (OAuth) y que otros agentes usen las herramientas de Varen.",
       "subphases": [
         {
           "id": "7.1",
@@ -430,14 +430,14 @@
         {
           "id": "7.5",
           "title": "4.2a Servidor MCP por stdio ('omni mcp')",
-          "detail": "apps/cli: 'omni mcp' expone una lista blanca de herramientas de Zinarix (navegador, video, CAD, Godot, Blender, Docker, búsqueda, correo) y la app hace de puente con aprobación por approvalPolicy. Prueba con un cliente MCP del SDK.",
+          "detail": "apps/cli: 'omni mcp' expone una lista blanca de herramientas de Varen (navegador, video, CAD, Godot, Blender, Docker, búsqueda, correo) y la app hace de puente con aprobación por approvalPolicy. Prueba con un cliente MCP del SDK.",
           "status": "done",
-          "summary": "omni mcp es un servidor MCP por stdio que, con el ajuste «Exponer Zinarix por MCP», da a otros agentes una lista blanca de herramientas de Zinarix (navegador, video, CAD, Godot, Blender, Docker, búsqueda y correo) que la app corre con su política de aprobación y aprueba en el tablero Agentes; lo prueban mcpServe.test.ts (12/12, con el cliente del SDK oficial) y mcp-serve-smoke.mjs en la app real (20/20)."
+          "summary": "omni mcp es un servidor MCP por stdio que, con el ajuste «Exponer Varen por MCP», da a otros agentes una lista blanca de herramientas de Varen (navegador, video, CAD, Godot, Blender, Docker, búsqueda y correo) que la app corre con su política de aprobación y aprueba en el tablero Agentes; lo prueban mcpServe.test.ts (12/12, con el cliente del SDK oficial) y mcp-serve-smoke.mjs en la app real (20/20)."
         },
         {
           "id": "7.6",
           "title": "4.2b Servidor MCP por HTTP local con token",
-          "detail": "Ajuste 'Exponer Zinarix por MCP' (HTTP en localhost con token) y lista blanca editable. Prueba: sin token da 401 y con token lista las herramientas.",
+          "detail": "Ajuste 'Exponer Varen por MCP' (HTTP en localhost con token) y lista blanca editable. Prueba: sin token da 401 y con token lista las herramientas.",
           "status": "done",
           "summary": "Nuevo servidor MCP por HTTP local con token (http://127.0.0.1:47821/mcp, ajuste «También por HTTP local con token»): sin token da 401 y con token lista las herramientas, con la misma aprobación en el tablero Agentes y una lista blanca editable para stdio y HTTP; lo prueban mcpHttp.test.ts (14/14, con el cliente HTTP del SDK oficial) y mcp-http-smoke.mjs en la app real (23/23)."
         }
@@ -453,7 +453,7 @@
           "title": "4.3a Formato de plugin",
           "detail": "main/plugins.ts: carpeta o .zip con skills, comandos, hooks, subagentes y MCP, compatible con plugins de Claude Code y Powers de Kiro donde se pueda. Prueba de carga de un plugin de ejemplo.",
           "status": "done",
-          "summary": "Nuevo main/plugins.ts: plugins desde una carpeta o un .zip (formato Zinarix, plugins de Claude Code y Powers de Kiro) que agregan skills, comandos «/», hooks (con aprobación), subagentes y servidores MCP, con «Ajustes → Plugins» para instalar, activar y quitar; lo prueban plugins.test.ts (15/15, con plugins de ejemplo) y plugins-smoke.mjs en la app real (19/19)."
+          "summary": "Nuevo main/plugins.ts: plugins desde una carpeta o un .zip (formato Varen, plugins de Claude Code y Powers de Kiro) que agregan skills, comandos «/», hooks (con aprobación), subagentes y servidores MCP, con «Ajustes → Plugins» para instalar, activar y quitar; lo prueban plugins.test.ts (15/15, con plugins de ejemplo) y plugins-smoke.mjs en la app real (19/19)."
         },
         {
           "id": "8.2",
@@ -481,7 +481,7 @@
           "title": "4.4b Registro de agentes ACP en la tienda",
           "detail": "Entradas ACP en el catálogo para instalar desde la tienda. Prueba de instalación simulada.",
           "status": "done",
-          "summary": "La tienda de plugins ahora instala 13 agentes ACP del catálogo firmado (npm o binario con SHA-256, cada uno en su propia carpeta de Zinarix) con revisión, «Usar», «Quitar» y actualizaciones; lo prueban acpStore.test.ts (9/9, instalación simulada con sesiones ACP reales) y el smoke en la app real (16/16, con Codex y goose instalados de verdad)."
+          "summary": "La tienda de plugins ahora instala 13 agentes ACP del catálogo firmado (npm o binario con SHA-256, cada uno en su propia carpeta de Varen) con revisión, «Usar», «Quitar» y actualizaciones; lo prueban acpStore.test.ts (9/9, instalación simulada con sesiones ACP reales) y el smoke en la app real (16/16, con Codex y goose instalados de verdad)."
         },
         {
           "id": "8.6",
@@ -614,7 +614,7 @@
       "subphases": [
         {
           "id": "11.1",
-          "title": "6.1a Zinarix Review como GitHub App",
+          "title": "6.1a Varen Review como GitHub App",
           "detail": "Servicio en website/api (o packages/server) que recibe webhooks de PR, revisa con main/review.ts compartido y comenta en líneas con un resumen. Prueba con webhooks simulados.",
           "status": "pending"
         },
@@ -919,7 +919,7 @@
         {
           "id": "15.10",
           "title": "10.5 Oficina",
-          "detail": "Leer, editar y generar Excel, Word y PowerPoint con la IA dentro de Zinarix (exceljs, docx, pptxgenjs). Los complementos de Office se dejan documentados para después. Pruebas de ida y vuelta de archivos.",
+          "detail": "Leer, editar y generar Excel, Word y PowerPoint con la IA dentro de Varen (exceljs, docx, pptxgenjs). Los complementos de Office se dejan documentados para después. Pruebas de ida y vuelta de archivos.",
           "status": "pending"
         }
       ]
@@ -1005,7 +1005,7 @@
         {
           "id": "17.4",
           "title": "12.4 Página de comparación",
-          "detail": "website: Zinarix frente a Cursor, Windsurf, Copilot, Lovable y LM Studio con la tabla del documento. Captura con scripts/site-shots.mjs.",
+          "detail": "website: Varen frente a Cursor, Windsurf, Copilot, Lovable y LM Studio con la tabla del documento. Captura con scripts/site-shots.mjs.",
           "status": "pending"
         },
         {

@@ -147,7 +147,7 @@ describe('third-party notices (Fase 20)', () => {
     const b = fakePkg(base, { name: 'b', version: '1.0.0', license: 'MIT' }, { LICENSE: same });
     const pkgs = n.collect([a, b]);
     const md = n.renderMarkdown(pkgs, [], '9.9.9');
-    expect(md).toContain('# Third-party notices — Zinarix Studio 9.9.9');
+    expect(md).toContain('# Third-party notices — Varen Studio 9.9.9');
     expect(md).toContain('| a | 1.0.0 | MIT |');
     expect(md).toContain('### a@1.0.0, b@1.0.0');
     expect(md.split('Copyright (c) Same Author')).toHaveLength(2);

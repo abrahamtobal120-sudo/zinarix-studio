@@ -227,7 +227,7 @@ export function PhoneSection() {
 }
 
 /**
- * The Android app of the remote. This Zinarix ships it: a QR to download it from this computer
+ * The Android app of the remote. This Varen ships it: a QR to download it from this computer
  * (same Wi-Fi, while the remote is on) and a button to save the .apk. Builds without it fall
  * back to the latest one on GitHub.
  */

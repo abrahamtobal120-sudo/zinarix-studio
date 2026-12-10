@@ -220,9 +220,9 @@ const es = {
   computerPill: 'Compu',
   computerPillOn: 'Controla la compu',
   computerPillTitle:
-    'Controlar la compu: la IA ve tu pantalla y usa el mouse y el teclado en cualquier programa, sin pedir permiso en cada paso. Mientras trabaja, Zinarix se minimiza y arriba aparece una barra con «Detener». Necesita un modelo que vea imágenes.',
+    'Controlar la compu: la IA ve tu pantalla y usa el mouse y el teclado en cualquier programa, sin pedir permiso en cada paso. Mientras trabaja, Varen se minimiza y arriba aparece una barra con «Detener». Necesita un modelo que vea imágenes.',
   computerConfirm:
-    'Con «Controlar la compu», la IA ve tu pantalla y usa tu mouse y teclado en cualquier programa sin pedirte permiso en cada paso (los atajos delicados sí se preguntan).\n\nMientras trabaja, Zinarix se minimiza y arriba aparece una barra con «Detener». También puedes pararla moviendo el mouse a la esquina de arriba a la izquierda.\n\nNo la dejes sola con correos, bancos o datos privados abiertos. Se apaga sola al cerrar Zinarix.',
+    'Con «Controlar la compu», la IA ve tu pantalla y usa tu mouse y teclado en cualquier programa sin pedirte permiso en cada paso (los atajos delicados sí se preguntan).\n\nMientras trabaja, Varen se minimiza y arriba aparece una barra con «Detener». También puedes pararla moviendo el mouse a la esquina de arriba a la izquierda.\n\nNo la dejes sola con correos, bancos o datos privados abiertos. Se apaga sola al cerrar Varen.',
   computerConfirmOk: 'Darle el control',
   computerOnToast: 'Control de la compu encendido en este chat',
   computerOffToast: 'Control de la compu apagado: vuelve a pedir permiso',
@@ -234,7 +234,7 @@ const es = {
   chatAttach: 'Adjuntar archivo del proyecto (@)',
   chatAddMenu: 'Agregar contexto y opciones (archivo, imagen, razonar, compu, reglas…)',
   mcpHint:
-    'Conecta servidores MCP (Slack, Figma, bases de datos, GitHub…) para que el agente de Zinarix use sus herramientas. Mismo formato que Cursor y Claude Desktop. Cada uso de una herramienta te pide permiso, salvo las que permitas o bloquees en «Herramientas».',
+    'Conecta servidores MCP (Slack, Figma, bases de datos, GitHub…) para que el agente de Varen use sus herramientas. Mismo formato que Cursor y Claude Desktop. Cada uso de una herramienta te pide permiso, salvo las que permitas o bloquees en «Herramientas».',
   mcpSaved: 'Configuración MCP guardada',
   mcpConnected: 'conectado · {n} herramientas',
   mcpResourcesN: ' · {n} recursos',
@@ -244,7 +244,7 @@ const es = {
   mcpConnecting: 'conectando…',
   mcpProjectFile: 'Este proyecto trae servidores MCP:',
   mcpProjectWarn:
-    'No se usan hasta que confíes en el archivo: un archivo MCP puede hacer que Zinarix ejecute programas en tu PC. Si el archivo cambia, se vuelve a pedir.',
+    'No se usan hasta que confíes en el archivo: un archivo MCP puede hacer que Varen ejecute programas en tu PC. Si el archivo cambia, se vuelve a pedir.',
   mcpTrust: 'Confiar y conectar',
   mcpUntrust: 'Dejar de confiar',
   mcpNone: 'No hay servidores MCP. Pulsa «Editar mcp.json» para añadir uno.',
@@ -256,7 +256,7 @@ const es = {
   mcpEdit: 'Editar mcp.json',
   mcpExample: 'Ejemplo',
   mcpSecretsNote:
-    'Se guarda en la carpeta de datos de Zinarix (mcp.json). Los tokens que pongas en "env" o "headers" se ocultan en el chat y los registros, pero el archivo es texto plano: no lo compartas.',
+    'Se guarda en la carpeta de datos de Varen (mcp.json). Los tokens que pongas en "env" o "headers" se ocultan en el chat y los registros, pero el archivo es texto plano: no lo compartas.',
   chatAttachImage: 'Adjuntar imagen (también puedes pegarla con Ctrl+V o arrastrarla)',
   chatDropImage: 'Suelta para adjuntar la imagen',
   chatImagesMax: 'Máximo {n} imágenes por mensaje',
@@ -329,7 +329,7 @@ const es = {
   saved: 'Guardado',
   unsavedSwitch: 'Hay {n} archivo(s) sin guardar. ¿Cambiar de carpeta y perder esos cambios?',
   panelCrash: 'Esta parte de la app tuvo un error',
-  appCrash: 'Zinarix Studio tuvo un error',
+  appCrash: 'Varen Studio tuvo un error',
   panelCrashHint: 'El resto de la app sigue funcionando. El error quedó guardado en el registro.',
   panelRetry: 'Reintentar',
   panelReload: 'Recargar la ventana',
@@ -366,7 +366,7 @@ const es = {
   copyRelPath: 'Copiar ruta relativa',
   revealInFolder: 'Mostrar en la carpeta',
   phoneTitle: 'Celular',
-  phoneAppTitle: 'App para Android: Zinarix Remote',
+  phoneAppTitle: 'App para Android: Varen Remote',
   phoneAppHint:
     'El mismo panel como app: avisos aunque el celular esté bloqueado, dictado por voz, la pantalla encendida mientras la IA trabaja y el QR de arriba se abre directo en ella.',
   phoneAppSteps:
@@ -380,12 +380,12 @@ const es = {
   phoneOff: 'Apagado',
   phoneLan: 'Misma red Wi-Fi',
   phoneScanLan:
-    'Con el celular en la misma red Wi-Fi, pega este enlace en la app Zinarix Remote (o compártelo con ella). Lleva la huella del certificado de esta computadora: la app no acepta otro.',
+    'Con el celular en la misma red Wi-Fi, pega este enlace en la app Varen Remote (o compártelo con ella). Lleva la huella del certificado de esta computadora: la app no acepta otro.',
   phoneScanRemote: 'Escanea el código con la cámara del celular o envíate este enlace:',
   phoneRemoteOn: 'Activar acceso desde cualquier lugar',
   phoneRemoteOff: 'Desactivar acceso desde cualquier lugar',
   phoneLanSame:
-    'Este enlace no cambia: tus celulares siguen conectados aunque cierres y abras Zinarix.',
+    'Este enlace no cambia: tus celulares siguen conectados aunque cierres y abras Varen.',
   phoneDevices: 'Celulares conectados',
   phoneAllowTitle: 'Lo que el celular puede usar',
   phoneAllowHint:
@@ -397,7 +397,7 @@ const es = {
     'Ver y escribir en tus terminales y abrir otras. Lo que escribas se ejecuta en esta computadora.',
   phoneAllowGit: 'Git',
   phoneAllowGitHint: 'Cambios, diferencias, commit, pull y push del proyecto.',
-  phoneAllowConfig: 'Configuración de Zinarix',
+  phoneAllowConfig: 'Configuración de Varen',
   phoneAllowConfigHint:
     'Modelos por tarea, solo local, tema, editor y presupuestos (no las claves de API).',
   phoneNoDevices: 'Todavía no hay celulares conectados.',
@@ -409,7 +409,7 @@ const es = {
   phoneNow: 'ahora',
   phoneAgo: 'hace {n}',
   phoneViaNet: 'por internet',
-  phoneAuto: 'Se enciende solo al abrir Zinarix',
+  phoneAuto: 'Se enciende solo al abrir Varen',
   phoneFixedTitle: 'Enlace fijo de internet',
   phoneFixedHint:
     'El enlace gratuito puede cambiar al reiniciar. Para que sea siempre el mismo: en tu cuenta de Cloudflare crea un túnel (Zero Trust → Networks → Tunnels), agrega un dominio tuyo que apunte a http://localhost:47390 y pega aquí el dominio y el token.',
@@ -421,13 +421,13 @@ const es = {
   phoneRandomNote:
     'Tus celulares siguen emparejados, pero este enlace gratuito puede cambiar al reiniciar. Configura un enlace fijo abajo para que nunca cambie.',
   phonePermanentNote:
-    'Este enlace es permanente: guárdalo en el celular y funcionará siempre, aunque reinicies Zinarix o la computadora. Se apoya en un gist privado de tu GitHub (no lo borres).',
+    'Este enlace es permanente: guárdalo en el celular y funcionará siempre, aunque reinicies Varen o la computadora. Se apoya en un gist privado de tu GitHub (no lo borres).',
   phoneRemoteStarting: 'Conectando…',
   phoneHint:
-    'Controla Zinarix desde tu celular: ve los chats, escribe mensajes, aprueba o rechaza lo que pide el agente y detén respuestas. En la misma red Wi-Fi, o desde cualquier lugar si activas el acceso a distancia.',
+    'Controla Varen desde tu celular: ve los chats, escribe mensajes, aprueba o rechaza lo que pide el agente y detén respuestas. En la misma red Wi-Fi, o desde cualquier lugar si activas el acceso a distancia.',
   phoneEnable: 'Permitir control desde el celular',
   phoneEnableHint:
-    'Deja la computadora encendida, con Internet y Zinarix abierto. En el dispositivo emparejado, abre Proyectos para ver las carpetas que ya usaste en la computadora.',
+    'Deja la computadora encendida, con Internet y Varen abierto. En el dispositivo emparejado, abre Proyectos para ver las carpetas que ya usaste en la computadora.',
   phoneStep1: 'Conecta el celular a la misma red Wi-Fi.',
   phoneStep2: 'Abre esta dirección en el navegador del celular:',
   phoneStep3: 'Escribe este PIN:',
@@ -439,7 +439,7 @@ const es = {
   phoneCertFp: 'Huella del certificado: {fp}',
   phoneSecurityTitle: 'Cifrado en la red local',
   phoneSecurityHint:
-    'En la red local la app Zinarix Remote se conecta por HTTPS con un certificado propio de esta computadora, fijado al emparejar. El navegador del celular usa el enlace de "Acceso desde cualquier lugar".',
+    'En la red local la app Varen Remote se conecta por HTTPS con un certificado propio de esta computadora, fijado al emparejar. El navegador del celular usa el enlace de "Acceso desde cualquier lugar".',
   phoneLanBrowser: 'Permitir navegador en la red local sin cifrar (no recomendado)',
   phoneLanBrowserHint:
     'El modo anterior: cualquiera en la misma Wi-Fi puede leer los chats, copiar la sesión del celular o cambiar la página.',
@@ -450,7 +450,7 @@ const es = {
   phoneRegenCertConfirm:
     '¿Regenerar el certificado? Se desconectan todos los celulares y cambia el enlace de internet.',
   phoneRegenCertDone: 'Certificado nuevo. Vuelve a emparejar los celulares.',
-  phonePaired: 'Celular conectado a Zinarix',
+  phonePaired: 'Celular conectado a Varen',
   phoneRemote: 'Acceso desde cualquier lugar',
   phoneRemoteHint:
     'Abre tus proyectos y chats desde otro navegador, incluso fuera de casa. El enlace HTTPS de Cloudflare se crea sin abrir puertos ni crear cuentas.',
@@ -460,14 +460,14 @@ const es = {
     'El enlace incluye una clave secreta: no lo compartas. Cambia cada vez que lo activas y deja de funcionar al apagarlo.',
   waControlOff: 'Control desde WhatsApp apagado',
   waStop: 'Dejar de escuchar',
-  waNeedsRemote: 'Zinarix no está conectado: pulsa "Conectar Zinarix"',
-  waListening: 'Zinarix escucha "{name}"',
+  waNeedsRemote: 'Varen no está conectado: pulsa "Conectar Varen"',
+  waListening: 'Varen escucha "{name}"',
   waPending: '{n} respuesta(s) por enviar',
   waLoading: 'Cargando WhatsApp Web…',
   waScan: 'Escanea el código QR con tu celular para entrar a WhatsApp',
   waTest: 'Enviar prueba',
   waPanel: 'Control',
-  waTitle: 'Controlar Zinarix por WhatsApp',
+  waTitle: 'Controlar Varen por WhatsApp',
   waOn: 'Activo',
   waStep1: 'WhatsApp vinculado',
   waStep1Hint: 'En tu celular: WhatsApp → Dispositivos vinculados → Vincular, y escanea el QR.',
@@ -476,21 +476,21 @@ const es = {
   waOpenFirst: 'Abre un chat primero',
   waThisChat: 'este chat',
   waUseNamed: '+ Permitir "{name}"',
-  waStep3: 'Zinarix conectado',
-  waStep3Hint: 'Zinarix no está conectado',
-  waConnect: 'Conectar Zinarix',
+  waStep3: 'Varen conectado',
+  waStep3Hint: 'Varen no está conectado',
+  waConnect: 'Conectar Varen',
   waOthersHint:
     'Por cada chat eliges de quién son las órdenes (al permitirlo, solo las tuyas). Da el control a otra persona solo si confías en ella: podrá pedirle a la IA cualquier cosa en tu computadora. Lo que pide permiso solo se aprueba desde la computadora, tu celular vinculado o tus propios mensajes, nunca con un "si" de esa persona.',
   waCommandsTitle: 'Qué le puedes mandar',
   waCmdRepos: 'lista tus repositorios',
   waCmdPull: 'git pull del repo 2',
-  waCmdOpen: 'abre el repo 2 en Zinarix',
+  waCmdOpen: 'abre el repo 2 en Varen',
   waCmdStop: 'detiene la respuesta',
   waCmdNew: 'empieza un chat nuevo',
   waCmdChats: 'chats abiertos (/chat 2 cambia)',
   waFreeText:
-    'Cualquier otro texto se lo pasa a la IA. Cuando pida permiso, contesta "si" o "no". Las respuestas llevan [Zinarix] al inicio.',
-  waListeningMany: 'Zinarix escucha {n} chats',
+    'Cualquier otro texto se lo pasa a la IA. Cuando pida permiso, contesta "si" o "no". Las respuestas llevan [Varen] al inicio.',
+  waListeningMany: 'Varen escucha {n} chats',
   waReadyHint:
     'Lo que te escriban en los chats permitidos le llega a la IA, y la respuesta vuelve al mismo chat.',
   waIntro: 'Abre un chat, permítelo y enciende el interruptor.',
@@ -508,7 +508,7 @@ const es = {
   waNoActivity: 'Todavía no llega ningún mensaje.',
   botsTitle: 'Telegram y Discord',
   botsHint:
-    'Controla Zinarix escribiéndole a un bot: la IA te responde en el chat, apruebas lo que pide y haces /repos, /pull o /abrir desde cualquier lugar. Usan las APIs oficiales (no hay riesgo de bloqueo) y no necesitan el acceso desde cualquier lugar. Funcionan mientras el control desde el celular esté activo.',
+    'Controla Varen escribiéndole a un bot: la IA te responde en el chat, apruebas lo que pide y haces /repos, /pull o /abrir desde cualquier lugar. Usan las APIs oficiales (no hay riesgo de bloqueo) y no necesitan el acceso desde cualquier lugar. Funcionan mientras el control desde el celular esté activo.',
   botTelegramSteps:
     'En Telegram abre @BotFather, escribe /newbot, ponle nombre y copia el token que te da. Pégalo aquí:',
   botDiscordSteps:
@@ -573,7 +573,7 @@ const es = {
   provConnectedOne: '1 conectado',
   providersApi: 'Proveedores de API',
   cliHint:
-    'Agente de terminal: Zinarix ejecuta el programa instalado en tu equipo con tu propia sesión o suscripción (no necesita API key; inicia sesión una vez en la terminal). En el chat solo responde; con Agente trabaja en la carpeta abierta con sus propias herramientas.',
+    'Agente de terminal: Varen ejecuta el programa instalado en tu equipo con tu propia sesión o suscripción (no necesita API key; inicia sesión una vez en la terminal). En el chat solo responde; con Agente trabaja en la carpeta abierta con sus propias herramientas.',
   cliModeSaved: 'Modo guardado: {mode}. Se aplica en tu próximo mensaje con Agente.',
   cliModeRead: 'read — solo responde, no cambia nada',
   cliModeEdit: 'edit — puede editar archivos del proyecto, no ejecuta comandos (recomendado)',
@@ -595,7 +595,7 @@ const es = {
   reject: 'Rechazar',
   generating: 'Generando…',
   selectFirst: 'Selecciona código primero.',
-  welcomeTitle: 'Zinarix Studio',
+  welcomeTitle: 'Varen Studio',
   welcomeSub: 'Editor de código con cualquier modelo de IA',
   startupSettings: 'Cargando configuración…',
   startupWorkspace: 'Preparando el área de trabajo…',
@@ -609,9 +609,9 @@ const es = {
   shortcuts: 'Atajos de teclado',
   licensesTitle: 'Licencias',
   licensesApp:
-    'Zinarix Studio es software libre con licencia GNU GPL versión 3 o posterior. Puedes copiarlo, modificarlo y compartirlo bajo esa licencia, sin ninguna garantía. Código fuente: https://github.com/abrahamtobal120-sudo/zinarix-studio',
+    'Varen Studio es software propietario de código cerrado. © 2026 Abraham Tobal (Varen Studio). Todos los derechos reservados: no se permite copiarlo, modificarlo ni distribuirlo sin permiso. Se entrega sin ninguna garantía. Los componentes de terceros conservan sus propias licencias (abajo).',
   licensesFfmpeg:
-    'Zinarix Studio incluye ffmpeg y ffprobe del proyecto FFmpeg como programas aparte, en la carpeta resources/ffmpeg. También tienen licencia GNU GPL versión 3 o posterior.',
+    'Varen Studio incluye ffmpeg y ffprobe del proyecto FFmpeg como programas aparte, en la carpeta resources/ffmpeg. Ellos tienen licencia GNU GPL versión 3 o posterior.',
   licensesFfmpegSource: 'Código fuente de cada compilación (FFMPEG-SOURCE.txt)',
   licensesGpl: 'Texto de la licencia GPL v3 (COPYING.GPLv3.txt)',
   lightTheme: 'Tema claro',
@@ -784,7 +784,7 @@ const es = {
   provAddLike: 'Igual que {name}',
   provAddArgs: 'Argumentos extra (opcional, separados por espacio)',
   provAddCliHint:
-    'Zinarix ejecuta el programa en la carpeta abierta, le pasa tu mensaje y muestra lo que responde. Elige el formato de un CLI conocido si es una variante o un fork; si no, usa Genérico.',
+    'Varen ejecuta el programa en la carpeta abierta, le pasa tu mensaje y muestra lo que responde. Elige el formato de un CLI conocido si es una variante o un fork; si no, usa Genérico.',
   provAddSave: 'Agregar y probar',
   provAddCancel: 'Cancelar',
   provDelete: 'Eliminar proveedor',
@@ -1087,7 +1087,7 @@ const es = {
     'En los modos agente y auto, un segundo modelo lee el plan y el diff antes de que el agente termine y lista problemas; el agente los corrige o explica por qué no. En acceso total siempre se revisa.',
   criticModel: 'Modelo revisor',
   criticModelHint:
-    'proveedor/modelo. Vacío: Zinarix elige uno de otra marca o más barato que el del agente.',
+    'proveedor/modelo. Vacío: Varen elige uno de otra marca o más barato que el del agente.',
   criticModelAuto: 'Elegir solo',
   criticModelBad: 'Escribe el modelo como proveedor/modelo, o déjalo vacío.',
   riskJudgeToggle: 'Clasificar comandos con un modelo local',
@@ -1331,7 +1331,7 @@ const es = {
   gcNoProjects: 'Sin proyectos',
   gcOpenLink: 'Abrir enlace',
   gcLogs: 'Registros',
-  gcPreparing: 'Activando las APIs que usa Zinarix en este proyecto…',
+  gcPreparing: 'Activando las APIs que usa Varen en este proyecto…',
   gcAutoOn: 'Se activaron {n} APIs en este proyecto. Pueden tardar un minuto en responder.',
   gcAutoFail:
     'No se pudieron activar las APIs solas (tu cuenta necesita rol de Editor o Propietario): {msg}',
@@ -2014,7 +2014,7 @@ const es = {
   mlConnect: 'Conectar',
   mlConnected: 'Correo conectado: {email}',
   mlLogout: 'Desconectar',
-  mlLogoutConfirm: '¿Desconectar {email} de Zinarix Studio? Se borra su contraseña guardada.',
+  mlLogoutConfirm: '¿Desconectar {email} de Varen Studio? Se borra su contraseña guardada.',
   mlSearch: 'Buscar remitente o asunto',
   mlEmpty: 'No hay correos.',
   mlMore: 'Cargar más',
@@ -2183,7 +2183,7 @@ const es = {
   notNow: 'Ahora no',
   planTitle: 'Plan y licencia',
   planOwner: 'Pro + AI (dueño)',
-  planAiRow: 'Zinarix AI: IAs incluidas, sin cuentas ni llaves',
+  planAiRow: 'Varen AI: IAs incluidas, sin cuentas ni llaves',
   planCode: 'activado con código',
   planTrialDays: 'Prueba Pro · {n} días',
   planOpen: 'Gratis · todo incluido',
@@ -2201,17 +2201,17 @@ const es = {
   planTrialUntil: 'tu prueba termina el {date}',
   planFreeHint: 'plan gratis',
   planOpenBody:
-    'Por ahora Zinarix Studio es gratis y con todo incluido: chats en paralelo, varias ventanas y todos los agentes.',
-  planBuy: 'Comprar Zinarix Pro',
+    'Por ahora Varen Studio es gratis y con todo incluido: chats en paralelo, varias ventanas y todos los agentes.',
+  planBuy: 'Comprar Varen Pro',
   planBuyHint: 'Recibes tu clave al instante después de pagar.',
   planRemove: 'Quitar licencia',
-  upChats: 'Más de {n} chats a la vez es de Zinarix Pro',
-  upSplit: 'Ver dos chats a la par es de Zinarix Pro',
-  upWindows: 'Varias ventanas es de Zinarix Pro',
+  upChats: 'Más de {n} chats a la vez es de Varen Pro',
+  upSplit: 'Ver dos chats a la par es de Varen Pro',
+  upWindows: 'Varias ventanas es de Varen Pro',
   upBody:
     'Tus agentes y todo lo demás siguen igual. Pro te deja tener más IAs trabajando al mismo tiempo.',
   planHaveKey: 'Ya tengo una clave',
-  onbWelcome: 'Bienvenido a Zinarix Studio',
+  onbWelcome: 'Bienvenido a Varen Studio',
   onbLead:
     'Todas las IAs en un solo editor: chatea, programa y deja que trabajen al mismo tiempo, con tu permiso en cada paso.',
   onbPill1: 'Chats en paralelo',
@@ -2228,7 +2228,7 @@ const es = {
   onbCliHint: 'Claude Code, Codex, Gemini CLI con tu cuenta',
   onbKey: 'Llave de API',
   onbKeyHint: 'OpenAI, Anthropic, Google, OpenRouter y 60+ más',
-  onbTrial: 'Tienes {n} días de Zinarix Pro gratis',
+  onbTrial: 'Tienes {n} días de Varen Pro gratis',
   onbFreeAll: 'Todo incluido, gratis',
   onbTrialLead: 'Pruébalo todo. Después sigues gratis o pasas a Pro.',
   onbDone: 'Algunos atajos para empezar',
@@ -2250,7 +2250,7 @@ const es = {
     'En modo agente, una IA puede pedirle ayuda a otra. Tú apruebas la delegación y cada acción.',
   newHandoff: 'Pasar a otra IA',
   newHandoffBody: 'Debajo de cada respuesta: elige otra IA y continúa ahí, en un chat nuevo.',
-  newsTitle: 'Novedades de Zinarix Studio {v}',
+  newsTitle: 'Novedades de Varen Studio {v}',
   newsOk: 'Entendido',
   newsMenu: 'Novedades de esta versión',
   updReady: 'La versión {v} está lista.',
@@ -2270,7 +2270,7 @@ const es = {
   goalErrOption: 'No entendí una opción de /meta.',
   untilTests: 'Hasta que pasen las pruebas',
   untilTestsTitle:
-    'El agente trabaja y Zinarix corre las pruebas del proyecto (panel Pruebas) cada vez que termina, hasta que pasen todas o llegue al límite (5 vueltas, US$2, 30 min). Lo que escribas en la caja va como instrucción.',
+    'El agente trabaja y Varen corre las pruebas del proyecto (panel Pruebas) cada vez que termina, hasta que pasen todas o llegue al límite (5 vueltas, US$2, 30 min). Lo que escribas en la caja va como instrucción.',
   untilTestsCondition: 'que pasen todas las pruebas del proyecto',
   setMemories: 'Memorias',
   memHint:
@@ -2300,7 +2300,7 @@ const es = {
   docsListEmpty: 'No hay documentación indexada. Añade una con /indexar <nombre> <url>.',
   setEmbed: 'Búsqueda por significado',
   embedHint:
-    'Zinarix indexa tu proyecto para buscar por significado (Buscar › Significado y la herramienta semantic_search de la IA). Trae un modelo de embeddings pequeño (all-MiniLM-L6-v2) que corre en esta PC, gratis y sin internet: el índice se hace en segundo plano al abrir la carpeta y solo vuelve a leer los archivos que cambian. Puedes elegir el de un proveedor; con él los vectores se calculan al buscar.',
+    'Varen indexa tu proyecto para buscar por significado (Buscar › Significado y la herramienta semantic_search de la IA). Trae un modelo de embeddings pequeño (all-MiniLM-L6-v2) que corre en esta PC, gratis y sin internet: el índice se hace en segundo plano al abrir la carpeta y solo vuelve a leer los archivos que cambian. Puedes elegir el de un proveedor; con él los vectores se calculan al buscar.',
   embedModel: 'Modelo de embeddings',
   embedNone:
     'Modelo incluido (all-MiniLM-L6-v2, en esta PC). Si falta, búsqueda por relevancia de palabras (BM25).',
@@ -2332,7 +2332,7 @@ const es = {
   sbSmtpHost: 'Servidor (host)',
   sbColNullable: 'nulo',
   sbColDefault: 'por defecto',
-  secRepTitle: 'Informe de seguridad — Zinarix Studio',
+  secRepTitle: 'Informe de seguridad — Varen Studio',
   secRepDate: 'Fecha: {date}',
   secRepScore: 'Puntaje general: {score}/100',
   secRepSummary: 'Resumen: {c} críticos · {h} altos · {m} medios · {l} bajos',
@@ -2391,7 +2391,7 @@ const es = {
     'Por ahora el Panel de Edición edita páginas web HTML. Para este tipo de proyecto, dile a la IA qué quieres cambiar y ella lo hace en el código.',
   dzLiveTitle: '{kind}: enciende la vista previa',
   dzLiveText:
-    'Este proyecto no es una página HTML suelta: para verlo hay que iniciarlo, como cuando lo pruebas en el navegador. Zinarix lo inicia en la terminal y lo muestra aquí. Después haz clic en cualquier parte y dile a la IA qué cambiar.',
+    'Este proyecto no es una página HTML suelta: para verlo hay que iniciarlo, como cuando lo pruebas en el navegador. Varen lo inicia en la terminal y lo muestra aquí. Después haz clic en cualquier parte y dile a la IA qué cambiar.',
   dzLiveStart: 'Iniciar proyecto y mostrarlo',
   dzLiveStartCmd: 'Se ejecutará en la terminal: {cmd}',
   dzLiveNoTask:
@@ -2428,7 +2428,7 @@ const es = {
   dzAiPromptLive:
     'Estoy en el Panel de Edición viendo mi proyecto {kind} funcionando, en la pantalla {path}. Cambia {target}: {what}\n\nTe adjunto el HTML de ese elemento tal como se ve en pantalla. Lo genera el código fuente, así que no edites ese HTML: busca el componente o archivo que lo produce y cambia ahí, conservando el estilo del código. Luego resume en palabras sencillas qué cambiaste.',
   dzLiveFixAi:
-    'Quiero ver mi proyecto {kind} en el Panel de Edición de Zinarix, pero falla:\n\n{problem}\n\nRevisa el proyecto y la terminal, arregla lo que impide que arranque y dime en palabras sencillas cómo quedó.',
+    'Quiero ver mi proyecto {kind} en el Panel de Edición de Varen, pero falla:\n\n{problem}\n\nRevisa el proyecto y la terminal, arregla lo que impide que arranque y dime en palabras sencillas cómo quedó.',
   dzBuiltNote:
     'Estás viendo la versión compilada: tus cambios aparecerán cuando el proyecto se vuelva a compilar.',
   dzAskAi: 'Pedir a la IA',
@@ -2589,15 +2589,15 @@ const es = {
   memDeleteConfirm: '¿Borrar esta memoria? «{text}»',
   docsUrl: 'URL de la documentación',
   docsRemoveConfirm: '¿Quitar la documentación @docs:{name} y su índice?',
-  // Ayuda de Zinarix (components/helper): the help assistant.
-  hlpTitle: 'Ayuda de Zinarix',
-  hlpOpen: 'Ayuda de Zinarix: pregunta cómo usar la app',
+  // Ayuda de Varen (components/helper): the help assistant.
+  hlpTitle: 'Ayuda de Varen',
+  hlpOpen: 'Ayuda de Varen: pregunta cómo usar la app',
   hlpClose: 'Cerrar la ayuda',
   hlpClear: 'Borrar la conversación',
-  hlpPlaceholder: 'Pregunta algo sobre Zinarix…',
+  hlpPlaceholder: 'Pregunta algo sobre Varen…',
   hlpSend: 'Enviar',
   hlpStop: 'Detener',
-  hlpIntro: 'Pregúntame cómo hacer cualquier cosa en Zinarix Studio.',
+  hlpIntro: 'Pregúntame cómo hacer cualquier cosa en Varen Studio.',
   hlpTry: 'Prueba con:',
   hlpQ1: '¿Cómo conecto una IA?',
   hlpQ2: '¿Cómo cambio el tema a claro u oscuro?',
@@ -2634,7 +2634,7 @@ const es = {
   hlpBackLocal: 'Volver al modelo local',
   hlpError: 'No se pudo responder: {err}',
   hlpNoKnowledge: 'Aviso: la base de conocimiento no está compilada (pnpm build).',
-  hlpSetTitle: 'Ayuda de Zinarix',
+  hlpSetTitle: 'Ayuda de Varen',
   hlpSetBubble: 'Mostrar el botón de ayuda',
   hlpSetBubbleHint:
     'El círculo de la esquina inferior derecha. Responde preguntas sobre la app con una IA local (Ollama).',
@@ -2642,10 +2642,10 @@ const es = {
   hlpSetModelHint: 'Nombre del modelo en Ollama. Recomendados: qwen2.5:1.5b o llama3.2:1b.',
   hlpSetModelBad: 'Nombre de modelo no válido.',
   hlpDrag: 'Arrastra para mover el botón (doble clic: volver a la esquina)',
-  hlpBubbleTip: 'Chat con Zinarix AI',
+  hlpBubbleTip: 'Chat con Varen AI',
   cloudTitle: 'Nube',
   cloudHint:
-    'Sincroniza tus chats, memorias y uso con tu propio proyecto de Supabase (el plan gratis alcanza). Todo se cifra en esta PC con una frase que solo tú conoces: ni Supabase ni Zinarix pueden leerlo. Tus llaves de API no se suben.',
+    'Sincroniza tus chats, memorias y uso con tu propio proyecto de Supabase (el plan gratis alcanza). Todo se cifra en esta PC con una frase que solo tú conoces: ni Supabase ni Varen pueden leerlo. Tus llaves de API no se suben.',
   cloudNeedSupabase:
     'Primero conecta tu cuenta de Supabase en el panel de Supabase. Luego vuelve aquí y elige un proyecto.',
   cloudProject: 'Proyecto de Supabase',
@@ -2769,7 +2769,7 @@ const es = {
   ebCopyDetail: 'Copiar detalle',
   ebVersion: 'Versión {version}',
   ebAreaGeneric: 'esta parte de la app',
-  ebAreaApp: 'Zinarix Studio',
+  ebAreaApp: 'Varen Studio',
   ebAreaActivitybar: 'la barra de actividad',
   ebAreaDesign: 'el modo diseño',
   ebAreaSidebar: 'el panel lateral',
@@ -2914,7 +2914,7 @@ const es = {
   mcpLoginDone: 'Sesión iniciada en {name}',
   mcpLogout: 'Cerrar sesión',
   mcpLogoutConfirm:
-    '¿Cerrar la sesión de «{name}»? Zinarix olvida sus tokens y el agente deja de usar sus herramientas hasta que vuelvas a iniciar sesión.',
+    '¿Cerrar la sesión de «{name}»? Varen olvida sus tokens y el agente deja de usar sus herramientas hasta que vuelvas a iniciar sesión.',
   mcpSignedIn: 'Sesión iniciada · {issuer}',
   mcpAuthHint:
     'Este servidor pide iniciar sesión (OAuth). Se abre tu navegador; los tokens se guardan en el llavero del sistema y se renuevan solos.',
@@ -3213,9 +3213,9 @@ const en: Record<Key, string> = {
   computerPill: 'Computer',
   computerPillOn: 'Controls the computer',
   computerPillTitle:
-    'Control the computer: the AI sees your screen and uses the mouse and keyboard in any program, without asking at every step. While it works, Zinarix is minimized and a bar with "Stop" shows at the top. Needs a model that can see images.',
+    'Control the computer: the AI sees your screen and uses the mouse and keyboard in any program, without asking at every step. While it works, Varen is minimized and a bar with "Stop" shows at the top. Needs a model that can see images.',
   computerConfirm:
-    'With "Control the computer", the AI sees your screen and uses your mouse and keyboard in any program without asking at every step (delicate shortcuts are still asked).\n\nWhile it works, Zinarix is minimized and a bar with "Stop" shows at the top. You can also stop it by moving the mouse to the top-left corner.\n\nDo not leave it alone with mail, banking or private data open. It turns off when Zinarix closes.',
+    'With "Control the computer", the AI sees your screen and uses your mouse and keyboard in any program without asking at every step (delicate shortcuts are still asked).\n\nWhile it works, Varen is minimized and a bar with "Stop" shows at the top. You can also stop it by moving the mouse to the top-left corner.\n\nDo not leave it alone with mail, banking or private data open. It turns off when Varen closes.',
   computerConfirmOk: 'Give it control',
   computerOnToast: 'Computer control is on in this chat',
   computerOffToast: 'Computer control is off: it asks again',
@@ -3227,7 +3227,7 @@ const en: Record<Key, string> = {
   chatAttach: 'Attach a project file (@)',
   chatAddMenu: 'Add context and options (file, image, reasoning, computer, rules…)',
   mcpHint:
-    'Connect MCP servers (Slack, Figma, databases, GitHub…) so Zinarix’s agent can use their tools. Same format as Cursor and Claude Desktop. Every tool call asks for your approval, except the tools you allow or block under “Tools”.',
+    'Connect MCP servers (Slack, Figma, databases, GitHub…) so Varen’s agent can use their tools. Same format as Cursor and Claude Desktop. Every tool call asks for your approval, except the tools you allow or block under “Tools”.',
   mcpSaved: 'MCP configuration saved',
   mcpConnected: 'connected · {n} tools',
   mcpResourcesN: ' · {n} resources',
@@ -3237,7 +3237,7 @@ const en: Record<Key, string> = {
   mcpConnecting: 'connecting…',
   mcpProjectFile: 'This project brings MCP servers:',
   mcpProjectWarn:
-    'They are not used until you trust the file: an MCP file can make Zinarix run programs on your computer. If the file changes you are asked again.',
+    'They are not used until you trust the file: an MCP file can make Varen run programs on your computer. If the file changes you are asked again.',
   mcpTrust: 'Trust and connect',
   mcpUntrust: 'Stop trusting',
   mcpNone: 'No MCP servers yet. Click “Edit mcp.json” to add one.',
@@ -3249,7 +3249,7 @@ const en: Record<Key, string> = {
   mcpEdit: 'Edit mcp.json',
   mcpExample: 'Example',
   mcpSecretsNote:
-    'Saved in Zinarix’s data folder (mcp.json). Tokens in "env" or "headers" are masked in the chat and logs, but the file is plain text: do not share it.',
+    'Saved in Varen’s data folder (mcp.json). Tokens in "env" or "headers" are masked in the chat and logs, but the file is plain text: do not share it.',
   chatAttachImage: 'Attach an image (you can also paste it with Ctrl+V or drag it here)',
   chatDropImage: 'Drop to attach the image',
   chatImagesMax: 'At most {n} images per message',
@@ -3320,7 +3320,7 @@ const en: Record<Key, string> = {
   saved: 'Saved',
   unsavedSwitch: '{n} file(s) have unsaved changes. Switch folder and lose those changes?',
   panelCrash: 'This part of the app hit an error',
-  appCrash: 'Zinarix Studio hit an error',
+  appCrash: 'Varen Studio hit an error',
   panelCrashHint: 'The rest of the app keeps working. The error was saved to the log.',
   panelRetry: 'Retry',
   panelReload: 'Reload the window',
@@ -3357,7 +3357,7 @@ const en: Record<Key, string> = {
   copyRelPath: 'Copy relative path',
   revealInFolder: 'Show in folder',
   phoneTitle: 'Phone',
-  phoneAppTitle: 'Android app: Zinarix Remote',
+  phoneAppTitle: 'Android app: Varen Remote',
   phoneAppHint:
     'The same panel as an app: alerts even with the phone locked, voice dictation, the screen stays on while the AI works, and the QR above opens straight in it.',
   phoneAppSteps:
@@ -3371,12 +3371,12 @@ const en: Record<Key, string> = {
   phoneOff: 'Off',
   phoneLan: 'Same Wi-Fi',
   phoneScanLan:
-    "With the phone on the same Wi-Fi network, paste this link into the Zinarix Remote app (or share it with the app). It carries this computer's certificate fingerprint: the app accepts no other.",
+    "With the phone on the same Wi-Fi network, paste this link into the Varen Remote app (or share it with the app). It carries this computer's certificate fingerprint: the app accepts no other.",
   phoneScanRemote: "Scan the code with the phone's camera or send yourself this link:",
   phoneRemoteOn: 'Turn on access from anywhere',
   phoneRemoteOff: 'Turn off access from anywhere',
   phoneLanSame:
-    "This link doesn't change: your phones stay connected even if you close and reopen Zinarix.",
+    "This link doesn't change: your phones stay connected even if you close and reopen Varen.",
   phoneDevices: 'Connected phones',
   phoneAllowTitle: 'What the phone can use',
   phoneAllowHint: 'Besides the chats. Only phones you paired with the PIN and accepted here.',
@@ -3387,7 +3387,7 @@ const en: Record<Key, string> = {
     'See and type into your terminals and open new ones. What you type runs on this computer.',
   phoneAllowGit: 'Git',
   phoneAllowGitHint: 'Changes, diffs, commit, pull and push of the project.',
-  phoneAllowConfig: 'Zinarix settings',
+  phoneAllowConfig: 'Varen settings',
   phoneAllowConfigHint:
     'Models per task, local only, theme, editor and budgets (not the API keys).',
   phoneNoDevices: 'No phones connected yet.',
@@ -3399,7 +3399,7 @@ const en: Record<Key, string> = {
   phoneNow: 'now',
   phoneAgo: '{n} ago',
   phoneViaNet: 'over the internet',
-  phoneAuto: 'Turns on by itself when Zinarix opens',
+  phoneAuto: 'Turns on by itself when Varen opens',
   phoneFixedTitle: 'Fixed internet link',
   phoneFixedHint:
     'The free link may change on restart. To keep it the same forever: create a tunnel in your Cloudflare account (Zero Trust → Networks → Tunnels), add a domain of yours pointing to http://localhost:47390 and paste the domain and token here.',
@@ -3411,13 +3411,13 @@ const en: Record<Key, string> = {
   phoneRandomNote:
     'Your phones stay paired, but this free link may change on restart. Set a fixed link below so it never changes.',
   phonePermanentNote:
-    'This link is permanent: save it on your phone and it always works, even after restarting Zinarix or the computer. It relies on a secret gist in your GitHub (do not delete it).',
+    'This link is permanent: save it on your phone and it always works, even after restarting Varen or the computer. It relies on a secret gist in your GitHub (do not delete it).',
   phoneRemoteStarting: 'Connecting…',
   phoneHint:
-    'Control Zinarix from your phone: see the chats, write messages, approve or deny what the agent asks and stop answers. On the same Wi-Fi network, or from anywhere if you turn on remote access.',
+    'Control Varen from your phone: see the chats, write messages, approve or deny what the agent asks and stop answers. On the same Wi-Fi network, or from anywhere if you turn on remote access.',
   phoneEnable: 'Allow control from the phone',
   phoneEnableHint:
-    'Keep the computer on, connected to the internet, and Zinarix open. On the paired device, open Projects to see folders you have already used on the computer.',
+    'Keep the computer on, connected to the internet, and Varen open. On the paired device, open Projects to see folders you have already used on the computer.',
   phoneStep1: 'Connect the phone to the same Wi-Fi network.',
   phoneStep2: "Open this address in the phone's browser:",
   phoneStep3: 'Enter this PIN:',
@@ -3427,7 +3427,7 @@ const en: Record<Key, string> = {
   phoneCertFp: 'Certificate fingerprint: {fp}',
   phoneSecurityTitle: 'Encryption on the local network',
   phoneSecurityHint:
-    'On the local network the Zinarix Remote app connects over HTTPS with this computer\'s own certificate, pinned when pairing. The phone\'s browser uses the "Access from anywhere" link.',
+    'On the local network the Varen Remote app connects over HTTPS with this computer\'s own certificate, pinned when pairing. The phone\'s browser uses the "Access from anywhere" link.',
   phoneLanBrowser: 'Allow the browser on the local network without encryption (not recommended)',
   phoneLanBrowserHint:
     "The old mode: anyone on the same Wi-Fi can read the chats, copy the phone's session or change the page.",
@@ -3438,7 +3438,7 @@ const en: Record<Key, string> = {
   phoneRegenCertConfirm:
     'Regenerate the certificate? Every phone is disconnected and the internet link changes.',
   phoneRegenCertDone: 'New certificate. Pair the phones again.',
-  phonePaired: 'Phone connected to Zinarix',
+  phonePaired: 'Phone connected to Varen',
   phoneRemote: 'Access from anywhere',
   phoneRemoteHint:
     'Open your projects and chats from another browser, even when away from home. Cloudflare creates the HTTPS link without opening ports or creating an account.',
@@ -3448,14 +3448,14 @@ const en: Record<Key, string> = {
     "The link contains a secret key: don't share it. It changes each time you turn this on and stops working when you turn it off.",
   waControlOff: 'Control from WhatsApp is off',
   waStop: 'Stop listening',
-  waNeedsRemote: 'Zinarix is not connected: press "Connect Zinarix"',
-  waListening: 'Zinarix is listening to "{name}"',
+  waNeedsRemote: 'Varen is not connected: press "Connect Varen"',
+  waListening: 'Varen is listening to "{name}"',
   waPending: '{n} answer(s) waiting to be sent',
   waLoading: 'Loading WhatsApp Web…',
   waScan: 'Scan the QR code with your phone to log in to WhatsApp',
   waTest: 'Send test',
   waPanel: 'Control',
-  waTitle: 'Control Zinarix from WhatsApp',
+  waTitle: 'Control Varen from WhatsApp',
   waOn: 'On',
   waStep1: 'WhatsApp linked',
   waStep1Hint: 'On your phone: WhatsApp → Linked devices → Link a device, and scan the QR.',
@@ -3464,21 +3464,21 @@ const en: Record<Key, string> = {
   waOpenFirst: 'Open a chat first',
   waThisChat: 'this chat',
   waUseNamed: '+ Allow "{name}"',
-  waStep3: 'Zinarix connected',
-  waStep3Hint: 'Zinarix is not connected',
-  waConnect: 'Connect Zinarix',
+  waStep3: 'Varen connected',
+  waStep3Hint: 'Varen is not connected',
+  waConnect: 'Connect Varen',
   waOthersHint:
     'For each chat you choose whose messages are orders (only yours when it is allowed). Give control to another person only if you trust them: they can ask the AI anything on your computer. What needs approval is only approved from the computer, your paired phone or your own messages, never by a "yes" from that person.',
   waCommandsTitle: 'What you can send',
   waCmdRepos: 'lists your repositories',
   waCmdPull: 'git pull of repo 2',
-  waCmdOpen: 'opens repo 2 in Zinarix',
+  waCmdOpen: 'opens repo 2 in Varen',
   waCmdStop: 'stops the answer',
   waCmdNew: 'starts a new chat',
   waCmdChats: 'open chats (/chat 2 switches)',
   waFreeText:
-    'Any other text goes to the AI. When it asks for approval, answer "si" or "no". Answers start with [Zinarix].',
-  waListeningMany: 'Zinarix is listening to {n} chats',
+    'Any other text goes to the AI. When it asks for approval, answer "si" or "no". Answers start with [Varen].',
+  waListeningMany: 'Varen is listening to {n} chats',
   waReadyHint:
     'What is written to you in the allowed chats goes to the AI, and the answer comes back to the same chat.',
   waIntro: 'Open a chat, allow it and turn on the switch.',
@@ -3496,7 +3496,7 @@ const en: Record<Key, string> = {
   waNoActivity: 'No message has arrived yet.',
   botsTitle: 'Telegram and Discord',
   botsHint:
-    'Control Zinarix by writing to a bot: the AI answers in the chat, you approve what it asks and run /repos, /pull or /abrir from anywhere. They use the official APIs (no risk of being blocked) and do not need access from anywhere. They work while phone control is on.',
+    'Control Varen by writing to a bot: the AI answers in the chat, you approve what it asks and run /repos, /pull or /abrir from anywhere. They use the official APIs (no risk of being blocked) and do not need access from anywhere. They work while phone control is on.',
   botTelegramSteps:
     'In Telegram open @BotFather, send /newbot, give it a name and copy the token it gives you. Paste it here:',
   botDiscordSteps:
@@ -3561,7 +3561,7 @@ const en: Record<Key, string> = {
   provConnectedOne: '1 connected',
   providersApi: 'API providers',
   cliHint:
-    'Terminal agent: Zinarix runs the program installed on your computer with your own login or subscription (no API key; sign in once in a terminal). In chat it only answers; with Agent it works in the open folder with its own tools.',
+    'Terminal agent: Varen runs the program installed on your computer with your own login or subscription (no API key; sign in once in a terminal). In chat it only answers; with Agent it works in the open folder with its own tools.',
   cliModeSaved: 'Mode saved: {mode}. It applies to your next message with Agent.',
   cliModeRead: 'read — answers only, changes nothing',
   cliModeEdit: 'edit — may edit project files, runs no commands (recommended)',
@@ -3583,7 +3583,7 @@ const en: Record<Key, string> = {
   reject: 'Reject',
   generating: 'Generating…',
   selectFirst: 'Select some code first.',
-  welcomeTitle: 'Zinarix Studio',
+  welcomeTitle: 'Varen Studio',
   welcomeSub: 'Code editor with any AI model',
   startupSettings: 'Loading settings…',
   startupWorkspace: 'Preparing the workspace…',
@@ -3597,9 +3597,9 @@ const en: Record<Key, string> = {
   shortcuts: 'Keyboard shortcuts',
   licensesTitle: 'Licenses',
   licensesApp:
-    'Zinarix Studio is free software under the GNU GPL version 3 or later. You may copy, change and share it under that license, with no warranty. Source code: https://github.com/abrahamtobal120-sudo/zinarix-studio',
+    'Varen Studio is proprietary, closed-source software. © 2026 Abraham Tobal (Varen Studio). All rights reserved: it may not be copied, changed or distributed without permission. It comes with no warranty. Third-party components keep their own licenses (below).',
   licensesFfmpeg:
-    'Zinarix Studio ships ffmpeg and ffprobe from the FFmpeg project as separate programs, in the resources/ffmpeg folder. They are also licensed under the GNU GPL version 3 or later.',
+    'Varen Studio ships ffmpeg and ffprobe from the FFmpeg project as separate programs, in the resources/ffmpeg folder. They are licensed under the GNU GPL version 3 or later.',
   licensesFfmpegSource: 'Source code of each build (FFMPEG-SOURCE.txt)',
   licensesGpl: 'GPL v3 license text (COPYING.GPLv3.txt)',
   lightTheme: 'Light theme',
@@ -3771,7 +3771,7 @@ const en: Record<Key, string> = {
   provAddLike: 'Same as {name}',
   provAddArgs: 'Extra arguments (optional, space separated)',
   provAddCliHint:
-    'Zinarix runs the program in the open folder, passes it your message and shows its answer. Pick a known CLI format if it is a variant or fork; otherwise use Generic.',
+    'Varen runs the program in the open folder, passes it your message and shows its answer. Pick a known CLI format if it is a variant or fork; otherwise use Generic.',
   provAddSave: 'Add and test',
   provAddCancel: 'Cancel',
   provDelete: 'Delete provider',
@@ -4074,7 +4074,7 @@ const en: Record<Key, string> = {
     'In agent and auto modes, a second model reads the plan and the diff before the agent finishes and lists problems; the agent fixes them or explains why not. Full access always reviews.',
   criticModel: 'Reviewer model',
   criticModelHint:
-    'provider/model. Empty: Zinarix picks one of another brand or cheaper than the agent’s.',
+    'provider/model. Empty: Varen picks one of another brand or cheaper than the agent’s.',
   criticModelAuto: 'Pick on its own',
   criticModelBad: 'Write the model as provider/model, or leave it empty.',
   riskJudgeToggle: 'Classify commands with a local model',
@@ -4316,7 +4316,7 @@ const en: Record<Key, string> = {
   gcNoProjects: 'No projects',
   gcOpenLink: 'Open link',
   gcLogs: 'Logs',
-  gcPreparing: 'Turning on the APIs Zinarix uses in this project…',
+  gcPreparing: 'Turning on the APIs Varen uses in this project…',
   gcAutoOn: '{n} APIs were turned on in this project. They can take a minute to answer.',
   gcAutoFail:
     'The APIs could not be turned on by themselves (your account needs the Editor or Owner role): {msg}',
@@ -4994,7 +4994,7 @@ const en: Record<Key, string> = {
   mlConnect: 'Connect',
   mlConnected: 'Mail connected: {email}',
   mlLogout: 'Disconnect',
-  mlLogoutConfirm: 'Disconnect {email} from Zinarix Studio? Its saved password is deleted.',
+  mlLogoutConfirm: 'Disconnect {email} from Varen Studio? Its saved password is deleted.',
   mlSearch: 'Search sender or subject',
   mlEmpty: 'No messages.',
   mlMore: 'Load more',
@@ -5157,7 +5157,7 @@ const en: Record<Key, string> = {
   notNow: 'Not now',
   planTitle: 'Plan and license',
   planOwner: 'Pro + AI (owner)',
-  planAiRow: 'Zinarix AI: AIs included, no accounts or keys',
+  planAiRow: 'Varen AI: AIs included, no accounts or keys',
   planCode: 'activated with a code',
   planTrialDays: 'Pro trial · {n} days',
   planOpen: 'Free · everything included',
@@ -5175,17 +5175,17 @@ const en: Record<Key, string> = {
   planTrialUntil: 'your trial ends on {date}',
   planFreeHint: 'free plan',
   planOpenBody:
-    'For now Zinarix Studio is free with everything included: parallel chats, several windows and all the agents.',
-  planBuy: 'Buy Zinarix Pro',
+    'For now Varen Studio is free with everything included: parallel chats, several windows and all the agents.',
+  planBuy: 'Buy Varen Pro',
   planBuyHint: 'You get your key right after paying.',
   planRemove: 'Remove license',
-  upChats: 'More than {n} chats at once is Zinarix Pro',
-  upSplit: 'Two chats side by side is Zinarix Pro',
-  upWindows: 'Several windows is Zinarix Pro',
+  upChats: 'More than {n} chats at once is Varen Pro',
+  upSplit: 'Two chats side by side is Varen Pro',
+  upWindows: 'Several windows is Varen Pro',
   upBody:
     'Your agents and everything else stay the same. Pro lets you have more AIs working at the same time.',
   planHaveKey: 'I have a key',
-  onbWelcome: 'Welcome to Zinarix Studio',
+  onbWelcome: 'Welcome to Varen Studio',
   onbLead:
     'Every AI in one editor: chat, code and let them work at the same time, with your approval at every step.',
   onbPill1: 'Parallel chats',
@@ -5202,7 +5202,7 @@ const en: Record<Key, string> = {
   onbCliHint: 'Claude Code, Codex, Gemini CLI with your account',
   onbKey: 'API key',
   onbKeyHint: 'OpenAI, Anthropic, Google, OpenRouter and 60+ more',
-  onbTrial: 'You have {n} days of Zinarix Pro for free',
+  onbTrial: 'You have {n} days of Varen Pro for free',
   onbFreeAll: 'Everything included, free',
   onbTrialLead: 'Try everything. Then stay free or go Pro.',
   onbDone: 'A few shortcuts to start',
@@ -5224,7 +5224,7 @@ const en: Record<Key, string> = {
     'In agent mode an AI can ask another for help. You approve the delegation and every action.',
   newHandoff: 'Hand off to another AI',
   newHandoffBody: 'Under every answer: pick another AI and continue there, in a new chat.',
-  newsTitle: 'What is new in Zinarix Studio {v}',
+  newsTitle: 'What is new in Varen Studio {v}',
   newsOk: 'Got it',
   newsMenu: 'What is new in this version',
   updReady: 'Version {v} is ready.',
@@ -5243,7 +5243,7 @@ const en: Record<Key, string> = {
   goalErrOption: 'I did not understand an option of /goal.',
   untilTests: 'Until the tests pass',
   untilTestsTitle:
-    'The agent works and Zinarix runs the project tests (Tests panel) every time it finishes, until they all pass or a limit is reached (5 rounds, US$2, 30 min). What you type in the box goes as the instruction.',
+    'The agent works and Varen runs the project tests (Tests panel) every time it finishes, until they all pass or a limit is reached (5 rounds, US$2, 30 min). What you type in the box goes as the instruction.',
   untilTestsCondition: 'make every test of the project pass',
   setMemories: 'Memories',
   memHint:
@@ -5273,7 +5273,7 @@ const en: Record<Key, string> = {
   docsListEmpty: 'No documentation is indexed. Add some with /indexar <name> <url>.',
   setEmbed: 'Search by meaning',
   embedHint:
-    'Zinarix indexes your project to search by meaning (Search › Meaning and the AI’s semantic_search tool). It ships a small embedding model (all-MiniLM-L6-v2) that runs on this PC, free and offline: the index is built in the background when the folder opens and only changed files are read again. You can pick a provider’s model instead; its vectors are made when you search.',
+    'Varen indexes your project to search by meaning (Search › Meaning and the AI’s semantic_search tool). It ships a small embedding model (all-MiniLM-L6-v2) that runs on this PC, free and offline: the index is built in the background when the folder opens and only changed files are read again. You can pick a provider’s model instead; its vectors are made when you search.',
   embedModel: 'Embedding model',
   embedNone:
     'Built-in model (all-MiniLM-L6-v2, on this PC). Without it, word relevance search (BM25).',
@@ -5305,7 +5305,7 @@ const en: Record<Key, string> = {
   sbSmtpHost: 'Host',
   sbColNullable: 'null',
   sbColDefault: 'default',
-  secRepTitle: 'Security report — Zinarix Studio',
+  secRepTitle: 'Security report — Varen Studio',
   secRepDate: 'Date: {date}',
   secRepScore: 'Overall score: {score}/100',
   secRepSummary: 'Summary: {c} critical · {h} high · {m} medium · {l} low',
@@ -5364,7 +5364,7 @@ const en: Record<Key, string> = {
     'For now the Visual Editor edits HTML web pages. For this kind of project, tell the AI what you want to change and it will do it in the code.',
   dzLiveTitle: '{kind}: turn on the preview',
   dzLiveText:
-    'This project is not a loose HTML page: to see it, it has to be started, like when you try it in the browser. Zinarix starts it in the terminal and shows it here. Then click anywhere and tell the AI what to change.',
+    'This project is not a loose HTML page: to see it, it has to be started, like when you try it in the browser. Varen starts it in the terminal and shows it here. Then click anywhere and tell the AI what to change.',
   dzLiveStart: 'Start project and show it',
   dzLiveStartCmd: 'It will run in the terminal: {cmd}',
   dzLiveNoTask:
@@ -5401,7 +5401,7 @@ const en: Record<Key, string> = {
   dzAiPromptLive:
     "I'm in the Visual Editor looking at my {kind} project running, on the screen {path}. Change {target}: {what}\n\nAttached is the HTML of that element as shown on screen. It is produced by the source code, so don't edit that HTML: find the component or file that produces it and change it there, keeping the code style. Then summarize in plain words what you changed.",
   dzLiveFixAi:
-    'I want to see my {kind} project in the Zinarix Visual Editor, but it fails:\n\n{problem}\n\nCheck the project and the terminal, fix what keeps it from starting and tell me in plain words how it went.',
+    'I want to see my {kind} project in the Varen Visual Editor, but it fails:\n\n{problem}\n\nCheck the project and the terminal, fix what keeps it from starting and tell me in plain words how it went.',
   dzBuiltNote:
     "You're looking at the built version: your changes will show once the project is built again.",
   dzAskAi: 'Ask the AI',
@@ -5560,14 +5560,14 @@ const en: Record<Key, string> = {
   memDeleteConfirm: 'Delete this memory? "{text}"',
   docsUrl: 'Documentation URL',
   docsRemoveConfirm: 'Remove the @docs:{name} documentation and its index?',
-  hlpTitle: 'Zinarix Help',
-  hlpOpen: 'Zinarix Help: ask how to use the app',
+  hlpTitle: 'Varen Help',
+  hlpOpen: 'Varen Help: ask how to use the app',
   hlpClose: 'Close help',
   hlpClear: 'Clear the conversation',
-  hlpPlaceholder: 'Ask something about Zinarix…',
+  hlpPlaceholder: 'Ask something about Varen…',
   hlpSend: 'Send',
   hlpStop: 'Stop',
-  hlpIntro: 'Ask me how to do anything in Zinarix Studio.',
+  hlpIntro: 'Ask me how to do anything in Varen Studio.',
   hlpTry: 'Try:',
   hlpQ1: 'How do I connect an AI?',
   hlpQ2: 'How do I switch to the light or dark theme?',
@@ -5604,7 +5604,7 @@ const en: Record<Key, string> = {
   hlpBackLocal: 'Back to the local model',
   hlpError: 'Could not answer: {err}',
   hlpNoKnowledge: 'Note: the knowledge base is not built (pnpm build).',
-  hlpSetTitle: 'Zinarix Help',
+  hlpSetTitle: 'Varen Help',
   hlpSetBubble: 'Show the help button',
   hlpSetBubbleHint:
     'The circle in the lower-right corner. Answers questions about the app with a local AI (Ollama).',
@@ -5612,10 +5612,10 @@ const en: Record<Key, string> = {
   hlpSetModelHint: 'Model name in Ollama. Recommended: qwen2.5:1.5b or llama3.2:1b.',
   hlpSetModelBad: 'Invalid model name.',
   hlpDrag: 'Drag to move the button (double-click: back to the corner)',
-  hlpBubbleTip: 'Chat with Zinarix AI',
+  hlpBubbleTip: 'Chat with Varen AI',
   cloudTitle: 'Cloud',
   cloudHint:
-    'Sync your chats, memories and usage with your own Supabase project (the free plan is enough). Everything is encrypted on this PC with a passphrase only you know: neither Supabase nor Zinarix can read it. Your API keys are not uploaded.',
+    'Sync your chats, memories and usage with your own Supabase project (the free plan is enough). Everything is encrypted on this PC with a passphrase only you know: neither Supabase nor Varen can read it. Your API keys are not uploaded.',
   cloudNeedSupabase:
     'First connect your Supabase account in the Supabase panel. Then come back here and pick a project.',
   cloudProject: 'Supabase project',
@@ -5738,7 +5738,7 @@ const en: Record<Key, string> = {
   ebCopyDetail: 'Copy detail',
   ebVersion: 'Version {version}',
   ebAreaGeneric: 'this part of the app',
-  ebAreaApp: 'Zinarix Studio',
+  ebAreaApp: 'Varen Studio',
   ebAreaActivitybar: 'the activity bar',
   ebAreaDesign: 'design mode',
   ebAreaSidebar: 'the side panel',
@@ -5883,7 +5883,7 @@ const en: Record<Key, string> = {
   mcpLoginDone: 'Signed in to {name}',
   mcpLogout: 'Sign out',
   mcpLogoutConfirm:
-    'Sign out of “{name}”? Zinarix forgets its tokens and the agent stops using its tools until you sign in again.',
+    'Sign out of “{name}”? Varen forgets its tokens and the agent stops using its tools until you sign in again.',
   mcpSignedIn: 'Signed in · {issuer}',
   mcpAuthHint:
     'This server asks you to sign in (OAuth). Your browser opens; the tokens are kept in the system keychain and renewed automatically.',

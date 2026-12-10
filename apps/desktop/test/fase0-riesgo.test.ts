@@ -27,8 +27,8 @@ describe('E1: log file', () => {
     expect(raw).toContain('[app] started');
     expect(raw).toContain('[main:test] Error: boom');
     expect(raw).not.toContain('abcdefghijklmnopqrstuvwxyz0123456789');
-    const report = diagnosticReport({ app: 'Zinarix 0.0.0' });
-    expect(report.startsWith('app: Zinarix 0.0.0')).toBe(true);
+    const report = diagnosticReport({ app: 'Varen 0.0.0' });
+    expect(report.startsWith('app: Varen 0.0.0')).toBe(true);
     expect(report).toContain('[main:test]');
   });
 

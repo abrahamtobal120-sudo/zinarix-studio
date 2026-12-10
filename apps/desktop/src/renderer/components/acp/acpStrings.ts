@@ -5,7 +5,7 @@ const es = {
   newAgent: 'Agente externo (ACP)',
   launchTitle: 'Iniciar un agente externo',
   launchIntro:
-    'Corre Claude Code, Codex, Gemini CLI, Junie, OpenCode u otro agente compatible con ACP dentro de Zinarix, en la carpeta de esta ventana. Sus cambios, sus permisos y su avance se ven aquí y en el tablero.',
+    'Corre Claude Code, Codex, Gemini CLI, Junie, OpenCode u otro agente compatible con ACP dentro de Varen, en la carpeta de esta ventana. Sus cambios, sus permisos y su avance se ven aquí y en el tablero.',
   agent: 'Agente',
   notFound: '(no instalado)',
   notFoundHint: 'No encontré `{command}` en esta PC. {install}',
@@ -76,7 +76,7 @@ const en: typeof es = {
   newAgent: 'External agent (ACP)',
   launchTitle: 'Start an external agent',
   launchIntro:
-    'Run Claude Code, Codex, Gemini CLI, Junie, OpenCode or another ACP agent inside Zinarix, in this window’s folder. Its changes, permissions and progress show here and on the board.',
+    'Run Claude Code, Codex, Gemini CLI, Junie, OpenCode or another ACP agent inside Varen, in this window’s folder. Its changes, permissions and progress show here and on the board.',
   agent: 'Agent',
   notFound: '(not installed)',
   notFoundHint: '`{command}` was not found on this PC. {install}',

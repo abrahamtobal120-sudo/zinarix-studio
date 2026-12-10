@@ -1,15 +1,15 @@
-FFmpeg / FFprobe in Zinarix Studio
+FFmpeg / FFprobe in Varen Studio
 ==================================
 
-Zinarix Studio (GNU GPL v3 or later) ships two separate programs in this folder:
+Varen Studio (GNU GPL v3 or later) ships two separate programs in this folder:
 ffmpeg and ffprobe, from the FFmpeg project (https://ffmpeg.org).
-Zinarix runs them as independent programs; it does not link to them.
+Varen runs them as independent programs; it does not link to them.
 
 These builds include GPL components (for example libx264 and libx265),
 so they are distributed under the GNU General Public License,
 version 3 or later. The full text is in COPYING.GPLv3.txt, next to this
 file. You may copy, change and share these programs under that license.
-Zinarix Studio itself is under the same license (see its LICENSE file).
+Varen Studio itself is under the same license (see its LICENSE file).
 
 Builds included
 ---------------
@@ -32,18 +32,18 @@ FFmpeg 4.0.2 : https://ffmpeg.org/releases/ffmpeg-4.0.2.tar.xz
                https://github.com/FFmpeg/FFmpeg/tree/n4.0.2
 
 Written offer: for at least three years after we distribute this
-version of Zinarix Studio, anyone can ask for the complete corresponding
+version of Varen Studio, anyone can ask for the complete corresponding
 source code of these ffmpeg and ffprobe builds, at no charge beyond the
 cost of delivery, by opening an issue at
 https://github.com/abrahamtobal120-sudo/zinarix-studio/issues
 with the title "FFmpeg source request".
 
-FFmpeg is a trademark of Fabrice Bellard. Zinarix Studio is not
+FFmpeg is a trademark of Fabrice Bellard. Varen Studio is not
 affiliated with the FFmpeg project.
 
 ----------------------------------------------------------------------
 Español: ffmpeg y ffprobe son programas aparte, con licencia GPL v3 o
-posterior (texto completo en COPYING.GPLv3.txt). Zinarix Studio
+posterior (texto completo en COPYING.GPLv3.txt). Varen Studio
 también tiene licencia GPL v3 o posterior. El código fuente
 está en los enlaces de arriba; también puedes pedirlo abriendo un issue
-"FFmpeg source request" en el repositorio de Zinarix Studio.
+"FFmpeg source request" en el repositorio de Varen Studio.

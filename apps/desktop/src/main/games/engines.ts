@@ -564,7 +564,7 @@ export class EngineService {
       proc.stderr!.on('data', take);
       const timer = setTimeout(() => {
         entry.stopped = true;
-        log += `\n[Zinarix] Time limit (${Math.round(timeoutMs / 60_000)} min): stopped.\n`;
+        log += `\n[Varen] Time limit (${Math.round(timeoutMs / 60_000)} min): stopped.\n`;
         killTree(proc, this.platform);
       }, timeoutMs);
       const onAbort = () => {

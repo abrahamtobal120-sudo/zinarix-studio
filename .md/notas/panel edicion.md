@@ -1,4 +1,4 @@
-# Prompt: Panel de Edición visual (estilo PowerPoint) para Zinarix Studio — versión completa
+# Prompt: Panel de Edición visual (estilo PowerPoint) para Varen Studio — versión completa
 
 > Copia este archivo completo como instrucción para la IA que va a programar la función.
 > Es largo a propósito: describe **todo** lo que el panel debe poder hacer. Trabaja por fases
@@ -8,7 +8,7 @@
 
 ## 1. Objetivo
 
-Agrega a Zinarix Studio un **Panel de Edición visual** que permita editar el proyecto que esté abierto
+Agrega a Varen Studio un **Panel de Edición visual** que permita editar el proyecto que esté abierto
 (página web, app React/Vue/Svelte/HTML, landing, tienda, blog, etc.) **como si fuera una presentación de
 PowerPoint**: hacer clic sobre lo que se ve, cambiarlo, moverlo, cambiar colores, textos, imágenes,
 agregar secciones y publicar. Lo debe poder usar **una persona que no sabe programar**: nunca ve código
@@ -47,13 +47,13 @@ createFile / rename / trash` (en `src/preload/preload.ts`, implementada en `src/
 - Navegador integrado: `src/main/browser.ts` (WebContentsView en sesión aislada) y
   `components/Browser.tsx`. La vista previa editable puede vivir ahí o en una vista propia con un script
   de edición inyectado (preload dedicado).
-- IA: usa el modelo activo de Zinarix (`main/ai.ts`, `main/agent.ts`, `components/ModelPicker.tsx`).
+- IA: usa el modelo activo de Varen (`main/ai.ts`, `main/agent.ts`, `components/ModelPicker.tsx`).
 - Git / versiones: `main/git.ts` (incluye `git:undoCommit`), `components/GitPanel.tsx`.
 - Publicar: `main/vercel.ts` + `components/VercelPanel.tsx`; código QR con `renderer/qr.ts`.
 - Datos: `main/supabase.ts` + `components/SupabasePanel.tsx` (para contenido dinámico y formularios).
 - Seguridad: respeta `main/guard.ts` y `main/security.ts`. Confirmaciones con `renderer/confirm.ts` y
   `components/ConfirmDialog.tsx`.
-- Textos de interfaz: todos en `src/renderer/i18n.ts` (español e inglés). Temas de Zinarix:
+- Textos de interfaz: todos en `src/renderer/i18n.ts` (español e inglés). Temas de Varen:
   `themes.ts`. Accesibilidad: `a11y.ts` (`pressable`, foco, lectores de pantalla). Atajos: `keys.ts`.
   Comandos: `commands.ts`.
 
@@ -287,7 +287,7 @@ hacer"** (búsqueda de cualquier comando por nombre, p. ej. "sombra", "cambiar l
 
 - Caja **"Dime qué quieres cambiar"** siempre visible (y Ctrl+K): "haz el botón más grande y verde",
   "agrega una sección de precios con 3 planes", "tradúcelo al inglés", "que se vea más elegante".
-  Usa el modelo activo de Zinarix con el elemento seleccionado (o la página) como contexto, y muestra el
+  Usa el modelo activo de Varen con el elemento seleccionado (o la página) como contexto, y muestra el
   cambio en el lienzo **antes** de aceptarlo (**Aceptar / Descartar / Intentar otra vez**), con resumen
   en lenguaje sencillo de lo que cambió.
 - Sobre lo seleccionado: "Mejorar este texto", "Hacerlo más corto/largo", "Cambiar tono" (formal,
@@ -388,11 +388,11 @@ hacer"** (búsqueda de cualquier comando por nombre, p. ej. "sombra", "cambiar l
 - Atajos iguales a Office (ver sección 13) y lista de atajos con Ctrl+/.
 - Modo **"Avanzado"** opcional (apagado por defecto): muestra valores CSS exactos, clases de Tailwind,
   nombre del componente y botón "Ver código de este elemento" que abre el archivo en el editor de
-  Zinarix en la línea exacta. También "Insertar código" y "Editar atributos".
+  Varen en la línea exacta. También "Insertar código" y "Editar atributos".
 - Funciona completo con teclado y lector de pantalla (`a11y.ts`): Tab recorre elementos del lienzo,
   Enter edita, flechas mueven, anuncios de lo seleccionado.
 - Rendimiento: seleccionar < 50 ms, ver un cambio de estilo < 200 ms, guardar sin bloquear la interfaz.
-- Respeta el tema claro/oscuro de Zinarix e idioma español/inglés.
+- Respeta el tema claro/oscuro de Varen e idioma español/inglés.
 
 ---
 
@@ -461,10 +461,10 @@ Regístralos en `keys.ts` / `commands.ts` y que solo apliquen cuando el panel ti
    carpeta de recursos con nombres limpios.
 9. Toda escritura pasa por `api.workspace` dentro del proyecto abierto; nada fuera de la carpeta del
    proyecto. Respeta `main/guard.ts` y `main/security.ts`. El script inyectado no debe tener acceso a
-   Node ni a las APIs de Zinarix más allá del canal de mensajes.
+   Node ni a las APIs de Varen más allá del canal de mensajes.
 10. Datos del panel que no son del sitio (comentarios, notas, bloques propios, preferencias) en
     `.zinarix/` dentro del proyecto (agregado a `.gitignore` si el usuario lo prefiere) o en los ajustes
-    de Zinarix.
+    de Varen.
 
 ### Estructura de archivos sugerida
 

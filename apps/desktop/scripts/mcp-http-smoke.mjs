@@ -1,8 +1,8 @@
-// Smoke of 4.2b in the real app: Zinarix as an MCP server over local HTTP with a token. An MCP
+// Smoke of 4.2b in the real app: Varen as an MCP server over local HTTP with a token. An MCP
 // client of the official SDK (@modelcontextprotocol/sdk, Streamable HTTP, like Claude Code with
 // `--transport http`) talks to the app that runs here.
 // Checks:
-// 1. Settings → MCP: with «Exponer Zinarix por MCP» on, «También por HTTP local con token» is
+// 1. Settings → MCP: with «Exponer Varen por MCP» on, «También por HTTP local con token» is
 //    off by default and nothing listens.
 // 2. Turned on: «Escuchando en http://127.0.0.1:<port>/mcp», the token hidden («Mostrar» shows
 //    the one in mcp-http.json), the configs for Claude Code and JSON.
@@ -123,7 +123,7 @@ try {
   await openSettings();
   const section = win.locator('section.mcp-serve');
   await section.waitFor();
-  await section.getByRole('switch', { name: 'Exponer Zinarix por MCP' }).check();
+  await section.getByRole('switch', { name: 'Exponer Varen por MCP' }).check();
   await until(async () => /Escuchando · \d+ herramientas/.test(await section.innerText()), 'stdio');
   const httpSw = section.getByRole('switch', { name: 'También por HTTP local con token' });
   ok(!(await httpSw.isChecked()), '«También por HTTP local con token» viene apagado');

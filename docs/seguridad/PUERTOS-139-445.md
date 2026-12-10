@@ -1,6 +1,6 @@
 # Puertos 139 y 445 abiertos en esta PC
 
-La revisión de la computadora del Centro de seguridad encontró abiertos los puertos **139** y **445**. No es un fallo de Zinarix Studio: son de Windows.
+La revisión de la computadora del Centro de seguridad encontró abiertos los puertos **139** y **445**. No es un fallo de Varen Studio: son de Windows.
 
 ## Qué son
 
@@ -25,7 +25,7 @@ Windows los abre cuando está encendido **Uso compartido de archivos e impresora
 
 ## Cómo comprobarlo
 
-- En Zinarix: **Centro de seguridad → Revisar la computadora** (o el escáner de puertos sobre `127.0.0.1`, puertos 139 y 445).
+- En Varen: **Centro de seguridad → Revisar la computadora** (o el escáner de puertos sobre `127.0.0.1`, puertos 139 y 445).
 - En PowerShell: `Get-NetTCPConnection -State Listen -LocalPort 139,445` no debe listar nada después de cerrarlos (puede hacer falta reiniciar).
 
 SMBv1 debe estar apagado aunque compartas archivos: `Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol` tiene que decir `Disabled`.

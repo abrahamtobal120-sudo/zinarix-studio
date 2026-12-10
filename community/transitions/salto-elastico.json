@@ -4,7 +4,7 @@
   "id": "salto-elastico",
   "name": "Salto elástico",
   "description": "Aparece pequeño, se pasa de tamaño y vuelve como un resorte.",
-  "author": "Zinarix Studio",
+  "author": "Varen Studio",
   "ease": "smooth",
   "channels": {
     "alpha": [

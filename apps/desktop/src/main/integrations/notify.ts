@@ -3,7 +3,7 @@ import { registerNotifier, type OptionalModule } from './optional.js';
 
 /**
  * Notices to the user's Slack and Discord channels through incoming webhooks: the agent's
- * notify_slack / notify_discord (approved every time), and Zinarix's own notice when the
+ * notify_slack / notify_discord (approved every time), and Varen's own notice when the
  * agent finishes or a build fails (the "avisar cuando el agente termine" option).
  */
 

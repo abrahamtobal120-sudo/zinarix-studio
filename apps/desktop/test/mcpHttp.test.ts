@@ -1,5 +1,5 @@
 /**
- * 4.2b: Zinarix as an MCP server over local HTTP with a token. Raw requests check the door
+ * 4.2b: Varen as an MCP server over local HTTP with a token. Raw requests check the door
  * (401 without the token, 403 for other hosts and origins, sessions); an MCP client of the
  * official SDK (@modelcontextprotocol/sdk, Streamable HTTP) with the token then lists and calls
  * the tools against the real HTTP server, the real Agent and the real Agents board, where the

@@ -131,7 +131,7 @@ export function TitleBar() {
 
   const title = workspace
     ? `${workspace.name}${workspace.branch ? ` · ${workspace.branch}` : ''}`
-    : 'Zinarix Studio';
+    : 'Varen Studio';
 
   return (
     <header

@@ -193,7 +193,7 @@ class LspClient {
       'initialize',
       {
         processId: process.pid,
-        clientInfo: { name: 'Zinarix Studio' },
+        clientInfo: { name: 'Varen Studio' },
         rootUri: fileUri(this.root),
         rootPath: this.root,
         workspaceFolders: [{ uri: fileUri(this.root), name: this.root.split(/[\\/]/).pop() }],
@@ -350,7 +350,7 @@ export interface LspHostOptions {
   /** Folder for servers that need a data dir (jdtls). */
   dataDir?: string;
   /**
-   * Servers Zinarix starts itself (candidates whose command starts with "@", e.g. "@godot":
+   * Servers Varen starts itself (candidates whose command starts with "@", e.g. "@godot":
    * Godot's GDScript server runs inside a headless editor and speaks TCP). Returns the
    * process to spawn or the port to join, or a message when it can't (shown as "missing").
    */

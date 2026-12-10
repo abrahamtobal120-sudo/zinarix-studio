@@ -8,7 +8,7 @@
  *   tool-result, tools/call…). `_meta.ui.visibility` says who may call the tool: the model,
  *   the view ("app") or both.
  * - Deferred loading: with many MCP tools, the agent gets find_mcp_tools instead of every
- *   definition, and loads the ones it needs (like use_tools does for Zinarix's own groups).
+ *   definition, and loads the ones it needs (like use_tools does for Varen's own groups).
  * - Permission per tool: allow (no card), ask (the approval card, as before) or block (never
  *   offered, never run). A server-wide default lives under the key "*".
  */

@@ -1,5 +1,5 @@
 @layer features {
-  /* Zinarix Video Studio — uses the app's theme variables (styles.css), so it follows the theme. */
+  /* Varen Video Studio — uses the app's theme variables (styles.css), so it follows the theme. */
 
   /* Below the window's title bar, so "Volver al chat" is never under − □ × or its drag area. */
   .vs-root {

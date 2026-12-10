@@ -1,5 +1,5 @@
 /**
- * Zinarix Video Studio, phase 2: clip effects, titles, in/out animations and transitions.
+ * Varen Video Studio, phase 2: clip effects, titles, in/out animations and transitions.
  * Pure maths shared by the preview (canvas) and the export (FFmpeg), so both look the same:
  * the effects use the exact matrices of the CSS filter functions the canvas applies.
  * No runtime imports from video.ts (it imports the validators from here).

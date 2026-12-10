@@ -1,7 +1,7 @@
 /**
  * Editing script of the visual editor (Panel de Edición). It is served only inside the
  * preview frame (a sandboxed, opaque-origin iframe), added to the page by the zxp://
- * protocol: it has no Node, no Zinarix API, only postMessage to the panel that embeds it.
+ * protocol: it has no Node, no Varen API, only postMessage to the panel that embeds it.
  * It highlights what the pointer is over, selects on click, lets the person write on a
  * text in place, and reports everything to the panel, which writes the files.
  */

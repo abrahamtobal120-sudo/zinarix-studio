@@ -241,14 +241,14 @@ export function App() {
         .whatsapp.status()
         .then(async (whatsapp) => {
           setState({ whatsapp });
-          // WhatsApp control left on: Zinarix connects by itself so the chats get answers.
+          // WhatsApp control left on: Varen connects by itself so the chats get answers.
           if (whatsapp.control && whatsapp.chats.length && !whatsapp.linked) {
             const phone = await api().phone.start();
             setState({ phone });
           }
         })
         .catch(() => undefined);
-      // The phone remote was on when Zinarix closed: on again, same link, phones still paired.
+      // The phone remote was on when Varen closed: on again, same link, phones still paired.
       void api()
         .phone.resume()
         .then((phone) => {

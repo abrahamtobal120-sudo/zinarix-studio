@@ -573,7 +573,7 @@ export class GodotService {
 
   private playing = new Set<string>();
 
-  /** A play test that crashed (or Zinarix closed mid-run) can leave our autoload in override.cfg. */
+  /** A play test that crashed (or Varen closed mid-run) can leave our autoload in override.cfg. */
   private async cleanStale(abs: string): Promise<void> {
     if (this.playing.has(abs)) return;
     const f = join(abs, 'override.cfg');
@@ -875,7 +875,7 @@ async function webLib(dir: string, files: Set<string>): Promise<WebGameProject['
 }
 
 /**
- * Phaser build shipped with Zinarix (dist/vendor, copied by build.mjs; in development, from
+ * Phaser build shipped with Varen (dist/vendor, copied by build.mjs; in development, from
  * node_modules), so the template works offline; null when neither is there.
  */
 async function phaserBuild(): Promise<string | null> {
@@ -892,7 +892,7 @@ async function phaserBuild(): Promise<string | null> {
   return null;
 }
 
-/** three.js build shipped with Zinarix (so the template works offline), or null. */
+/** three.js build shipped with Varen (so the template works offline), or null. */
 async function threeModule(): Promise<{ module: string; core: string | null } | null> {
   try {
     // three's exports map hides package.json: its main entry lives in build/.

@@ -2,7 +2,7 @@ import type { ExtThemeData } from './devtools';
 
 /**
  * B6: turns what an Open VSX extension contributes (a VS Code color theme, snippets, a language
- * configuration) into what Zinarix can apply: Monaco token rules, the app's CSS variables and
+ * configuration) into what Varen can apply: Monaco token rules, the app's CSS variables and
  * completion items. Pure functions, no Monaco and no DOM, so they are tested on their own.
  */
 

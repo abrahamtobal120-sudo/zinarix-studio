@@ -1,10 +1,10 @@
-# Zinarix Studio para Mac
+# Varen Studio para Mac
 
 La app de escritorio completa para macOS. **Ya se compila sola**; lo que falta es firmarla con tu cuenta de Apple para que la Mac no muestre el aviso de "desarrollador no identificado".
 
 - **Identificador:** `dev.zinarix.studio`
 - **Funciona en:** Mac con Apple Silicon (arm64) y con Intel (x64)
-- **Archivos que salen:** `Zinarix-Studio-<versión>-arm64.dmg`, `…-x64.dmg` y los `.zip` (para las actualizaciones)
+- **Archivos que salen:** `Varen-Studio-<versión>-arm64.dmg`, `…-x64.dmg` y los `.zip` (para las actualizaciones)
 - **Código:** [`apps/desktop`](../../apps/desktop) (el mismo de Windows y Linux; no se tocó)
 - **Compilación automática:** `.github/workflows/release.yml` (corre en una Mac de GitHub)
 
@@ -67,7 +67,7 @@ gh secret set MAC_CSC_KEY_PASSWORD --repo abrahamtobal120-sudo/zinarix-studio --
 La notarización es la revisión automática de Apple; con ella desaparece el aviso por completo.
 
 1. **Team ID**: <https://developer.apple.com/account> → **Membership details**.
-2. **Contraseña de app**: <https://account.apple.com> → **Inicio de sesión y seguridad** → **Contraseñas de apps** → **+** → nombre `Zinarix notarizar` → copia la contraseña (`xxxx-xxxx-xxxx-xxxx`). Necesita la verificación en dos pasos activada.
+2. **Contraseña de app**: <https://account.apple.com> → **Inicio de sesión y seguridad** → **Contraseñas de apps** → **+** → nombre `Varen notarizar` → copia la contraseña (`xxxx-xxxx-xxxx-xxxx`). Necesita la verificación en dos pasos activada.
 3. Súbelos:
 
 ```sh
@@ -87,7 +87,7 @@ En el registro del trabajo de macOS (Actions → Release → build macos) debe a
 Quien tenga una Mac lo puede comprobar así:
 
 ```sh
-spctl --assess --type execute -vv "/Applications/Zinarix Studio.app"
+spctl --assess --type execute -vv "/Applications/Varen Studio.app"
 # accepted · source=Notarized Developer ID
 ```
 
@@ -104,7 +104,7 @@ spctl --assess --type execute -vv "/Applications/Zinarix Studio.app"
 
 ## Mac App Store
 
-Zinarix Studio **no puede** ir en la Mac App Store: Apple exige ahí el "sandbox", que prohíbe la terminal, instalar programas y controlar la computadora. Se reparte por tu sitio con Developer ID, igual que VS Code o Cursor.
+Varen Studio **no puede** ir en la Mac App Store: Apple exige ahí el "sandbox", que prohíbe la terminal, instalar programas y controlar la computadora. Se reparte por tu sitio con Developer ID, igual que VS Code o Cursor.
 
 ## Problemas comunes
 
