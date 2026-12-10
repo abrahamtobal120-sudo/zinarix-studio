@@ -10,7 +10,7 @@ export default class ElkAbsent {
   layout(): Promise<never> {
     return Promise.reject(
       new Error(
-        'The ELK layout is not included in Zinarix. Remove "layout: elk" to draw this diagram with the default layout.',
+        'The ELK layout is not included in Varen Studio. Remove "layout: elk" to draw this diagram with the default layout.',
       ),
     );
   }

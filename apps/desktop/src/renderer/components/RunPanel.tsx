@@ -391,7 +391,7 @@ function shellKind(name: string): ShellKind {
 }
 
 /** Printed by the shell when the command ends (ASCII so every code page shows it). */
-const END_MARK = /\[Zinarix\] Terminado\. Codigo de salida: (-?\d+)/;
+const END_MARK = /\[Varen\] Terminado\. Codigo de salida: (-?\d+)/;
 const END_TEXT = '[Varen] Terminado. Codigo de salida:';
 
 /**
