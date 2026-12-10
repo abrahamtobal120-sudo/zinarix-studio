@@ -68,7 +68,7 @@ OS="$(uname -s)"
 ARCH="$(uname -m)"
 BIN_DIR="${HOME}/.local/bin"
 DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
-APPIMAGE_PATH="${DATA_DIR}/zinarix-studio/Varen-Studio.AppImage"
+APPIMAGE_PATH="${DATA_DIR}/varen-studio/Varen-Studio.AppImage"
 
 linux_family() {
   local id="" like=""
@@ -94,22 +94,35 @@ if [ "$UNINSTALL" = 1 ]; then
       [ -d "$d" ] && run rm -rf "$d" && ok "Eliminado $d"
     done
   else
-    if command -v dpkg >/dev/null 2>&1 && dpkg -s varen-studio >/dev/null 2>&1; then
-      run $SUDO apt-get purge -y varen-studio && ok "Paquete .deb eliminado"
-    fi
+    # Before 0.8.0 the packages were called zinarix-studio: remove those too.
+    for p in varen-studio zinarix-studio; do
+      if command -v dpkg >/dev/null 2>&1 && dpkg -s "$p" >/dev/null 2>&1; then
+        run $SUDO apt-get purge -y "$p" && ok "Paquete .deb eliminado ($p)"
+      fi
+    done
     if command -v pacman >/dev/null 2>&1; then
       # Look the package up by the file it owns: early builds were named "Varen Studio".
-      PKG="$(pacman -Qqo "/opt/${APP}/zinarix-studio" 2>/dev/null || true)"
-      [ -z "$PKG" ] && pacman -Q varen-studio >/dev/null 2>&1 && PKG="varen-studio"
-      if [ -n "$PKG" ]; then run $SUDO pacman -R --noconfirm "$PKG" && ok "Paquete pacman eliminado"; fi
+      for PKG in "$(pacman -Qqo "/opt/${APP}/varen-studio" 2>/dev/null || true)" "$(pacman -Qqo "/opt/Zinarix Studio/zinarix-studio" 2>/dev/null || true)"; do
+        if [ -n "$PKG" ]; then run $SUDO pacman -R --noconfirm "$PKG" && ok "Paquete pacman eliminado ($PKG)"; fi
+      done
+      for PKG in varen-studio zinarix-studio; do
+        pacman -Q "$PKG" >/dev/null 2>&1 && run $SUDO pacman -R --noconfirm "$PKG" && ok "Paquete pacman eliminado ($PKG)"
+      done
     fi
     if [ -f "$APPIMAGE_PATH" ]; then
-      run rm -rf "$(dirname "$APPIMAGE_PATH")" "${DATA_DIR}/applications/zinarix-studio.desktop" \
-        "${DATA_DIR}/icons/hicolor/512x512/apps/zinarix-studio.png"
+      run rm -rf "$(dirname "$APPIMAGE_PATH")" "${DATA_DIR}/applications/varen-studio.desktop" \
+        "${DATA_DIR}/icons/hicolor/512x512/apps/varen-studio.png"
       ok "AppImage eliminado"
     fi
+    # AppImage installs from before 0.8.0.
+    if [ -d "${DATA_DIR}/zinarix-studio" ]; then
+      run rm -rf "${DATA_DIR}/zinarix-studio" "${DATA_DIR}/applications/zinarix-studio.desktop" "${DATA_DIR}/icons/hicolor/512x512/apps/zinarix-studio.png"
+      ok "AppImage anterior eliminado"
+    fi
   fi
-  [ -L "${BIN_DIR}/zinarix-studio" ] || [ -f "${BIN_DIR}/zinarix-studio" ] && run rm -f "${BIN_DIR}/zinarix-studio"
+  for b in varen-studio zinarix-studio; do
+    if [ -L "${BIN_DIR}/$b" ] || [ -f "${BIN_DIR}/$b" ]; then run rm -f "${BIN_DIR}/$b"; fi
+  done
   ok "Listo. Tus chats y llaves siguen en ~/.omni (bórralo si ya no los quieres)."
   exit 0
 fi
@@ -359,9 +372,9 @@ trap 'rm -rf "$TMP"' EXIT
 
 link_cli() { # target command line
   run mkdir -p "$BIN_DIR"
-  if [ "$DRY_RUN" = 1 ]; then printf '%s\n' "  [dry-run] crear ${BIN_DIR}/zinarix-studio" >&2; return; fi
-  printf '#!/usr/bin/env bash\n%s "$@"\n' "$1" >"${BIN_DIR}/zinarix-studio"
-  chmod +x "${BIN_DIR}/zinarix-studio"
+  if [ "$DRY_RUN" = 1 ]; then printf '%s\n' "  [dry-run] crear ${BIN_DIR}/varen-studio" >&2; return; fi
+  printf '#!/usr/bin/env bash\n%s "$@"\n' "$1" >"${BIN_DIR}/varen-studio"
+  chmod +x "${BIN_DIR}/varen-studio"
   case ":$PATH:" in *":${BIN_DIR}:"*) ;; *) warn "Agrega ${BIN_DIR} a tu PATH para usar el comando 'varen-studio'." ;; esac
 }
 
@@ -370,9 +383,9 @@ install_appimage() {
   file="$(download "Varen-Studio-${V}-x86_64.AppImage")"
   run mkdir -p "$(dirname "$APPIMAGE_PATH")" "${DATA_DIR}/applications" "${DATA_DIR}/icons/hicolor/512x512/apps"
   run install -m 755 "$file" "$APPIMAGE_PATH"
-  run curl -fsSL -o "${DATA_DIR}/icons/hicolor/512x512/apps/zinarix-studio.png" "${SITE}/assets/logo-512.png" || true
+  run curl -fsSL -o "${DATA_DIR}/icons/hicolor/512x512/apps/varen-studio.png" "${SITE}/assets/logo-512.png" || true
   if [ "$DRY_RUN" = 0 ]; then
-    cat >"${DATA_DIR}/applications/zinarix-studio.desktop" <<DESKTOP
+    cat >"${DATA_DIR}/applications/varen-studio.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
 Name=${APP}
@@ -406,7 +419,7 @@ case "$OS" in
     fi
     case "$FAMILY" in
       debian)
-        FILE="$(download "zinarix-studio_${V}_amd64.deb")"
+        FILE="$(download "varen-studio_${V}_amd64.deb")"
         say "Instalando con apt (puede pedir tu contraseña)…"
         run $SUDO apt-get install -y "$FILE"
         ok "Instalado. Ábrelo desde el menú de aplicaciones o con: varen-studio"

@@ -189,7 +189,7 @@
         "libxss1",
         "libasound2t64 | libasound2"
       ],
-      "artifactName": "zinarix-studio_${version}_${arch}.${ext}",
+      "artifactName": "varen-studio_${version}_${arch}.${ext}",
       "packageName": "varen-studio"
     },
     "pacman": {
