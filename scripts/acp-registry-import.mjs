@@ -29,7 +29,7 @@ const PLATFORMS = new Set([
 ]);
 
 /**
- * The agents of the store: the registry id, the id in Zinarix's launcher (the known ones of
+ * The agents of the store: the registry id, the id in Varen's launcher (the known ones of
  * 4.4a keep theirs so the store's install replaces how they start), and the texts in Spanish.
  * `npx` replaces the registry's distribution (Junie: its archives have no SHA-256).
  */

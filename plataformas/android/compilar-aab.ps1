@@ -1,4 +1,4 @@
-# Compila Zinarix Remote como .aab (el formato que pide Google Play), firmado con la llave
+# Compila Varen Remote como .aab (el formato que pide Google Play), firmado con la llave
 # permanente del proyecto. Uso, desde la carpeta del proyecto:
 #
 #   pwsh plataformas/android/compilar-aab.ps1            (usa la versión de package.json)
@@ -46,7 +46,7 @@ try {
 
 $aab = Join-Path $project 'app\build\outputs\bundle\release\app-release.aab'
 if (-not (Test-Path $aab)) { throw 'Gradle no dejó app-release.aab.' }
-$out = Join-Path $PSScriptRoot 'Zinarix-Remote.aab'
+$out = Join-Path $PSScriptRoot 'Varen-Remote.aab'
 Copy-Item $aab $out -Force
 & (Join-Path $env:JAVA_HOME 'bin\jarsigner.exe') -verify $out | Select-String 'verified'
-Write-Host "Zinarix-Remote.aab $Version ($([math]::Round((Get-Item $out).Length / 1KB)) KB) -> $out"
+Write-Host "Varen-Remote.aab $Version ($([math]::Round((Get-Item $out).Length / 1KB)) KB) -> $out"

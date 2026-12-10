@@ -10,7 +10,7 @@ import { ths } from './helperStrings';
 import './helper.css';
 
 /**
- * "Ayuda de Zinarix": the round button in the lower-right corner and its small chat. Answers
+ * "Ayuda de Varen": the round button in the lower-right corner and its small chat. Answers
  * come from a small local model (Ollama) grounded on the app docs (main/helper.ts); the cloud
  * model is only used after the user presses the button that says so.
  */

@@ -474,7 +474,7 @@ export const THEME_IDS = [
 ] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
-/** The app's current colors (CSS colors, e.g. "#1b1b1f"), so Zinarix 3D Pro looks the same. */
+/** The app's current colors (CSS colors, e.g. "#1b1b1f"), so Varen 3D Pro looks the same. */
 export interface Pro3DLook {
   dark: boolean;
   bg: string;
@@ -523,7 +523,7 @@ export interface Prefs {
   nextEdit: boolean;
   /** Fase 8: add the missing imports when a suggestion is accepted. */
   autoImport: boolean;
-  /** The round "Ayuda de Zinarix" button (help assistant) in the corner. */
+  /** The round "Ayuda de Varen" button (help assistant) in the corner. */
   helperBubble: boolean;
   /** Local Ollama model of the help assistant ("qwen2.5:1.5b"). */
   helperModel: string;
@@ -555,7 +555,7 @@ export interface Prefs {
   mcpSamplingMaxTokens: number;
   /** 4.1d: MCP tools searched with find_mcp_tools instead of all listed (auto: when many). */
   mcpToolSearch: McpToolSearchMode;
-  /** 4.2a: other agents use Zinarix's tools through `omni mcp` (off by default). */
+  /** 4.2a: other agents use Varen's tools through `omni mcp` (off by default). */
   mcpServer: boolean;
   /** 4.2b: also over local HTTP with a token (http://127.0.0.1:<mcpHttpPort>/mcp; off by default). */
   mcpServerHttp: boolean;
@@ -1283,7 +1283,7 @@ export interface AutoPreviewView {
   reason: string;
 }
 
-/** The model spec of "Auto" (Zinarix picks the model of each turn). */
+/** The model spec of "Auto" (Varen picks the model of each turn). */
 export const AUTO_MODEL = 'auto';
 
 export interface ChatContext {
@@ -1513,7 +1513,7 @@ export interface ChatRequestView {
   /** With agent: "Controlar la compu" is on (screen, mouse and keyboard without asking each
    * step; the window is minimized while the AI acts and a bar with Stop stays on screen). */
   computer?: boolean;
-  /** Language of the Zinarix window (the "Controlar la compu" bar uses it). */
+  /** Language of the Varen window (the "Controlar la compu" bar uses it). */
   uiLang?: 'es' | 'en';
   /** "Mis bots": the bot this chat talks as (its instructions, knowledge and @Docs ride along). */
   bot?: string;
@@ -1707,7 +1707,7 @@ export type AppEvent =
   | { type: 'diagram:render'; requestId: string; source: string }
   /** A cloud sync ended (conv: conversations came in from another PC). */
   | { type: 'cloud:status'; status: CloudSyncStatus; conv: boolean }
-  /** The help assistant (Ayuda de Zinarix) streamed part of an answer. */
+  /** The help assistant (Ayuda de Varen) streamed part of an answer. */
   | { type: 'helper'; requestId: string; event: HelperEvent }
   /** Progress of a local model download for the help assistant. */
   | { type: 'helper:pull'; event: HelperPullEvent }
@@ -1843,7 +1843,7 @@ export interface WatchStatus {
 /** Whose messages of an allowed WhatsApp chat are orders: yours, the other person's, or both. */
 export type WhatsAppWho = 'me' | 'them' | 'all';
 
-/** A WhatsApp chat allowed to control Zinarix. */
+/** A WhatsApp chat allowed to control Varen. */
 export interface WhatsAppChat {
   id: string;
   title: string;
@@ -1852,7 +1852,7 @@ export interface WhatsAppChat {
   pending?: number;
 }
 
-/** WhatsApp Web inside Zinarix, and the chats of it that control Zinarix (optional). */
+/** WhatsApp Web inside Varen, and the chats of it that control Varen (optional). */
 export interface WhatsAppStatus {
   /** The page is loaded (it keeps running when its tab is closed). */
   open: boolean;
@@ -1860,7 +1860,7 @@ export interface WhatsAppStatus {
   logged?: boolean;
   /** Control from WhatsApp is on. */
   control: boolean;
-  /** The chats Zinarix listens to ("Message yourself", or people the user trusts). */
+  /** The chats Varen listens to ("Message yourself", or people the user trusts). */
   chats: WhatsAppChat[];
   /** The chat open in the page right now. */
   current?: { id: string; title: string };
@@ -1885,7 +1885,7 @@ export interface WhatsAppEvent {
 /** Remote control from a phone on the same network (a page served by the app). */
 /** The Android app of the phone remote (apps/remote-android), attached to every release. */
 export const REMOTE_APP_APK =
-  'https://github.com/abrahamtobal120-sudo/zinarix-studio/releases/latest/download/Zinarix-Remote.apk';
+  'https://github.com/abrahamtobal120-sudo/zinarix-studio/releases/latest/download/Varen-Remote.apk';
 
 export interface PhoneStatus {
   running: boolean;
@@ -1900,7 +1900,7 @@ export interface PhoneStatus {
   browserUrl?: string;
   /** The browser on the local network may use plain http (D1 transition; off by default). */
   lanBrowser?: boolean;
-  /** Download of the Android app from this computer (when this Zinarix ships it). */
+  /** Download of the Android app from this computer (when this Varen ships it). */
   apkUrl?: string;
   /** Code the phone asks for once; changes after too many wrong tries. */
   pin?: string;
@@ -1908,7 +1908,7 @@ export interface PhoneStatus {
   phones: number;
   /** The paired phones. */
   devices?: PhoneDevice[];
-  /** It turns on by itself when Zinarix opens (it was on when it closed). */
+  /** It turns on by itself when Varen opens (it was on when it closed). */
   autostart?: boolean;
   /** Address of the user's own Cloudflare tunnel, when set (the link never changes). */
   fixedHost?: string;
@@ -1923,7 +1923,7 @@ export interface PhoneStatus {
     error?: string;
     /** It goes through the user's own tunnel (fixed address). */
     fixed?: boolean;
-    /** `url` never changes: own domain, or the permanent link of the Zinarix website. */
+    /** `url` never changes: own domain, or the permanent link of the Varen website. */
     permanent?: boolean;
     /** Why the free link has no permanent version (GitHub CLI missing or signed out). */
     relayError?: string;
@@ -1939,11 +1939,11 @@ export interface PhoneAllow {
   terminal: boolean;
   /** Git changes, diffs, commit, pull and push of the open project. */
   git: boolean;
-  /** Change Zinarix's settings (models per task, theme, editor, budgets). Missing = on. */
+  /** Change Varen's settings (models per task, theme, editor, budgets). Missing = on. */
   config?: boolean;
 }
 
-/** Zinarix's settings as the phone's "Configuración" screen shows and changes them. */
+/** Varen's settings as the phone's "Configuración" screen shows and changes them. */
 export interface PhoneConfigView {
   version: string;
   defaultModel: string | null;
@@ -2066,7 +2066,7 @@ export interface PhoneModels {
   errors: { provider: string; error: string }[];
 }
 
-/** A window of Zinarix as the phone lists it (its tabs of projects). */
+/** A window of Varen as the phone lists it (its tabs of projects). */
 export interface PhoneWindow {
   id: number;
   /** Folder name ('' when the window has no folder open). */
@@ -2076,7 +2076,7 @@ export interface PhoneWindow {
   current: boolean;
 }
 
-/** A git repository of this computer, as the phone lists it (to pull it from anywhere). */
+/** A project folder that was opened or cloned on this computer. */
 export interface PhoneRepo {
   path: string;
   name: string;
@@ -2088,10 +2088,11 @@ export interface PhoneRepo {
   behind: number;
   /** It is the folder open in the window the phone controls. */
   open: boolean;
+  git: boolean;
   error?: string;
 }
 
-/** Chat apps that can control Zinarix through an official bot (see Settings → Phone). */
+/** Chat apps that can control Varen through an official bot (see Settings → Phone). */
 export type BotKind = 'telegram' | 'discord';
 
 export interface BotView {
@@ -2134,7 +2135,7 @@ export interface PluginView {
   version?: string;
   description: string;
   author?: string;
-  /** The format it was written in: Zinarix, Claude Code, a Kiro Power or a plain folder. */
+  /** The format it was written in: Varen, Claude Code, a Kiro Power or a plain folder. */
   format: 'zinarix' | 'claude' | 'kiro' | 'folder';
   dir: string;
   enabled: boolean;
@@ -2143,7 +2144,7 @@ export interface PluginView {
   agents: string[];
   hooks: number;
   mcpServers: string[];
-  /** What the plugin has that Zinarix does not use. */
+  /** What the plugin has that Varen does not use. */
   warnings: string[];
   /** 4.3b: the values it asks for (userConfig), and the required ones still without one. */
   inputs: StoreInput[];
@@ -2231,9 +2232,9 @@ export interface AudioSummaryVoice {
   estimate: GenEstimate;
 }
 
-/** 4.2a: Zinarix as an MCP server (Settings → MCP). */
+/** 4.2a: Varen as an MCP server (Settings → MCP). */
 export interface McpServeStatus {
-  /** The setting "Exponer Zinarix por MCP". */
+  /** The setting "Exponer Varen por MCP". */
   enabled: boolean;
   /** The bridge is listening (`omni mcp` can reach the app). */
   listening: boolean;
@@ -2386,7 +2387,7 @@ export interface OmniApi {
     ): Promise<{ needsConfirm: true } | { result: unknown }>;
     /** 4.1d: resources/read from an MCP App (its own server only). */
     appRead(token: string, uri: string): Promise<unknown>;
-    /** 4.2a: Zinarix as an MCP server (`omni mcp`): whether it listens and who is connected. */
+    /** 4.2a: Varen as an MCP server (`omni mcp`): whether it listens and who is connected. */
     serverStatus(): Promise<McpServeStatus>;
     /** 4.2b: the token of the local HTTP server (renew: a new one; old sessions end). */
     serverHttpToken(renew?: boolean): Promise<string>;
@@ -2674,7 +2675,7 @@ export interface OmniApi {
     status(): Promise<GCloudStatus>;
     /** "Sign in with Google" in the browser with access to Google Cloud. */
     login(): Promise<GCloudStatus>;
-    /** Turns on the APIs Zinarix uses that the project has off; returns the ones turned on. */
+    /** Turns on the APIs Varen uses that the project has off; returns the ones turned on. */
     prepare(project: string): Promise<string[]>;
     useAccount(id: string): Promise<GCloudStatus>;
     logout(id?: string): Promise<GCloudStatus>;
@@ -3274,12 +3275,12 @@ export interface OmniApi {
     /** Bytes of a mesh file of the open folder, for the model viewer (at most 300 MB). */
     readMesh(path: string): Promise<Uint8Array>;
   };
-  /** SketchUp (.skp): status, the Zinarix extension, thumbnails and running validated ops. */
+  /** SketchUp (.skp): status, the Varen extension, thumbnails and running validated ops. */
   sketchup: {
     status(): Promise<SketchupStatusView>;
     /** Asks for SketchUp.exe / SketchUp.app (null = cancelled or not SketchUp). */
     pick(): Promise<SketchupStatusView | null>;
-    /** Copies the Zinarix extension to SketchUp's Plugins folder. */
+    /** Copies the Varen extension to SketchUp's Plugins folder. */
     install(): Promise<SketchupStatusView>;
     /** Version and embedded preview of a .skp of the open folder (no SketchUp needed). */
     inspect(path: string): Promise<SkpInfoView>;
@@ -3433,7 +3434,7 @@ export interface OmniApi {
      */
     interruptedRuns(): Promise<string[]>;
     /**
-     * Opens another Zinarix Studio window (its own folder, chats, browser and terminals).
+     * Opens another Varen Studio window (its own folder, chats, browser and terminals).
      * false: the plan does not include more windows (Pro).
      */
     newWindow(): Promise<boolean>;
@@ -3483,7 +3484,7 @@ export interface OmniApi {
     stop(): Promise<PhoneStatus>;
     /** Turns access from anywhere on or off (the remote must be running). */
     remote(on: boolean): Promise<PhoneStatus>;
-    /** Turns the remote on again if it was on when Zinarix closed (same link, same phones). */
+    /** Turns the remote on again if it was on when Varen closed (same link, same phones). */
     resume(): Promise<PhoneStatus>;
     /** Unpairs one phone, or all of them (null; also changes the link from anywhere). */
     forget(id: string | null): Promise<PhoneStatus>;
@@ -3497,7 +3498,7 @@ export interface OmniApi {
     regenerateCert(): Promise<PhoneStatus>;
     /** What the phone should show now (sent while the remote runs). */
     push(snapshot: PhoneSnapshot): Promise<void>;
-    /** The Android app shipped with this Zinarix (null: this build has none). */
+    /** The Android app shipped with this Varen (null: this build has none). */
     appInfo(): Promise<{ version: string; bytes: number } | null>;
     /** Saves a copy of the Android app where the user picks (false: cancelled). */
     saveApp(): Promise<boolean>;
@@ -3536,11 +3537,11 @@ export interface OmniApi {
     setBounds(rect: { x: number; y: number; width: number; height: number } | null): Promise<void>;
     reload(): Promise<void>;
     control(on: boolean): Promise<WhatsAppStatus>;
-    /** The chat open now is allowed to control Zinarix. */
+    /** The chat open now is allowed to control Varen. */
     useCurrent(): Promise<WhatsAppStatus>;
     /** Whose messages of an allowed chat are orders. */
     who(id: string, who: WhatsAppWho): Promise<WhatsAppStatus>;
-    /** The chat stops controlling Zinarix. */
+    /** The chat stops controlling Varen. */
     remove(id: string): Promise<WhatsAppStatus>;
     /** Writes a test message in an allowed chat (the first one when not given). */
     test(id?: string): Promise<WhatsAppStatus>;
@@ -3556,7 +3557,7 @@ export interface OmniApi {
     issue(req: IssueRequest): Promise<IssuerStatus>;
     markIssued(id: string, given: boolean, note: string): Promise<IssuerStatus>;
   };
-  /** The Zinarix account (optional sign-in) and the owner's messages. */
+  /** The Varen account (optional sign-in) and the owner's messages. */
   account: {
     status(): Promise<AccountStatus>;
     register(c: AccountCredentials): Promise<AccountStatus>;
@@ -3640,7 +3641,7 @@ export interface OmniApi {
     saveCaptions(name: string, text: string, ext: 'srt' | 'vtt'): Promise<string | null>;
     /** Fase 13B: answer to a 'video:agent' event. */
     agentDone(requestId: string, r: VideoAgentResult): Promise<void>;
-    /** Transitions shared in the Zinarix Studio repository (community/transitions). */
+    /** Transitions shared in the Varen Studio repository (community/transitions). */
     communityTransitions(force: boolean): Promise<TransitionDef[]>;
     /** Fase 4A: screens and windows that can be recorded. */
     recSources(): Promise<CaptureSourceView[]>;
@@ -3668,7 +3669,7 @@ export interface OmniApi {
     /** Stops the proxy of a file (null: every one). */
     proxyCancel(path: string | null): Promise<void>;
   };
-  /** Ayuda de Zinarix: the help assistant (a small local model that knows the app). */
+  /** Ayuda de Varen: the help assistant (a small local model that knows the app). */
   helper: {
     status(): Promise<HelperStatus>;
     /** Streams the answer as 'helper' events; `cloud` uses the selected cloud model instead. */
@@ -3749,7 +3750,7 @@ export interface OmniApi {
       out: string,
       faces?: boolean,
     ): Promise<{ path: string; width: number; height: number }>;
-    /** Replicate has a key in Zinarix. */
+    /** Replicate has a key in Varen. */
     cloudConnected(): Promise<boolean>;
     /** Removes the background on Replicate; returns the cut-out PNG (its alpha is the mask). */
     cloudCutout(requestId: string, png: Uint8Array): Promise<Uint8Array>;
@@ -3763,7 +3764,7 @@ export interface OmniApi {
     ): Promise<{ blender: { path: string; version: string } | null; outDir: string }>;
     /** File dialog for blender.exe (portable builds): null if cancelled, false if not Blender 3.6+. */
     pickBlender(): Promise<{ path: string; version: string } | null | false>;
-    /** Opens Zinarix 3D Pro: Blender's window with the Zinarix template (needs Blender 4.2+). */
+    /** Opens Varen 3D Pro: Blender's window with the Varen template (needs Blender 4.2+). */
     openPro(lang: 'es' | 'en', look?: Pro3DLook): Promise<void>;
     /** Permanent bridge (Blender, web apps): on/off, its URL while open (null = closed). */
     bridge(): Promise<BridgeState>;

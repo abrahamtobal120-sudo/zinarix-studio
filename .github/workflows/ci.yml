@@ -85,7 +85,7 @@ jobs:
           node apps/desktop/scripts/install-local.mjs
           $dir = Join-Path $env:LOCALAPPDATA 'zinarix-studio-dev'
           if (-not (Test-Path "$dir\bin\zinarix-studio.cmd")) { throw 'launcher missing' }
-          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Zinarix Studio (dev).lnk'
+          $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Varen Studio (dev).lnk'
           if (-not (Test-Path $lnk)) { throw 'start menu shortcut missing' }
           if (-not ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains "$dir\bin")) { throw 'not on PATH' }
           node apps/desktop/scripts/install-local.mjs --uninstall

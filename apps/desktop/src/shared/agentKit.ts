@@ -11,7 +11,7 @@ import { parseFrontmatter } from './rules.js';
  * - Hooks      .zinarix/settings.json            { "hooks": { "PreToolUse": [{ "matcher", "hooks": [{ "command" }] }] } }
  *
  * The same layout under .claude/ (agents, skills, commands) is read too: they are text formats.
- * Hooks are only read from Zinarix's own settings files.
+ * Hooks are only read from Varen's own settings files.
  *
  * Pure: main/agentKit.ts reads the files, everything else is decided (and tested) here.
  */
@@ -192,7 +192,7 @@ export function dedupe<T extends { name: string }>(items: T[]): T[] {
 
 /* ------------------------------------------------------------------ tools of a subagent */
 
-/** Groups a subagent may name in "tools:" (Zinarix names and Claude Code's names). */
+/** Groups a subagent may name in "tools:" (Varen names and Claude Code's names). */
 const TOOL_GROUPS: Record<string, string[]> = {
   read: [
     'tree',
@@ -260,7 +260,7 @@ export function allowedTools(spec: string[] | undefined, available: string[]): S
 
 /* ------------------------------------------------------------------------------- hooks */
 
-/** Claude Code's names for Zinarix tools, so "Edit|Write" matchers work in both. */
+/** Claude Code's names for Varen tools, so "Edit|Write" matchers work in both. */
 const TOOL_ALIASES: Record<string, string> = {
   edit_file: 'Edit',
   write_file: 'Write',
@@ -310,7 +310,7 @@ export function parseHookSettings(json: string, source: string): HookDef[] {
   return out;
 }
 
-/** Does this matcher cover the tool? Regex (anchored) against the Zinarix and Claude names. */
+/** Does this matcher cover the tool? Regex (anchored) against the Varen and Claude names. */
 export function hookMatches(matcher: string, tool: string | undefined): boolean {
   const m = matcher.trim();
   if (!m || m === '*' || tool === undefined) return true;
@@ -392,7 +392,7 @@ export interface HookOutcome {
  * Claude Code's JSON output (exit 0): {"decision":"block","reason"} ·
  * {"continue":false,"stopReason"} · {"hookSpecificOutput":{"permissionDecision":"deny",
  * "permissionDecisionReason","additionalContext"}} · {"systemMessage"}.
- * "allow" / "ask" never skip Zinarix's own approval: a hook can only add restrictions.
+ * "allow" / "ask" never skip Varen's own approval: a hook can only add restrictions.
  */
 function jsonOutcome(j: Record<string, unknown>): HookOutcome {
   const spec =
@@ -487,7 +487,7 @@ const CLAUDE_ALIASES: Record<string, string> = {
 };
 
 /**
- * The model a subagent runs on: its "model:" when Zinarix can run it ("provider/model", or a
+ * The model a subagent runs on: its "model:" when Varen can run it ("provider/model", or a
  * Claude Code alias like "sonnet" when Anthropic is set up). undefined = the launching agent's.
  */
 export function subagentModel(
@@ -569,7 +569,7 @@ export function kitPrompt(kit: AgentKit, canLaunch: boolean): string {
 /**
  * "/meta <condición>": the agent repeats work → check → fix until the goal's commands pass,
  * or until a limit (rounds, cost, time). The commands are the user's own (they wrote them),
- * so Zinarix runs them itself after every time the agent finishes, without an approval card.
+ * so Varen runs them itself after every time the agent finishes, without an approval card.
  */
 export interface GoalSpec {
   /** What the user wrote after /meta (options removed). */
@@ -728,20 +728,20 @@ export function goalPrompt(goal: GoalSpec): string {
     '',
     ...(goal.commands.length
       ? [
-          'Zinarix checks the goal by running these commands in the project folder every time you finish; all of them must exit with code 0:',
+          'Varen checks the goal by running these commands in the project folder every time you finish; all of them must exit with code 0:',
           ...goal.commands.map((c) => `- \`${c}\``),
         ]
       : []),
     ...(goal.tests
       ? [
-          `Zinarix ${goal.commands.length ? 'also runs' : 'checks the goal by running'} ALL the tests of the project (the Test Explorer: Vitest, Jest or pytest) every time you finish: every test must pass, and there must not be fewer tests, nor more skipped ones, than when the goal started.`,
+          `Varen ${goal.commands.length ? 'also runs' : 'checks the goal by running'} ALL the tests of the project (the Test Explorer: Vitest, Jest or pytest) every time you finish: every test must pass, and there must not be fewer tests, nor more skipped ones, than when the goal started.`,
         ]
       : []),
     '',
     `You have up to ${goal.maxRounds} rounds (each time you finish is one round), US$${goal.maxUsd} and ${goal.maxMinutes} minutes.`,
     'Rules:',
     '- Fix the real cause in the code. Do not weaken the checks: do not delete, skip or loosen tests, lint rules, type checks or the commands themselves, unless the goal asks for that.',
-    '- You may run the commands yourself while you work, but you do not have to: Zinarix runs them when you finish.',
+    '- You may run the commands yourself while you work, but you do not have to: Varen runs them when you finish.',
     '- When you think the goal is met, finish with a short summary of what you changed.',
     '- If the goal cannot be met (it needs something only the user can do), say so and why, and finish.',
   ];
@@ -774,7 +774,7 @@ export function goalFeedback(goal: GoalSpec, checks: GoalCheck[], round: number)
     `The goal is not met yet (round ${round} of ${goal.maxRounds}).`,
     goalFailureBlock(checks, 'After your changes'),
     '</goal-check>',
-    'Fix what makes these checks fail, then finish again; Zinarix will run them again.',
+    'Fix what makes these checks fail, then finish again; Varen will run them again.',
   ].join('\n');
 }
 
@@ -821,7 +821,7 @@ export function goalSummary(
 }
 
 /**
- * Checks Zinarix would refuse to run on its own: the ones the risk classifier (1.6a) calls
+ * Checks Varen would refuse to run on its own: the ones the risk classifier (1.6a) calls
  * high risk (delete, push, network out, system paths, secrets, admin). A check is run with no
  * approval card, so it must not be able to do harm; such a goal is refused before it starts.
  */

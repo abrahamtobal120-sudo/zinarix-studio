@@ -1,6 +1,6 @@
-# Zinarix Studio
+# Varen Studio
 
-<p align="center"><img src="apps/desktop/build/logo.svg" width="140" alt="Zinarix Studio"></p>
+<p align="center"><img src="apps/desktop/build/logo.svg" width="140" alt="Varen Studio"></p>
 
 **El editor de código que funciona con cualquier IA.** 62 proveedores y 300+ modelos (de los más potentes a los de centavos, o locales y gratis con Ollama), un agente que lee tu proyecto y usa la terminal con tu aprobación, y el consumo de créditos por proveedor a la vista.
 
@@ -24,7 +24,7 @@ El script descarga la última versión desde GitHub Releases y comprueba su SHA-
 
 > `SHA256SUMS` va firmado con minisign (llave pública `RWRNlLpnAVFVPbwX+65Ai62xCzzfoF/TyFUp833rESez866U0cJLYSAf`): los scripts comprueban la firma, así que una descarga cambiada en el release se rechaza aunque su suma coincida, y la app hace lo mismo antes de instalar una actualización. Los binarios todavía **no tienen firma de código** (Authenticode / notarización de Apple).
 
-![Zinarix Studio](website/assets/shots/shot-agent.webp)
+![Varen Studio](website/assets/shots/shot-agent.webp)
 
 ## Funciones
 
@@ -47,11 +47,11 @@ El script descarga la última versión desde GitHub Releases y comprueba su SHA-
 
 ## Accesibilidad
 
-Zinarix se puede usar solo con teclado y con lector de pantalla, y trae texto del 80 % al 200 %, temas de alto contraste, modos para daltonismo y animaciones reducidas (**Ajustes → Accesibilidad**). Qué criterios de WCAG 2.2 se cumplen, cómo se comprueban, la tabla de teclas y las limitaciones conocidas: [docs/rediseno/ACCESIBILIDAD.md](docs/rediseno/ACCESIBILIDAD.md). Los tokens, componentes y reglas de la interfaz: [docs/rediseno/SISTEMA-DE-DISENO.md](docs/rediseno/SISTEMA-DE-DISENO.md).
+Varen se puede usar solo con teclado y con lector de pantalla, y trae texto del 80 % al 200 %, temas de alto contraste, modos para daltonismo y animaciones reducidas (**Ajustes → Accesibilidad**). Qué criterios de WCAG 2.2 se cumplen, cómo se comprueban, la tabla de teclas y las limitaciones conocidas: [docs/rediseno/ACCESIBILIDAD.md](docs/rediseno/ACCESIBILIDAD.md). Los tokens, componentes y reglas de la interfaz: [docs/rediseno/SISTEMA-DE-DISENO.md](docs/rediseno/SISTEMA-DE-DISENO.md).
 
 ## Desarrollo
 
-Base experimental de VS Code: `pnpm code:prepare` incorpora el ZIP descargado y aplica la identidad de Zinarix; `pnpm code:status` muestra los requisitos. Consulta [la preparacion y el estado de la migracion](.md/es/code-oss.md).
+Base experimental de VS Code: `pnpm code:prepare` incorpora el ZIP descargado y aplica la identidad de Varen; `pnpm code:status` muestra los requisitos. Consulta [la preparacion y el estado de la migracion](.md/es/code-oss.md).
 
 ```bash
 pnpm install
@@ -63,7 +63,7 @@ pnpm test           # pruebas
 
 Instaladores: `pnpm --filter @omni/desktop dist` (local) o empuja un tag `vX.Y.Z`: GitHub Actions crea un release en borrador, sube los de Windows, macOS y Linux, genera `SHA256SUMS` y solo entonces lo publica. Sitio web: carpeta `website/` (Vercel).
 
-En Windows, el acceso directo **Zinarix Studio (dev)** recompila el código local antes de abrir la app. Después de modificar el proyecto, cierra la app y ábrela desde ese acceso directo para aplicar los cambios automáticamente. El arranque tarda lo que dure la compilación; si falla, muestra un aviso y guarda el diagnóstico en `%LOCALAPPDATA%\zinarix-studio-dev\build.log`.
+En Windows, el acceso directo **Varen Studio (dev)** recompila el código local antes de abrir la app. Después de modificar el proyecto, cierra la app y ábrela desde ese acceso directo para aplicar los cambios automáticamente. El arranque tarda lo que dure la compilación; si falla, muestra un aviso y guarda el diagnóstico en `%LOCALAPPDATA%\zinarix-studio-dev\build.log`.
 
 ---
 
@@ -155,7 +155,7 @@ Más: [.md/es/arquitectura.md](.md/es/arquitectura.md) · [.md/es/agregar-provee
 
 ## English
 
-Zinarix Studio is a desktop code editor (Windows, macOS, Linux) that works with any AI: 62 providers and 300+ models, from frontier models to cheap ones, or local and free with Ollama, LM Studio or vLLM. Bring your own API keys (kept in the OS keychain) or use a local model.
+Varen Studio is a desktop code editor (Windows, macOS, Linux) that works with any AI: 62 providers and 300+ models, from frontier models to cheap ones, or local and free with Ollama, LM Studio or vLLM. Bring your own API keys (kept in the OS keychain) or use a local model.
 
 - **Chat and agent:** the agent reads the project, edits files with a diff to approve, runs terminal commands with your approval and can drive the built-in browser; several chats work in parallel, each with its own model.
 - **Editor:** Monaco, integrated terminal, search, Git and GitHub, run and debug panels, extensions from Open VSX.
@@ -165,7 +165,7 @@ Zinarix Studio is a desktop code editor (Windows, macOS, Linux) that works with 
 
 Requires Node ≥ 24.7 and pnpm: `pnpm install && pnpm build && pnpm test`, then `pnpm desktop`. The interface is in Spanish and English (Settings → Appearance → Language); the CLI takes `--lang en` or `OMNI_LANG=en`. Architecture: [.md/en/architecture.md](.md/en/architecture.md); adding a provider: [.md/en/adding-a-provider.md](.md/en/adding-a-provider.md). Changes per version: [CHANGELOG.md](CHANGELOG.md) (Spanish).
 
-License: GNU GPL v3 or later (see `LICENSE`). Copyright (C) 2026 Zinarix Studio contributors. This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed WITHOUT ANY WARRANTY. The installers also include FFmpeg and FFprobe as separate programs under the GPL v3; see `apps/desktop/build/ffmpeg/FFMPEG-NOTICE.txt`.
+Licencia: software propietario de código cerrado (ver `LICENSE`). © 2026 Abraham Tobal (Varen Studio). Todos los derechos reservados. Los instaladores incluyen FFmpeg y FFprobe como programas aparte con licencia GPL v3; ver `apps/desktop/build/ffmpeg/FFMPEG-NOTICE.txt`.
 
 ## Créditos
 

@@ -13,7 +13,7 @@ import { ACCOUNT_URL } from '../shared/account.js';
 import { LICENSE_PUBLIC_KEY, parseLicense } from './license/license.js';
 
 /**
- * The app's side of the Zinarix account (website/api/account, /api/feed): sign-in, the keys
+ * The app's side of the Varen account (website/api/account, /api/feed): sign-in, the keys
  * linked to the account, and the owner's signed feed (messages for every app and revoked
  * keys). The session token goes to the keychain; the rest is cached in one file so the app
  * works offline. Signing in is optional: nothing in the app requires an account.
@@ -82,7 +82,7 @@ export interface AccountOptions {
   now?: () => number;
 }
 
-const OFFLINE = 'No se pudo conectar con el servidor de Zinarix. Revisa tu conexión a internet.';
+const OFFLINE = 'No se pudo conectar con el servidor de Varen. Revisa tu conexión a internet.';
 const PLAN_RANK = { proai: 3, pro: 2, ai: 1 } as const;
 
 /** The signed feed body, checked; null when the signature does not match. */

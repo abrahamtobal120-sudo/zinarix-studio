@@ -1,7 +1,7 @@
-# Installs a "Zinarix Studio" launcher for the current user (no admin needed), the Windows
+# Installs a "Varen Studio" launcher for the current user (no admin needed), the Windows
 # counterpart of install-linux.sh:
 #   %LOCALAPPDATA%\zinarix-studio-dev\bin\zinarix-studio.cmd  -> `zinarix-studio [carpeta]` from any terminal
-#   Start menu and desktop shortcuts "Zinarix Studio (dev)" (the release installer owns "Zinarix Studio")
+#   Start menu and desktop shortcuts "Varen Studio (dev)" (the release installer owns "Varen Studio")
 # Run with -Uninstall to remove them.
 param([switch]$Uninstall)
 $ErrorActionPreference = 'Stop'
@@ -13,8 +13,8 @@ $Bin = Join-Path $DataDir 'bin'
 $Icon = Join-Path $DataDir 'zinarix-studio.ico'
 $Launcher = Join-Path $Bin 'start-local.ps1'
 $Shortcuts = @(
-  (Join-Path ([Environment]::GetFolderPath('Programs')) 'Zinarix Studio (dev).lnk'),
-  (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Zinarix Studio (dev).lnk')
+  (Join-Path ([Environment]::GetFolderPath('Programs')) 'Varen Studio (dev).lnk'),
+  (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Varen Studio (dev).lnk')
 )
 
 function Get-UserPath { [Environment]::GetEnvironmentVariable('Path', 'User') }
@@ -27,7 +27,7 @@ if ($Uninstall) {
   $Shortcuts | Where-Object { Test-Path $_ } | Remove-Item -Force
   if (Test-Path $DataDir) { Remove-Item $DataDir -Recurse -Force }
   Set-UserPath (Remove-FromPath (Get-UserPath))
-  Write-Host 'Zinarix Studio (lanzador local) desinstalado.'
+  Write-Host 'Varen Studio (lanzador local) desinstalado.'
   exit 0
 }
 
@@ -51,7 +51,7 @@ try {
   if (`$LASTEXITCODE -ne 0) { throw "Error al compilar (codigo `$LASTEXITCODE)." }
 } catch {
   Add-Type -AssemblyName System.Windows.Forms
-  [System.Windows.Forms.MessageBox]::Show("No se pudieron aplicar los cambios. Revisa: `$log`n`$(`$_.Exception.Message)", 'Zinarix Studio') | Out-Null
+  [System.Windows.Forms.MessageBox]::Show("No se pudieron aplicar los cambios. Revisa: `$log`n`$(`$_.Exception.Message)", 'Varen Studio') | Out-Null
   exit 1
 }
 "@ | Set-Content -Encoding UTF8 $Launcher
@@ -76,8 +76,8 @@ foreach ($lnk in $Shortcuts) {
   $s.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Launcher`""
   $s.WorkingDirectory = $AppDir
   $s.IconLocation = "$Icon,0"
-  $s.Description = 'Compila los cambios locales y abre Zinarix Studio'
+  $s.Description = 'Compila los cambios locales y abre Varen Studio'
   $s.Save()
 }
 
-Write-Host "Listo. Abre 'Zinarix Studio' desde el menu Inicio o el escritorio, o ejecuta en una terminal nueva: zinarix-studio [carpeta]"
+Write-Host "Listo. Abre 'Varen Studio' desde el menu Inicio o el escritorio, o ejecuta en una terminal nueva: zinarix-studio [carpeta]"

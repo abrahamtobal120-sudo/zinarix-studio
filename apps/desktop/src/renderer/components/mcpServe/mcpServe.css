@@ -1,5 +1,5 @@
 @layer features {
-  /* 4.2a: "Zinarix como servidor MCP" in Settings → MCP. */
+  /* 4.2a: "Varen como servidor MCP" in Settings → MCP. */
   .mcp-serve {
     margin-top: var(--space-4);
     padding-top: var(--space-3);

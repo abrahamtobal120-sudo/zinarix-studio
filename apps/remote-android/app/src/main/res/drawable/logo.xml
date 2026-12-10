@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Zinarix logo (same as the panel's icon.svg). -->
+<!-- The Varen Studio logo: the white "V" on the blue tile (same as the launcher icon). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="72dp"
@@ -9,16 +9,22 @@
     <path android:pathData="M112,0h288a112,112 0,0 1,112 112v288a112,112 0,0 1,-112 112h-288a112,112 0,0 1,-112 -112v-288a112,112 0,0 1,112 -112z">
         <aapt:attr name="android:fillColor">
             <gradient
-                android:endColor="#FF3B82F6"
+                android:endColor="#FF1F49C9"
                 android:endX="512"
                 android:endY="512"
-                android:startColor="#FF8B5CFF"
+                android:startColor="#FF00D0F8"
                 android:startX="0"
                 android:startY="0"
                 android:type="linear" />
         </aapt:attr>
     </path>
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M150,150h212v40L208,322h154v40H150v-40l154,-132H150z" />
+    <group
+        android:scaleX="0.6"
+        android:scaleY="0.6"
+        android:translateX="101.4"
+        android:translateY="102.9">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M36.6,71.9H163.4L98.6,175.6Z M190.7,71.9H258.4L185,197.2L258.4,317.4L378.6,71.9H478.7L258.4,438.4L114.4,200.8Z" />
+    </group>
 </vector>

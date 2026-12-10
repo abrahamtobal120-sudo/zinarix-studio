@@ -179,7 +179,7 @@ const launch = async () => {
     document.querySelectorAll('.onboarding-backdrop').forEach((e) => e.remove()),
   );
   // The "browser": records the URL, waits a moment (the user reading the consent page),
-  // then accepts by following the redirect back to Zinarix.
+  // then accepts by following the redirect back to Varen.
   await app.evaluate(({ shell }) => {
     globalThis.__opened = [];
     shell.openExternal = async (url) => {

@@ -1,11 +1,11 @@
-// Builds every Zinarix app, each one into ITS OWN folder:
+// Builds every Varen app, each one into ITS OWN folder:
 //
-//   plataformas/windows/salida         Zinarix Studio for Windows (installer .exe + .zip)
-//   plataformas/mac/salida             Zinarix Studio for Mac (.dmg)            ← GitHub (needs a Mac)
-//   plataformas/android/salida         Zinarix Remote for Android phones (.apk)
-//   plataformas/android-tablet/salida  Zinarix Studio for Android tablets (.apk)
-//   plataformas/ipad/salida            Zinarix Studio for iPad                  ← GitHub (needs a Mac)
-//   plataformas/iphone/salida          Zinarix Remote for iPhone                ← GitHub (needs a Mac)
+//   plataformas/windows/salida         Varen Studio for Windows (installer .exe + .zip)
+//   plataformas/mac/salida             Varen Studio for Mac (.dmg)            ← GitHub (needs a Mac)
+//   plataformas/android/salida         Varen Remote for Android phones (.apk)
+//   plataformas/android-tablet/salida  Varen Studio for Android tablets (.apk)
+//   plataformas/ipad/salida            Varen Studio for iPad                  ← GitHub (needs a Mac)
+//   plataformas/iphone/salida          Varen Remote for iPhone                ← GitHub (needs a Mac)
 //
 // On Windows it builds Windows, Android and the Android tablet here. Mac, iPad and iPhone
 // need Apple's tools, so with --nube it starts the "Todas las plataformas" workflow on
@@ -135,8 +135,8 @@ function androidEnv() {
 function phoneApk() {
   run('node', ['apps/desktop/scripts/build-remote-apk.mjs'], repo);
   copyFileSync(
-    join(repo, 'apps/desktop/build/remote-app/Zinarix-Remote.apk'),
-    join(out('android'), `Zinarix-Remote-${version}.apk`),
+    join(repo, 'apps/desktop/build/remote-app/Varen-Remote.apk'),
+    join(out('android'), `Varen-Remote-${version}.apk`),
   );
 }
 
@@ -153,7 +153,7 @@ function tabletApk() {
   const kind = signed ? 'release' : 'debug';
   const apk = join(project, `app/build/outputs/apk/${kind}/app-${kind}.apk`);
   if (!existsSync(apk)) throw new Error(`Gradle no dejó app-${kind}.apk`);
-  const name = `Zinarix-Studio-Tablet-${version}${signed ? '' : '-debug'}.apk`;
+  const name = `Varen-Studio-Tablet-${version}${signed ? '' : '-debug'}.apk`;
   copyFileSync(apk, join(out('android-tablet'), name));
   console.log(`${name} (${Math.round(statSync(apk).size / 1024)} KB)`);
 }

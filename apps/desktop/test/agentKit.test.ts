@@ -163,7 +163,7 @@ describe('hooks', () => {
     ).toEqual([]);
   });
 
-  it('matches Zinarix and Claude Code tool names', () => {
+  it('matches Varen and Claude Code tool names', () => {
     expect(hookMatches('Edit|Write', 'edit_file')).toBe(true);
     expect(hookMatches('Edit|Write', 'write_file')).toBe(true);
     expect(hookMatches('Edit|Write', 'run_command')).toBe(false);

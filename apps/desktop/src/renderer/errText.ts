@@ -12,8 +12,8 @@ export const needsRestart = (e: unknown): boolean =>
 
 export const RESTART_TEXT =
   lang === 'en'
-    ? 'Zinarix was updated while it was open. Close it and open it again to use this.'
-    : 'Zinarix se actualizó mientras estaba abierto. Ciérralo y vuelve a abrirlo para usar esto.';
+    ? 'Varen was updated while it was open. Close it and open it again to use this.'
+    : 'Varen se actualizó mientras estaba abierto. Ciérralo y vuelve a abrirlo para usar esto.';
 
 /**
  * Human-readable text for an error thrown across IPC: drops Electron's

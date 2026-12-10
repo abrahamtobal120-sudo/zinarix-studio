@@ -307,11 +307,11 @@ export function parseShortstat(out: string): { files: number; added: number; rem
   };
 }
 
-/** The commit message of a task: its title, the prompt and the Zinarix-Task trailer. */
+/** The commit message of a task: its title, the prompt and the Varen-Task trailer. */
 export function taskCommitMessage(task: Pick<TaskView, 'id' | 'prompt'>): string {
   const title = taskTitle(task.prompt).slice(0, 72);
   const body = task.prompt.trim() === title ? '' : `\n\n${task.prompt.trim().slice(0, 2000)}`;
-  return `${title}${body}\n\nZinarix-Task: ${task.id}\n`;
+  return `${title}${body}\n\nVaren-Task: ${task.id}\n`;
 }
 
 /** After a restart, what was left halfway is "interrupted" (its worktree is intact). */

@@ -1,4 +1,4 @@
-/* Zinarix Studio on the iPad, on its own: chats with the AI providers the user connects
+/* Varen Studio on the iPad, on its own: chats with the AI providers the user connects
    (their keys stay in the Keychain of the iPad), a project folder (the app's folder in
    Files) and an agent that reads and edits those files with the user's approval.
 
@@ -20,7 +20,7 @@
     placeholder: ['Escribe un mensaje…', 'Write a message…'],
     untitled: ['Chat nuevo', 'New chat'],
     pickModel: ['Elegir modelo', 'Choose model'],
-    emptyTitle: ['Zinarix Studio', 'Zinarix Studio'],
+    emptyTitle: ['Varen Studio', 'Varen Studio'],
     emptyText: [
       'Este iPad trabaja solo: no necesita tu computadora. Escribe abajo para empezar.',
       'This iPad works on its own: it does not need your computer. Write below to start.',
@@ -35,8 +35,8 @@
       'Paste the API key of the providers you use. It is kept in the keychain of this iPad and only sent to that provider.',
     ],
     settingsFoot: [
-      'Los chats y los archivos se quedan en este iPad. Los archivos están en la app Archivos → En mi iPad → Zinarix Studio.',
-      'Chats and files stay on this iPad. The files are in the Files app → On My iPad → Zinarix Studio.',
+      'Los chats y los archivos se quedan en este iPad. Los archivos están en la app Archivos → En mi iPad → Varen Studio.',
+      'Chats and files stay on this iPad. The files are in the Files app → On My iPad → Varen Studio.',
     ],
     key: ['Llave de API', 'API key'],
     keyOptional: ['Llave de API (si tu servidor la pide)', 'API key (if your server asks for one)'],
@@ -111,8 +111,8 @@
     actComputers: ['Mis computadoras', 'My computers'],
     here:
       DEVICE === 'android'
-        ? ['Zinarix en esta tablet', 'Zinarix on this tablet']
-        : ['Zinarix en este iPad', 'Zinarix on this iPad'],
+        ? ['Varen en esta tablet', 'Varen on this tablet']
+        : ['Varen en este iPad', 'Varen on this iPad'],
     agentOn: ['Agente encendido', 'Agent on'],
     agentOff: ['Solo chat', 'Chat only'],
     noFile: ['Sin archivo abierto', 'No file open'],
@@ -636,7 +636,7 @@
 
   function systemPrompt() {
     let s =
-      "You are Zinarix AI, the assistant of Zinarix Studio, running on the user's " +
+      "You are Varen AI, the assistant of Varen Studio, running on the user's " +
       (DEVICE === 'android' ? 'Android tablet' : 'iPad') +
       '. Answer in the language the user writes in. Be concise and use Markdown.';
     if (chat.agent) {
@@ -1456,7 +1456,7 @@
     $('app').classList.toggle('no-side', !on);
     renderStatus();
   };
-  // Wide screens (iPad landscape, big Android tablets): the layout of Zinarix on the computer,
+  // Wide screens (iPad landscape, big Android tablets): the layout of Varen on the computer,
   // activity bar | chats | explorer and editor | chat, with a status bar.
   const desk = () => window.innerWidth >= 1100;
   const applyDesk = () => $('app').classList.toggle('desk', desk());

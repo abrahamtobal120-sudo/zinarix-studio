@@ -13,7 +13,7 @@ export const isUpscaleFactor = (x: unknown): x is UpscaleFactor => x === 2 || x 
 export interface SrModel {
   /** The official PyTorch weights (what is downloaded and checked). */
   pth: string;
-  /** The ONNX model Zinarix makes from them (main/media/esrgan.ts). */
+  /** The ONNX model Varen makes from them (main/media/esrgan.ts). */
   onnx: string;
   bytes: number;
   sha256: string;

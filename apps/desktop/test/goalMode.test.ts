@@ -328,7 +328,7 @@ describe('/meta in the agent loop', () => {
     expect(r.answer).toContain('`rm -rf dist`');
   });
 
-  it('a check is run by Zinarix even in agent mode, where the model’s commands ask', async () => {
+  it('a check is run by Varen even in agent mode, where the model’s commands ask', async () => {
     const asked: string[] = [];
     const seen: ChatMessage[][] = [];
     const workspace = new Workspace(project);

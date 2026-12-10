@@ -15,13 +15,13 @@ describe('community/transitions', () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it.each(files)('%s is a valid Zinarix transition', (f) => {
+  it.each(files)('%s is a valid Varen transition', (f) => {
     expect(f).toMatch(/^[a-z0-9-]+\.json$/);
     const text = readFileSync(join(DIR, f), 'utf8').replace(/\r\n/g, '\n');
     const d = parseTransitionFile(text);
     if ('error' in d) throw new Error(`${f}: ${d.error}`);
     expect(`${d.id}.json`).toBe(f);
-    // Exactly what Zinarix would write: nothing extra, nothing out of range.
+    // Exactly what Varen would write: nothing extra, nothing out of range.
     expect(text).toBe(transitionFile(d));
   });
 

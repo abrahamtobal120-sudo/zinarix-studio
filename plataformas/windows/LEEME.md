@@ -1,10 +1,10 @@
-# Zinarix Studio para Windows
+# Varen Studio para Windows
 
 La app de escritorio completa para Windows (x64). **Ya se compila sola**; lo que falta es firmarla para que Windows no muestre el aviso de SmartScreen ("Windows protegió tu PC").
 
 - **Identificador:** `dev.zinarix.studio`
 - **Funciona en:** Windows 10 y 11 de 64 bits
-- **Archivos que salen:** `Zinarix-Studio-<versión>-x64.exe` (instalador) y el `.zip` (portátil y para las actualizaciones)
+- **Archivos que salen:** `Varen-Studio-<versión>-x64.exe` (instalador) y el `.zip` (portátil y para las actualizaciones)
 - **Código:** [`apps/desktop`](../../apps/desktop) (el mismo de Mac y Linux)
 - **Compilación automática:** `.github/workflows/release.yml` (con cada versión) y `.github/workflows/plataformas.yml` (todas las plataformas a la vez)
 

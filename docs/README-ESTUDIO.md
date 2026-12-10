@@ -1,4 +1,4 @@
-# Estudio de Zinarix Studio: qué cambiar para ser la mejor app de programación
+# Estudio de Varen Studio: qué cambiar para ser la mejor app de programación
 
 Fecha: 2026-11-22 · Versión revisada: 0.6.5 (rama `main`)
 
@@ -73,7 +73,7 @@ Pendiente de la Fase 1:
 Cómo se carga un grupo:
 
 - El modelo llama a `use_tools` (sin aprobación); la respuesta trae las instrucciones del grupo.
-- Zinarix lo carga solo si el mensaje lo nombra ("revisa mi correo", una URL, "docker"…) o si la carpeta es de eso (`project.godot`, `platformio.ini`, `Dockerfile`…), o si "Controlar la compu" está encendido.
+- Varen lo carga solo si el mensaje lo nombra ("revisa mi correo", una URL, "docker"…) o si la carpeta es de eso (`project.godot`, `platformio.ini`, `Dockerfile`…), o si "Controlar la compu" está encendido.
 - Si el modelo llama a una herramienta de un grupo sin cargar, se ejecuta igual y el grupo queda cargado.
 - Los agentes de terminal (Claude Code, Codex…) reciben el navegador desde el inicio.
 - `ZINARIX_AGENT_TOOLS=all` devuelve el comportamiento anterior.
@@ -109,10 +109,10 @@ Límites de lo hecho hoy:
 
 **Banco con el modelo local gratis (`ollama/qwen2.5-coder:7b`, sin costo).** Dos corridas y las dos dieron 0 de 12, pero por fallos del motor, no del modelo:
 
-| Corrida                | Qué pasó                                                                                                                                                                                                     | Arreglo                                                                                                                                                                                                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 (`mapa-de-archivos`) | El modelo escribía las llamadas a herramientas como texto y `omni agent` no las ejecutaba: 0 llamadas en 12 tareas.                                                                                          | Protocolo de herramientas por texto en el agente de la terminal (A7, arriba).                                                                                                                            |
-| 2 (`texto`)            | Ya usa herramientas (16 llamadas), pero las 12 tareas terminaron con `timeout after 60000 ms`: Zinarix cortaba la petición si el modelo no empezaba a responder en 60 s, y un modelo local en CPU tarda más. | Los proveedores locales (Ollama, LM Studio…) tienen ahora 10 minutos para empezar a responder (`packages/core/src/omni.ts`). Afectaba a cualquier usuario con un modelo local lento, también en el chat. |
+| Corrida                | Qué pasó                                                                                                                                                                                                   | Arreglo                                                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 (`mapa-de-archivos`) | El modelo escribía las llamadas a herramientas como texto y `omni agent` no las ejecutaba: 0 llamadas en 12 tareas.                                                                                        | Protocolo de herramientas por texto en el agente de la terminal (A7, arriba).                                                                                                                            |
+| 2 (`texto`)            | Ya usa herramientas (16 llamadas), pero las 12 tareas terminaron con `timeout after 60000 ms`: Varen cortaba la petición si el modelo no empezaba a responder en 60 s, y un modelo local en CPU tarda más. | Los proveedores locales (Ollama, LM Studio…) tienen ahora 10 minutos para empezar a responder (`packages/core/src/omni.ts`). Afectaba a cualquier usuario con un modelo local lento, también en el chat. |
 
 **Tercera corrida (`sin-corte-60s`), ya sin ese corte: 1 de 12** (pasó `02-implement-slugify`). 21 pasos, 25 llamadas a herramientas, 10 con error, ~24 000 tokens de entrada, 65 minutos.
 
@@ -150,7 +150,7 @@ Tipos, lint y formato pasan. La batería completa pasa: 1 893 pruebas en verde y
 **Ollama recortaba las conversaciones sin avisar (arreglado).** Es el hallazgo más importante de la medición, y afectaba a cualquier usuario con un modelo local, también en el chat:
 
 - Ollama carga cada modelo con una ventana de **4 096 tokens** aunque el modelo admita 32 768, y lo que no cabe **lo tira sin dar error**. Comprobado: un mensaje de 38 000 caracteres llegó como 43 tokens y el modelo respondió sin haberlo visto.
-- Zinarix hablaba con Ollama por su vía compatible con OpenAI (`/v1`), que **no permite pedir más ventana**. En un agente, el prompt de sistema más dos archivos leídos ya pasan de 4 096 tokens, así que el modelo perdía la tarea o el contenido de los archivos a mitad de la corrida.
+- Varen hablaba con Ollama por su vía compatible con OpenAI (`/v1`), que **no permite pedir más ventana**. En un agente, el prompt de sistema más dos archivos leídos ya pasan de 4 096 tokens, así que el modelo perdía la tarea o el contenido de los archivos a mitad de la corrida.
 - Ahora el chat con Ollama va por su API nativa (`/api/chat`) con `num_ctx` ajustado a la petición: 8 192, 16 384 o 32 768 tokens, sin pasar del límite del modelo. La ventana solo crece (achicarla recarga el modelo) y se respeta la que el modelo ya tenga cargada.
 - Si aun así Ollama lee muchos menos tokens de los enviados, la petición **falla con un mensaje claro** en vez de entregar una respuesta escrita a ciegas.
 - La lista de modelos de Ollama trae ahora su ventana real, así que el resumen de conversación (A3) se dispara a tiempo.
@@ -268,10 +268,10 @@ Método: un guion de Playwright (fuera del repo) abrió la app compilada con un 
 Resultado general: la base es consistente (0 colores fuera de tokens, 0 tamaños de letra en px, 1 control sin nombre en toda la app, sin desbordes horizontales). Lo que falló y quedó corregido:
 
 - **El chat pedía "Elige un modelo" con Ollama ya conectado.** En el primer arranque se detectaba Ollama pero no se elegía ningún modelo. Ahora, si no hay modelo elegido, se toma uno del runtime detectado (primero los que usan herramientas, luego el de mayor contexto) y el aviso lo dice. `renderer/firstModel.ts`, con pruebas.
-- **Abrir Zinarix 3D creaba `media/3d` en el proyecto** sin haber renderizado nada (`scene3d:info` creaba la carpeta al pedir la ruta). Ahora se crea al escribir un render.
+- **Abrir Varen 3D creaba `media/3d` en el proyecto** sin haber renderizado nada (`scene3d:info` creaba la carpeta al pedir la ruta). Ahora se crea al escribir un render.
 - **Explorador:** con nombres largos el icono se aplastaba contra el texto. Menú contextual con "Copiar ruta", "Copiar ruta relativa" y "Mostrar en la carpeta" (canal nuevo `workspace:reveal`, limitado al proyecto).
 - **Barra de estado:** "Puente" e "IA" apagados tenían contraste 3,2:1 (2,6:1 en claro). Ahora solo se atenúa el icono.
-- **Zinarix 3D:** 7 botones de "Herramientas básicas" cortados ("Transpar…", "Desde ar…"). La tarjeta es más ancha y los nombres pasan a dos líneas.
+- **Varen 3D:** 7 botones de "Herramientas básicas" cortados ("Transpar…", "Desde ar…"). La tarjeta es más ancha y los nombres pasan a dos líneas.
 - **Estudio gráfico:** 6 nombres de plantilla cortados; ahora ocupan las líneas que necesitan.
 - **Video Studio:** el selector cuadrícula / lista quedaba fuera del panel de medios; la fila ahora salta de línea.
 - **Textos:** 6 comandos mezclaban los dos idiomas ("Docker: abrir panel / open panel"); "1 conectados"; la app "Abrir Playground de modelos / Playground" pasa a "Playground de modelos" con descripción.
@@ -353,7 +353,7 @@ Comprobado con tipos, lint, formato, la batería completa (2 004 pruebas) y `pnp
 - **El lado derecho se restaura** con sus archivos y el que estaba al frente: va en la sesión de pestañas de la carpeta (`TabSession.split`).
 - **La revisión con IA (Ctrl+K) ya responde a Alt+Y / Alt+N / Alt+J en el editor de la derecha**: cada editor tiene su propia marca `zxReviewActive`.
 - **Pruebas:** 7 nuevas (`editorSplit.test.ts`, `tabSession.test.ts`). `pnpm e2e` arrastra el divisor al 30 %, recarga la ventana, comprueba que el lado derecho vuelve con su archivo y su ancho, y que el doble clic lo deja a la mitad.
-- **Sin probar en la app:** los atajos de la revisión en el lado derecho y las flechas sobre el divisor. La restauración se probó recargando la ventana, no cerrando y abriendo Zinarix.
+- **Sin probar en la app:** los atajos de la revisión en el lado derecho y las flechas sobre el divisor. La restauración se probó recargando la ventana, no cerrando y abriendo Varen.
 - **Límites que siguen:** dos grupos como máximo; el de la derecha solo muestra archivos de texto abiertos también en el principal; la barra de estado sigue al principal.
 
 Comprobado con tipos, lint, formato, la batería completa (2 011 pruebas) y `pnpm e2e` en la app compilada.
@@ -388,7 +388,7 @@ Comprobado con tipos, lint, formato, la batería completa (2 020 pruebas) y `pnp
 - **Sombras más cortas** (`--shadow`, `--elevation-3`, `--elevation-4`) y sin el halo de foco alrededor de la caja del chat.
 - **Etiquetas cuadradas:** 25 chips y badges en forma de píldora pasan a `--radius-sm`. Puntos de estado, medidores, interruptores y botones redondos no cambian.
 - **Sin "levantarse" al pasar el ratón** en tarjetas y en el botón de ayuda.
-- **Bienvenidas sobrias:** cuestionario e introducción alineados a la izquierda con logo de 36 px y título "Configuración inicial"; logo chico en la pantalla sin archivo y en el inicio del navegador; el logo de Zinarix 3D ya no gira al abrir.
+- **Bienvenidas sobrias:** cuestionario e introducción alineados a la izquierda con logo de 36 px y título "Configuración inicial"; logo chico en la pantalla sin archivo y en el inicio del navegador; el logo de Varen 3D ya no gira al abrir.
 - **Textos:** fuera los "¡Listo!" y "¡Hola!" en español e inglés.
 - Verificado con el recorrido de 51 pantallas (0 errores), 20 comprobaciones en la app, tipos, lint, formato, 2 020 pruebas y la prueba de punta a punta.
 
@@ -405,7 +405,7 @@ Comprobado con tipos, lint, formato, la batería completa (2 020 pruebas) y `pnp
 
 - **Servidor de cuentas** en `website/api/` (funciones de Vercel sin dependencias): `/api/account` (registro, inicio de sesión, perfil, ligar una clave, cambiar contraseña), `/api/admin` (el dueño) y `/api/feed` (mensajes y claves canceladas, firmados). La lógica está en `website/api/_lib/core.mjs`; los datos, en Supabase por REST (`_lib/store.mjs`, tablas en `scripts/account-schema.sql`).
 - **Panel del dueño** en `/admin` (`website/admin.html`): crear llaves (plan, correo, días, cantidad, nota), cancelarlas, mandar un mensaje a todas las apps, ver usuarios, desactivarlos y darles una contraseña temporal. Entra con `ADMIN_TOKEN`.
-- **App:** Ajustes → "Cuenta de Zinarix" (registro e inicio de sesión, opcional). Una llave hecha en el panel para un correo con cuenta se activa sola en la app; una llave activada a mano queda ligada a la cuenta. Los mensajes salen como aviso en cada app, con o sin cuenta. Una llave cancelada en el panel deja de valer en la app.
+- **App:** Ajustes → "Cuenta de Varen" (registro e inicio de sesión, opcional). Una llave hecha en el panel para un correo con cuenta se activa sola en la app; una llave activada a mano queda ligada a la cuenta. Los mensajes salen como aviso en cada app, con o sin cuenta. Una llave cancelada en el panel deja de valer en la app.
 - **Seguridad:** contraseñas con scrypt, sesión de 90 días guardada en el llavero del sistema, bloqueo de 15 minutos tras 8 contraseñas malas, el feed va firmado con la llave de licencias (prefijo propio) y la app empaquetada solo habla con el servidor oficial.
 - **Para publicarlo (falta, lo hace el dueño):**
   1. Crear un proyecto en Supabase y correr `scripts/account-schema.sql` en su SQL Editor.
@@ -430,7 +430,7 @@ Comprobado con tipos, lint, formato, la batería completa (2 020 pruebas) y `pnp
 
 ## 1. Veredicto
 
-Zinarix Studio tiene una base de seguridad y de limpieza de código mejor que la de muchos productos comerciales, y una amplitud de funciones enorme. Lo que hoy le impide ser la mejor app **de programación** no es que le falten funciones, sino cuatro cosas:
+Varen Studio tiene una base de seguridad y de limpieza de código mejor que la de muchos productos comerciales, y una amplitud de funciones enorme. Lo que hoy le impide ser la mejor app **de programación** no es que le falten funciones, sino cuatro cosas:
 
 1. **El motor del agente gasta de más y se equivoca de más.** En cada paso manda unas 175 herramientas, sin caché de prompts, sin resumir la conversación, sin contar tokens contra el límite del modelo y sin ver los errores del LSP después de editar.
 2. **El editor tiene un límite de estructura.** Hay un solo editor Monaco para toda la app: no hay editores divididos ni varias carpetas raíz.
@@ -572,7 +572,7 @@ Gravedad: 🔴 frena el producto · 🟠 importante · 🟡 mejora · ✅ hecho.
 ### F. Estrategia
 
 - **F1 🔴 Dos bases de editor.** La migración a VSCodium está en la etapa 0 de 5 y sin tocar desde el 14 de noviembre. **Recomendación: quedarse con la app propia** y cerrar B1–B7: migrar significaría reescribir ~81 000 líneas de interfaz. El costo es que las extensiones de VS Code que ejecutan código nunca van a funcionar. Si eso es decisivo, hacer una prueba de dos semanas con fecha límite; si no, borrar los scripts `code:*`/`codium:*`.
-- **F2 🔴 El producto no dice qué es.** Decidir: Zinarix es un **editor de código con IA**; lo demás son módulos opcionales.
+- **F2 🔴 El producto no dice qué es.** Decidir: Varen es un **editor de código con IA**; lo demás son módulos opcionales.
 - **F3 🟠 Licencia y App Store.** GPL-3.0 con apps de iPhone/iPad y el titular escrito de dos formas: consultar a un abogado antes de publicar.
 
 ## 6. Funciones extra que agregaría

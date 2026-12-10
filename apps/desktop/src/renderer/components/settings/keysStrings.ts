@@ -19,7 +19,7 @@ const es = {
   imported: 'Atajos importados: {n}.',
   importedSkipped: 'Atajos importados: {n}. Se ignoraron {m} comandos que esta versión no tiene.',
   importBadJson: 'El archivo no es JSON válido. No se cambió nada.',
-  importBadShape: 'El archivo no es una lista de atajos de Zinarix. No se cambió nada.',
+  importBadShape: 'El archivo no es una lista de atajos de Varen. No se cambió nada.',
   recordPress: 'Presiona la combinación (Esc cancela)…',
   recordPressLocal: 'Presiona la tecla o la combinación (Esc cancela)…',
   recordCanceled: 'Grabación cancelada. El atajo no cambió.',
@@ -48,7 +48,7 @@ const en: typeof es = {
   importedSkipped:
     'Shortcuts imported: {n}. {m} commands this version does not have were left out.',
   importBadJson: 'The file is not valid JSON. Nothing changed.',
-  importBadShape: 'The file is not a list of Zinarix shortcuts. Nothing changed.',
+  importBadShape: 'The file is not a list of Varen shortcuts. Nothing changed.',
   recordPress: 'Press the combination (Esc cancels)…',
   recordPressLocal: 'Press the key or the combination (Esc cancels)…',
   recordCanceled: 'Recording canceled. The shortcut did not change.',

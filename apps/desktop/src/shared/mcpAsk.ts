@@ -1,5 +1,5 @@
 /**
- * 4.1c: what an MCP server asks Zinarix while it works.
+ * 4.1c: what an MCP server asks Varen while it works.
  *
  * - Elicitation (`elicitation/create`): the server needs data from the user. Its
  *   `requestedSchema` (a flat object of primitive fields) becomes a form; the answer is

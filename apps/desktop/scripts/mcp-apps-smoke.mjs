@@ -7,7 +7,7 @@
 //    interfaz" tags, the default for all its tools and the "search tools" setting.
 // 2. show_sales set to «Permitir»: the agent calls it without the approval card and its view
 //    is drawn under the card (sandboxed, no network, it got the call's input and result).
-// 3. The view calls chart_data («Preguntar»): Zinarix asks first, then the view gets the data.
+// 3. The view calls chart_data («Preguntar»): Varen asks first, then the view gets the data.
 // 4. delete_all set to «Bloquear»: the view's call is refused.
 // 5. ui/message puts the text in the message box; ui/open-link asks first (cancel = refused).
 // 6. «Buscar herramientas MCP: Siempre»: the model gets find_mcp_tools and no MCP definitions;

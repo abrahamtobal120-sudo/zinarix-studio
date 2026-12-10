@@ -20,7 +20,7 @@ import { launchSpec } from './acp.js';
 import { extractZip } from './plugins.js';
 
 /**
- * 4.4b — Installs the ACP agents of the store. Each one lives in its own folder of Zinarix
+ * 4.4b — Installs the ACP agents of the store. Each one lives in its own folder of Varen
  * (<dir>/<agent>/<version>/), never in the user's global npm or PATH:
  *
  * - npm: `npm install --prefix <folder> <package@exact>` and the package's program is run

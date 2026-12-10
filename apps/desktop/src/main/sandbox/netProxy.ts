@@ -54,7 +54,7 @@ export function startAllowProxy(o: AllowProxyOptions): Promise<AllowProxy> {
     const port = Number(url.port) || 80;
     if (url.protocol !== 'http:' || !ok(url.hostname, port)) {
       deny(`${url.hostname}:${port}`);
-      res.writeHead(403).end(`Zinarix sandbox: ${url.hostname} is not on the allowed list.\n`);
+      res.writeHead(403).end(`Varen sandbox: ${url.hostname} is not on the allowed list.\n`);
       return;
     }
     const headers = { ...req.headers };

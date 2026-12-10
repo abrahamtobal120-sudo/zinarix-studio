@@ -355,8 +355,8 @@ describe('approval cards', () => {
 
 describe('Probar conexión', () => {
   it('notion, sheets and airtable make one read call', async () => {
-    let calls = stubFetch({ name: 'Zinarix', bot: { workspace_name: 'Equipo' } });
-    expect(await docsData.tests.notion!(NOTION_CTX)).toContain('Zinarix');
+    let calls = stubFetch({ name: 'Varen', bot: { workspace_name: 'Equipo' } });
+    expect(await docsData.tests.notion!(NOTION_CTX)).toContain('Varen');
     expect(calls[0]!.url).toBe('https://api.notion.com/v1/users/me');
     expect(await docsData.tests.sheets!(ctx())).toMatch(/Google/);
     await expect(docsData.tests.sheets!(ctx({}, null))).rejects.toThrow(/Google Sheets/);

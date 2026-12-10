@@ -270,10 +270,10 @@ const PRINTER_RUN = E.ZINARIX_HW_PRINTER_RUN === '1';
 
 /** No heaters, no moves: only messages and waits (≈ 40 s), so it is safe on a real machine. */
 const SAFE_GCODE = [
-  '; Zinarix Studio: prueba de impresora sin calentar ni mover',
-  'M117 Zinarix: prueba',
+  '; Varen Studio: prueba de impresora sin calentar ni mover',
+  'M117 Varen: prueba',
   ...Array.from({ length: 40 }, (_, i) => `G4 S1 ; espera ${i + 1}`),
-  'M117 Zinarix: fin',
+  'M117 Varen: fin',
   '',
 ].join('\n');
 

@@ -1,8 +1,8 @@
-# Zinarix Remote para iPhone
+# Varen Remote para iPhone
 
-La misma idea que la app de Android: desde el iPhone ves y manejas el Zinarix Studio de tu computadora (chats, agentes, aprobaciones, archivos, terminal).
+La misma idea que la app de Android: desde el iPhone ves y manejas el Varen Studio de tu computadora (chats, agentes, aprobaciones, archivos, terminal).
 
-- **Nombre:** Zinarix Remote
+- **Nombre:** Varen Remote
 - **Identificador (bundle ID):** `com.zinarix.remote`
 - **Funciona en:** iPhone con iOS 16 o más nuevo
 - **Código:** esta carpeta + [`../ios-comun`](../ios-comun/LEEME.md)
@@ -10,13 +10,13 @@ La misma idea que la app de Android: desde el iPhone ves y manejas el Zinarix St
 
 ## Qué hace
 
-- Agregar la computadora **escaneando el QR** de Zinarix Studio (Configuración → Celular), pegando el enlace o escribiéndolo.
+- Agregar la computadora **escaneando el QR** de Varen Studio (Configuración → Celular), pegando el enlace o escribiéndolo.
 - Guarda hasta 10 computadoras; se renombran u olvidan deslizando la fila.
 - Bloqueo con **Face ID, Touch ID o código**.
 - Avisos cuando la IA pide permiso o termina (mientras la app sigue abierta o recién minimizada; iOS duerme las apps en segundo plano).
 - Si la computadora no responde, se reconecta sola.
 
-Límite: la computadora tiene que estar prendida con Zinarix Studio abierto y el control a distancia encendido.
+Límite: la computadora tiene que estar prendida con Varen Studio abierto y el control a distancia encendido.
 
 ## No necesitas una Mac
 
@@ -73,7 +73,7 @@ Apple necesita al menos un dispositivo registrado para crear los perfiles de fir
 1. Entra a <https://developer.apple.com/account/resources/identifiers/list> → **+** → **App IDs** → **App** → Bundle ID **Explicit**: `com.zinarix.remote` → Register.
 2. Entra a <https://appstoreconnect.apple.com/apps> → **+** → **New App**:
    - Platform: **iOS**
-   - Name: `Zinarix Remote` (si ya está ocupado, prueba `Zinarix Remote: control de IA`)
+   - Name: `Varen Remote` (si ya está ocupado, prueba `Varen Remote: control de IA`)
    - Primary language: Spanish (Mexico)
    - Bundle ID: `com.zinarix.remote`
    - SKU: `zinarix-remote`
@@ -95,7 +95,7 @@ En 10 a 20 minutos la compilación aparece en App Store Connect → tu app → *
 
 1. En App Store Connect → **TestFlight** → **Internal Testing** → **+** → crea un grupo y agrégate.
 2. En el iPhone instala la app **TestFlight** desde la App Store y entra con tu Apple ID.
-3. Instala Zinarix Remote y pruébala con tu computadora.
+3. Instala Varen Remote y pruébala con tu computadora.
 
 ### Paso 9. Mandarla a la App Store
 
@@ -106,8 +106,8 @@ En App Store Connect → tu app → pestaña **Distribution**:
 3. **App Privacy**: la app no recoge datos → elige **Data Not Collected**. Pon una URL de política de privacidad (una página en tu sitio que lo diga).
 4. **Build**: elige la compilación que subiste.
 5. **App Review Information** (muy importante): el revisor de Apple no tiene tu computadora. Escribe en **Notes**:
-   - que la app es el control a distancia de Zinarix Studio (programa gratis para Windows, Mac y Linux, con la liga de descarga);
-   - **un enlace de prueba que funcione** mientras dure la revisión: deja una computadora con Zinarix Studio abierto, copia el enlace de "Desde cualquier lugar" y el PIN de emparejamiento, y pégalos ahí;
+   - que la app es el control a distancia de Varen Studio (programa gratis para Windows, Mac y Linux, con la liga de descarga);
+   - **un enlace de prueba que funcione** mientras dure la revisión: deja una computadora con Varen Studio abierto, copia el enlace de "Desde cualquier lugar" y el PIN de emparejamiento, y pégalos ahí;
    - o un video corto que muestre la app funcionando.
 6. Pulsa **Add for Review** → **Submit**. La revisión tarda normalmente de 1 a 3 días.
 

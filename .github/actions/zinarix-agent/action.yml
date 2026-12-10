@@ -1,6 +1,6 @@
 name: zinarix agent
 description: >-
-  Runs the Zinarix agent without a UI (`omni agent -p`) on the checked-out repository: it
+  Runs the Varen agent without a UI (`omni agent -p`) on the checked-out repository: it
   follows the project's AGENTS.md, rules, skills and hooks, and can open a pull request with
   what it changed.
 branding:
@@ -90,7 +90,7 @@ runs:
         code=$?
         node -e '
           const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-          const lines = ["## Zinarix agent", "", `**${r.stop}** · ${r.model} · ${r.steps} steps · ${r.filesChanged.length} files changed · $${(r.usage.usd ?? 0).toFixed(4)}`, ""];
+          const lines = ["## Varen agent", "", `**${r.stop}** · ${r.model} · ${r.steps} steps · ${r.filesChanged.length} files changed · $${(r.usage.usd ?? 0).toFixed(4)}`, ""];
           if (r.filesChanged.length) lines.push(...r.filesChanged.map((f) => `- \`${f}\``), "");
           lines.push(r.text || r.error || "");
           require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
@@ -119,7 +119,7 @@ runs:
         body="$RUNNER_TEMP/zinarix-agent-pr.md"
         node -e '
           const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
-          const b = ["Changes made by the Zinarix agent (`omni agent`).", "", "**Task**", "", process.env.ZX_PROMPT, "", "**Summary**", "", r.text, "", `Model: ${r.model} · steps: ${r.steps} · approval: ${r.approve}`];
+          const b = ["Changes made by the Varen agent (`omni agent`).", "", "**Task**", "", process.env.ZX_PROMPT, "", "**Summary**", "", r.text, "", `Model: ${r.model} · steps: ${r.steps} · approval: ${r.approve}`];
           require("fs").writeFileSync(process.argv[2], b.join("\n") + "\n");
         ' "$ZX_RESULT" "$body"
         git config user.name "zinarix-agent[bot]"
@@ -127,7 +127,7 @@ runs:
         gh auth setup-git
         git checkout -b "$branch"
         git add -A
-        git commit -m "$title" -m "Zinarix-Task: $ZX_RUN"
+        git commit -m "$title" -m "Varen-Task: $ZX_RUN"
         git push -u origin "$branch"
         url="$(gh pr create --head "$branch" --title "$title" --body-file "$body")"
         echo "url=$url" >> "$GITHUB_OUTPUT"

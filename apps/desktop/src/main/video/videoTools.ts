@@ -240,7 +240,7 @@ export const VIDEO_TOOLS: ToolDefinition[] = [
   {
     name: 'video_auto_zoom',
     description:
-      'Auto zoom on a screen recording made in Zinarix (like Screen Studio): wherever the mouse comes to rest, the picture zooms in towards it, follows it to the next resting place and zooms back out. Uses the cursor path saved with the recording (full-screen recordings only). It writes scale / x / y keyframes on the clip (replacing the ones it had). scale: how much it zooms (1.1…3, default 1.8). remove=true takes the zoom off.',
+      'Auto zoom on a screen recording made in Varen (like Screen Studio): wherever the mouse comes to rest, the picture zooms in towards it, follows it to the next resting place and zooms back out. Uses the cursor path saved with the recording (full-screen recordings only). It writes scale / x / y keyframes on the clip (replacing the ones it had). scale: how much it zooms (1.1…3, default 1.8). remove=true takes the zoom off.',
     parameters: obj(
       {
         clip: CLIP,
@@ -270,7 +270,7 @@ export const VIDEO_TOOLS: ToolDefinition[] = [
   {
     name: 'video_transitions',
     description:
-      'List the transitions available: the built-in kinds and the custom ones the user saved or that people shared in the Zinarix Studio repository (ids for video_add_transition "transition_id").',
+      'List the transitions available: the built-in kinds and the custom ones the user saved or that people shared in the Varen Studio repository (ids for video_add_transition "transition_id").',
     parameters: obj({}),
   },
   {
@@ -363,7 +363,7 @@ export const VIDEO_TOOLS: ToolDefinition[] = [
   {
     name: 'video_share_transition',
     description:
-      'Propose one of the user’s custom transitions to the Zinarix Studio repository on GitHub so every user gets it: opens GitHub in the browser with the file filled in (a fork and a pull request for people who cannot write to the repo). Nothing is published until the user confirms on GitHub.',
+      'Propose one of the user’s custom transitions to the Varen Studio repository on GitHub so every user gets it: opens GitHub in the browser with the file filled in (a fork and a pull request for people who cannot write to the repo). Nothing is published until the user confirms on GitHub.',
     parameters: obj(
       {
         transition_id: { type: 'string' },
@@ -403,7 +403,7 @@ export const VIDEO_READ_ONLY = new Set<string>(VIDEO_READ_TOOLS);
 const ASK = new Set<string>(VIDEO_ASK_TOOLS);
 
 export const VIDEO_PROMPT_PART =
-  '- video_*: edit the project open in Video Studio. Flow for edits of what is said: video_state → video_transcribe (if no transcript) → video_transcript → video_keep_ranges (shorts, highlights) or video_cut_words / video_remove_fillers / video_remove_silences → video_set_format (9:16 for shorts) → video_captions → video_export. Every edit is one Ctrl+Z step for the user. Choose word ranges that make complete sentences. Generated media goes onto the timeline with video_add_media. Transitions: video_transitions lists them; video_add_transition puts one on the cuts, and can invent a new one ("custom" curves), which is saved in the user’s library; video_share_transition proposes it to the Zinarix Studio repository so other users get it (only when the user asks to share). Slow motion / speed-up that changes along a clip: video_speed_ramp. Colour correction, looks, contrast curves: video_color. Zoom towards the mouse in a screen recording: video_auto_zoom. When the user says playback is slow or choppy with 4K or heavy files: video_proxies make.';
+  '- video_*: edit the project open in Video Studio. Flow for edits of what is said: video_state → video_transcribe (if no transcript) → video_transcript → video_keep_ranges (shorts, highlights) or video_cut_words / video_remove_fillers / video_remove_silences → video_set_format (9:16 for shorts) → video_captions → video_export. Every edit is one Ctrl+Z step for the user. Choose word ranges that make complete sentences. Generated media goes onto the timeline with video_add_media. Transitions: video_transitions lists them; video_add_transition puts one on the cuts, and can invent a new one ("custom" curves), which is saved in the user’s library; video_share_transition proposes it to the Varen Studio repository so other users get it (only when the user asks to share). Slow motion / speed-up that changes along a clip: video_speed_ramp. Colour correction, looks, contrast curves: video_color. Zoom towards the mouse in a screen recording: video_auto_zoom. When the user says playback is slow or choppy with 4K or heavy files: video_proxies make.';
 
 /** The window that holds Video Studio: dry runs a call (approval card) or applies it. */
 export interface VideoUi {

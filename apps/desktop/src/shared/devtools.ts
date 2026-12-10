@@ -160,6 +160,6 @@ export interface InstalledExtension {
   snippets: ExtSnippetData[];
   /** 0B.4: TextMate grammars (missing in extensions installed before). */
   grammars?: ExtGrammarData[];
-  /** Contributions Zinarix cannot use (code, debuggers…). */
+  /** Contributions Varen cannot use (code, debuggers…). */
   unsupported: string[];
 }

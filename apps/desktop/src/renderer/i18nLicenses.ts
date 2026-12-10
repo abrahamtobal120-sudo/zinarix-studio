@@ -4,7 +4,7 @@ import { lang } from './i18n';
 const es = {
   licThirdParty: 'Software de terceros',
   licThirdPartyIntro:
-    'Zinarix incluye estas bibliotecas de código abierto. La lista sale de lo que realmente va dentro de la app en esta versión.',
+    'Varen incluye estas bibliotecas de código abierto. La lista sale de lo que realmente va dentro de la app en esta versión.',
   licOther: 'Fuentes, iconos y programas',
   licPackages: 'Bibliotecas ({n})',
   licFilter: 'Buscar por nombre o licencia',
@@ -21,7 +21,7 @@ type LicKey = keyof typeof es;
 const en: Record<LicKey, string> = {
   licThirdParty: 'Third-party software',
   licThirdPartyIntro:
-    'Zinarix includes these open-source libraries. The list comes from what actually ships inside this version of the app.',
+    'Varen includes these open-source libraries. The list comes from what actually ships inside this version of the app.',
   licOther: 'Fonts, icons and programs',
   licPackages: 'Libraries ({n})',
   licFilter: 'Search by name or license',

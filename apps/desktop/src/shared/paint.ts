@@ -84,7 +84,7 @@ export function parsePaintFile(text: string): PaintFile {
     throw new Error('The drawing file is damaged (not JSON).');
   }
   const o = j as Partial<PaintFile>;
-  if (!o || o.format !== 'zinarix-draw') throw new Error('This is not a Zinarix drawing (.zdraw).');
+  if (!o || o.format !== 'zinarix-draw') throw new Error('This is not a Varen drawing (.zdraw).');
   const side = (v: unknown): number => {
     const x = Math.round(Number(v));
     if (!Number.isFinite(x) || x < 1 || x > MAX_PAINT_SIDE)

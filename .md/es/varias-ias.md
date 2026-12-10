@@ -1,6 +1,6 @@
 # Varias IAs a la vez
 
-Zinarix Studio 0.5 deja trabajar a varias IAs al mismo tiempo, en el mismo proyecto o en
+Varen Studio 0.5 deja trabajar a varias IAs al mismo tiempo, en el mismo proyecto o en
 proyectos distintos, y que una le pase trabajo a otra — siempre con tu permiso.
 
 ## Chats en paralelo
@@ -27,7 +27,7 @@ modelo. La pestaña que elijas se abre en el lado que tiene el foco (el resaltad
 
 **Archivo → Nueva ventana** (**Ctrl+Shift+N**). Cada ventana tiene su propia carpeta, sus
 chats, su navegador y sus terminales; los proveedores, llaves, modelos e historial son los
-mismos para todas. Al cerrar una ventana con chats trabajando, Zinarix avisa antes.
+mismos para todas. Al cerrar una ventana con chats trabajando, Varen avisa antes.
 
 ## El navegador para todas las IAs
 
@@ -35,13 +35,13 @@ mismos para todas. Al cerrar una ventana con chats trabajando, Zinarix avisa ant
   modelo), así dos agentes trabajando a la vez no se pelean la misma página. Todas las
   pestañas comparten cookies: si inicias sesión en un sitio, los agentes también la usan.
 - **Modelos sin _function calling_** (algunos modelos locales, Reka, Replicate…) ahora también
-  usan las herramientas: Zinarix les explica un formato de texto
+  usan las herramientas: Varen les explica un formato de texto
   (`<tool_call>{"name": …, "arguments": …}</tool_call>`), ejecuta lo que piden (con las
   mismas aprobaciones) y les devuelve el resultado. Si un proveedor rechaza las herramientas
-  nativas a media conversación, Zinarix cambia a este modo solo.
+  nativas a media conversación, Varen cambia a este modo solo.
 - **Agentes de terminal** (Claude Code, Codex, Gemini CLI, Qwen Code, Cursor, Copilot,
   OpenCode, Amp): siguen usando sus propias herramientas para archivos y comandos, y además
-  reciben el navegador de Zinarix (abrir, leer, hacer clic, escribir) y la delegación.
+  reciben el navegador de Varen (abrir, leer, hacer clic, escribir) y la delegación.
 
 ## Una IA le pasa trabajo a otra (con tu permiso)
 

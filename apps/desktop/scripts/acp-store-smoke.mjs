@@ -3,9 +3,9 @@
 // 1. Settings → Tienda de plugins → «Agentes ACP» lists the agents of the signed catalog,
 //    each «Agente ACP» with what it runs here.
 // 2. «Instalar: Codex» (one click, low risk): npm installs @agentclientprotocol/codex-acp in
-//    a folder of Zinarix (not global); the card says «Instalado» and how it runs.
+//    a folder of Varen (not global); the card says «Instalado» and how it runs.
 // 3. «Revisión: Codex»: a separate agent, installed from registry.npmjs.org, nothing added to
-//    Zinarix's messages.
+//    Varen's messages.
 // 4. «Usar: Codex» closes Settings and opens the Agents board's launcher on Codex
 //    «(tienda, v…)»; «Iniciar» (no message: nothing is spent) opens a real ACP session.
 // 5. «Instalar: goose»: its Windows build is downloaded from GitHub, checked against the
@@ -124,7 +124,7 @@ try {
   const ver = readdirSync(join(agentsDir, 'codex'))[0];
   ok(
     existsSync(join(agentsDir, 'codex', ver, 'node_modules', '@agentclientprotocol', 'codex-acp')),
-    `un clic: npm lo instaló en una carpeta de Zinarix (codex/${ver}, ${Math.round((Date.now() - t0) / 1000)} s)`,
+    `un clic: npm lo instaló en una carpeta de Varen (codex/${ver}, ${Math.round((Date.now() - t0) / 1000)} s)`,
   );
   const codexText = await codex.innerText();
   ok(
@@ -142,7 +142,7 @@ try {
     rt.includes('Riesgo bajo') &&
       rt.includes('es un agente aparte') &&
       rt.includes('registry.npmjs.org') &&
-      rt.includes('No agrega nada a los mensajes de Zinarix'),
+      rt.includes('No agrega nada a los mensajes de Varen'),
     'la revisión: riesgo bajo, agente aparte, registry.npmjs.org, sin costo de contexto',
   );
   await shot('3-revision');
@@ -186,7 +186,7 @@ try {
   );
   ok(
     !!cx && (cx.state === 'idle' || cx.state === 'auth'),
-    'Codex instalado desde la tienda habla ACP con Zinarix',
+    'Codex instalado desde la tienda habla ACP con Varen',
   );
   await sleep(600);
   await shot('5-codex-sesion');
@@ -226,13 +226,13 @@ try {
       `  goose real: estado ${gs?.state}${gs?.agentInfo ? ` · ${gs.agentInfo.name} ${gs.agentInfo.version ?? ''}` : ''}${gs?.error ? ` · ${gs.error.split('\n').slice(0, 2).join(' ')}` : ''}`,
     );
     // Without `goose configure` (no AI provider on this PC) its session/new fails: what
-    // counts here is that the installed program speaks ACP and Zinarix says what it needs.
+    // counts here is that the installed program speaks ACP and Varen says what it needs.
     ok(
       gs?.agentInfo?.name === 'goose' &&
         (gs.state === 'idle' || gs.state === 'auth' || /goose configure/.test(gs.error ?? '')),
       gs?.state === 'idle'
         ? 'goose instalado abre una sesión ACP'
-        : 'goose instalado habla ACP (initialize) y Zinarix dice lo que le falta: «goose configure»',
+        : 'goose instalado habla ACP (initialize) y Varen dice lo que le falta: «goose configure»',
     );
     await sleep(600);
     await shot('6b-goose-sesion');

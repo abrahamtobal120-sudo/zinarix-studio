@@ -8,7 +8,7 @@
 //   node scripts/perf-anim.mjs --out <f>  write the JSON somewhere else
 //
 // Run `pnpm --filter @omni/desktop build` first. The app gets its own empty data folder
-// (OMNI_HOME) and a small sample project, so it never touches the user's Zinarix. Every frame
+// (OMNI_HOME) and a small sample project, so it never touches the user's Varen. Every frame
 // is timed inside the page with requestAnimationFrame while a scenario runs; each scenario does
 // its action once untimed first, so mounting a panel for the first time (xterm, Settings) is not
 // counted as animation.

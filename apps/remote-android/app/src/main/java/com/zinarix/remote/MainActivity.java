@@ -75,7 +75,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Zinarix Remote: the phone panel of Zinarix Studio as an app.
+ * Varen Remote: the phone panel of Varen Studio as an app.
  *
  * The panel itself is the page the computer serves (the same one the browser opens); the app
  * keeps the links of the computers, shows the panel full screen and adds what a browser tab
@@ -195,8 +195,8 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * A link from the QR (camera → "open with Zinarix"), text shared from another app (a
-     * Zinarix link, or something for the AI), or a launcher shortcut.
+     * A link from the QR (camera → "open with Varen"), text shared from another app (a
+     * Varen link, or something for the AI), or a launcher shortcut.
      */
     private boolean fromIntent(Intent intent) {
         if (intent == null || intent.getAction() == null) return false;
@@ -237,7 +237,7 @@ public class MainActivity extends Activity {
         if (Intent.ACTION_SEND.equals(action)) {
             String text = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (text == null || text.trim().isEmpty()) return false;
-            // With a computer already: only a link that is surely of Zinarix changes it; any
+            // With a computer already: only a link that is surely of Varen changes it; any
             // other text (an article, a note) goes to the message box for the AI.
             Link l = link == null ? Link.find(text) : Link.findRemote(text);
             if (l != null) {
@@ -821,7 +821,7 @@ public class MainActivity extends Activity {
         String body = text == null ? "" : text.length() > 300 ? text.substring(0, 300) : text;
         Notification.Builder n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle("Zinarix Studio")
+                .setContentTitle("Varen Studio")
                 .setContentText(body)
                 .setStyle(new Notification.BigTextStyle().bigText(body))
                 .setContentIntent(tap)
@@ -830,7 +830,7 @@ public class MainActivity extends Activity {
             // Locked app: the lock screen only says there is an alert.
             n.setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(new Notification.Builder(this, CHANNEL)
                     .setSmallIcon(R.drawable.ic_notify)
-                    .setContentTitle("Zinarix Studio")
+                    .setContentTitle("Varen Studio")
                     .setContentText(getString(R.string.pin_alert))
                     .build());
         }

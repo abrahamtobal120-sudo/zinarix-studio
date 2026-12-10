@@ -5,7 +5,7 @@ index 06cd8bc2fb6..57567b0044a 100644
 @@ -1,5 +1,5 @@
  [Desktop Entry]
 -Name=Blender
-+Name=Zinarix Studio 3D
++Name=Varen Studio 3D
  GenericName=3D modeler
  GenericName[ar]=3D المنمذج ثلاثي الأبعاد
  GenericName[ca]=Modelador 3D
@@ -20,12 +20,12 @@ index f56ca3b4f40..bc155c1c51b 100644
 -      VALUE "CompanyName", "Blender Foundation"
 -      VALUE "FileDescription", "Blender"
 -      VALUE "LegalCopyright", "GPLv3 (Blender Foundation)"
-+      VALUE "CompanyName", "Zinarix Studio"
-+      VALUE "FileDescription", "Zinarix Studio 3D"
++      VALUE "CompanyName", "Varen Studio"
++      VALUE "FileDescription", "Varen Studio 3D"
 +      VALUE "LegalCopyright", "GPLv3. Based on Blender (Blender Foundation)"
        VALUE "OriginalFilename", "blender.exe"
 -      VALUE "ProductName", "Blender"
-+      VALUE "ProductName", "Zinarix Studio 3D"
++      VALUE "ProductName", "Varen Studio 3D"
      END
    END
    BLOCK "VarFileInfo"
@@ -38,7 +38,7 @@ index 9b1cd5131b9..aa40cd8c32b 100644
              layout.menu("TOPBAR_MT_blender", text="", icon='BLENDER')
          else:
 -            layout.menu("TOPBAR_MT_blender", text="Blender")
-+            layout.menu("TOPBAR_MT_blender", text="Zinarix")
++            layout.menu("TOPBAR_MT_blender", text="Varen")
  
          layout.menu("TOPBAR_MT_file")
          layout.menu("TOPBAR_MT_edit")
@@ -47,7 +47,7 @@ index 9b1cd5131b9..aa40cd8c32b 100644
  
  class TOPBAR_MT_blender(Menu):
 -    bl_label = "Blender"
-+    bl_label = "Zinarix"
++    bl_label = "Varen"
  
      def draw(self, _context):
          layout = self.layout
@@ -68,9 +68,9 @@ index 6c1e083f135..aaa51bc29b9 100644
  /** Blender release type suffix. LTS or blank. */
  #define BLENDER_VERSION_SUFFIX
  
-+/* Zinarix Studio: product name shown to the user (window title, About, installer).
++/* Varen Studio: product name shown to the user (window title, About, installer).
 + * Based on Blender (GPL-3.0-or-later); copyright notices are kept as the GPL requires. */
-+#define ZINARIX_APP_NAME "Zinarix Studio 3D"
++#define ZINARIX_APP_NAME "Varen Studio 3D"
 +
  /* Blender file format version. */
  #define BLENDER_FILE_VERSION BLENDER_VERSION
@@ -111,7 +111,7 @@ index 9787662cf71..327b2d2606c 100644
 -                              BKE_blender_version_string(),
 -                              splash_width - 8.0 * UI_SCALE_FAC,
 -                              splash_height - 13.0 * UI_SCALE_FAC);
-+    /* Zinarix Studio: no version number drawn over the splash image. */
++    /* Varen Studio: no version number drawn over the splash image. */
    }
  
    /* Banner image passed through the environment, to overlay on the splash and
@@ -130,10 +130,10 @@ index 9787662cf71..327b2d2606c 100644
  void WM_OT_splash_about(wmOperatorType *ot)
  {
 -  ot->name = "About Blender";
-+  ot->name = "About Zinarix Studio 3D";
++  ot->name = "About Varen Studio 3D";
    ot->idname = "WM_OT_splash_about";
 -  ot->description = "Open a window with information about Blender";
-+  ot->description = "Open a window with information about Zinarix Studio 3D";
++  ot->description = "Open a window with information about Varen Studio 3D";
  
    ot->invoke = wm_splash_about_invoke;
    ot->poll = WM_operator_winactive;
@@ -156,7 +156,7 @@ index 3aec02c0d9b..a04a361f964 100644
  
 -  win_title.append(StringRef(" — Blender "));
 -  win_title.append(StringRef(BKE_blender_version_string()));
-+  /* Zinarix Studio: product name only, without the Blender version number. */
++  /* Varen Studio: product name only, without the Blender version number. */
 +  win_title.append(StringRef(" — " ZINARIX_APP_NAME));
  }
  

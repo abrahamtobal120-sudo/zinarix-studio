@@ -1,5 +1,5 @@
 /**
- * Zinarix Video Studio, Fase 12: the pro trim tools (ripple, roll, slip, slide). Pure: each
+ * Varen Video Studio, Fase 12: the pro trim tools (ripple, roll, slip, slide). Pure: each
  * takes a project and returns the next one, or the same object when the edit is not possible
  * (locked track, no room, no media left). Amounts are clamped, never refused half-way.
  *

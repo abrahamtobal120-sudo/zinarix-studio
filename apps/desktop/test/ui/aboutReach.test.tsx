@@ -31,7 +31,7 @@ import { getState, setState } from '../../src/renderer/store';
 import type { AboutInfo, Prefs } from '../../src/shared/api';
 
 const INFO: AboutInfo = {
-  name: 'Zinarix Studio',
+  name: 'Varen Studio',
   version: '0.7.0',
   channel: 'stable',
   edition: 'latest',
@@ -92,7 +92,7 @@ afterEach(() => {
 const aboutTable = () => screen.findByRole('table', { name: tab('details') });
 
 describe('help.about', () => {
-  it('is a palette command named "Acerca de Zinarix Studio"', () => {
+  it('is a palette command named "Acerca de Varen Studio"', () => {
     const cmd = commands().find((c) => c.id === 'help.about');
     expect(cmd?.label).toBe(tab('cmdOpen'));
   });

@@ -1,6 +1,6 @@
 /**
- * Zinarix 3D Pro end to end: a real BlenderBridge (fake model behind it) and a real Blender
- * running the "Zinarix" template and its zinarix_ai add-on, launched with the environment
+ * Varen 3D Pro end to end: a real BlenderBridge (fake model behind it) and a real Blender
+ * running the "Varen" template and its zinarix_ai add-on, launched with the environment
  * openPro gives it. The add-on's agent loop runs for real: it asks the model, runs the returned
  * script in Blender, sends the output back and stops on a final answer. Skipped unless
  * Blender 4.2+ is found (installed, on PATH, or named by ZINARIX_BLENDER).
@@ -85,7 +85,7 @@ const SCRIPT = [
 ].join('\n');
 const FINAL = 'Listo: añadí el cubo ZxE2E sobre el suelo.';
 
-describe.skipIf(!blender || !recent)('Zinarix 3D Pro end to end (bridge + Blender add-on)', () => {
+describe.skipIf(!blender || !recent)('Varen 3D Pro end to end (bridge + Blender add-on)', () => {
   const seen: BridgeChatRequest[] = [];
   const auth: string[] = [];
   const bridge = new BlenderBridge({
@@ -149,7 +149,7 @@ describe.skipIf(!blender || !recent)('Zinarix 3D Pro end to end (bridge + Blende
     expect(feedback.content).toContain('ZxE2E');
   }, 180_000);
 
-  it('reports cleanly that Zinarix Studio is not running when the bridge is closed', async () => {
+  it('reports cleanly that Varen Studio is not running when the bridge is closed', async () => {
     const port = await new Promise<number>((resolve) => {
       const s = createServer();
       s.listen(0, '127.0.0.1', () => {

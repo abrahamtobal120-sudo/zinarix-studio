@@ -1,16 +1,16 @@
 ﻿<#
 .SYNOPSIS
-  Compiles Zinarix Studio 3D: the Blender source in <repo>\blender with the Zinarix changes.
+  Compiles Varen Studio 3D: the Blender source in <repo>\blender with the Varen changes.
 
 .DESCRIPTION
   1. Checks the tools: Visual Studio 2022 (or its Build Tools) with C++, CMake, Git, Git LFS, Python.
   2. Applies zinarix-3d.patch to the Blender source unless it is already applied. The patch sets
      the name in the window title, the About box and the .exe details, and takes the version
      number off the splash screen and the title.
-  3. Copies the Zinarix splash image and icon (they are kept in the app template, not in the patch).
+  3. Copies the Varen splash image and icon (they are kept in the app template, not in the patch).
   4. Downloads the Blender libraries for Windows (about 7 GB) the first time.
   5. Compiles with make.bat (30 to 60 minutes the first time, much less after that).
-  6. Copies the result to %LOCALAPPDATA%\Programs\Zinarix Studio 3D. The app looks there first.
+  6. Copies the result to %LOCALAPPDATA%\Programs\Varen Studio 3D. The app looks there first.
 
   The .exe is not signed. If Windows Smart App Control is on, Windows will not let it run.
   Blender is GPL: if you share the build with other people, publish this source too.
@@ -24,7 +24,7 @@ param(
   # Default: <repo>\blender (worked out below; Windows PowerShell 5.1 has no $PSScriptRoot here).
   [string]$BlenderDir = '',
   [string]$BuildDir = (Join-Path $env:LOCALAPPDATA 'ZinarixBuild\blender'),
-  [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Programs\Zinarix Studio 3D'),
+  [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'Programs\Varen Studio 3D'),
   # Only check the tools and the patch, do not download or compile.
   [switch]$CheckOnly,
   # Do not download or update the Blender libraries (use the ones already there).
@@ -93,7 +93,7 @@ Push-Location $BlenderDir
 try {
   git apply --reverse --check $Patch 2>$null
   if ($LASTEXITCODE -eq 0) {
-    Ok 'Los cambios de Zinarix ya están aplicados.'
+    Ok 'Los cambios de Varen ya están aplicados.'
   } else {
     git apply --check $Patch 2>$null
     if ($LASTEXITCODE -ne 0) {
@@ -102,7 +102,7 @@ try {
     } elseif (-not $CheckOnly) {
       git apply $Patch
       if ($LASTEXITCODE -ne 0) { throw 'No se pudo aplicar el parche.' }
-      Ok 'Cambios de Zinarix aplicados.'
+      Ok 'Cambios de Varen aplicados.'
     } else {
       Ok 'El parche se puede aplicar.'
     }
@@ -120,7 +120,7 @@ if ($CheckOnly) {
 
 Copy-Item (Join-Path $Template 'splash.png') (Join-Path $BlenderDir 'release\datafiles\splash.png') -Force
 Copy-Item (Join-Path $Template 'zinarix.ico') (Join-Path $BlenderDir 'release\windows\icons\winblender.ico') -Force
-Ok 'Imagen de inicio e ícono de Zinarix copiados.'
+Ok 'Imagen de inicio e ícono de Varen copiados.'
 
 if (-not $SkipLibs) {
   Step 'Librerías de Blender para Windows (la primera vez son unos 7 GB)'
@@ -152,4 +152,4 @@ Get-ChildItem $InstallDir -Directory -Filter '[0-9]*' | ForEach-Object {
 }
 
 & (Join-Path $InstallDir 'blender.exe') --version | Select-Object -First 1
-Write-Host "`nListo. Zinarix Studio 3D quedó en $InstallDir y la app lo usará en Modo Pro." -ForegroundColor Green
+Write-Host "`nListo. Varen Studio 3D quedó en $InstallDir y la app lo usará en Modo Pro." -ForegroundColor Green

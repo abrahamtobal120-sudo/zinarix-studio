@@ -252,7 +252,7 @@ describe('4.1d McpManager with a stdio MCP server', () => {
       expect(names).toContain('mcp__ventas__show_sales');
       expect(names).toContain('mcp__ventas__secret_report');
       expect(names).not.toContain('mcp__ventas__chart_data');
-      // The capability Zinarix declared in initialize.
+      // The capability Varen declared in initialize.
       const caps = JSON.parse((await m.call('mcp__ventas__caps', {})).text) as {
         extensions?: Record<string, { mimeTypes: string[] }>;
       };

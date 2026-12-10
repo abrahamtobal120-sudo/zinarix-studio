@@ -1,4 +1,4 @@
-# Zinarix Studio para iPad. El proyecto de Xcode se genera con XcodeGen:
+# Varen Studio para iPad. El proyecto de Xcode se genera con XcodeGen:
 #   brew install xcodegen && xcodegen generate   (dentro de esta carpeta)
 # GitHub lo hace solo: .github/workflows/ios.yml. Guía completa: LEEME.md.
 name: ZinarixStudioPad
@@ -38,7 +38,7 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Zinarix Studio
+        CFBundleDisplayName: Varen Studio
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
@@ -52,7 +52,7 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
         # Solo usa HTTPS (cifrado estándar del sistema): sin trámite de exportación.
         ITSAppUsesNonExemptEncryption: false
-        # La carpeta de proyectos de la app se ve en Archivos → En mi iPad → Zinarix Studio.
+        # La carpeta de proyectos de la app se ve en Archivos → En mi iPad → Varen Studio.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         # «Misma Wi-Fi»: el panel de la computadora es http://192.168.x.x. La app solo abre
@@ -60,8 +60,8 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
           NSAllowsArbitraryLoadsInWebContent: true
-        NSLocalNetworkUsageDescription: Para conectarse a Zinarix Studio en tu computadora, o a tu propio servidor de IA, cuando están en la misma red Wi-Fi.
-        NSCameraUsageDescription: Para escanear el código QR que muestra Zinarix Studio y para adjuntar fotos al chat.
-        NSFaceIDUsageDescription: Para desbloquear el panel de Zinarix con Face ID.
+        NSLocalNetworkUsageDescription: Para conectarse a Varen Studio en tu computadora, o a tu propio servidor de IA, cuando están en la misma red Wi-Fi.
+        NSCameraUsageDescription: Para escanear el código QR que muestra Varen Studio y para adjuntar fotos al chat.
+        NSFaceIDUsageDescription: Para desbloquear el panel de Varen con Face ID.
         NSPhotoLibraryUsageDescription: Para adjuntar imágenes al chat.
         NSMicrophoneUsageDescription: Para grabar video cuando adjuntas uno al chat.

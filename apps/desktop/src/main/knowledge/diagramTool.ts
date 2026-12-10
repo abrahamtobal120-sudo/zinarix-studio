@@ -258,7 +258,7 @@ export async function runDiagramTool(
       return {
         ok: false,
         content:
-          'Drawing diagrams needs the Zinarix window. Save it as .mmd or .md instead, or show the Mermaid block in your answer.',
+          'Drawing diagrams needs the Varen window. Save it as .mmd or .md instead, or show the Mermaid block in your answer.',
         summary: 'no disponible',
       };
     const lines = [`Diagram (${d.type}): ${d.title}.`, '', '```mermaid', d.mermaid, '```'];

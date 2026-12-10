@@ -5,7 +5,7 @@ const es = {
   elicitTitle: '{s} te pide datos',
   elicitNote: 'Lo que escribas se manda al servidor MCP «{s}».',
   sensitive:
-    'Parece una contraseña o una clave. Escríbela solo si confías en este servidor; Zinarix no la guarda.',
+    'Parece una contraseña o una clave. Escríbela solo si confías en este servidor; Varen no la guarda.',
   send: 'Enviar',
   decline: 'Rechazar',
   cancel: 'Cancelar',
@@ -56,7 +56,7 @@ const en: Record<keyof typeof es, string> = {
   elicitTitle: '{s} asks you for some data',
   elicitNote: 'What you type is sent to the MCP server “{s}”.',
   sensitive:
-    'This looks like a password or a key. Type it only if you trust this server; Zinarix does not keep it.',
+    'This looks like a password or a key. Type it only if you trust this server; Varen does not keep it.',
   send: 'Send',
   decline: 'Decline',
   cancel: 'Cancel',

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zinarix Studio — prueba con hardware de verdad (subfase 0C.4).
+ * Varen Studio — prueba con hardware de verdad (subfase 0C.4).
  * Guía: docs/hardware/PRUEBAS-HARDWARE-REAL.md
  *
  * Sin opciones dice qué encuentra conectado. Con opciones corre
@@ -84,7 +84,7 @@ function findAdb() {
 function detect() {
   const pio = findPio();
   const adb = findAdb();
-  console.log('Zinarix Studio — qué hay conectado\n');
+  console.log('Varen Studio — qué hay conectado\n');
   console.log(`PlatformIO: ${pio ?? 'no instalado (pip install platformio)'}`);
   if (pio) {
     const out = quiet(pio, ['device', 'list', '--serial', '--json-output']);

@@ -1,11 +1,11 @@
 import { lang } from '../../i18n';
 import { isPackKind, PACK } from '../../../shared/videoAnimPack';
 
-/** Strings of Zinarix Video Studio (kept apart from i18n.ts, like i18nLsp.ts). */
+/** Strings of Varen Video Studio (kept apart from i18n.ts, like i18nLsp.ts). */
 const es = {
-  title: 'Zinarix Video Studio',
+  title: 'Varen Video Studio',
   openStudio: 'Video Studio',
-  openStudioHint: 'Abrir Zinarix Video Studio · Ctrl+Shift+V',
+  openStudioHint: 'Abrir Varen Video Studio · Ctrl+Shift+V',
   cmdOpen: 'Video Studio: Abrir',
   cmdNew: 'Nuevo proyecto de video',
   cmdOpenProject: 'Abrir proyecto de video…',
@@ -35,7 +35,7 @@ const es = {
   discard: 'Descartar',
   discardChanges: 'Hay cambios sin guardar. ¿Descartarlos?',
   noFfmpeg:
-    'FFmpeg no está disponible: no se pueden importar ni exportar videos. Reinstala Zinarix Studio o instala FFmpeg en el sistema.',
+    'FFmpeg no está disponible: no se pueden importar ni exportar videos. Reinstala Varen Studio o instala FFmpeg en el sistema.',
   ffmpegReady: 'FFmpeg {v}',
 
   tabMedia: 'Medios',
@@ -417,7 +417,7 @@ const es = {
   trImported: 'Transición "{name}" agregada a tu biblioteca',
   trShare: 'Compartir en GitHub',
   trShareConfirm:
-    'Se abrirá GitHub con el archivo de "{name}" listo para proponerlo al repositorio público de Zinarix Studio. Solo se publica si inicias sesión y confirmas allí; después de aprobarse, cualquier usuario podrá usarla.',
+    'Se abrirá GitHub con el archivo de "{name}" listo para proponerlo al repositorio público de Varen Studio. Solo se publica si inicias sesión y confirmas allí; después de aprobarse, cualquier usuario podrá usarla.',
   trDelete: 'Borrar de mi biblioteca',
   trCustom: 'Personalizada',
   editTransition: 'Transición',
@@ -486,9 +486,9 @@ const es = {
 export type VideoKey = keyof typeof es;
 
 const en: Record<VideoKey, string> = {
-  title: 'Zinarix Video Studio',
+  title: 'Varen Video Studio',
   openStudio: 'Video Studio',
-  openStudioHint: 'Open Zinarix Video Studio · Ctrl+Shift+V',
+  openStudioHint: 'Open Varen Video Studio · Ctrl+Shift+V',
   cmdOpen: 'Video Studio: Open',
   cmdNew: 'New video project',
   cmdOpenProject: 'Open video project…',
@@ -518,7 +518,7 @@ const en: Record<VideoKey, string> = {
   discard: 'Discard',
   discardChanges: 'There are unsaved changes. Discard them?',
   noFfmpeg:
-    'FFmpeg is not available: videos cannot be imported or exported. Reinstall Zinarix Studio or install FFmpeg on the system.',
+    'FFmpeg is not available: videos cannot be imported or exported. Reinstall Varen Studio or install FFmpeg on the system.',
   ffmpegReady: 'FFmpeg {v}',
 
   tabMedia: 'Media',
@@ -899,7 +899,7 @@ const en: Record<VideoKey, string> = {
   trImported: 'Transition "{name}" added to your library',
   trShare: 'Share on GitHub',
   trShareConfirm:
-    'GitHub will open with the file of "{name}" ready to propose it to the public Zinarix Studio repository. It is only published if you sign in and confirm there; once approved, every user can use it.',
+    'GitHub will open with the file of "{name}" ready to propose it to the public Varen Studio repository. It is only published if you sign in and confirm there; once approved, every user can use it.',
   trDelete: 'Delete from my library',
   trCustom: 'Custom',
   editTransition: 'Transition',

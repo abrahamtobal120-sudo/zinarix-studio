@@ -627,7 +627,7 @@
     background: var(--bg-4);
     color: var(--fg);
   }
-  /* Fase 1.5a: "Auto" (Zinarix picks the model of each turn) and its latest choices. */
+  /* Fase 1.5a: "Auto" (Varen picks the model of each turn) and its latest choices. */
   .mp-avatar.auto {
     background: var(--accent);
     color: var(--accent-fg);

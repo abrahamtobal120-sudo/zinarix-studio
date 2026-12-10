@@ -260,7 +260,7 @@ export function Studio3D() {
           <ViewportTime vp={vp} />
           <div className="s3-watermark" aria-hidden>
             <img src="./logo.svg" alt="" />
-            Zinarix 3D
+            Varen 3D
           </div>
         </div>
         <Inspector getView={() => vp.current?.editorView()} />
@@ -269,7 +269,7 @@ export function Studio3D() {
       <div className="s3-splash" aria-hidden>
         <img src="./logo.svg" alt="" />
         <strong>
-          <span className="s3-brand-name">Zinarix</span> 3D
+          <span className="s3-brand-name">Varen</span> 3D
         </strong>
         <span>{t3('tagline')}</span>
       </div>
@@ -340,7 +340,7 @@ const BLENDER_DOWNLOAD = 'https://www.blender.org/download/';
 /** How long the Pro button stays busy after a launch (Blender takes a while to show up). */
 const PRO_LAUNCH_MS = 4000;
 
-/** Zinarix 3D Pro needs Blender 4.2+ (the render engine alone accepts 3.6+). */
+/** Varen 3D Pro needs Blender 4.2+ (the render engine alone accepts 3.6+). */
 function proVersionOk(v: string): boolean {
   const [major = 0, minor = 0] = v.split('.').map((n) => parseInt(n, 10) || 0);
   return major > 4 || (major === 4 && minor >= 2);
@@ -367,7 +367,7 @@ const ipcMessage = (e: unknown) =>
   );
 
 /**
- * "Modo Pro": opens Zinarix 3D Pro (Blender 4.2+ with the Zinarix template). Without a usable
+ * "Modo Pro": opens Varen 3D Pro (Blender 4.2+ with the Varen template). Without a usable
  * Blender it explains why and offers to download it or pick blender.exe instead.
  */
 function ProButton() {
@@ -470,7 +470,7 @@ function ProButton() {
   );
 }
 
-/** The app's current theme colors, so Zinarix 3D Pro (Blender) is light or dark like the app. */
+/** The app's current theme colors, so Varen 3D Pro (Blender) is light or dark like the app. */
 function appLook(): Pro3DLook {
   const root = document.documentElement;
   const css = getComputedStyle(root);
@@ -512,7 +512,7 @@ function TopBar() {
     <header className="s3-top">
       <img className="s3-logo" src="./logo.svg" alt="" />
       <strong className="s3-title">
-        <span className="s3-brand-name">Zinarix</span> 3D
+        <span className="s3-brand-name">Varen</span> 3D
         {path && (
           <span className="s3-path">
             {' '}

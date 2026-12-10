@@ -4,7 +4,7 @@ import { lang } from '../../i18n';
 const es = {
   title: 'Modelo Auto',
   intro:
-    'Cuando un chat usa «Auto», Zinarix clasifica cada pedido y elige uno de tus modelos conectados. Aquí cambias esas reglas. Para calibrarlas con pruebas reales, corre el banco: node evals/compare-auto.mjs --fixed proveedor/modelo.',
+    'Cuando un chat usa «Auto», Varen clasifica cada pedido y elige uno de tus modelos conectados. Aquí cambias esas reglas. Para calibrarlas con pruebas reales, corre el banco: node evals/compare-auto.mjs --fixed proveedor/modelo.',
   kinds: 'Qué modelo usa cada tipo de tarea',
   kindsHint:
     'El nivel elige entre los modelos que sirven por su precio. Un modelo fijo gana siempre que esté conectado y sirva; si no, decide el nivel.',
@@ -74,7 +74,7 @@ const es = {
 const en: typeof es = {
   title: 'Auto model',
   intro:
-    'When a chat uses "Auto", Zinarix classifies each request and picks one of your connected models. Change those rules here. To calibrate them with real tests, run the bench: node evals/compare-auto.mjs --fixed provider/model.',
+    'When a chat uses "Auto", Varen classifies each request and picks one of your connected models. Change those rules here. To calibrate them with real tests, run the bench: node evals/compare-auto.mjs --fixed provider/model.',
   kinds: 'Which model each kind of task uses',
   kindsHint:
     'The tier picks among the models that fit by their price. A pinned model always wins when it is connected and fits; otherwise the tier decides.',

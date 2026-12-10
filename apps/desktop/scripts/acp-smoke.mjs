@@ -188,7 +188,7 @@ try {
         .includes('hola desde la terminal'),
     'salida de la terminal',
   );
-  ok(true, 'el comando corre en una terminal de Zinarix y se ve su salida');
+  ok(true, 'el comando corre en una terminal de Varen y se ve su salida');
   await until(
     async () =>
       (await session.locator('.acp-term-head').allTextContents()).join('').includes('código 3'),
@@ -287,7 +287,7 @@ try {
     );
     ok(
       !!last && last.state !== 'starting' && last.state !== 'failed',
-      'Gemini CLI real habla ACP con Zinarix (sesión abierta)',
+      'Gemini CLI real habla ACP con Varen (sesión abierta)',
     );
     if (last?.state === 'auth')
       console.log(

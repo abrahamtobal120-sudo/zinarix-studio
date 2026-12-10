@@ -5,7 +5,7 @@ import { World, type Body } from '../../shared/physics3d';
 /**
  * Three small canvas games offered while there is nothing to talk to (no AI provider
  * connected, or no internet): a side-scrolling dinosaur runner, a top-down board ride and
- * a block tower with real physics (Zinarix Física, shared/physics3d.ts, in 2D mode). All are
+ * a block tower with real physics (Varen Física, shared/physics3d.ts, in 2D mode). All are
  * drawn with plain shapes in the theme colors; no assets.
  */
 

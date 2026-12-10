@@ -199,7 +199,7 @@ export function sensitiveSummary(settings: SensitiveSettings): string {
 /** What the model is told when a memory is refused. */
 export function sensitiveRefusal(m: SensitiveMatch): string {
   const what = m.topic === 'custom' ? `"${m.term}"` : (TOPIC_EN[m.topic] ?? m.topic);
-  return `Not saved: the user never lets Zinarix keep memories about ${what}. Do not try again with other words.`;
+  return `Not saved: the user never lets Varen keep memories about ${what}. Do not try again with other words.`;
 }
 
 /** The error main throws for a refused memory (the renderer reads the topic back). */

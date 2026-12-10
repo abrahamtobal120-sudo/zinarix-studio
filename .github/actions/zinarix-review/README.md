@@ -1,6 +1,6 @@
 # zinarix review (GitHub Action)
 
-Revisión de código con IA en cada pull request, con la CLI `omni review` de Zinarix:
+Revisión de código con IA en cada pull request, con la CLI `omni review` de Varen:
 
 - Hallazgos por severidad (crítico, alto, medio, bajo), archivo y línea.
 - Puede usar varios modelos; lo que encuentran dos cuenta una sola vez.

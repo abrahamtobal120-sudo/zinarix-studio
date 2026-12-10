@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs an "Zinarix Studio" launcher for the current user (no root needed):
-#   ~/.local/bin/zinarix-studio                       -> `zinarix-studio [carpeta]` from any terminal
+# Installs an "Varen Studio" launcher for the current user (no root needed):
+#   ~/.local/bin/zinarix-studio                       -> `varen-studio [carpeta]` from any terminal
 #   ~/.local/share/applications/zinarix-studio.desktop -> entry in the applications menu
 #   ~/.local/share/icons/hicolor/512x512/apps/zinarix-studio.png
 set -euo pipefail
@@ -14,7 +14,7 @@ ELECTRON="$APP_DIR/node_modules/electron/dist/electron"
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications" "$HOME/.local/share/icons/hicolor/512x512/apps" "$HOME/.local/share/icons/hicolor/scalable/apps"
 cat > "$HOME/.local/bin/zinarix-studio" <<LAUNCHER
 #!/usr/bin/env bash
-# Opens Zinarix Studio detached from the terminal; GPU/driver chatter goes to a log.
+# Opens Varen Studio detached from the terminal; GPU/driver chatter goes to a log.
 # Use --foreground to keep it attached (useful for debugging).
 LOG="\$HOME/.omni/logs/desktop.log"
 mkdir -p "\$(dirname "\$LOG")"
@@ -36,17 +36,17 @@ fi
 cat > "$HOME/.local/share/applications/zinarix-studio.desktop" <<DESKTOP
 [Desktop Entry]
 Type=Application
-Name=Zinarix Studio
+Name=Varen Studio
 GenericName=Editor de código con IA
 Comment=Editor de código con cualquier modelo de IA
 Exec=$HOME/.local/bin/zinarix-studio %F
-Icon=zinarix-studio
+Icon=varen-studio
 Terminal=false
 Categories=Development;IDE;TextEditor;
 MimeType=inode/directory;text/plain;
-StartupWMClass=Zinarix Studio
+StartupWMClass=Varen Studio
 Keywords=code;editor;ia;ai;ide;
 DESKTOP
 update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
 gtk-update-icon-cache "$HOME/.local/share/icons/hicolor" >/dev/null 2>&1 || true
-echo "Listo. Abre 'Zinarix Studio' desde el menú de aplicaciones o ejecuta: zinarix-studio [carpeta]"
+echo "Listo. Abre 'Varen Studio' desde el menú de aplicaciones o ejecuta: varen-studio [carpeta]"

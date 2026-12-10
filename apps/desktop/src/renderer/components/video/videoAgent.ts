@@ -238,7 +238,7 @@ async function run(
           z.error === 'noClip'
             ? `Clip ${id} is not a video.`
             : z.error === 'noTrack'
-              ? `Clip ${id} has no cursor path: auto zoom only works on full-screen recordings made with Zinarix's ⏺ Record.`
+              ? `Clip ${id} has no cursor path: auto zoom only works on full-screen recordings made with Varen's ⏺ Record.`
               : 'The cursor never rests in that clip, so there is nothing to zoom into.',
         );
       return finishEdit(
@@ -425,14 +425,14 @@ async function shareTransition(a: Args, dry: boolean): Promise<VideoAgentResult>
   if (dry)
     return {
       ok: true,
-      content: `proponer la transición "${n.name}" al repositorio público de Zinarix Studio en GitHub`,
+      content: `proponer la transición "${n.name}" al repositorio público de Varen Studio en GitHub`,
       summary:
         'Se abre GitHub en tu navegador con el archivo listo. Solo se publica si inicias sesión y confirmas allí; entonces cualquiera podrá verla y usarla',
     };
   await api().app.openExternal(shareUrl(n));
   return {
     ok: true,
-    content: `Opened GitHub with community/transitions/${n.id}.json filled in. The user signs in and presses "Commit changes" / "Propose changes" to open the pull request; once merged, every Zinarix Studio user gets it in the Transitions panel.`,
+    content: `Opened GitHub with community/transitions/${n.id}.json filled in. The user signs in and presses "Commit changes" / "Propose changes" to open the pull request; once merged, every Varen Studio user gets it in the Transitions panel.`,
     summary: 'GitHub abierto',
   };
 }

@@ -1,8 +1,8 @@
-// Smoke of 4.2a in the real app: Zinarix as an MCP server. An MCP client of the official SDK
+// Smoke of 4.2a in the real app: Varen as an MCP server. An MCP client of the official SDK
 // (@modelcontextprotocol/sdk, like Claude Code would) starts the real `omni mcp`
 // (apps/cli/dist) on stdio in a project folder; the app is the one running here.
 // Checks:
-// 1. Settings → MCP: «Zinarix como servidor MCP», off by default (no bridge file).
+// 1. Settings → MCP: «Varen como servidor MCP», off by default (no bridge file).
 // 2. Turned on: «Escuchando · N herramientas», the bridge file, how to add it to an agent.
 // 3. The client gets the white list (browser, video, CAD, Godot, Blender, Docker, search, mail)
 //    and Settings shows it connected with its name and folder.
@@ -98,10 +98,10 @@ try {
   await openSettings();
   const section = win.locator('section.mcp-serve');
   await section.waitFor();
-  const sw = section.getByRole('switch', { name: 'Exponer Zinarix por MCP' });
+  const sw = section.getByRole('switch', { name: 'Exponer Varen por MCP' });
   ok(
-    (await section.getByRole('heading').innerText()) === 'Zinarix como servidor MCP',
-    'la sección «Zinarix como servidor MCP» está en Ajustes → MCP',
+    (await section.getByRole('heading').innerText()) === 'Varen como servidor MCP',
+    'la sección «Varen como servidor MCP» está en Ajustes → MCP',
   );
   ok(!(await sw.isChecked()) && !existsSync(bridgeFile), 'viene apagada y sin archivo del puente');
 
@@ -126,7 +126,7 @@ try {
     'apagado, omni mcp ofrece solo zinarix_status',
   );
   const st = await client.callTool({ name: 'zinarix_status', arguments: {} });
-  ok(st.isError && /Exponer Zinarix por MCP/.test(text(st)), 'zinarix_status dice cómo activarlo');
+  ok(st.isError && /Exponer Varen por MCP/.test(text(st)), 'zinarix_status dice cómo activarlo');
 
   // 2 ------------------------------------------------------------ turned on
   await sw.check();
@@ -232,7 +232,7 @@ try {
   await openSettings();
   await section.waitFor();
   const before = changes;
-  await section.getByRole('switch', { name: 'Exponer Zinarix por MCP' }).uncheck();
+  await section.getByRole('switch', { name: 'Exponer Varen por MCP' }).uncheck();
   await until(async () => !existsSync(bridgeFile), 'el archivo se borra');
   ok(true, 'apagado, el archivo del puente se borra');
   await until(async () => changes > before, 'la lista cambia otra vez');

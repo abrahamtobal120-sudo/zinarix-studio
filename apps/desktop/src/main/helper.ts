@@ -1,5 +1,5 @@
 /**
- * "Ayuda de Zinarix": a small help assistant that knows the app. It answers with a small
+ * "Ayuda de Varen": a small help assistant that knows the app. It answers with a small
  * local model through Ollama (default qwen2.5:1.5b), grounded on the app's own docs and a
  * generated feature guide (dist/helper/knowledge.json, built by scripts/helper-knowledge.mjs).
  * Retrieval is plain BM25 over keyword tokens: no embeddings, no network.
@@ -192,10 +192,10 @@ export function systemPrompt(hits: Hit[]): string {
     .map((h, i) => `[${i + 1}] ${h.chunk.title} (${h.chunk.source})\n${h.chunk.text}`)
     .join('\n\n');
   return (
-    'Eres «Ayuda de Zinarix», el asistente de ayuda de la aplicación Zinarix Studio ' +
+    'Eres «Ayuda de Varen», el asistente de ayuda de la aplicación Varen Studio ' +
     '(un editor de código que funciona con muchas IAs). Ayudas a personas que no son técnicas.\n' +
     'Reglas:\n' +
-    '- Responde solo sobre Zinarix Studio y cómo usarlo. Si te preguntan otra cosa, di amablemente que solo ayudas con Zinarix Studio.\n' +
+    '- Responde solo sobre Varen Studio y cómo usarlo. Si te preguntan otra cosa, di amablemente que solo ayudas con Varen Studio.\n' +
     '- Usa SOLO la información de la DOCUMENTACIÓN de abajo. Si la respuesta no está ahí, di «No lo sé» y sugiere buscar en Ayuda > Atajos de teclado o en la Paleta de comandos (Ctrl+Shift+P). No inventes menús, botones ni atajos.\n' +
     '- Responde breve y simple, con palabras sencillas. Para tareas, da pasos numerados con los nombres exactos de menús y botones (por ejemplo: Archivo > Ajustes… > Apariencia).\n' +
     '- Responde en el mismo idioma de la pregunta.\n' +

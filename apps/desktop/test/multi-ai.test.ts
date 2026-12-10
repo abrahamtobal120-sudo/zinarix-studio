@@ -291,7 +291,7 @@ describe('every AI can use tools', () => {
     expect(user.content).toContain('browser_open(url: string)');
     expect(user.content).not.toContain('write_file(');
     const results = (reqs[1]!.messages.at(-1) as { content: string }).content;
-    expect(results).toContain('not offered by Zinarix here');
+    expect(results).toContain('not offered by Varen here');
   });
 });
 

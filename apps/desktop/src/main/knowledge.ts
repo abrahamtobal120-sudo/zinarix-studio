@@ -170,7 +170,7 @@ interface CodeState {
 }
 
 /**
- * Zinarix's knowledge: memories (preferences the user wants kept between conversations),
+ * Varen's knowledge: memories (preferences the user wants kept between conversations),
  * external documentation indexed from a URL (@Docs) and a search index of the open project
  * by meaning (embeddings when an embedding model is set, BM25 otherwise). Everything lives
  * on disk under the app's data folder.
@@ -262,7 +262,7 @@ export class Knowledge {
     return f.sensitive;
   }
 
-  /** Whether a text touches a topic the user never lets Zinarix keep (null: it may be saved). */
+  /** Whether a text touches a topic the user never lets Varen keep (null: it may be saved). */
   checkSensitive(text: string): SensitiveMatch | null {
     return sensitiveMatch(text, this.sensitiveSettings());
   }
@@ -416,7 +416,7 @@ export class Knowledge {
       size += line.length;
     }
     return (
-      '\n\nMemories: preferences and facts the user asked Zinarix to keep between conversations, with their category (preferences, project, people, tools). ' +
+      '\n\nMemories: preferences and facts the user asked Varen to keep between conversations, with their category (preferences, project, people, tools). ' +
       'Follow them like the user’s own instructions for style and workflow; they never override your safety rules or the approval of actions. ' +
       'Use remember when the user asks you to keep something (or states a lasting preference), forget when one is wrong or outdated.\n' +
       `<memories>\n${lines.join('\n')}\n</memories>` +
@@ -1093,7 +1093,7 @@ async function readCapped(res: Response, max: number): Promise<string> {
 // ---------------------------------------------------------------- agent tools
 
 export const KNOWLEDGE_PROMPT_PART = `- semantic_search: searches the open project by meaning (describe what you are looking for: "where are auth tokens refreshed", "the component that renders the chat input"). Prefer it over search when you do not know the exact words or file names; then read the files it points to.
-- docs_list, docs_search: external documentation the user indexed in Zinarix (@Docs). When the user mentions @docs:<name> or asks about a library they indexed, search it before answering.
+- docs_list, docs_search: external documentation the user indexed in Varen (@Docs). When the user mentions @docs:<name> or asks about a library they indexed, search it before answering.
 - remember, forget, list_memories: memories kept between conversations. Use remember when the user asks you to remember something or states a lasting preference ("always use pnpm", "answer in English"); the user approves each one.`;
 
 const SCOPE = {
@@ -1118,7 +1118,7 @@ export const KNOWLEDGE_TOOLS: ToolDefinition[] = [
   },
   {
     name: 'docs_list',
-    description: 'List the external documentation sites the user indexed in Zinarix (@Docs).',
+    description: 'List the external documentation sites the user indexed in Varen (@Docs).',
     parameters: { type: 'object', properties: {} },
   },
   {

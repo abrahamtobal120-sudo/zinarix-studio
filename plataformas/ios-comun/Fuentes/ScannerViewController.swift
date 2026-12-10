@@ -1,7 +1,7 @@
 import AVFoundation
 import UIKit
 
-/// Reads the QR code Zinarix Studio shows in Settings → Phone. Only a Zinarix link is
+/// Reads the QR code Varen Studio shows in Settings → Phone. Only a Varen link is
 /// accepted; any other code is ignored.
 final class ScannerViewController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
     var onFound: ((Link) -> Void)?

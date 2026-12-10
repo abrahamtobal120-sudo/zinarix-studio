@@ -84,7 +84,7 @@ interface OAuthMeta {
   /** client_secret_basic | client_secret_post | none */
   authMethod: string;
   redirectUri: string;
-  /** Registered by Zinarix (DCR), so it can be registered again (e.g. the port is taken). */
+  /** Registered by Varen (DCR), so it can be registered again (e.g. the port is taken). */
   registered: boolean;
   scope?: string;
   expiresAt?: number;
@@ -504,7 +504,7 @@ export class McpOAuth {
       opts.callbackPort ?? (reuse ? Number(new URL(reuse.redirectUri).port) || 0 : 0);
     const cb = await listenCallback(wantedPort).catch(async (e: unknown) => {
       // The port of the old registration is taken: a new port means a new registration,
-      // which only works when Zinarix registered the client itself.
+      // which only works when Varen registered the client itself.
       if (wantedPort && !opts.callbackPort && (!reuse || reuse.registered))
         return listenCallback(0);
       throw e;
@@ -585,13 +585,13 @@ export class McpOAuth {
   ): Promise<{ id: string; secret?: string; authMethod: string; registered: boolean }> {
     if (!as.registration_endpoint)
       throw new Error(
-        'Este servidor no permite registrar Zinarix solo. Registra una aplicación en el proveedor y pon su id en mcp.json: "oauth": { "clientId": "…" } (redirección http://127.0.0.1:<puerto>/callback con "callbackPort").',
+        'Este servidor no permite registrar Varen solo. Registra una aplicación en el proveedor y pon su id en mcp.json: "oauth": { "clientId": "…" } (redirección http://127.0.0.1:<puerto>/callback con "callbackPort").',
       );
     const r = await this.fetch(as.registration_endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({
-        client_name: 'Zinarix Studio',
+        client_name: 'Varen Studio',
         client_uri: 'https://zinarix-studio.vercel.app',
         redirect_uris: [redirectUri],
         grant_types: ['authorization_code', 'refresh_token'],
@@ -605,7 +605,7 @@ export class McpOAuth {
     const j = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     if (!r.ok || typeof j.client_id !== 'string')
       throw new Error(
-        `No se pudo registrar Zinarix en el servidor de autorización (HTTP ${r.status}${j.error_description || j.error ? `: ${String(j.error_description ?? j.error)}` : ''}).`,
+        `No se pudo registrar Varen en el servidor de autorización (HTTP ${r.status}${j.error_description || j.error ? `: ${String(j.error_description ?? j.error)}` : ''}).`,
       );
     const secret = typeof j.client_secret === 'string' ? j.client_secret : undefined;
     const method =
@@ -730,11 +730,11 @@ function pickSecretMethod(as: AuthServerMetadata): string {
 // ---------------------------------------------------------------- loopback redirect
 
 const PAGE = (ok: boolean, msg: string) =>
-  `<!doctype html><meta charset="utf-8"><title>Zinarix Studio</title>` +
+  `<!doctype html><meta charset="utf-8"><title>Varen Studio</title>` +
   `<body style="font-family:system-ui;text-align:center;padding:4em">` +
   (ok
-    ? '<h2>Listo ✔</h2><p>Ya puedes cerrar esta pestaña y volver a Zinarix Studio.</p>'
-    : `<h2>No se pudo iniciar sesión</h2><p>${msg.replace(/[<>&"]/g, '')}</p><p>Vuelve a intentarlo desde Zinarix Studio.</p>`);
+    ? '<h2>Listo ✔</h2><p>Ya puedes cerrar esta pestaña y volver a Varen Studio.</p>'
+    : `<h2>No se pudo iniciar sesión</h2><p>${msg.replace(/[<>&"]/g, '')}</p><p>Vuelve a intentarlo desde Varen Studio.</p>`);
 
 /** A one-shot HTTP server on 127.0.0.1 that receives the authorization code. */
 export async function listenCallback(port: number): Promise<{

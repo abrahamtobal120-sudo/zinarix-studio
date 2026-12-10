@@ -372,7 +372,7 @@ describe('real Godot play test', () => {
     expect(r.content).toMatch(/screenshots: t=0\.5s 960×540, t=1\.6s 960×540/);
     expect(r.image).toMatchObject({ mediaType: 'image/png', width: 960, height: 540 });
     expect(existsSync(join(root, 'p/override.cfg'))).toBe(false);
-    // As if Zinarix had closed in the middle of a play test: the next run removes our autoload.
+    // As if Varen had closed in the middle of a play test: the next run removes our autoload.
     writeFileSync(join(root, 'p/override.cfg'), overrideWithPlaytest(null, join(root, 'gone.gd')));
     const run = await live.runFor(root, 'p', { seconds: 0.5 });
     expect(

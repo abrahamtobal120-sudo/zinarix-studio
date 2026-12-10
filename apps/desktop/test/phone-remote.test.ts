@@ -130,7 +130,7 @@ describe.skipIf(!ip)('phone remote survives a restart', () => {
     expect(readFileSync(join(dir, 'phone-remote.json'), 'utf8')).not.toContain(token);
     const key = JSON.parse(readFileSync(join(dir, 'phone-remote.json'), 'utf8')).key as string;
 
-    // Zinarix closes (not the user turning it off) and opens again.
+    // Varen closes (not the user turning it off) and opens again.
     a.stop();
     remotes.splice(remotes.indexOf(a), 1);
     const b = make(dir);
@@ -197,32 +197,32 @@ describe.skipIf(!ip)('phone remote survives a restart', () => {
     const none = await a.start();
     const base = lan(none);
     expect(none.apkUrl).toBeUndefined();
-    expect((await get(`${base}/Zinarix-Remote.apk`)).status).not.toBe(200);
-    const apk = join(dir, 'Zinarix-Remote.apk');
+    expect((await get(`${base}/Varen-Remote.apk`)).status).not.toBe(200);
+    const apk = join(dir, 'Varen-Remote.apk');
     writeFileSync(apk, Buffer.from('PK\x03\x04 fake apk'));
     a.appApk = apk;
     // A phone browser downloads it: never offered over plain http on the network (anyone on
     // the Wi-Fi could swap it) unless the user allowed the browser without encryption.
     expect(a.status().apkUrl).toBeUndefined();
-    const plainApk = await get(`http://${new URL(base).host}/Zinarix-Remote.apk`);
+    const plainApk = await get(`http://${new URL(base).host}/Varen-Remote.apk`);
     expect(plainApk.headers.get('content-type')).toBe('text/html; charset=utf-8');
     expect(await plainApk.text()).toContain('Usa una conexión cifrada');
-    const res = await get(`${base}/Zinarix-Remote.apk`);
+    const res = await get(`${base}/Varen-Remote.apk`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/vnd.android.package-archive');
     expect(Buffer.from(await res.arrayBuffer()).toString()).toBe('PK\x03\x04 fake apk');
     // The panel (the Android app's user agent) links to it instead of GitHub.
     const app = { 'User-Agent': 'Mozilla/5.0 (Linux; Android 14) ZinarixRemote/0.7.0' };
     expect(await (await get(`${base}/`, { headers: app })).text()).toContain(
-      'const APP_APK = "/Zinarix-Remote.apk"',
+      'const APP_APK = "/Varen-Remote.apk"',
     );
     const st = a.setLanBrowser(true);
-    expect(st.apkUrl).toBe(`${st.browserUrl}/Zinarix-Remote.apk`);
+    expect(st.apkUrl).toBe(`${st.browserUrl}/Varen-Remote.apk`);
     expect((await get(st.apkUrl!)).status).toBe(200);
   });
 });
 
-describe.skipIf(!ip)('phone remote: Zinarix settings', () => {
+describe.skipIf(!ip)('phone remote: Varen settings', () => {
   it('reads and changes the settings, rejects the rest and obeys the switch', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'zx-phone-'));
     dirs.push(dir);

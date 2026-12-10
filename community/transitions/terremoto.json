@@ -4,7 +4,7 @@
   "id": "terremoto",
   "name": "Terremoto",
   "description": "Entra temblando de lado a lado hasta quedarse quieto.",
-  "author": "Zinarix Studio",
+  "author": "Varen Studio",
   "ease": "linear",
   "channels": {
     "alpha": [

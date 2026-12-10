@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Zinarix Studio Pro licenses (Ed25519), for the seller only.
+// Varen Studio Pro licenses (Ed25519), for the seller only.
 //   node scripts/license.mjs issue <email> [--name "Nombre"] [--days 365] [--plan pro|ai|proai] [--owner]
 //                                                                          -> prints a key
 //   node scripts/license.mjs verify <key>                                  -> what a key grants
@@ -23,7 +23,7 @@ const opt = (name) => {
 
 /** The public key compiled into the app (apps/desktop/src/main/license.ts). */
 function appPublicKey() {
-  const src = readFileSync(join(root, 'apps/desktop/src/main/license.ts'), 'utf8');
+  const src = readFileSync(join(root, 'apps/desktop/src/main/license/license.ts'), 'utf8');
   const pem = /-----BEGIN PUBLIC KEY-----[\s\S]+?-----END PUBLIC KEY-----/.exec(src)?.[0];
   if (!pem) throw new Error('public key not found in license.ts');
   return createPublicKey(pem);
@@ -74,7 +74,7 @@ if (cmd === 'issue') {
 } else if (cmd === 'verify') {
   const m = /^ZX1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec((arg ?? '').replace(/\s+/g, ''));
   if (!m) {
-    console.error('not a Zinarix Studio key');
+    console.error('not a Varen Studio key');
     process.exit(1);
   }
   const ok = verify(

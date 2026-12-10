@@ -1,6 +1,6 @@
-# Guía de Zinarix Studio
+# Guía de Varen Studio
 
-Zinarix Studio es un editor de código que funciona con cualquier inteligencia artificial (IA): más de 60 proveedores (OpenAI, Anthropic, Google, OpenRouter…) y modelos locales y gratis en tu computadora (Ollama, LM Studio). Tiene chat con IA, un modo agente que trabaja en tu proyecto con tu permiso, terminal, navegador, Git, editor visual de páginas, editor de video y más.
+Varen Studio es un editor de código que funciona con cualquier inteligencia artificial (IA): más de 60 proveedores (OpenAI, Anthropic, Google, OpenRouter…) y modelos locales y gratis en tu computadora (Ollama, LM Studio). Tiene chat con IA, un modo agente que trabaja en tu proyecto con tu permiso, terminal, navegador, Git, editor visual de páginas, editor de video y más.
 
 ## Cómo se ve la ventana
 
@@ -8,7 +8,7 @@ Zinarix Studio es un editor de código que funciona con cualquier inteligencia a
 - En el centro está el **editor**, con pestañas para cada archivo abierto.
 - A la derecha está el **Chat de IA**.
 - Abajo está la **barra de estado**: muestra la carpeta abierta, la rama de Git, archivos sin guardar y el modelo de IA elegido. Si haces clic en el modelo puedes cambiarlo.
-- En la esquina de abajo a la derecha está el botón redondo de **Ayuda de Zinarix** (este asistente).
+- En la esquina de abajo a la derecha está el botón redondo de **Ayuda de Varen** (este asistente).
 
 ## Abrir un proyecto (carpeta)
 
@@ -27,7 +27,7 @@ Zinarix Studio es un editor de código que funciona con cualquier inteligencia a
 
 Para usar el chat necesitas al menos un modelo de IA. Hay tres formas:
 
-1. **En tu computadora (gratis y privado)**: instala Ollama o LM Studio. Zinarix los detecta solo cuando están abiertos.
+1. **En tu computadora (gratis y privado)**: instala Ollama o LM Studio. Varen los detecta solo cuando están abiertos.
 2. **Agente de terminal**: Claude Code, Codex o Gemini CLI con tu propia cuenta.
 3. **Llave de API**: ve al menú **IA > Proveedores y llaves…** (o el icono de llave "Proveedores de IA" en la barra de actividad), elige el proveedor (OpenAI, Anthropic, Google, OpenRouter…) y pega tu llave de API.
    Las llaves se guardan en el llavero seguro del sistema, no en texto plano.
@@ -65,14 +65,14 @@ Con el modo agente activo, el botón **Compu** (ícono de monitor, junto a "Razo
 
 - Al encenderlo te pide confirmar. Luego el botón dice **"Controla la compu"** en color ámbar.
 - Mientras está encendido, la IA no pide permiso en cada clic. Los atajos delicados (cerrar programas con Alt+F4, borrar sin papelera, bloquear la sesión) sí se preguntan.
-- Cuando la IA empieza a mover el mouse, Zinarix se minimiza y arriba aparece una barra: **"Zinarix está controlando tu compu"**, con el paso en que va y los botones **Pausar**, **Ver chat** y **Detener**.
+- Cuando la IA empieza a mover el mouse, Varen se minimiza y arriba aparece una barra: **"Varen está controlando tu compu"**, con el paso en que va y los botones **Pausar**, **Ver chat** y **Detener**.
 - Para pausarla: botón **Pausar**, o simplemente mueve el mouse: la IA se detiene hasta que pulses **Continuar**, y después vuelve a mirar la pantalla antes de seguir. **Ver chat** también la pausa.
 - Para pararla: botón **Detener** de la barra, el atajo **Ctrl+Alt+Esc** (desde cualquier programa), el botón de parar del chat, o mover el mouse a la esquina de arriba a la izquierda de la pantalla.
 - La IA puede abrir programas por su nombre, páginas web y páginas de Configuración de Windows directamente, cambiar a una ventana abierta y ver de cerca una parte de la pantalla para leer texto pequeño. No abre programas ni scripts por su ruta.
-- Si la IA necesita tu permiso o te hace una pregunta, la ventana de Zinarix vuelve sola.
-- Con lector de pantalla (Narrador, NVDA): la barra no recibe el foco del teclado, a propósito, para no quitarle el teclado al programa que la IA está usando. En su lugar, Zinarix dice en voz alta cada paso, cuándo se pausa y cuándo espera tu respuesta. Para detenerla sin la barra usa **Ctrl+Alt+Esc**.
-- Cuando el agente pide permiso, Zinarix dice qué quiere hacer y su riesgo, sin mover el foco. **Alt+A** (dentro del chat) lleva el foco a lo que espera tu respuesta: Enter aprueba y Esc rechaza. El atajo se cambia en **Ajustes > Atajos**.
-- Se enciende por chat y se apaga al cerrar Zinarix. Necesita un modelo que vea imágenes.
+- Si la IA necesita tu permiso o te hace una pregunta, la ventana de Varen vuelve sola.
+- Con lector de pantalla (Narrador, NVDA): la barra no recibe el foco del teclado, a propósito, para no quitarle el teclado al programa que la IA está usando. En su lugar, Varen dice en voz alta cada paso, cuándo se pausa y cuándo espera tu respuesta. Para detenerla sin la barra usa **Ctrl+Alt+Esc**.
+- Cuando el agente pide permiso, Varen dice qué quiere hacer y su riesgo, sin mover el foco. **Alt+A** (dentro del chat) lleva el foco a lo que espera tu respuesta: Enter aprueba y Esc rechaza. El atajo se cambia en **Ajustes > Atajos**.
+- Se enciende por chat y se apaga al cerrar Varen. Necesita un modelo que vea imágenes.
 - Sin el botón, la IA también puede usar la compu, pero pide permiso para ver la pantalla y para controlarla.
 
 ## Reglas del proyecto
@@ -97,11 +97,11 @@ Abre los ajustes con **Archivo > Ajustes…** (Ctrl+,) o el icono de engranaje a
 
 - **Apariencia**: tema de color (claro u oscuro y otros), tamaño de la interfaz, idioma.
 - **Editor**: tamaño y tipo de letra, tabulación, ajuste de línea, minimapa, números de línea, formatear al guardar, guardado automático.
-- **Inteligencia artificial**: autocompletado con IA, reglas del proyecto, modo 100 % local, y la Ayuda de Zinarix (mostrar el botón redondo y su modelo).
+- **Inteligencia artificial**: autocompletado con IA, reglas del proyecto, modo 100 % local, y la Ayuda de Varen (mostrar el botón redondo y su modelo).
 - **MCP**: servidores MCP que dan herramientas extra a la IA.
 - **Memorias**: cosas que la IA recuerda de ti y de tus proyectos.
 - **Docs**: documentación externa (@Docs) que la IA puede consultar, y búsqueda por significado.
-- **Celular**: controlar Zinarix desde tu teléfono, y bots de Telegram y Discord.
+- **Celular**: controlar Varen desde tu teléfono, y bots de Telegram y Discord.
 - **Atajos de teclado**: ver y cambiar los atajos.
 
 ## Cambiar el tema (claro u oscuro)
@@ -164,9 +164,9 @@ Abre el **Navegador** desde el botón **Más** de la barra de actividad (o en la
 
 El icono de paleta abre el **Panel de Edición**: editas páginas web de tu proyecto de forma visual (textos y estilos) y se guarda en el código.
 
-## Zinarix Video Studio
+## Varen Video Studio
 
-Editor de video integrado: **Ver > Zinarix Video Studio** (Ctrl+Shift+V) o el icono de película. Importas videos, imágenes y audio, editas en la línea de tiempo y exportas.
+Editor de video integrado: **Ver > Varen Video Studio** (Ctrl+Shift+V) o el icono de película. Importas videos, imágenes y audio, editas en la línea de tiempo y exportas.
 
 ## Ejecutar, Vercel, Supabase y Google Cloud
 
@@ -187,7 +187,7 @@ El panel **Correo** (en el botón **Más**) lee, responde y envía correos de tu
 ## Celular, WhatsApp, Telegram y Discord
 
 - **Ajustes > Celular**: activa "Permitir control desde el celular", conecta el celular a la misma red Wi-Fi, escanea el código QR y escribe el PIN. También hay acceso desde cualquier lugar.
-- **WhatsApp**: en el botón **Más** abre WhatsApp Web y puedes controlar Zinarix por WhatsApp.
+- **WhatsApp**: en el botón **Más** abre WhatsApp Web y puedes controlar Varen por WhatsApp.
 - Bots de **Telegram y Discord**: en Ajustes > Celular, después de activar "Permitir control desde el celular" aparece la sección Telegram y Discord; pega el token del bot y pulsa Conectar.
 
 ## Centro de seguridad
@@ -200,7 +200,7 @@ El icono del escudo abre el **Centro de seguridad**: revisa tu proyecto (secreto
 
 ## Ver la versión exacta (Acerca de)
 
-Para ver qué versión de Zinarix Studio tienes:
+Para ver qué versión de Varen Studio tienes:
 
 1. Abre **Archivo > Ajustes…** (o Ctrl+,).
 2. En la lista de secciones de la izquierda, elige **Acerca de** (es la última).
@@ -215,16 +215,16 @@ Para ver qué versión de Zinarix Studio tienes:
 
 ## Plan, licencia y actualizaciones
 
-- **Ayuda > Plan y licencia…**: ver tu plan o activar Zinarix Pro.
+- **Ayuda > Plan y licencia…**: ver tu plan o activar Varen Pro.
 - **Ayuda > Novedades de esta versión**.
 - **Ayuda > Buscar actualizaciones**. La app se actualiza sola.
 
-## Ayuda de Zinarix (este asistente)
+## Ayuda de Varen (este asistente)
 
-Es el botón redondo de la esquina de abajo a la derecha. Responde preguntas sobre cómo usar Zinarix Studio con un modelo pequeño que corre en tu computadora con Ollama (no gasta créditos y es privado).
+Es el botón redondo de la esquina de abajo a la derecha. Responde preguntas sobre cómo usar Varen Studio con un modelo pequeño que corre en tu computadora con Ollama (no gasta créditos y es privado).
 
 - Instalar: descarga Ollama desde https://ollama.com/download, instálalo y ábrelo. Luego, en la Ayuda, pulsa **Descargar modelo** (unos 1 GB).
-- Ocultar el botón o cambiar el modelo: **Ajustes > Inteligencia artificial > Ayuda de Zinarix**.
+- Ocultar el botón o cambiar el modelo: **Ajustes > Inteligencia artificial > Ayuda de Varen**.
 - Puedes arrastrar el botón para moverlo.
 
 ## Problemas comunes

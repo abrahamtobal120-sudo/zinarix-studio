@@ -39,7 +39,7 @@ const MEDIA: Record<string, MediaGenProvider> = {
 export function getMediaProvider(providerId: string): MediaGenProvider {
   const p = MEDIA[providerId];
   if (!p)
-    throw new OmniError('unsupported', `${providerId} no genera medios desde Zinarix`, {
+    throw new OmniError('unsupported', `${providerId} no genera medios desde Varen`, {
       provider: providerId,
       retryable: false,
     });

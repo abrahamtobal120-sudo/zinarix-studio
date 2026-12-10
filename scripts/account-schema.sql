@@ -1,4 +1,4 @@
--- Zinarix Studio: accounts, license keys and messages (website/api/_lib/store.mjs).
+-- Varen Studio: accounts, license keys and messages (website/api/_lib/store.mjs).
 -- Run it once in the Supabase project: SQL Editor → paste → Run. Safe to run again.
 -- Times are milliseconds since 1970. Row level security is on with no policies: only the
 -- service_role key (the website's functions) can read or write; the public anon key cannot.

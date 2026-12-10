@@ -604,7 +604,7 @@ function projectGodot(
     .map(([a, codes]) => `${a}={\n"deadzone": 0.2,\n"events": [${codes.map(key).join(', ')}]\n}`)
     .join('\n');
   return `; Engine configuration file.
-; Created by Zinarix Studio. Open it with Godot 4.
+; Created by Varen Studio. Open it with Godot 4.
 
 config_version=5
 
@@ -818,7 +818,7 @@ func _physics_process(delta: float) -> void:
 \tvelocity.x = dir * SPEED if dir else move_toward(velocity.x, 0, SPEED)
 \tmove_and_slide()
 `,
-        'README.md': `# ${name}\n\nPlataformas 2D hecho con Godot 4. Flechas o A/D para moverte, espacio para saltar.\n\nAbre la carpeta en Godot, o en Zinarix: Más → Juegos → ▶ Ejecutar.\n`,
+        'README.md': `# ${name}\n\nPlataformas 2D hecho con Godot 4. Flechas o A/D para moverte, espacio para saltar.\n\nAbre la carpeta en Godot, o en Varen: Más → Juegos → ▶ Ejecutar.\n`,
         '.gitignore': GITIGNORE,
       };
     case 'godot-topdown':
@@ -1069,7 +1069,7 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 `,
-        'README.md': `# ${name}\n\nJuego web 2D con canvas, sin librerías. Abre \`index.html\` con un servidor local (en Zinarix: Más → Juegos → Vista previa).\n`,
+        'README.md': `# ${name}\n\nJuego web 2D con canvas, sin librerías. Abre \`index.html\` con un servidor local (en Varen: Más → Juegos → Vista previa).\n`,
       };
     case 'web-phaser':
       return {
@@ -1149,7 +1149,7 @@ window.juego = new Phaser.Game({
   scene: [Nivel],
 });
 `,
-        'README.md': `# ${name}\n\nJuego web 2D con Phaser 4 (copiado en \`lib/phaser.min.js\`, licencia MIT, funciona sin internet). Ábrelo con un servidor local (en Zinarix: Más → Juegos → Jugar). Documentación: https://docs.phaser.io\n`,
+        'README.md': `# ${name}\n\nJuego web 2D con Phaser 4 (copiado en \`lib/phaser.min.js\`, licencia MIT, funciona sin internet). Ábrelo con un servidor local (en Varen: Más → Juegos → Jugar). Documentación: https://docs.phaser.io\n`,
       };
     case 'web-physics':
       return physicsTemplateFiles(name);
@@ -1234,7 +1234,7 @@ renderer.setAnimationLoop(() => {
   renderer.render(scene, camera);
 });
 `,
-        'README.md': `# ${name}\n\nJuego web 3D con three.js (copiado en \`lib/\`, funciona sin internet). Ábrelo con un servidor local (en Zinarix: Más → Juegos → Vista previa).\n`,
+        'README.md': `# ${name}\n\nJuego web 3D con three.js (copiado en \`lib/\`, funciona sin internet). Ábrelo con un servidor local (en Varen: Más → Juegos → Vista previa).\n`,
       };
   }
 }

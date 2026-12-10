@@ -31,7 +31,7 @@ export const PLAN_FEATURES: Record<PaidPlan, PlanFeatures> = {
 };
 
 /**
- * What a plan grants with the website's settings: AI is the free plan plus Zinarix AI, so it
+ * What a plan grants with the website's settings: AI is the free plan plus Varen AI, so it
  * follows the free plan the website sets (the plan table shows the same numbers for both).
  */
 function planFeatures(plan: PaidPlan, cfg: PlansConfig): PlanFeatures {
@@ -67,7 +67,7 @@ export function normalizeKey(input: string): string {
 export function parseLicense(input: string, publicKeyPem = LICENSE_PUBLIC_KEY): LicensePayload {
   const key = normalizeKey(input);
   const m = /^ZX1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/.exec(key);
-  if (!m) throw new Error('Esa no es una clave de licencia de Zinarix Studio (empieza con ZX1.).');
+  if (!m) throw new Error('Esa no es una clave de licencia de Varen Studio (empieza con ZX1.).');
   const signed = Buffer.from(`ZX1.${m[1]}`);
   const ok = verify(null, signed, createPublicKey(publicKeyPem), Buffer.from(m[2]!, 'base64url'));
   if (!ok) throw new Error('La clave de licencia no es válida (la firma no coincide).');
@@ -78,7 +78,7 @@ export function parseLicense(input: string, publicKeyPem = LICENSE_PUBLIC_KEY): 
     throw new Error('La clave de licencia está dañada.');
   }
   if (p.v !== 1 || !PAID.includes(p.plan) || typeof p.email !== 'string')
-    throw new Error('Esta clave es de una versión más nueva de Zinarix Studio: actualiza la app.');
+    throw new Error('Esta clave es de una versión más nueva de Varen Studio: actualiza la app.');
   return p;
 }
 
@@ -136,7 +136,7 @@ export function licenseStatus(
   };
   const plan = st.plan;
   if ((plan === 'pro' || plan === 'ai' || plan === 'proai') && !edition.plans.includes(plan))
-    out.problem = `Tu clave es del plan ${PLAN_LABEL[plan]}: esta app es ${edition.productName}. Descarga Zinarix Studio ${PLAN_LABEL[plan]} para usarla completa.`;
+    out.problem = `Tu clave es del plan ${PLAN_LABEL[plan]}: esta app es ${edition.productName}. Descarga Varen Studio ${PLAN_LABEL[plan]} para usarla completa.`;
   return out;
 }
 

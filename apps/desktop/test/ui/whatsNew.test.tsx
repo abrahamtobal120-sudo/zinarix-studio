@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// F9.1.1: "What's new" shows once per version (only for someone who used Zinarix before), and
+// F9.1.1: "What's new" shows once per version (only for someone who used Varen before), and
 // its five points of 0.7.0 each say where to try them.
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

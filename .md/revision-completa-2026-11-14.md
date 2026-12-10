@@ -1,4 +1,4 @@
-# Revisión completa de Zinarix Studio — 14 de noviembre de 2026
+# Revisión completa de Varen Studio — 14 de noviembre de 2026
 
 Este documento junta **todo lo que reportaste** y lo que encontramos al revisar la app completa.
 Para cada punto se explica:
@@ -24,7 +24,7 @@ Para cada punto se explica:
 8. [WhatsApp no funciona](#8-whatsapp-no-funciona)
 9. ["Detectar y ejecutar" vuelve a analizar cada vez que la IA cambia un archivo](#9-detectar-y-ejecutar-vuelve-a-analizar-cada-vez-que-la-ia-cambia-un-archivo)
 10. [El navegador no puede importar cookies](#10-el-navegador-no-puede-importar-cookies)
-11. [Todos los links que se abran en Zinarix deben ir al navegador interno](#11-todos-los-links-que-se-abran-en-zinarix-deben-ir-al-navegador-interno)
+11. [Todos los links que se abran en Varen deben ir al navegador interno](#11-todos-los-links-que-se-abran-en-zinarix-deben-ir-al-navegador-interno)
 12. [El color de la terminal no gusta](#12-el-color-de-la-terminal-no-gusta)
 13. [Lo de "Vigía" no se entiende](#13-lo-de-vigía-no-se-entiende)
 14. [Google Cloud: "zinarix no ha completado el proceso de verificación" (Error 403)](#14-google-cloud-zinarix-no-ha-completado-el-proceso-de-verificación-error-403)
@@ -132,7 +132,7 @@ Para cada punto se explica:
 
 Se usa en la barra lateral (`Chrome.tsx:101`), en la barra de estado (`Chrome.tsx:185`) y en la bienvenida (`Chrome.tsx:293`).
 
-**Cómo arreglarlo:** redibujarlo como un globo redondeado con la chispa ✦ (ya existe el trazo `sparkle`, `Icon.tsx:514`) o con el logo de Zinarix; quitar el `>_`; usar esquinas redondeadas solo en este icono.
+**Cómo arreglarlo:** redibujarlo como un globo redondeado con la chispa ✦ (ya existe el trazo `sparkle`, `Icon.tsx:514`) o con el logo de Varen; quitar el `>_`; usar esquinas redondeadas solo en este icono.
 
 ---
 
@@ -193,7 +193,7 @@ Además el modal `SecurityCenter` (`Modals.tsx:89`) es **código muerto**: nada 
 1. **Detecta mal si ya iniciaste sesión.** Busca un elemento llamado `#pane-side` (`whatsapp.ts:64`). Si WhatsApp le cambió el nombre (lo hace seguido), la app cree que **nunca** iniciaste sesión: sigue pidiendo el QR (`WhatsApp.tsx:157-159`), el interruptor queda desactivado (`WhatsApp.tsx:219`) y no aparece "Usar este chat" (`:302`).
 2. **Otros selectores igual de frágiles:** leer mensajes (`:86-94`), buscador (`:115`), cuadro de texto y botón enviar (`:125`, `:155-158`), lista de chats (`:40-42`). Si uno se rompe, falla con "abre un chat" o las respuestas se atoran.
 3. **Los errores se tragan sin avisar:** `loadURL(...).catch(() => undefined)` (`:372`), scripts que devuelven `null` en cualquier error (`:522`, `:574`), el ciclo de lectura (`:500`) y `bots.ts:509`. Tú solo ves que "no hace nada".
-4. **Depende del control remoto del teléfono.** Si `phone.start()` falla (puerto ocupado o firewall), todas las órdenes responden "Zinarix no está conectado…" (`whatsapp.ts:655-659`, `bots.ts:507-513`). Solo una ventana puede tener el remoto.
+4. **Depende del control remoto del teléfono.** Si `phone.start()` falla (puerto ocupado o firewall), todas las órdenes responden "Varen no está conectado…" (`whatsapp.ts:655-659`, `bots.ts:507-513`). Solo una ventana puede tener el remoto.
 5. Menos probable: identidad del navegador (las cabeceras Sec-CH-UA siguen diciendo Electron) o un _service worker_ viejo que deja la página en "cargando".
 
 **Cómo arreglarlo:**
@@ -254,7 +254,7 @@ Además el modal `SecurityCenter` (`Modals.tsx:89`) es **código muerto**: nada 
 
 ---
 
-## 11. Todos los links que se abran en Zinarix deben ir al navegador interno
+## 11. Todos los links que se abran en Varen deben ir al navegador interno
 
 **Estado actual:** unos **15 lugares** abren el navegador de Windows (`shell.openExternal`):
 
@@ -309,7 +309,7 @@ Además el modal `SecurityCenter` (`Modals.tsx:89`) es **código muerto**: nada 
 **Cómo mejorarlo:**
 
 1. **Renombrar** a "Revisión con IA" con un icono de revisión (no un ojo).
-2. **Apagado por defecto**, con una tarjeta inicial: "Cada pocas horas Zinarix envía tus cambios recientes (diff + árbol, sin secretos) a {modelo} y te sugiere hasta 5 arreglos. ~10 000 tokens por revisión ≈ $X." → [Activar] [Ahora no].
+2. **Apagado por defecto**, con una tarjeta inicial: "Cada pocas horas Varen envía tus cambios recientes (diff + árbol, sin secretos) a {modelo} y te sugiere hasta 5 arreglos. ~10 000 tokens por revisión ≈ $X." → [Activar] [Ahora no].
 3. Mostrar el **costo** por revisión, de hoy y del mes; usar por defecto un modelo barato.
 4. En cada reporte, mostrar **qué se revisó** (commits, archivos, "ver lo que se envió").
 5. Reescribir la explicación; quitar "Siempre activo".
@@ -330,8 +330,8 @@ Además el inicio de sesión de Google Cloud pide **también acceso completo a G
 
 1. Entra a [console.cloud.google.com](https://console.cloud.google.com) con la cuenta dueña del proyecto del cliente `1514…`.
 2. Ve a **APIs y servicios → Pantalla de consentimiento de OAuth** (en la versión nueva: **Google Auth Platform → Público / Audience**).
-3. En **Usuarios de prueba**, pulsa **Agregar usuarios** y escribe los correos que van a usar Zinarix (hasta 100).
-4. Guarda y vuelve a intentar en Zinarix.
+3. En **Usuarios de prueba**, pulsa **Agregar usuarios** y escribe los correos que van a usar Varen (hasta 100).
+4. Guarda y vuelve a intentar en Varen.
 
 > Ojo: en modo Prueba, el acceso **caduca cada 7 días** y hay que volver a iniciar sesión. La app ya maneja ese caso (`gcloud.ts:138`).
 
@@ -345,7 +345,7 @@ Además el inicio de sesión de Google Cloud pide **también acceso completo a G
 
 - **Separar permisos:** el inicio de sesión de Google Cloud debe pedir solo `cloud-platform` + `openid email profile`, y el de Correo solo Gmail (con `include_granted_scopes=true`). Así Cloud no queda bloqueado por el permiso restringido de Gmail.
 - **"Usar mi propio cliente OAuth" siempre visible.** Hoy ese formulario **nunca aparece**, porque solo se muestra si no hay cliente (`GCloudPanel.tsx:578`, `gcloud.ts:125`) y siempre hay uno integrado. Igual en Correo (`MailPanel.tsx:269-274`). El backend ya funciona (`mail:setGoogleClient`, `main.ts:1277-1281`). Añadir también "volver al cliente integrado" y aceptar el archivo `client_secret_*.json`.
-- **Opción con gcloud CLI:** leer `%APPDATA%\gcloud\application_default_credentials.json` (lo crea `gcloud auth application-default login`) y usarlo sin pasar por la pantalla de Zinarix.
+- **Opción con gcloud CLI:** leer `%APPDATA%\gcloud\application_default_credentials.json` (lo crea `gcloud auth application-default login`) y usarlo sin pasar por la pantalla de Varen.
 - **Mensaje claro** cuando Google devuelve `access_denied` (`googleMail.ts:127`): "Esta cuenta no es usuario de prueba de la app. Agrégala en Google Cloud Console o usa tu propio cliente OAuth."
 
 ---

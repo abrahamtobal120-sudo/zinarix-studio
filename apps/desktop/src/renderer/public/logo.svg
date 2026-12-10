@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- In-app mark: flat, one colour, no gradients or glow. The installer icon lives in build/. -->
-  <g fill="#2f6fdb">
-    <path d="M118 36 H462 L420 112 H176 Z"/>
-    <path d="M330 112 H420 L178 400 H88 Z"/>
-    <path d="M92 400 H436 L394 476 H50 Z"/>
+  <!-- Varen Studio mark, flat one-colour version for the app UI. Copyright (C) 2026 Varen Studio. All rights reserved. -->
+  <g transform="translate(28 64) scale(0.72)" fill="#2f6fdb">
+    <path d="M12 11 H188 L98 155 Z"/>
+    <path d="M226 11 H320 L218 185 L320 352 L487 11 H626 L320 520 L120 190 Z"/>
   </g>
 </svg>

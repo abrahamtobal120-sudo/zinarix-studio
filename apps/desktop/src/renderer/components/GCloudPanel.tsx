@@ -751,7 +751,7 @@ export function GCloudPanel() {
     if (project) localStorage.setItem(PROJECT_KEY, project);
   }, [project]);
 
-  // The APIs Zinarix uses switch on by themselves in the chosen project.
+  // The APIs Varen uses switch on by themselves in the chosen project.
   const [preparing, setPreparing] = useState(false);
   useEffect(() => {
     if (!st?.connected || !projects || !project) return;

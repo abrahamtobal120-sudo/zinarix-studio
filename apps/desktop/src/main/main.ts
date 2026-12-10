@@ -334,10 +334,12 @@ const appRoot = resolve(here, '..', '..');
 const rendererDir = join(appRoot, 'dist', 'renderer');
 process.env.OMNI_CATALOG_DIR ??= join(appRoot, 'dist', 'catalog');
 
-/** Which app this is (Zinarix Studio, Zinarix Studio Pro…): set at build time. */
+/** Which app this is (Varen Studio, Varen Studio Pro…): set at build time. */
 const edition = editionOf(process.env.ZINARIX_EDITION);
 const APP_NAME = edition.productName;
 app.setName(APP_NAME);
+// The data folder keeps its old name (Zinarix Studio…) so updated apps find their settings.
+if (!process.env.OMNI_HOME) app.setPath('userData', join(app.getPath('appData'), edition.dataName));
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'app',
@@ -400,7 +402,7 @@ const isPrimary = app.requestSingleInstanceLock();
 if (!isPrimary) app.exit(0);
 
 /**
- * One Zinarix Studio window. Each window has its own open folder, its own browser (with a
+ * One Varen Studio window. Each window has its own open folder, its own browser (with a
  * tab per AI conversation), its own terminals and its own chats; the AI service (models,
  * keys, history, usage) is shared by all of them.
  */
@@ -541,13 +543,16 @@ function clearPhoneTarget(): void {
 const phoneRepos: PhoneRepos = {
   list: async () => {
     const open = phoneWin()?.workspace?.root;
-    return mapLimit(findRepos(), 8, (p) => repoView(p, p === open));
+    const projects = projectPaths().filter(isProjectFolder).slice(0, MAX_REPOS);
+    return mapLimit(projects, 8, (p) => repoView(p, p === open));
   },
   pull: async (path) => runUntrustedGit(['pull', '--ff-only'], knownRepo(path), 300_000),
   open: async (path, newWindow) => {
     const target = phoneWin();
     if (!target) throw new Error('No hay ninguna ventana conectada al celular.');
-    const abs = knownRepo(path);
+    const abs = resolve(path);
+    if (!projectPaths().includes(abs) || !isProjectFolder(abs))
+      throw new Error('Esa carpeta no está en la lista de proyectos de Varen.');
     // Already open somewhere: the phone just moves to that window.
     const there = [...wins.values()].find((o) => o.workspace?.root === abs);
     if (there) return setPhoneTarget(there);
@@ -835,7 +840,7 @@ async function approvePairing(req: PairRequest): Promise<boolean> {
   const options: Electron.MessageBoxOptions = {
     type: 'warning',
     title: 'Nuevo dispositivo',
-    message: `¿Permitir que este dispositivo controle Zinarix mediante ${via}?`,
+    message: `¿Permitir que este dispositivo controle Varen mediante ${via}?`,
     detail: `${req.who}\n\nEscribió el PIN correcto. Si no fuiste tú, pulsa Rechazar: el PIN cambiará. Quien se conecte podrá usar la IA, tus repositorios, los archivos del proyecto y la terminal desde ahí (puedes limitarlo en Configuración → Celular).`,
     buttons: ['Permitir', 'Rechazar'],
     defaultId: 1,
@@ -892,18 +897,22 @@ phone.onTerminalOff = closePhoneTerms;
 const remoteAppDir = app.isPackaged
   ? join(process.resourcesPath, 'remote-app')
   : join(appRoot, 'build', 'remote-app');
-phone.appApk = join(remoteAppDir, 'Zinarix-Remote.apk');
+phone.appApk = join(remoteAppDir, 'Varen-Remote.apk');
 /** Telegram / Discord bots: the same remote control, from those apps (see bots.ts). */
 const bots = new ChatBots({
   dir: () => ai.core.paths.home,
   action: phoneAction,
-  repos: phoneRepos,
+  repos: {
+    ...phoneRepos,
+    list: async () => (await phoneRepos.list()).filter((project) => project.git),
+    open: (path) => phoneRepos.open(knownRepo(path)),
+  },
   pair: (kind, pin, who, onWaiting) => phone.pair(kind, pin, who, onWaiting),
   onStatus: (status) => {
     if (phoneOwner) send(phoneOwner, { type: 'bots:status', status });
   },
 });
-/** WhatsApp Web in a tab; its chosen chat controls Zinarix like the bots (see whatsapp.ts). */
+/** WhatsApp Web in a tab; its chosen chat controls Varen like the bots (see whatsapp.ts). */
 const whatsapp = new WhatsApp({
   dir: () => ai.core.paths.home,
   incoming: (chat, text) => bots.whatsapp(chat, text),
@@ -933,25 +942,30 @@ function stopPhone(): void {
 
 const MAX_REPOS = 150;
 const isRepo = (p: string) => existsSync(join(p, '.git'));
-
-/**
- * Repositories the user opened or cloned in Zinarix (saved in desktop.json) and the folders
- * open in its windows right now. Nothing else: running git in an arbitrary folder (an unzipped
- * download in Desktop, say) would obey that folder's .git/config.
- */
-function findRepos(): string[] {
-  const st = loadState();
-  const open = [...wins.values()].flatMap((w) => (w.workspace ? [w.workspace.root] : []));
-  const found = new Set(
-    [...open, ...(st.repos ?? []), ...(st.recentFolders ?? [])].map((p) => resolve(p)),
-  );
-  return [...found].filter(isRepo).slice(0, MAX_REPOS);
+function isProjectFolder(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
-/** A path the phone sent, only if it is one of the repositories it was shown. */
+/**
+ * Folders already open in Varen, folders the user opened recently and repositories they cloned.
+ */
+function projectPaths(): string[] {
+  const st = loadState();
+  const open = [...wins.values()].flatMap((w) => (w.workspace ? [w.workspace.root] : []));
+  return [
+    ...new Set([...open, ...(st.recentFolders ?? []), ...(st.repos ?? [])].map((p) => resolve(p))),
+  ];
+}
+
+/** Resolve a known project and require Git before running repository actions. */
 function knownRepo(path: string): string {
   const abs = resolve(path);
-  if (!findRepos().includes(abs)) throw new Error('Ese repositorio no está en la lista.');
+  if (!projectPaths().includes(abs) || !isRepo(abs))
+    throw new Error('Ese repositorio no está en la lista.');
   return abs;
 }
 
@@ -964,7 +978,9 @@ async function repoView(path: string, open: boolean): Promise<PhoneRepo> {
     ahead: 0,
     behind: 0,
     open,
+    git: isRepo(path),
   };
+  if (!view.git) return view;
   try {
     const out = await runUntrustedGit(['status', '--porcelain=v2', '--branch'], path, 15_000);
     for (const line of out.split('\n')) {
@@ -1059,7 +1075,7 @@ function saveState(patch: Partial<DesktopState>): void {
   });
 }
 
-/** The Zinarix account of this installation (optional sign-in) and the owner's feed. */
+/** The Varen account of this installation (optional sign-in) and the owner's feed. */
 let zxAccountSvc: ZinarixAccount | undefined;
 function zxAccount(): ZinarixAccount {
   return (zxAccountSvc ??= new ZinarixAccount({
@@ -1996,7 +2012,7 @@ function registerIpc(): void {
     { name: 'Audio', extensions: [...MEDIA_EXTENSIONS.audio] },
     { name: 'Imágenes', extensions: [...MEDIA_EXTENSIONS.image] },
   ];
-  const projectFilters = [{ name: 'Proyecto de Zinarix Video', extensions: [PROJECT_EXT] }];
+  const projectFilters = [{ name: 'Proyecto de Varen Video', extensions: [PROJECT_EXT] }];
   const isFile = (p: string) => existsSync(p) && statSync(p).isFile();
   const videoDir = () => {
     const d = join(app.getPath('userData'), 'video');
@@ -2704,7 +2720,7 @@ function registerIpc(): void {
     ...(process.env.ZINARIX_PLUGIN_CATALOG_URL
       ? { updateUrl: process.env.ZINARIX_PLUGIN_CATALOG_URL }
       : {}),
-    // 4.4b: ACP agents of the catalog, each in its own folder of Zinarix.
+    // 4.4b: ACP agents of the catalog, each in its own folder of Varen.
     acp: new AcpInstaller({
       dir: join(app.getPath('userData'), 'acp-agents'),
       which: (c) => findExecutable(c),
@@ -2853,7 +2869,7 @@ function registerIpc(): void {
   ai.agent.riskJudge = () => ({ enabled: prefs().riskJudge, model: prefs().riskJudgeModel });
   const mcpMgr = mcp;
   mcpMgr.sync();
-  // 4.2a: `omni mcp` reaches this app while "Exponer Zinarix por MCP" is on.
+  // 4.2a: `omni mcp` reaches this app while "Exponer Varen por MCP" is on.
   handle('mcp:serverStatus', z.tuple([]), () => mcpServeStatus());
   // 4.2b: the token of the local HTTP server, only when Settings asks (to copy it).
   handle('mcp:serverHttpToken', z.tuple([z.boolean().optional()]), (_w, renew) => {
@@ -3500,8 +3516,8 @@ function registerIpc(): void {
           return new ComputerControlRun(
             w.win,
             stop,
-            // The bar speaks the language of Zinarix (the window's), else the system's.
-            // "Zinarix Studio AI navegando…": the name of this edition of the app.
+            // The bar speaks the language of Varen (the window's), else the system's.
+            // "Varen Studio AI navegando…": the name of this edition of the app.
             barLabelsFor(req.uiLang ?? (app.getLocale().startsWith('en') ? 'en' : 'es'), APP_NAME),
             {
               ...(pc instanceof Computer ? { cursor: () => pc.rawCursor() } : {}),
@@ -4066,7 +4082,7 @@ function registerIpc(): void {
   handle('phone:remote', z.tuple([z.boolean()]), (w, on) =>
     phoneOwner === w ? phone.setRemote(on) : { running: false, phones: 0 },
   );
-  // A window opened: the remote comes back on by itself if it was on when Zinarix closed.
+  // A window opened: the remote comes back on by itself if it was on when Varen closed.
   handle('phone:resume', z.tuple([]), async (w) => {
     if (phoneOwner) return phoneOwner === w ? phone.status() : { running: false, phones: 0 };
     if (!phone.wanted().enabled) return { running: false, phones: 0 };
@@ -4097,7 +4113,7 @@ function registerIpc(): void {
     if (!st?.isFile()) return null;
     let version = app.getVersion();
     try {
-      const file = await readFile(join(remoteAppDir, 'Zinarix-Remote.json'), 'utf8');
+      const file = await readFile(join(remoteAppDir, 'Varen-Remote.json'), 'utf8');
       const v = (JSON.parse(file) as { version?: unknown }).version;
       if (typeof v === 'string' && /^[\w.+-]{1,32}$/.test(v)) version = v;
     } catch {
@@ -4108,10 +4124,10 @@ function registerIpc(): void {
   handle('phone:saveApp', z.tuple([]), async (w) => {
     const apk = phone.appApk;
     if (!apk || !(await statAsync(apk).catch(() => null)))
-      throw new Error('Esta versión de Zinarix no trae la app.');
+      throw new Error('Esta versión de Varen no trae la app.');
     const r = await dialog.showSaveDialog(w.win, {
       title: 'Guardar la app para Android',
-      defaultPath: join(app.getPath('downloads'), 'Zinarix-Remote.apk'),
+      defaultPath: join(app.getPath('downloads'), 'Varen-Remote.apk'),
       filters: [{ name: 'Android (APK)', extensions: ['apk'] }],
     });
     if (r.canceled || !r.filePath) return false;
@@ -4755,7 +4771,7 @@ function registerIpc(): void {
   const issuer = new LicenseIssuer();
   const ownerOnly = () => {
     if (license().plan !== 'owner')
-      throw new Error('Solo el dueño de Zinarix Studio puede hacer claves.');
+      throw new Error('Solo el dueño de Varen Studio puede hacer claves.');
   };
   handle('license:issuer', z.tuple([]), () => {
     ownerOnly();
@@ -4786,7 +4802,7 @@ function registerIpc(): void {
     },
   );
 
-  // The Zinarix account (optional): register / sign in on the website's server.
+  // The Varen account (optional): register / sign in on the website's server.
   const credentials = z.object({
     email: z.string().trim().min(3).max(200),
     password: z.string().min(1).max(200),
@@ -4839,7 +4855,7 @@ async function designCall<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Ayuda de Zinarix (main/helper.ts): local Ollama model + the app's own docs. */
+/** Ayuda de Varen (main/helper.ts): local Ollama model + the app's own docs. */
 function registerHelperIpc(): void {
   const helper = new HelperService(
     join(appRoot, 'dist', 'helper', 'knowledge.json'),
@@ -4985,7 +5001,7 @@ function registerAutomationsIpc(vercel: Vercel): void {
     const b = mustBot(i);
     const r = await dialog.showSaveDialog(w.win, {
       defaultPath: join(app.getPath('documents'), `${botSlug(b.name)}${BOT_FILE_EXT}`),
-      filters: [{ name: 'Bot de Zinarix', extensions: ['json'] }],
+      filters: [{ name: 'Bot de Varen', extensions: ['json'] }],
     });
     if (r.canceled || !r.filePath) return false;
     writeFileSync(r.filePath, botToFile(b));
@@ -4994,7 +5010,7 @@ function registerAutomationsIpc(vercel: Vercel): void {
   handle('automations:importBot', z.tuple([]), async (w) => {
     const r = await dialog.showOpenDialog(w.win, {
       properties: ['openFile'],
-      filters: [{ name: 'Bot de Zinarix', extensions: ['json'] }],
+      filters: [{ name: 'Bot de Varen', extensions: ['json'] }],
     });
     const file = r.filePaths[0];
     if (r.canceled || !file) return null;
@@ -5222,9 +5238,9 @@ function acp(): AcpClient {
     },
     which: (command) => findExecutable(command),
     notify: (body) => {
-      // Only when Zinarix is not in front: the board and the session already show it.
+      // Only when Varen is not in front: the board and the session already show it.
       if (focused() || !Notification.isSupported()) return;
-      const n = new Notification({ title: 'Zinarix Studio · Agentes', body });
+      const n = new Notification({ title: 'Varen Studio · Agentes', body });
       n.on('click', () => {
         const w = [...wins.values()][0];
         if (!w) return;
@@ -5239,7 +5255,7 @@ function acp(): AcpClient {
 }
 
 /**
- * 4.2a: Zinarix as an MCP server. While "Exponer Zinarix por MCP" is on, a local bridge
+ * 4.2a: Varen as an MCP server. While "Exponer Varen por MCP" is on, a local bridge
  * listens (named pipe / Unix socket + token in `<omni home>/mcp-bridge.json`); `omni mcp`
  * relays other agents' calls to it. Each call runs like a tool call of this app's agent
  * (same approval rules) in the window of the caller's folder, and shows on the Agents board.
@@ -5287,7 +5303,7 @@ function mcpServeRunner(): ExternalRunner<Scope> {
     place: mcpServePlace,
     notify: (body) => {
       if (!Notification.isSupported()) return;
-      const n = new Notification({ title: 'Zinarix Studio · MCP', body });
+      const n = new Notification({ title: 'Varen Studio · MCP', body });
       n.on('click', () => {
         const w = focused() ?? [...wins.values()][0];
         if (!w) return;
@@ -5602,10 +5618,10 @@ function registerVideoPhase4Ipc(): void {
     rec.select(id, audio),
   );
   handle('video:recStart', z.tuple([z.enum(['screen', 'camera'])]), (w, kind) => {
-    // The open folder's media/recordings (like media/generated), else Videos/Zinarix Studio.
+    // The open folder's media/recordings (like media/generated), else Videos/Varen Studio.
     const dir = w.workspace?.root
       ? join(w.workspace.root, 'media', 'recordings')
-      : join(app.getPath('videos'), 'Zinarix Studio');
+      : join(app.getPath('videos'), 'Varen Studio');
     const started = rec.start(dir, recordingName(new Date(), kind === 'camera' ? '-camara' : ''));
     recOwner.set(started.id, w);
     if (kind === 'screen') rec.trackCursor(started.id);
@@ -7365,7 +7381,7 @@ function registerScene3dIpc(): void {
   const bridgeStore = new BridgeStore(app.getPath('userData'));
   let bridgeCfg = bridgeStore.load();
   // Tasks left on the bridge (POST /v1/jobs): saved to disk, they go on with the window
-  // closed and continue after a shutdown, the next time Zinarix opens.
+  // closed and continue after a shutdown, the next time Varen opens.
   const bridgeJobs = new BridgeJobQueue(app.getPath('userData'), bridgeDeps);
   bridgeJobs.onChange = () => updateTray();
   bridgeJobs.start();
@@ -7395,7 +7411,7 @@ function registerScene3dIpc(): void {
     token: bridgeCfg.permanent && bridge.info ? bridgeCfg.token : null,
     origins: bridgeCfg.origins,
   });
-  // On: Zinarix stays in the tray when its windows close and opens (hidden) at login, so
+  // On: Varen stays in the tray when its windows close and opens (hidden) at login, so
   // Blender and web apps keep the bridge and the tasks left on it keep running.
   background = {
     on: () => bridgeCfg.permanent || bridgeJobs.pending > 0,
@@ -7549,7 +7565,7 @@ function registerScene3dIpc(): void {
     }
   }, 'escena 3D no válida');
   const scenePaths = new Set<string>();
-  const Z3D = [{ name: 'Escena 3D de Zinarix', extensions: ['z3d'] }];
+  const Z3D = [{ name: 'Escena 3D de Varen', extensions: ['z3d'] }];
   handle('scene3d:info', z.tuple([z.boolean().optional()]), async (w, refresh) => ({
     blender: await svc.findBlender(refresh === true),
     outDir: svc.outDir(w.workspace?.root),
@@ -7754,7 +7770,7 @@ function registerPlaygroundIpc(): void {
     playground.deleteTemplate(id),
   );
 
-  const buildsDir = () => join(app.getPath('documents'), 'Zinarix Apps');
+  const buildsDir = () => join(app.getPath('documents'), 'Varen Apps');
   handle('build:defaultParent', z.tuple([]), () => buildsDir());
   handle('build:pickParent', z.tuple([]), async (w) => {
     const r = await dialog.showOpenDialog(w.win, {
@@ -8184,7 +8200,7 @@ function buildMenu(): void {
         },
         { label: 'Chat de IA', accelerator: 'CmdOrCtrl+Alt+I', click: cmd('view.chat') },
         {
-          label: 'Zinarix Video Studio',
+          label: 'Varen Video Studio',
           accelerator: 'CmdOrCtrl+Shift+V',
           click: cmd('video.toggle'),
         },
@@ -8280,7 +8296,7 @@ function buildMenu(): void {
             await dialog.showMessageBox({
               title: about.name,
               message: `${about.name} ${about.version} · ${planName()}`,
-              detail: `Electron ${about.electron} · Node ${about.node}\nEditor multi-IA · GPL-3.0-or-later`,
+              detail: `Electron ${about.electron} · Node ${about.node}\nEditor multi-IA · © 2026 Varen Studio`,
               buttons: ['Aceptar'],
               defaultId: 0,
               cancelId: 0,
@@ -8391,7 +8407,7 @@ async function exportBackup(win: BrowserWindow, pass: string) {
       app.getPath('documents'),
       `zinarix-respaldo-${new Date().toISOString().slice(0, 10)}.zinarix-backup`,
     ),
-    filters: [{ name: 'Zinarix backup', extensions: ['zinarix-backup'] }],
+    filters: [{ name: 'Varen backup', extensions: ['zinarix-backup'] }],
   });
   if (r.canceled || !r.filePath) return null;
   const contents = collectBackup(
@@ -8409,7 +8425,7 @@ async function importBackup(win: BrowserWindow, pass: string) {
   const r = await dialog.showOpenDialog(win, {
     properties: ['openFile'],
     defaultPath: app.getPath('documents'),
-    filters: [{ name: 'Zinarix backup', extensions: ['zinarix-backup'] }],
+    filters: [{ name: 'Varen backup', extensions: ['zinarix-backup'] }],
   });
   const file = r.filePaths[0];
   if (r.canceled || !file) return null;
@@ -8421,7 +8437,7 @@ async function importBackup(win: BrowserWindow, pass: string) {
       throw new Error(
         e.code === 'password'
           ? 'La contraseña no abre este respaldo.'
-          : 'Ese archivo no es un respaldo de Zinarix o está dañado.',
+          : 'Ese archivo no es un respaldo de Varen o está dañado.',
       );
     throw e;
   }
@@ -8943,7 +8959,7 @@ app.on('window-all-closed', () => {
   quitFully();
 });
 
-/** "Reiniciar Zinarix" was pressed: the last window closing quits, tray or not. */
+/** "Reiniciar Varen" was pressed: the last window closing quits, tray or not. */
 let relaunchPending = false;
 
 /** Stops every service and quits (last window closed, or "Salir" in the tray). */
@@ -8985,7 +9001,7 @@ function showFromTray(): void {
   w.win.focus();
 }
 
-/** The tray icon, while Zinarix works in the background for the bridge. */
+/** The tray icon, while Varen works in the background for the bridge. */
 function updateTray(): void {
   if (!app.isReady()) return;
   if (!background.on()) {
@@ -9021,7 +9037,7 @@ function updateTray(): void {
       {
         label: 'Salir del todo (cierra el puente)',
         click: () => {
-          // Tasks still waiting stay saved: they continue the next time Zinarix opens.
+          // Tasks still waiting stay saved: they continue the next time Varen opens.
           if (!wins.size) quitFully();
           else app.quit();
         },

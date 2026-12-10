@@ -411,7 +411,7 @@
   }
 }
 
-/* Zinarix identity: logo in the top bar, name and accent buttons, a faint mark in
+/* Varen identity: logo in the top bar, name and accent buttons, a faint mark in
    the viewport (editor only, never in renders) and a short splash when the editor opens. */
 @layer features {
   .s3-logo {

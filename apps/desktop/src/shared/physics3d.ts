@@ -1,12 +1,12 @@
 /**
- * Zinarix Física: a small 3D rigid-body engine with no libraries, shared by the "web-physics"
+ * Varen Física: a small 3D rigid-body engine with no libraries, shared by the "web-physics"
  * game template (copied into the game as lib/fisica.js), the "Torre" offline game and the
  * "Simular física" bake of the 3D studio.
  *
  * Adapted from Fable 5 Physics Sandbox (https://github.com/l2icks0r/Fable5PhysicsSandbox,
  * MIT License, Copyright (c) 2026 l2icks0r!): SAT + reference-face clipping for convex
  * polyhedra, analytic spheres, sequential impulses with Coulomb friction, sleeping bodies.
- * Zinarix changes: a full inertia tensor (boxes of any proportion, cylinders, cones, not only
+ * Varen changes: a full inertia tensor (boxes of any proportion, cylinders, cones, not only
  * shapes with isotropic inertia), static bodies, the ground as a static box, per-body
  * materials, a planar (2D) mode, a sweep-and-prune broad phase, and no randomness (the same
  * input always gives the same motion, so a bake is reproducible).

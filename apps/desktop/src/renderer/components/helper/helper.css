@@ -1,5 +1,5 @@
 @layer features {
-  /* Ayuda de Zinarix: the help button and its small chat (HelperBubble.tsx). */
+  /* Ayuda de Varen: the help button and its small chat (HelperBubble.tsx). */
 
   .hlp-bubble {
     position: fixed;
@@ -330,7 +330,7 @@
     cursor: default;
   }
 
-  /* Settings > Inteligencia artificial > Ayuda de Zinarix */
+  /* Settings > Inteligencia artificial > Ayuda de Varen */
   .hlp-set-model {
     display: flex;
     gap: 6px;

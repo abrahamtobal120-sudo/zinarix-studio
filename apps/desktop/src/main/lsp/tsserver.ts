@@ -106,7 +106,7 @@ interface TsProc {
  */
 export const TSSERVER_HOST = [
   "'use strict';",
-  "// Zinarix: runs TypeScript's tsserver in an Electron utility process (--useNodeIpc).",
+  "// Varen: runs TypeScript's tsserver in an Electron utility process (--useNodeIpc).",
   'const port = process.parentPort;',
   'if (port) {',
   '  process.send = (m) => (port.postMessage(m), true);',
@@ -175,7 +175,7 @@ export class TsServer {
     delete env.ELECTRON_RUN_AS_NODE;
     env.NODE_OPTIONS = '';
     const child = fork(tsserverHost(), [this.opts.tsserverPath, ...args, '--useNodeIpc'], {
-      serviceName: 'Zinarix tsserver',
+      serviceName: 'Varen tsserver',
       stdio: ['ignore', 'ignore', 'pipe'],
       env,
     });

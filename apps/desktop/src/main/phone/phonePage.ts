@@ -13,12 +13,11 @@ const TEXT = {
     chats: 'Chats',
     newChat: 'Nuevo chat',
     pairTitle: 'Conecta tu celular',
-    pairHint: 'Escribe el PIN que aparece en Zinarix Studio',
+    pairHint: 'Escribe el PIN que aparece en Varen Studio',
     pairWhere: 'Configuración → Celular',
     pin: 'PIN',
     connect: 'Conectar',
-    pairWait:
-      'Si el PIN es correcto, acepta la conexión en la ventana de Zinarix de la computadora…',
+    pairWait: 'Si el PIN es correcto, acepta la conexión en la ventana de Varen de la computadora…',
     ask: 'Pregunta o pide un cambio…',
     message: 'Mensaje',
     agent: 'Agente',
@@ -43,9 +42,9 @@ const TEXT = {
     close: 'Cerrar',
     loading: 'Cargando…',
     noRepos:
-      'No hay repositorios todavía. Abre o clona uno en Zinarix Studio en la computadora y aparecerá aquí.',
+      'Abre una carpeta o clona un repositorio en Varen Studio en la computadora para que aparezca aquí.',
     reposHint:
-      '"Abrir" lo abre en una ventana nueva (como en la computadora); "Aquí" lo cambia en la ventana actual.',
+      'Elige un proyecto de esta computadora. Puedes abrirlo en una ventana nueva o en la actual.',
     isOpen: 'Abierto',
     changes: 'cambios',
     pulled: 'Actualizado',
@@ -67,7 +66,7 @@ const TEXT = {
     models: 'Modelos de IA',
     model: 'Modelo',
     modelDefault: 'Predeterminado de la app',
-    modelDefaultHint: 'Este chat usa el modelo general de Zinarix.',
+    modelDefaultHint: 'Este chat usa el modelo general de Varen.',
     searchModels: 'Buscar modelo o proveedor…',
     fAll: 'Todos',
     fLocal: 'Locales',
@@ -83,7 +82,7 @@ const TEXT = {
     local: 'Local',
     free: 'Gratis',
     noModels:
-      'No hay modelos conectados. Conecta un proveedor en Zinarix Studio (Configuración → Modelos) o abre Ollama / LM Studio.',
+      'No hay modelos conectados. Conecta un proveedor en Varen Studio (Configuración → Modelos) o abre Ollama / LM Studio.',
     noMatch: 'Ningún modelo coincide.',
     modelsCount: 'modelos',
     ctx: 'contexto',
@@ -123,7 +122,7 @@ const TEXT = {
       'Con la app recibes avisos aunque el celular esté bloqueado, dictas por voz y el enlace se abre solo desde el QR.',
     unpairConfirm: '¿Desconectar este celular? Tendrás que escribir el PIN otra vez.',
     stays:
-      'Este celular queda conectado aunque cierres Zinarix: cuando lo abras otra vez se reconecta solo, con el mismo enlace.',
+      'Este celular queda conectado aunque cierres Varen: cuando lo abras otra vez se reconecta solo, con el mismo enlace.',
     voice: 'Dictar',
     listening: 'Escuchando… toca otra vez para terminar',
     searchChats: 'Buscar chat…',
@@ -153,11 +152,11 @@ const TEXT = {
     chats: 'Chats',
     newChat: 'New chat',
     pairTitle: 'Connect your phone',
-    pairHint: 'Type the PIN shown in Zinarix Studio',
+    pairHint: 'Type the PIN shown in Varen Studio',
     pairWhere: 'Settings → Phone',
     pin: 'PIN',
     connect: 'Connect',
-    pairWait: 'If the PIN is right, accept the connection in the Zinarix window on the computer…',
+    pairWait: 'If the PIN is right, accept the connection in the Varen window on the computer…',
     ask: 'Ask or request a change…',
     message: 'Message',
     agent: 'Agent',
@@ -181,10 +180,9 @@ const TEXT = {
     pull: 'Pull',
     close: 'Close',
     loading: 'Loading…',
-    noRepos:
-      'No repositories yet. Open or clone one in Zinarix Studio on the computer and it will show up here.',
+    noRepos: 'Open a folder or clone a repository in Varen Studio on the computer to see it here.',
     reposHint:
-      '"Open" opens it in a new window (like on the computer); "Here" swaps the folder of the current window.',
+      'Choose a project on this computer. You can open it in a new window or the current one.',
     isOpen: 'Open',
     changes: 'changes',
     pulled: 'Updated',
@@ -205,7 +203,7 @@ const TEXT = {
     models: 'AI models',
     model: 'Model',
     modelDefault: 'App default',
-    modelDefaultHint: 'This chat uses the general Zinarix model.',
+    modelDefaultHint: 'This chat uses the general Varen model.',
     searchModels: 'Search model or provider…',
     fAll: 'All',
     fLocal: 'Local',
@@ -221,7 +219,7 @@ const TEXT = {
     local: 'Local',
     free: 'Free',
     noModels:
-      'No models connected. Connect a provider in Zinarix Studio (Settings → Models) or start Ollama / LM Studio.',
+      'No models connected. Connect a provider in Varen Studio (Settings → Models) or start Ollama / LM Studio.',
     noMatch: 'No model matches.',
     modelsCount: 'models',
     ctx: 'context',
@@ -260,7 +258,7 @@ const TEXT = {
       'With the app you get alerts even with the phone locked, dictate by voice, and the QR link opens straight in it.',
     unpairConfirm: 'Disconnect this phone? You will have to type the PIN again.',
     stays:
-      'This phone stays connected even if you close Zinarix: when it opens again it reconnects by itself, with the same link.',
+      'This phone stays connected even if you close Varen: when it opens again it reconnects by itself, with the same link.',
     voice: 'Dictate',
     listening: 'Listening… tap again to finish',
     searchChats: 'Search chats…',
@@ -304,18 +302,18 @@ const esc = (s: string) =>
 const NOTICE_TEXT = {
   es: {
     title: 'Usa una conexión cifrada',
-    why: 'En la red local, Zinarix Studio ya no abre el panel sin cifrar: cualquiera en la misma Wi-Fi podría leerlo o cambiarlo.',
-    app: 'En Android: instala la app Zinarix Remote y pega en ella el enlace de Configuración → Celular → Misma red Wi-Fi de la computadora.',
-    appLink: 'Descargar Zinarix Remote',
+    why: 'En la red local, Varen Studio ya no abre el panel sin cifrar: cualquiera en la misma Wi-Fi podría leerlo o cambiarlo.',
+    app: 'En Android: instala la app Varen Remote y pega en ella el enlace de Configuración → Celular → Misma red Wi-Fi de la computadora.',
+    appLink: 'Descargar Varen Remote',
     net: 'En el navegador (también iPhone): en la computadora activa Configuración → Celular → Acceso desde cualquier lugar y abre ese enlace.',
     tunnel: 'Abrir la dirección de internet de esta computadora',
     old: 'Para volver al modo anterior (no recomendado): Configuración → Celular → "Permitir navegador en la red local sin cifrar".',
   },
   en: {
     title: 'Use an encrypted connection',
-    why: 'On the local network, Zinarix Studio no longer opens the panel unencrypted: anyone on the same Wi-Fi could read or change it.',
-    app: 'On Android: install the Zinarix Remote app and paste into it the link from Settings → Phone → Same Wi-Fi on the computer.',
-    appLink: 'Download Zinarix Remote',
+    why: 'On the local network, Varen Studio no longer opens the panel unencrypted: anyone on the same Wi-Fi could read or change it.',
+    app: 'On Android: install the Varen Remote app and paste into it the link from Settings → Phone → Same Wi-Fi on the computer.',
+    appLink: 'Download Varen Remote',
     net: 'In the browser (iPhone too): on the computer turn on Settings → Phone → Access from anywhere and open that link.',
     tunnel: "Open this computer's internet address",
     old: 'To go back to the old mode (not recommended): Settings → Phone → "Allow the browser on the local network without encryption".',
@@ -335,7 +333,7 @@ export function lanNotice(nonce: string, lang: PhoneLang = 'es', opts: { tunnel?
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zinarix Studio</title>
+<title>Varen Studio</title>
 <style nonce="${esc(nonce)}">
 body{margin:0;padding:24px 20px;font:15px/1.5 system-ui,sans-serif;background:#131417;color:#d4d6dc}
 main{max-width:520px;margin:0 auto}
@@ -363,7 +361,7 @@ export function phonePage(
   nonce: string,
   lang: PhoneLang = 'es',
   opts: {
-    /** Path of the Android app on this computer, when Zinarix ships it. */ localApk?: string;
+    /** Path of the Android app on this computer, when Varen ships it. */ localApk?: string;
   } = {},
 ): string {
   const T = {
@@ -384,7 +382,7 @@ export function phonePage(
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Zinarix Studio</title>
+<title>Varen Studio</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.svg">
@@ -412,7 +410,7 @@ export function phonePage(
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:var(--fs,15px)/1.6 system-ui,-apple-system,"Segoe UI",Ubuntu,"Noto Sans",sans-serif;-webkit-font-smoothing:antialiased}
-body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,#2475ea 26%,transparent),transparent 65%),var(--bg)}
 button,textarea,input{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid transparent;background:var(--bg-4);border-radius:6px;padding:8px 14px}
 button:active{background:var(--hover)}
@@ -445,6 +443,7 @@ header{display:flex;align-items:center;gap:4px;padding:6px;padding-top:max(6px,e
 
 /* Sheet: repositories to open */
 #sheet,#msheet{position:fixed;inset:0;z-index:12;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#sheet{background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,#2475ea 20%,transparent),transparent 65%),var(--bg)}
 .shead{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 16px;background:var(--bg-2);border-bottom:1px solid var(--border)}
 .shead b{flex:1;color:var(--strong);font-size:15px}
 #repos{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
@@ -628,7 +627,7 @@ ${CONFIG_CSS}
 <body>
 <header id="head" class="hide">
   <button class="icon" id="menu" aria-label="${h('chats')}"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <button id="title"><b id="tname">Zinarix</b><small><span class="dot" id="dot"></span><span id="state">${h('connecting')}</span></small></button>
+  <button id="title"><b id="tname">Varen</b><small><span class="dot" id="dot"></span><span id="state">${h('connecting')}</span></small></button>
   <button class="icon" id="termb" aria-label="${h('terminal')}"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></button>
   <button class="icon" id="gear" aria-label="${h('settings')}"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
   <button class="icon" id="new" aria-label="${h('newChat')}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -637,7 +636,7 @@ ${CONFIG_CSS}
 <div id="tabs" class="hide" role="tablist" aria-label="${h('projects')}"></div>
 <div id="scrim"></div>
 <nav id="drawer" aria-label="${h('chats')}">
-  <div class="dhead"><img class="logo" src="/logo.svg" alt=""><b>Zinarix Studio</b></div>
+  <div class="dhead"><img class="logo" src="/logo.svg" alt=""><b>Varen Studio</b></div>
   <button class="newbtn primary" id="new2"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>${h('newChat')}</button>
   <button class="newbtn" id="open2"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>${h('openFolder')}</button>
   <div class="dtools">
@@ -654,7 +653,7 @@ ${CONFIG_CSS}
 </nav>
 <div id="pair">
   <img class="logo" src="/logo.svg" alt="">
-  <span class="brand">Zinarix Studio</span>
+  <span class="brand">Varen Studio</span>
   <h1>${h('pairTitle')}</h1>
   <p>${h('pairHint')}<br><small>${h('pairWhere')}</small></p>
   <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······" aria-label="${h('pin')}">
@@ -692,7 +691,7 @@ const L = ${json};
 const $ = (id) => document.getElementById(id);
 let token = localStorage.getItem('zx.token') || '';
 /*
- * Came through the permanent link (the Zinarix website reads the computer's current address
+ * Came through the permanent link (the Varen website reads the computer's current address
  * from a gist): #g=<gist>&k=<key>&t=<token>. That page keeps the token, because each new
  * address of the free tunnel is a new site for the phone, with its storage empty.
  */
@@ -708,7 +707,7 @@ if (HASH.has('t') || HASH.has('g')) history.replaceState(null, '', location.path
 function toRelay(extra) {
   location.replace(RELAY + '#g=' + RELAY_G + (KEY ? '&k=' + KEY : '') + (extra || ''));
 }
-/** The Android app (Zinarix Remote) adds notifications, dictation and more; null in a browser. */
+/** The Android app (Varen Remote) adds notifications, dictation and more; null in a browser. */
 const NATIVE = window.ZinarixNative || null;
 let snap = null, es = null, stick = true, online = false;
 const PANELS = ['head', 'tabs', 'log', 'foot'];
@@ -746,7 +745,7 @@ function el(tag, cls, text) {
   if (text != null) e.textContent = text;
   return e;
 }
-/** The Zinarix logo (served by the computer). */
+/** The Varen logo (served by the computer). */
 function logo() {
   const i = el('img', 'logo');
   i.src = '/logo.svg';
@@ -802,7 +801,7 @@ function setOnline(on) {
   online = on;
   $('dot').classList.toggle('on', on);
   clearTimeout(offTimer);
-  // A short hiccup does not flash the banner; a real cut (Zinarix closed, Wi-Fi) does.
+  // A short hiccup does not flash the banner; a real cut (Varen closed, Wi-Fi) does.
   if (on || !token) $('offline').classList.add('hide');
   else offTimer = setTimeout(() => { if (!online && token) $('offline').classList.remove('hide'); }, 2500);
   // A long cut with the permanent link: the computer may be at a new address; ask the website.
@@ -975,7 +974,8 @@ function repoCard(repo) {
     .then(closeSheet, (e) => show(e.message, true));
   btnPull.onclick = () => run('/api/repos/pull', { path: repo.path })
     .then((d) => show((d.output || '').trim() || L.pulled, false), (e) => show(e.message, true));
-  row.append(btnNew, btnHere, btnPull);
+  row.append(btnNew, btnHere);
+  if (repo.git) row.append(btnPull);
   c.append(row, out);
   return c;
 }
@@ -1277,7 +1277,7 @@ function render() {
     } else {
       m = el('div', 'turn assistant');
       const h = el('div', 'model');
-      h.append(logo(), t.model ? shortModel(t.model) : 'Zinarix');
+      h.append(logo(), t.model ? shortModel(t.model) : 'Varen');
       if (t.model) h.title = t.model;
       m.append(h, rich(t.text));
       if (t.text) {
@@ -1354,7 +1354,7 @@ function alertChanges(waiting) {
   const ask = waiting.map((t) => t.id).join(',');
   const other = snap.chats.some((c) => c.waiting && c.id !== snap.chatId);
   const n = waiting.length + snap.chats.filter((c) => c.waiting && c.id !== snap.chatId).length;
-  document.title = (n ? '(' + n + ') ' : '') + 'Zinarix Studio';
+  document.title = (n ? '(' + n + ') ' : '') + 'Varen Studio';
   nativeStatus(snap.chats.some((c) => c.busy) || !!snap.busy, n);
   if (lastBusy !== null && PREFS.notify) {
     if ((ask && ask !== lastAsk) || (other && !lastOther)) ping(ask ? L.approvalNotify : L.otherWaiting);
@@ -1371,7 +1371,7 @@ function ping(text) {
   if (!document.hidden) { if (navigator.vibrate) navigator.vibrate(60); return; }
   if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
   try {
-    if (window.Notification && Notification.permission === 'granted') new Notification('Zinarix Studio', { body: text, tag: 'zinarix' });
+    if (window.Notification && Notification.permission === 'granted') new Notification('Varen Studio', { body: text, tag: 'zinarix' });
   } catch {}
 }
 

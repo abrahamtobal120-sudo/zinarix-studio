@@ -1,4 +1,4 @@
-# Cómo contribuir a Zinarix Studio
+# Cómo contribuir a Varen Studio
 
 ## Antes de abrir un pull request
 

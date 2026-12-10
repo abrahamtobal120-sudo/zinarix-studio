@@ -1,12 +1,14 @@
-name: Nightly (real tools)
+name: Weekly (real tools)
 
 # The normal CI skips the tests that need a real program (Docker, Jupyter, PrusaSlicer,
 # OpenSCAD, Blender, Godot), because the runners do not have them. This installs them once a
-# night and runs the whole suite, so those tests stop passing "in silence" (estudio, punto E5).
+# week and runs the whole suite, so those tests stop passing "in silence" (estudio, punto E5).
+# When it fails, the cheapest model looks at the failures once and opens a pull request.
 
 on:
   schedule:
-    - cron: '17 7 * * *'
+    # Mondays 07:17 UTC.
+    - cron: '17 7 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -20,8 +22,10 @@ jobs:
       OMNI_NO_KEYCHAIN: '1'
       # Runs the tests that CI skips for flakiness on its runners (the speed-ramp export).
       ZINARIX_NIGHTLY: '1'
+      # Blender: the oldest the app supports (4.2; its EEVEE also renders in time without a GPU,
+      # 5.x does not). Godot: the templates and the debug adapter need 4.7.
       BLENDER_VERSION: '4.2.0'
-      GODOT_VERSION: '4.3'
+      GODOT_VERSION: '4.7.2'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -74,3 +78,66 @@ jobs:
       - name: Tests still skipped
         if: always()
         run: node scripts/skipped-tests.mjs nightly.xml >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the report for the review job
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nightly-junit
+          path: nightly.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Only when the suite failed: the cheapest model reads the failures and tries one fix, as a
+  # pull request to review (never a push to main). Needs the ANTHROPIC_API_KEY secret; without
+  # it the job just says so and ends green.
+  review:
+    needs: real-tools
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: nightly-junit
+          path: ${{ runner.temp }}/junit
+      - name: Failures as a prompt
+        id: failures
+        env:
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "No ANTHROPIC_API_KEY secret: skipping the AI review." >> "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node scripts/failed-tests.mjs "$RUNNER_TEMP/junit/nightly.xml" > "$RUNNER_TEMP/failures.txt"
+          {
+            echo 'prompt<<ZX_EOF'
+            echo 'La prueba semanal con programas reales (Blender, Godot, PrusaSlicer, OpenSCAD, Docker, Jupyter) falló.'
+            echo 'Aquí no están esos programas: no intentes correrlos. Lee las pruebas y el código, entiende la causa y'
+            echo 'haz el cambio más pequeño que la arregle (el código, no la prueba, salvo que la prueba esté mal o'
+            echo 'dependa de una versión). Si la causa es el entorno de .github/workflows/nightly.yml, arréglalo ahí.'
+            echo 'Explica la causa en una frase por fallo.'
+            echo
+            cat "$RUNNER_TEMP/failures.txt"
+            echo 'ZX_EOF'
+          } >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/zinarix-agent
+        if: steps.failures.outputs.skip != 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          prompt: ${{ steps.failures.outputs.prompt }}
+          model: anthropic/claude-haiku-5-5
+          approve: auto-edit
+          max-steps: '25'
+          open-pr: 'true'
+          branch: zinarix/semanal-${{ github.run_id }}
+          pr-title: 'Prueba semanal: arreglo propuesto por la IA'

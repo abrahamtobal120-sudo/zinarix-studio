@@ -1,7 +1,7 @@
 /**
- * Zinarix 3D Pro: the "permanent bridge" settings. When it is on, the bridge (blenderBridge.ts)
+ * Varen 3D Pro: the "permanent bridge" settings. When it is on, the bridge (blenderBridge.ts)
  * opens with the app on a fixed port and token, and a discovery file tells any Blender with the
- * Zinarix AI add-on where it is, so a Blender opened outside Zinarix uses the connected models
+ * Varen AI add-on where it is, so a Blender opened outside Varen uses the connected models
  * too. No Electron imports, so the tests drive it with temp folders.
  *
  * Web pages can use it too: loopback origins always, other sites only when the user lists
@@ -96,7 +96,7 @@ export class BridgeStore {
     );
   }
 
-  /** Removes the discovery file, only if it is ours (another Zinarix instance may own it). */
+  /** Removes the discovery file, only if it is ours (another Varen instance may own it). */
   unpublish(): void {
     try {
       const d = JSON.parse(readFileSync(this.discovery, 'utf8')) as { pid?: unknown };

@@ -89,7 +89,7 @@ async function seedFromLoaded(cfg: ProviderConfig, model: string, key: string): 
   }
 }
 
-/** The window Zinarix can count on for a model: what it would ask Ollama for at most. */
+/** The window Varen can count on for a model: what it would ask Ollama for at most. */
 export function ollamaUsableContext(max: number | null): number {
   const limit = userCtx() ?? OLLAMA_MAX_CTX;
   return max ? Math.min(max, limit) : limit;

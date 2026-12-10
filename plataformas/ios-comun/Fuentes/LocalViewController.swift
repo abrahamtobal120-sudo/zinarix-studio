@@ -8,7 +8,7 @@ protocol LocalDelegate: AnyObject {
     func localWantsComputers(_ local: LocalViewController)
 }
 
-/// Zinarix on this device, on its own (no computer): the page of `Web/` that ships inside
+/// Varen on this device, on its own (no computer): the page of `Web/` that ships inside
 /// the app (chats, agent, files), with the bridge it needs: the API keys (Keychain), a small
 /// store for the chats, the project folder (the app's folder in Files) and the network.
 ///
@@ -426,7 +426,7 @@ enum Keys {
 /// The chats and the settings of the page: one small file per name.
 enum LocalStore {
     private static var dir: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Zinarix", isDirectory: true)
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Varen", isDirectory: true)
     }
 
     private static func file(_ name: String) throws -> URL {
@@ -457,7 +457,7 @@ enum LocalStore {
 }
 
 /// The project folder: the Documents folder of the app, which the Files app shows as
-/// "On My iPad → Zinarix Studio". Paths are relative to it and cannot leave it.
+/// "On My iPad → Varen Studio". Paths are relative to it and cannot leave it.
 enum Project {
     private static var root: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

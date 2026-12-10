@@ -42,7 +42,7 @@ const tmg = (
 });
 
 /**
- * Grammars that ship with Zinarix (tm-grammars, MIT; every grammar keeps its own license in its
+ * Grammars that ship with Varen (tm-grammars, MIT; every grammar keeps its own license in its
  * NOTICE). Each one is its own chunk, loaded only when a file needs it. The ones without a
  * language of their own are the languages embedded inside Vue, Svelte and Astro files.
  * Copyleft grammars (nginx is GPL) and ones with an unclear license (sass) are left out.
@@ -105,7 +105,7 @@ export const BUILTIN_GRAMMARS: GrammarSource[] = [
   ]),
 ];
 
-/** The languages Zinarix colors with a built-in grammar (none of them has a Monarch one). */
+/** The languages Varen colors with a built-in grammar (none of them has a Monarch one). */
 export const BUILTIN_TM_LANGUAGES: TmLanguage[] = [
   { id: 'vue', scopeName: 'text.html.vue', extensions: ['.vue'], aliases: ['Vue'] },
   { id: 'svelte', scopeName: 'source.svelte', extensions: ['.svelte'], aliases: ['Svelte'] },
@@ -170,7 +170,7 @@ export function extGrammarSource(g: ExtGrammarData): GrammarSource {
 // ---------------- scopes → Monaco tokens ----------------
 
 /**
- * Monaco's themes (and the ones Zinarix builds from extension themes, see shared/extContrib.ts)
+ * Monaco's themes (and the ones Varen builds from extension themes, see shared/extContrib.ts)
  * color Monarch token names. Each TextMate scope becomes the Monaco token that plays its role;
  * the first matching prefix wins, so more specific scopes go first.
  */
@@ -304,7 +304,7 @@ export class TextMate {
       onigLib: oniguruma(this.wasm),
       loadGrammar: async (scope) => {
         const src = this.sources.get(scope);
-        if (!src) return null; // an embedded language Zinarix has no grammar for stays plain
+        if (!src) return null; // an embedded language Varen has no grammar for stays plain
         try {
           const raw = await src.load();
           if ('content' in raw && typeof raw.content === 'string' && 'path' in raw)

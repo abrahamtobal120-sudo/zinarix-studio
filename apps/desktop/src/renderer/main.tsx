@@ -11,10 +11,12 @@ import { App } from './App';
 import { ErrorBoundary, reportError } from './components/ErrorBoundary';
 import { installFocusUnobscured } from './focusUnobscured';
 import { lang } from './i18n';
+import { finishStartup, showStartupStage } from './startup';
 import { TooltipProvider } from './ui/Tooltip';
 
 // index.html says "es"; the page takes the language the UI is actually shown in.
 document.documentElement.lang = lang;
+showStartupStage('settings');
 
 // Until the preferences arrive (loadPrefs), reduced motion follows the system: the stylesheets only
 // read data-motion (F5.1.3), so without this a system that asks for less motion would get the full
@@ -30,7 +32,7 @@ installFocusUnobscured(document);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ErrorBoundary scope="app" root>
+    <ErrorBoundary scope="app" root onError={finishStartup}>
       <TooltipProvider delayDuration={400} skipDelayDuration={150}>
         <App />
       </TooltipProvider>

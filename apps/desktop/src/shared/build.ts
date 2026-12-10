@@ -101,7 +101,7 @@ export function vercelName(name: string): string {
 }
 
 /** Rules the agent follows in a Build folder (written to .zinarix/rules.md). */
-export const BUILD_RULES = `# Zinarix Build
+export const BUILD_RULES = `# Varen Build
 
 Esta carpeta es una app web creada con "Build". Reglas para el agente:
 

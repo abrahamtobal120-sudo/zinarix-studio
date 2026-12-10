@@ -1,6 +1,6 @@
 /**
- * Zinarix 3D Pro: a local, OpenAI-compatible HTTP bridge so the Blender add-on (zinarix_ai)
- * can use the models connected in Zinarix (Claude Code, Codex, Ollama, API providers) without
+ * Varen 3D Pro: a local, OpenAI-compatible HTTP bridge so the Blender add-on (zinarix_ai)
+ * can use the models connected in Varen (Claude Code, Codex, Ollama, API providers) without
  * keys of its own. Bound to 127.0.0.1 on a random port, guarded by a random bearer token that
  * only the Blender we spawn receives. No Electron imports: main.ts injects the model list and
  * the completion function, so the tests drive it with fakes.
@@ -13,7 +13,7 @@
  *   errors                     -> {error:{message, type, code}}
  *
  * Jobs (bridgeJobs.ts) are saved to disk: they keep running with the window closed and,
- * after a shutdown, continue the next time Zinarix opens.
+ * after a shutdown, continue the next time Varen opens.
  *
  * Web pages: the browser sends an Origin. Loopback origins (a local dev server) and the web
  * origins the user allowed get CORS headers (and the preflight answer, also Chrome's Private
@@ -25,7 +25,7 @@ import type { AddressInfo } from 'node:net';
 import { QueueFullError, jobView, type BridgeJob } from './bridgeJobs.js';
 
 export interface BridgeModel {
-  /** "provider/model", as the user picks it in Zinarix. */
+  /** "provider/model", as the user picks it in Varen. */
   id: string;
   ownedBy: string;
 }
@@ -36,7 +36,7 @@ export interface BridgeMessage {
 }
 
 export interface BridgeChatRequest {
-  /** A listed "provider/model"; undefined = the user's default chat model in Zinarix. */
+  /** A listed "provider/model"; undefined = the user's default chat model in Varen. */
   model?: string;
   messages: BridgeMessage[];
   maxTokens?: number;
@@ -48,7 +48,7 @@ export interface BridgeChatRequest {
 }
 
 export interface BridgeDeps {
-  /** Chat models connected in Zinarix. */
+  /** Chat models connected in Varen. */
   models(): Promise<BridgeModel[]>;
   /** One text-only completion; must honour `signal` (client gone or timeout). */
   complete(req: BridgeChatRequest, signal: AbortSignal): Promise<{ text: string; model: string }>;
@@ -200,7 +200,7 @@ export class BlenderBridge {
       server.headersTimeout = 30_000;
       const listen = (port: number) => {
         server.once('error', (e: NodeJS.ErrnoException) => {
-          // The preferred port is busy (another app, another Zinarix): any free one will do.
+          // The preferred port is busy (another app, another Varen): any free one will do.
           if (port && (e.code === 'EADDRINUSE' || e.code === 'EACCES')) return listen(0);
           this.starting = null;
           reject(e);
@@ -304,7 +304,7 @@ export class BlenderBridge {
     }
     const parsed = parseChatBody(body);
     if (req.headers.origin !== undefined) parsed.fromWeb = true;
-    // Unknown names (e.g. the add-on's own default "gpt-4o") fall back to the Zinarix default.
+    // Unknown names (e.g. the add-on's own default "gpt-4o") fall back to the Varen default.
     if (parsed.model) {
       const known = await this.deps.models().catch(() => [] as BridgeModel[]);
       if (!known.some((m) => m.id === parsed.model)) parsed.model = undefined;

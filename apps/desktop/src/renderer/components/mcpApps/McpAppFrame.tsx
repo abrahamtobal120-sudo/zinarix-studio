@@ -29,7 +29,7 @@ const MAX_H = 1200;
 /**
  * 4.1d: the view of an MCP App, under the card of the tool that made it. The HTML comes from
  * zmcp://app/<token> (main serves it with the CSP its server declared); the frame only runs
- * scripts, with an opaque origin, so it can reach Zinarix through postMessage alone, and every
+ * scripts, with an opaque origin, so it can reach Varen through postMessage alone, and every
  * message goes through handleAppMessage (tools/call and resources/read go to its own server,
  * with the tool's permission; links and messages ask the user).
  */

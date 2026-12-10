@@ -1,10 +1,10 @@
-# SPDX-FileCopyrightText: 2026 Zinarix Studio
+# SPDX-FileCopyrightText: 2026 Varen Studio
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Zinarix Studio 3D: the face Zinarix puts on Blender.
+"""Varen Studio 3D: the face Varen puts on Blender.
 
-An application template (no rebuild needed). Zinarix Studio launches Blender with
+An application template (no rebuild needed). Varen Studio launches Blender with
 ``--app-template Zinarix`` and ``BLENDER_SYSTEM_SCRIPTS`` pointing at the folder
 that holds this template and the ``zinarix_ai`` add-on. Blender keeps the
 preferences of a template apart, so a normal Blender on the same PC is untouched.
@@ -14,10 +14,10 @@ What it changes:
   radial viewport background and a plain navigation axis.
 - New files: no status bar or tool settings row, viewport menus folded into one button, no
   corner text or 3D cursor.
-- Top bar: a "Zinarix" menu instead of the Blender one, and fewer menus.
-- Splash: Zinarix image and its own quick start.
+- Top bar: a "Varen" menu instead of the Blender one, and fewer menus.
+- Splash: Varen image and its own quick start.
 - Workspaces: only the useful ones, with names in the user's language.
-- The ``zinarix_ai`` add-on is enabled and its "Zinarix" tab is open in the sidebar of the
+- The ``zinarix_ai`` add-on is enabled and its "Varen" tab is open in the sidebar of the
   3D View of the main workspace.
 - First start only: interface language, autosave, more undo steps, and the AI runs its own
   scripts (risky ones still ask). Later launches never
@@ -27,7 +27,7 @@ Every UI override is put back by ``unregister()``. The template never uses the n
 
 ``ZINARIX_LANG`` ("es" or "en") picks the interface language. ``ZINARIX_LOOK`` (JSON:
 ``dark``, ``bg``, ``fg``, ``accent``) gives the app's current theme colors, so a light app
-opens a light Zinarix 3D. On Windows the window title and icon are Zinarix's too.
+opens a light Varen 3D. On Windows the window title and icon are Varen's too.
 """
 
 import colorsys
@@ -86,7 +86,7 @@ LOOK = _read_look()
 
 T = {
     "es": {
-        "about": "Acerca de Zinarix Studio 3D",
+        "about": "Acerca de Varen Studio 3D",
         "splash": "Pantalla de inicio",
         "prefs": "Preferencias",
         "system": "Sistema",
@@ -99,14 +99,14 @@ T = {
         "no_recent": "Todavía no hay archivos recientes.",
         "start": "Nuevo",
         "ai": "Pedirle algo a la IA",
-        "ai_hint": "Panel Zinarix AI: barra lateral del visor (tecla N)",
+        "ai_hint": "Panel Varen AI: barra lateral del visor (tecla N)",
         "based": "Basado en Blender {:s}, software libre (GNU GPL).",
         "credit": "Blender es una marca de la Blender Foundation.",
         "help": "Ayuda",
         "continue": "Continuar",
     },
     "en": {
-        "about": "About Zinarix Studio 3D",
+        "about": "About Varen Studio 3D",
         "splash": "Splash Screen",
         "prefs": "Preferences",
         "system": "System",
@@ -119,7 +119,7 @@ T = {
         "no_recent": "No recent files yet.",
         "start": "New",
         "ai": "Ask the AI",
-        "ai_hint": "Zinarix AI panel: viewport sidebar (N key)",
+        "ai_hint": "Varen AI panel: viewport sidebar (N key)",
         "based": "Based on Blender {:s}, free software (GNU GPL).",
         "credit": "Blender is a trademark of the Blender Foundation.",
         "help": "Help",
@@ -127,7 +127,7 @@ T = {
     },
 }[LANG]
 
-# Workspaces kept, in order, with their Zinarix names. The rest are removed from new files.
+# Workspaces kept, in order, with their Varen names. The rest are removed from new files.
 WORKSPACES = {
     "Layout": {"es": "Escena", "en": "Scene"},
     "Modeling": {"es": "Modelado", "en": "Modeling"},
@@ -142,16 +142,16 @@ ROUNDNESS = 0.55
 PANEL_ROUNDNESS = 0.8
 
 AI_ADDON = "zinarix_ai"
-AI_TAB = "Zinarix"
-# On the splash. Literal English on purpose: the Zinarix i18n phase translates it.
-AI_HINT = "Ask the AI: press N → Zinarix"
+AI_TAB = "Varen"
+# On the splash. Literal English on purpose: the Varen i18n phase translates it.
+AI_HINT = "Ask the AI: press N → Varen"
 
 # Spanish for the template's English literals: AI_HINT always, and the English T texts in case
 # Blender's interface is switched to Spanish while ZINARIX_LANG is "en". Blender calls Spanish
-# "es" (4.2-5.x); "es_ES" too, as _language_id() asks for it first.
-_ES = {("*", AI_HINT): "Pregúntale a la IA: presiona N → Zinarix"}
+# "es" (4.2-5.x); "es_ES" too, as _set_language() tries it first.
+_ES = {("*", AI_HINT): "Pregúntale a la IA: presiona N → Varen"}
 for _en, _es in (
-    ("About Zinarix Studio 3D", "Acerca de Zinarix Studio 3D"),
+    ("About Varen Studio 3D", "Acerca de Varen Studio 3D"),
     ("Splash Screen", "Pantalla de inicio"),
     ("New Scene", "Escena nueva"),
     ("Open…", "Abrir…"),
@@ -161,14 +161,14 @@ for _en, _es in (
     ("No recent files yet.", "Todavía no hay archivos recientes."),
     ("New", "Nuevo"),
     ("Ask the AI", "Pedirle algo a la IA"),
-    ("Zinarix AI panel: viewport sidebar (N key)", "Panel Zinarix AI: barra lateral del visor (tecla N)"),
+    ("Varen AI panel: viewport sidebar (N key)", "Panel Varen AI: barra lateral del visor (tecla N)"),
     ("Blender is a trademark of the Blender Foundation.", "Blender es una marca de la Blender Foundation."),
     ("Help", "Ayuda"),
     ("Continue", "Continuar"),
-    ("Zinarix Studio 3D and the Blender version it is built on",
-     "Zinarix Studio 3D y la versión de Blender en la que se basa"),
-    ("Open the Zinarix AI panel in the 3D View sidebar",
-     "Abre el panel Zinarix AI en la barra lateral de la Vista 3D"),
+    ("Varen Studio 3D and the Blender version it is built on",
+     "Varen Studio 3D y la versión de Blender en la que se basa"),
+    ("Open the Varen AI panel in the 3D View sidebar",
+     "Abre el panel Varen AI en la barra lateral de la Vista 3D"),
 ):
     _ES[("*", _en)] = _ES[("Operator", _en)] = _es
 TRANSLATIONS = {"es": _ES, "es_ES": _ES}
@@ -233,7 +233,7 @@ def _walk_theme(struct, seen):
 
 def _light_theme_path():
     """Blender's own "Blender Light" preset. preset_find misses it when BLENDER_SYSTEM_SCRIPTS
-    points at Zinarix's scripts, so it also looks next to the bpy module (<ver>/scripts)."""
+    points at Varen's scripts, so it also looks next to the bpy module (<ver>/scripts)."""
     path = bpy.utils.preset_find("Blender_Light", "interface_theme")
     if path:
         return path
@@ -257,9 +257,9 @@ def apply_theme():
                     filepath=path, menu_idname="USERPREF_MT_interface_theme_presets"
                 )
             else:
-                print("Zinarix: the light theme preset is missing")
+                print("Varen: the light theme preset is missing")
     except RuntimeError as ex:
-        print("Zinarix: could not reset the theme:", ex)
+        print("Varen: could not reset the theme:", ex)
         return
     _walk_theme(bpy.context.preferences.themes[0], set())
     theme = bpy.context.preferences.themes[0]
@@ -311,12 +311,18 @@ UNDO_STEPS = 64
 AUTOSAVE_MINUTES = 2
 
 
-def _language_id():
-    """The Blender locale for ``ZINARIX_LANG`` (identifiers vary a little between versions)."""
-    view = bpy.context.preferences.view
-    items = {item.identifier for item in view.bl_rna.properties["language"].enum_items}
-    wanted = ("es_ES", "es") if LANG == "es" else ("en_US", "en_GB")
-    return next((lang for lang in wanted if lang in items), None)
+def _set_language(view):
+    """Sets the first Blender locale for ``ZINARIX_LANG`` this Blender accepts (identifiers vary
+    between versions). Tried one by one: Blender 4.2 builds the list on demand, so
+    ``enum_items`` only shows DEFAULT there. Returns the locale set, or None."""
+    for lang in ("es_ES", "es") if LANG == "es" else ("en_US", "en_GB"):
+        try:
+            view.language = lang
+        except (AttributeError, TypeError, ValueError):
+            continue
+        if view.language == lang:
+            return lang
+    return None
 
 
 def _config_dir():
@@ -362,7 +368,7 @@ def _write_setup(data):
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(data, fh)
     except OSError as ex:
-        print("Zinarix: could not save the first start marker:", ex)
+        print("Varen: could not save the first start marker:", ex)
 
 
 def _set(struct, name, value):
@@ -379,10 +385,8 @@ def apply_language():
     """Interface in the user's language. Data names stay English (scripts and the AI use them).
     Returns the language now set."""
     view = bpy.context.preferences.view
-    lang = _language_id()
-    if lang is None or not bpy.app.build_options.international:
+    if not bpy.app.build_options.international or _set_language(view) is None:
         return view.language
-    _set(view, "language", lang)
     _set(view, "use_translate_interface", True)
     _set(view, "use_translate_tooltips", True)
     _set(view, "use_translate_reports", True)
@@ -407,7 +411,7 @@ def apply_defaults():
 def first_start_setup():
     """Language and preferences on the first start only, never over the user's own choices.
 
-    - No marker, or the preferences were never saved: Zinarix defaults and ``ZINARIX_LANG``.
+    - No marker, or the preferences were never saved: Varen defaults and ``ZINARIX_LANG``.
     - ``ZINARIX_LANG`` changed since: the new language, unless the user picked another one.
     - Otherwise nothing. Returns True if something was set.
     """
@@ -443,7 +447,7 @@ def ai_acts_alone():
 
 # -----------------------------------------------------------------------------
 # Window title and icon (Windows). Blender writes "Blender" in the title on every change, so a
-# timer puts Zinarix back. user32 through ctypes: part of Windows, nothing to install.
+# timer puts Varen back. user32 through ctypes: part of Windows, nothing to install.
 
 _TITLE_RE = re.compile(r"Blender(?: \d+\.\d+(?:\.\d+)?)?")
 _win = None
@@ -493,7 +497,7 @@ def _win_setup():
 
 
 def _brand_windows():
-    """Timer: Zinarix title and icon on this Blender's windows. Stops itself on any error."""
+    """Timer: Varen title and icon on this Blender's windows. Stops itself on any error."""
     global _win
     try:
         if _win is None:
@@ -515,13 +519,13 @@ def _brand_windows():
             buf = ctypes.create_unicode_buffer(n + 1)
             user32.GetWindowTextW(hwnd, buf, n + 1)
             if "Blender" in buf.value:
-                user32.SetWindowTextW(hwnd, _TITLE_RE.sub("Zinarix Studio 3D", buf.value))
+                user32.SetWindowTextW(hwnd, _TITLE_RE.sub("Varen Studio 3D", buf.value))
             if hwnd not in w["iconed"]:
                 w["iconed"].add(hwnd)
                 for kind, handle in w["icons"].items():
                     user32.SendMessageW(hwnd, 0x80, kind, handle)  # WM_SETICON
     except Exception as ex:  # Cosmetic only: never break Blender for it.
-        print("Zinarix: could not brand the window:", ex)
+        print("Varen: could not brand the window:", ex)
         return None
     return 0.4
 
@@ -531,7 +535,7 @@ def _brand_windows():
 
 
 class ZINARIX_OT_about(bpy.types.Operator):
-    """Zinarix Studio 3D and the Blender version it is built on"""
+    """Varen Studio 3D and the Blender version it is built on"""
 
     bl_idname = "zinarix.about"
     bl_label = T["about"]
@@ -544,14 +548,14 @@ class ZINARIX_OT_about(bpy.types.Operator):
 
     def draw(self, _context):
         col = self.layout.column(align=True)
-        col.label(text="Zinarix Studio 3D", icon='SHADING_RENDERED')
+        col.label(text="Varen Studio 3D", icon='SHADING_RENDERED')
         col.separator()
         col.label(text=T["based"].format(bpy.app.version_string))
         col.label(text=T["credit"])
 
 
 class ZINARIX_OT_ask_ai(bpy.types.Operator):
-    """Open the Zinarix AI panel in the 3D View sidebar"""
+    """Open the Varen AI panel in the 3D View sidebar"""
 
     bl_idname = "zinarix.ask_ai"
     bl_label = T["ai"]
@@ -566,7 +570,7 @@ class ZINARIX_OT_ask_ai(bpy.types.Operator):
 
 class ZINARIX_MT_app(bpy.types.Menu):
     bl_idname = "ZINARIX_MT_app"
-    bl_label = "Zinarix"
+    bl_label = "Varen"
     bl_translation_context = "*"
 
     def draw(self, _context):
@@ -595,7 +599,7 @@ _icons = None
 
 
 def _icon_id():
-    """The Zinarix logo (icon.png next to this file) as an icon; 0 if it could not be loaded."""
+    """The Varen logo (icon.png next to this file) as an icon; 0 if it could not be loaded."""
     global _icons
     if _icons is None:
         from bpy.utils import previews
@@ -620,7 +624,7 @@ def draw_editor_menus(self, context):
         else:
             layout.menu(ZINARIX_MT_app.bl_idname, text="", icon='SHADING_RENDERED')
     else:
-        layout.menu(ZINARIX_MT_app.bl_idname, text="Zinarix")
+        layout.menu(ZINARIX_MT_app.bl_idname, text="Varen")
     layout.menu("TOPBAR_MT_file")
     layout.menu("TOPBAR_MT_edit")
     layout.menu("TOPBAR_MT_render")
@@ -686,7 +690,7 @@ def draw_quick_setup(self, context):
     """First run: language and mouse only (no Blender themes, keymaps or "import from Blender")."""
     layout = self.layout
     layout.operator_context = 'EXEC_DEFAULT'
-    layout.label(text="Zinarix Studio 3D")
+    layout.label(text="Varen Studio 3D")
     split = layout.split(factor=0.20)
     split.label()
     col = split.split(factor=0.73).column()
@@ -735,7 +739,7 @@ def _layout_screens():
 
 
 def show_ai_panel(screens=None):
-    """Opens the 3D View sidebar on the "Zinarix" tab (main workspace unless screens are given)."""
+    """Opens the 3D View sidebar on the "Varen" tab (main workspace unless screens are given)."""
     if screens is None:
         screens = _layout_screens() or list(bpy.data.screens)
     for scr in screens:
@@ -768,7 +772,7 @@ def tidy_workspaces():
         try:
             bpy.data.batch_remove(ids=drop)
         except (RuntimeError, TypeError) as ex:
-            print("Zinarix: could not remove workspaces:", ex)
+            print("Varen: could not remove workspaces:", ex)
     for old, names in WORKSPACES.items():
         ws = bpy.data.workspaces.get(old)
         if ws is not None:
@@ -808,7 +812,7 @@ def enable_ai_addon():
 
 
 def _addon_error(ex):
-    print("Zinarix: could not enable {:s}: {!s}".format(AI_ADDON, ex))
+    print("Varen: could not enable {:s}: {!s}".format(AI_ADDON, ex))
 
 
 # -----------------------------------------------------------------------------
@@ -836,7 +840,7 @@ def startup():
         try:
             step()
         except Exception as ex:
-            print("Zinarix: {:s} failed: {!s}".format(step.__name__, ex))
+            print("Varen: {:s} failed: {!s}".format(step.__name__, ex))
 
 
 def _on_new_file():
@@ -845,9 +849,9 @@ def _on_new_file():
         simplify_screens()
         show_ai_panel()
     except Exception as ex:
-        print("Zinarix: could not set up the new file:", ex)
+        print("Varen: could not set up the new file:", ex)
     if not bpy.app.background:
-        # The sidebar only knows its tabs after it has been drawn once: pick "Zinarix" again then.
+        # The sidebar only knows its tabs after it has been drawn once: pick "Varen" again then.
         _timer(_show_ai_later, 0.5)
     return None
 
@@ -906,7 +910,7 @@ def register():
     try:
         bpy.app.translations.register(__name__, TRANSLATIONS)
     except Exception as ex:  # Translations are never worth breaking startup for.
-        print("Zinarix: translations not registered:", ex)
+        print("Varen: translations not registered:", ex)
     _patch("TOPBAR_MT_editor_menus", draw_editor_menus)
     _patch("WM_MT_splash", draw_splash)
     _patch("WM_MT_splash_quick_setup", draw_quick_setup)

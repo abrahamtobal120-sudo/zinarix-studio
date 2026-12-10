@@ -667,7 +667,7 @@ export class OmniCore {
         let unpriced: string | undefined;
         // Local servers are free: catalog "local" entries, or keyless endpoints on loopback.
         // A keyed endpoint on loopback may be a proxy to a paid cloud, so it still counts.
-        // CLI agents bill the user's own subscription, outside Zinarix's per-token prices.
+        // CLI agents bill the user's own subscription, outside Varen's per-token prices.
         const free =
           cfg.entry.category === 'local' ||
           cfg.entry.category === 'cli' ||

@@ -567,7 +567,7 @@ describe('diagnostic bundle (F7.4.9)', () => {
     const dev = new DevTools<FakeWin>({
       devMode: () => (opts.mode ?? on).value,
       prefs: () => prefs,
-      about: () => ({ name: 'Zinarix Studio', version: '0.0.0-test' }) as unknown as AboutInfo,
+      about: () => ({ name: 'Varen Studio', version: '0.0.0-test' }) as unknown as AboutInfo,
       send: () => undefined,
       displays: () => [{ scale: 1.5 }, { scale: 1 }],
       workspaceRoots: () => [ROOT],
@@ -784,7 +784,7 @@ describe('security review of developer mode (F7.4.10)', () => {
       const dev = new DevTools<FakeWin>({
         devMode: () => true,
         prefs: () => ({ ...DEFAULT_PREFS, devMode: true }),
-        about: () => ({ name: 'Zinarix Studio', version: '0' }) as unknown as AboutInfo,
+        about: () => ({ name: 'Varen Studio', version: '0' }) as unknown as AboutInfo,
         send: () => undefined,
         saveBundle: async (_w, name) => {
           asked.push(name);

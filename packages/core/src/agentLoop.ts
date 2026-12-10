@@ -11,7 +11,7 @@ import {
 } from './textTools.js';
 
 /**
- * 0A.6 — the one agent loop of Zinarix: the desktop agent (apps/desktop main/agent.ts) and the
+ * 0A.6 — the one agent loop of Varen: the desktop agent (apps/desktop main/agent.ts) and the
  * terminal agent (`omni agent`, runHeadlessAgent) both run it. The loop knows how to talk to a
  * model step by step; everything that depends on where it runs comes in from outside:
  *

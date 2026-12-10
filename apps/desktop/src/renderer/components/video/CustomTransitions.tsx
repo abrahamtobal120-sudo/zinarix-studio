@@ -1,6 +1,6 @@
 /**
  * The Transitions tab, custom part: the user's library (made by the AI or imported), the ones
- * shared in the Zinarix Studio repository, and "Share on GitHub" for one's own.
+ * shared in the Varen Studio repository, and "Share on GitHub" for one's own.
  */
 import { useEffect, useRef } from 'react';
 import type { Clip } from '../../../shared/video';

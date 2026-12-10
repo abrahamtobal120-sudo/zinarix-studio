@@ -1,6 +1,6 @@
 /**
  * Custom transitions: a transition described only with data (no code), so the AI can invent
- * one, the user can keep it in a library and anyone can share it through the Zinarix Studio
+ * one, the user can keep it in a library and anyone can share it through the Varen Studio
  * repository (community/transitions/*.json).
  *
  * A transition is how the incoming clip looks while it comes in, over k = 0 (not there yet)
@@ -135,7 +135,7 @@ export function normalizeTransitionDef(raw: unknown): TransitionDef | { error: s
   if (r.format !== undefined && r.format !== TRANSITION_FORMAT)
     return { error: `"format" must be "${TRANSITION_FORMAT}".` };
   if (finite(r.version) && r.version > TRANSITION_VERSION)
-    return { error: 'This transition needs a newer Zinarix Studio.' };
+    return { error: 'This transition needs a newer Varen Studio.' };
   const name = clean(r.name, NAME_MAX);
   if (!name) return { error: 'Give the transition a "name".' };
   const src = r.channels;
@@ -258,11 +258,11 @@ export function parseTransitionFile(text: string): TransitionDef | { error: stri
     return { error: 'The file is not valid JSON.' };
   }
   if ((raw as { format?: unknown } | null)?.format !== TRANSITION_FORMAT)
-    return { error: `Not a Zinarix transition (format must be "${TRANSITION_FORMAT}").` };
+    return { error: `Not a Varen transition (format must be "${TRANSITION_FORMAT}").` };
   return normalizeTransitionDef(raw);
 }
 
-// ---------------- the shared library (Zinarix Studio repository) ----------------
+// ---------------- the shared library (Varen Studio repository) ----------------
 
 export const COMMUNITY_REPO = 'abrahamtobal120-sudo/zinarix-studio';
 export const COMMUNITY_DIR = 'community/transitions';

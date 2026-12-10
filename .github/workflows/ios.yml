@@ -1,6 +1,6 @@
 name: iOS
 
-# The iPhone app (Zinarix Remote, plataformas/iphone) and the iPad app (Zinarix Studio,
+# The iPhone app (Varen Remote, plataformas/iphone) and the iPad app (Varen Studio,
 # plataformas/ipad). They share their code (plataformas/ios-comun).
 #
 # - Every run compiles both apps for the simulator, unsigned: a compile error shows here

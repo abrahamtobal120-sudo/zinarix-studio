@@ -230,7 +230,7 @@ export const CAD_TOOLS: ToolDefinition[] = [
   {
     name: 'printer',
     description:
-      'The 3D printers the user added in Zinarix (OctoPrint, Klipper/Moonraker, or Bambu Lab in LAN mode). action "list" (default) shows them with their status; "status" one printer (state, file, progress, time left, temperatures); "send" uploads a .gcode of the project — to a Bambu Lab, preferably a sliced plate .gcode.3mf from Bambu Studio / OrcaSlicer — ("start" true prints it right away); "pause", "resume", "cancel" the current print. Reading is free; sending and controlling are approved by the user every time (a real machine heats up and moves).',
+      'The 3D printers the user added in Varen (OctoPrint, Klipper/Moonraker, or Bambu Lab in LAN mode). action "list" (default) shows them with their status; "status" one printer (state, file, progress, time left, temperatures); "send" uploads a .gcode of the project — to a Bambu Lab, preferably a sliced plate .gcode.3mf from Bambu Studio / OrcaSlicer — ("start" true prints it right away); "pause", "resume", "cancel" the current print. Reading is free; sending and controlling are approved by the user every time (a real machine heats up and moves).',
     parameters: {
       type: 'object',
       properties: {

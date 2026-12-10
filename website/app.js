@@ -1,4 +1,4 @@
-// Zinarix Studio landing page: latest-release download links, OS detection, provider grid,
+// Varen Studio landing page: latest-release download links, OS detection, provider grid,
 // scroll reveal, install tabs and copy buttons. No dependencies.
 const REPO = 'abrahamtobal120-sudo/zinarix-studio';
 const RELEASES = `https://github.com/${REPO}/releases`;
@@ -104,10 +104,10 @@ async function setupDownloads() {
   } catch {
     // offline or rate-limited: keep fallback links
   }
-  // The release also carries the Pro, AI and Pro + AI editions (Zinarix-Studio-AI-…,
-  // zinarix-studio-pro_…): this page offers the standard one.
+  // The release also carries the Pro, AI and Pro + AI editions (Varen-Studio-AI-…,
+  // varen-studio-pro_…): this page offers the standard one.
   const assets = (release?.assets ?? []).filter(
-    (x) => !/^zinarix-studio-(ai|pro|proai)[-_]/i.test(x.name),
+    (x) => !/^varen-studio-(ai|pro|proai)[-_]/i.test(x.name),
   );
   for (const a of document.querySelectorAll('[data-asset]')) {
     const match = assets.find((x) => MATCHERS[a.dataset.asset]?.(x.name));
@@ -316,7 +316,7 @@ async function setupPricing() {
     buy.href = cfg.stripeLink;
     buy.textContent = 'Comprar Pro';
     $('buy-note').textContent =
-      'Pago seguro con Stripe. Recibes tu clave al instante y la pegas en Zinarix Studio → Plan y licencia.';
+      'Pago seguro con Stripe. Recibes tu clave al instante y la pegas en Varen Studio → Plan y licencia.';
   } else {
     buy.textContent = 'Pro: muy pronto';
     $('buy-note').textContent = 'Las compras abren muy pronto.';

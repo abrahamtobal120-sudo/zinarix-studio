@@ -104,7 +104,7 @@ describe('task manager (real git)', () => {
       expect(t.path.startsWith(data)).toBe(true);
       expect(t.path.startsWith(repo)).toBe(false);
       expect(t.stats).toEqual({ files: 1, added: 1, removed: 0 });
-      expect(git(['log', '-1', '--format=%B', t.branch], repo)).toContain(`Zinarix-Task: ${t.id}`);
+      expect(git(['log', '-1', '--format=%B', t.branch], repo)).toContain(`Varen-Task: ${t.id}`);
     }
     // Each run got its worktree as workspace and the task scope (cwd limit, own port).
     expect(new Set(runner.scopes.map((s) => s.task?.root)).size).toBe(3);

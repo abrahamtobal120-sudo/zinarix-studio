@@ -1,5 +1,5 @@
 /**
- * The phone page's "Configuración" screen: Zinarix's own settings (models per task, local
+ * The phone page's "Configuración" screen: Varen's own settings (models per task, local
  * only, theme, interface size, editor, AI in the editor, background tasks, spending and
  * budgets). phonePage.ts inlines it; the server side is /api/config in phone.ts and the
  * settings themselves are applied by main.ts exactly as the Settings screen of the PC does.
@@ -10,7 +10,7 @@
 
 export const CONFIG_TEXT = {
   es: {
-    appConfig: 'Configuración de Zinarix',
+    appConfig: 'Configuración de Varen',
     cfgSummary: 'Resumen',
     cfgVersion: 'Versión',
     cfgToday: 'Gasto de hoy',
@@ -45,7 +45,7 @@ export const CONFIG_TEXT = {
     cfgImport: 'Agregar imports que falten',
     cfgRules: 'Mandar las reglas del proyecto (AGENTS.md) a la IA',
     cfgLsp: 'Servidores de lenguaje (ir a definición, errores)',
-    cfgHelper: 'Botón "Ayuda de Zinarix"',
+    cfgHelper: 'Botón "Ayuda de Varen"',
     cfgTasks: 'Tareas en segundo plano a la vez',
     cfgSpend: 'Gasto y presupuestos',
     cfgNoSpend: 'Todavía no hay gasto este mes.',
@@ -54,14 +54,14 @@ export const CONFIG_TEXT = {
     cfgDaily: 'Diario $',
     cfgMonthly: 'Mensual $',
     cfgBudgetFor: 'Presupuesto para',
-    cfgBudgetHint: 'Zinarix avisa al llegar al 80 %. Deja los dos vacíos para quitarlo.',
+    cfgBudgetHint: 'Varen avisa al llegar al 80 %. Deja los dos vacíos para quitarlo.',
     cfgSaveBudget: 'Guardar presupuesto',
     cfgSaved: 'Guardado en la computadora',
     cfgPcOnly: 'Las claves de API, atajos y fuentes solo se cambian en la computadora.',
     cfgReload: 'Actualizar',
   },
   en: {
-    appConfig: 'Zinarix settings',
+    appConfig: 'Varen settings',
     cfgSummary: 'Summary',
     cfgVersion: 'Version',
     cfgToday: 'Spent today',
@@ -95,7 +95,7 @@ export const CONFIG_TEXT = {
     cfgImport: 'Add missing imports',
     cfgRules: 'Send the project rules (AGENTS.md) to the AI',
     cfgLsp: 'Language servers (go to definition, errors)',
-    cfgHelper: '"Zinarix help" button',
+    cfgHelper: '"Varen help" button',
     cfgTasks: 'Background tasks at the same time',
     cfgSpend: 'Spending and budgets',
     cfgNoSpend: 'No spending this month yet.',
@@ -104,7 +104,7 @@ export const CONFIG_TEXT = {
     cfgDaily: 'Daily $',
     cfgMonthly: 'Monthly $',
     cfgBudgetFor: 'Budget for',
-    cfgBudgetHint: 'Zinarix warns at 80 %. Leave both empty to remove it.',
+    cfgBudgetHint: 'Varen warns at 80 %. Leave both empty to remove it.',
     cfgSaveBudget: 'Save budget',
     cfgSaved: 'Saved on the computer',
     cfgPcOnly: 'API keys, shortcuts and fonts are only changed on the computer.',
@@ -117,7 +117,7 @@ export const CONFIG_ICONS = String.raw`
 `;
 
 export const CONFIG_CSS = String.raw`
-/* Zinarix settings */
+/* Varen settings */
 .cstats{flex:none;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .cstat{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--bg-2);display:flex;flex-direction:column;gap:2px}
 .cstat small{color:var(--fg-dim);font-size:11.5px}
@@ -143,7 +143,7 @@ export const CONFIG_CSS = String.raw`
 `;
 
 export const CONFIG_JS = String.raw`
-// ---------------- Zinarix settings (Configuración) ----------------
+// ---------------- Varen settings (Configuración) ----------------
 function money(n) { return '$' + (n || 0).toFixed(n && n < 1 ? 3 : 2); }
 async function openConfig() {
   mview = 'config';

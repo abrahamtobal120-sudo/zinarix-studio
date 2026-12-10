@@ -1,5 +1,5 @@
 /**
- * MCP (Model Context Protocol) client: Zinarix's own agent can use the tools of MCP servers
+ * MCP (Model Context Protocol) client: Varen's own agent can use the tools of MCP servers
  * the user configures (Slack, Figma, databases…), like Cursor or Claude Desktop.
  *
  * Config (same shape as Cursor / Claude Desktop):
@@ -1018,7 +1018,7 @@ export interface McpToolBinding {
   server: string;
   scope: McpScope;
   tool: McpToolInfo;
-  /** 4.1b: a tool Zinarix adds for the server (read its resources), not one of the server's. */
+  /** 4.1b: a tool Varen adds for the server (read its resources), not one of the server's. */
   builtin?: 'read_resource';
 }
 

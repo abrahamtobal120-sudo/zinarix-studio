@@ -454,8 +454,8 @@ function baseCommands(): Command[] {
       id: 'app.account',
       label:
         lang === 'en'
-          ? 'Zinarix account: sign in or register…'
-          : 'Cuenta de Zinarix: iniciar sesión o registrarse…',
+          ? 'Varen account: sign in or register…'
+          : 'Cuenta de Varen: iniciar sesión o registrarse…',
       run: () => setState({ modal: { kind: 'settings', section: 'account' } }),
     },
     {

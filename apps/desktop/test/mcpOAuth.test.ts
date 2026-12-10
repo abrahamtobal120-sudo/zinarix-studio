@@ -256,7 +256,7 @@ afterEach(async () => {
   for (const s of servers.splice(0)) await s.close();
 });
 
-/** A user who accepts in the browser: follows the redirect back to Zinarix. */
+/** A user who accepts in the browser: follows the redirect back to Varen. */
 const opened: string[] = [];
 async function browser(url: string): Promise<void> {
   opened.push(url);
@@ -415,7 +415,7 @@ describe('OAuth 2.1 + PKCE against a local test server', () => {
     // Dynamic registration as a public native client with a loopback redirect.
     expect(fake.log.registrations).toHaveLength(1);
     expect(fake.log.registrations[0]).toMatchObject({
-      client_name: 'Zinarix Studio',
+      client_name: 'Varen Studio',
       token_endpoint_auth_method: 'none',
       grant_types: ['authorization_code', 'refresh_token'],
     });

@@ -1,5 +1,5 @@
 /**
- * Zinarix Studio plans. The free plan is the full editor with any AI, including everything
+ * Varen Studio plans. The free plan is the full editor with any AI, including everything
  * the agents do (tools, browser, approvals, delegation between AIs); Pro adds room to run
  * many of them at once (more chats, side by side, more windows). Shared by the main process
  * (which enforces) and the renderer (which explains and offers the upgrade).
@@ -9,8 +9,8 @@ import type { EditionId } from './edition.js';
 
 /**
  * open: charging is off (set from the website), everyone has everything.
- * ai: the free plan plus Zinarix AI (the best AIs without accounts or keys).
- * proai: Pro plus Zinarix AI.
+ * ai: the free plan plus Varen AI (the best AIs without accounts or keys).
+ * proai: Pro plus Varen AI.
  */
 export type PlanId = 'open' | 'free' | 'trial' | 'pro' | 'ai' | 'proai' | 'owner';
 
@@ -26,7 +26,7 @@ export interface PlanFeatures {
   windows: boolean;
   /** One AI handing work to another (delegate_to_ai): part of the agents, every plan. */
   delegation: boolean;
-  /** Zinarix AI: AIs included, without accounts or keys (plans AI and Pro + AI). */
+  /** Varen AI: AIs included, without accounts or keys (plans AI and Pro + AI). */
   ai?: boolean;
 }
 
@@ -51,7 +51,7 @@ export const PRO_AI_FEATURES: PlanFeatures = { ...PRO_FEATURES, ai: true };
 /** Plans that include Pro (more chats, side by side, windows). */
 export const hasPro = (plan: PlanId) => plan === 'pro' || plan === 'proai' || plan === 'owner';
 
-/** Plans that include Zinarix AI. */
+/** Plans that include Varen AI. */
 export const hasAi = (plan: PlanId) => plan === 'ai' || plan === 'proai' || plan === 'owner';
 
 /** Plans someone activated (a key or a code), which can be removed. */
@@ -62,7 +62,7 @@ export type ProFeature = 'chats' | 'split' | 'windows';
 
 export interface LicenseStatus {
   plan: PlanId;
-  /** The app's edition (Zinarix Studio Pro, AI…); absent: the standard app. */
+  /** The app's edition (Varen Studio Pro, AI…); absent: the standard app. */
   edition?: EditionId;
   features: PlanFeatures;
   /** Charging is on (plans.json on the website). */

@@ -1,4 +1,4 @@
-// Zinarix Studio plans page: the Gratis / Pro / AI / Pro + AI switch (copy, app screenshot,
+// Varen Studio plans page: the Gratis / Pro / AI / Pro + AI switch (copy, app screenshot,
 // features, compare column), the screenshot gallery, prices and buy links from app-config.json
 // (the same switch the installed apps read) and scroll reveal. No dependencies.
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,7 +22,7 @@ const PLANS = {
   pro: {
     name: 'Pro',
     short: 'PRO',
-    badge: 'Zinarix Studio Pro',
+    badge: 'Varen Studio Pro',
     title: 'Pon a <em>varias IAs</em> a trabajar a la vez',
     lead: 'Sin esperar a que un modelo termine: <b>chats ilimitados en paralelo</b>, <b>dos IAs lado a lado</b> para comparar y <b>varias ventanas</b>, cada una con su proyecto.',
     statusPlan: 'Pro',
@@ -33,9 +33,9 @@ const PLANS = {
   ai: {
     name: 'AI',
     short: 'AI',
-    badge: 'Zinarix AI',
+    badge: 'Varen AI',
     title: 'Las mejores IAs, <em>sin configurar nada</em>',
-    lead: 'Instala y empieza: <b>sin cuentas ni API keys</b>. Los créditos de IA vienen incluidos cada mes y Zinarix elige el modelo adecuado para cada tarea.',
+    lead: 'Instala y empieza: <b>sin cuentas ni API keys</b>. Los créditos de IA vienen incluidos cada mes y Varen elige el modelo adecuado para cada tarea.',
     statusPlan: 'Modo AI',
     finalTitle: 'IA lista desde el primer minuto',
     shot: 'models',
@@ -48,7 +48,7 @@ const PLANS = {
     title: 'Varios agentes, <em>con la IA incluida</em>',
     lead: 'Todo Pro (chats ilimitados, IAs lado a lado, varias ventanas) <b>más el modo AI</b>: créditos incluidos y sin llaves. El paquete completo, a mejor precio.',
     statusPlan: 'Pro + AI',
-    finalTitle: 'Todo Zinarix Studio, en un solo plan',
+    finalTitle: 'Todo Varen Studio, en un solo plan',
     shot: 'split',
     shotCaption: 'Varios agentes a la vez, con la IA incluida.',
   },
@@ -213,7 +213,7 @@ async function loadConfig() {
   } else if (isLink(cfg.stripeLink)) {
     buy.pro = { label: 'Comprar Pro', href: cfg.stripeLink };
     note.textContent =
-      'Pago seguro con Stripe. Recibes tu clave al instante y la pegas en Zinarix Studio → Plan y licencia.';
+      'Pago seguro con Stripe. Recibes tu clave al instante y la pegas en Varen Studio → Plan y licencia.';
   } else {
     buy.pro = { label: 'Pro: muy pronto', href: '/#descargar', soon: true };
   }

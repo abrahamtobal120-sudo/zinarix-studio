@@ -4,7 +4,7 @@
   "id": "caida-con-rebote",
   "name": "Caída con rebote",
   "description": "Entra desde arriba y rebota dos veces antes de quedarse.",
-  "author": "Zinarix Studio",
+  "author": "Varen Studio",
   "ease": "linear",
   "channels": {
     "dy": [

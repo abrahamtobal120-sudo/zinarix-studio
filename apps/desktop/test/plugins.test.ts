@@ -22,7 +22,7 @@ import { PluginManager, detectFormat, loadPlugin, pluginHookCommand } from '../s
 import { Workspace } from '../src/main/workspace.js';
 
 /**
- * 4.3a: loading the example plugins (Claude Code format, a Kiro Power and Zinarix's own),
+ * 4.3a: loading the example plugins (Claude Code format, a Kiro Power and Varen's own),
  * installing them from a folder and a .zip, and using them for real: the agent's skill,
  * subagent and hook, and the plugin's MCP server.
  */
@@ -108,7 +108,7 @@ describe('plugin formats', () => {
     expect(p).toMatchObject({
       name: 'claude-demo',
       version: '1.2.0',
-      author: 'Zinarix tests',
+      author: 'Varen tests',
       format: 'claude',
     });
     // commands/ (with a subfolder) plus the path plugin.json lists
@@ -151,7 +151,7 @@ describe('plugin formats', () => {
 
   it('loads a Kiro Power: POWER.md as a skill with its steering files, mcp.json as MCP', async () => {
     const p = loadPlugin(KIRO);
-    expect(p).toMatchObject({ name: 'stripe-helper', format: 'kiro', author: 'Zinarix tests' });
+    expect(p).toMatchObject({ name: 'stripe-helper', format: 'kiro', author: 'Varen tests' });
     expect(p.kit.skills).toHaveLength(1);
     const s = p.kit.skills[0]!;
     expect(s.name).toBe('stripe-helper');
@@ -165,7 +165,7 @@ describe('plugin formats', () => {
     expect(p.mcpServers).toEqual({ 'stripe-docs': { url: 'https://mcp.stripe.example/mcp' } });
   });
 
-  it("loads Zinarix's own format with inline hooks and MCP servers", async () => {
+  it("loads Varen's own format with inline hooks and MCP servers", async () => {
     const p = loadPlugin(NATIVE);
     expect(p).toMatchObject({ name: 'zinarix-native', version: '0.1.0', format: 'zinarix' });
     expect(p.kit.commands).toEqual([expect.objectContaining({ name: 'deploy', agent: true })]);

@@ -6,7 +6,7 @@
 //   node scripts/e2e.mjs --shots <dir>   save screenshots there (always saved on failure)
 //
 // Run `pnpm --filter @omni/desktop build` first. Each launch uses its own empty data folder
-// (OMNI_HOME), so it never touches the user's Zinarix nor its single-instance lock.
+// (OMNI_HOME), so it never touches the user's Varen nor its single-instance lock.
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import {
@@ -149,7 +149,7 @@ async function splitEditor(run, project, fail) {
   // Another file in the main group: the side group keeps its own, and save acts on it.
   await win.locator('.tree-row', { hasText: 'hola.txt' }).first().click();
   await win
-    .locator('.editor-split > .editor-host .view-line', { hasText: 'Hola Zinarix' })
+    .locator('.editor-split > .editor-host .view-line', { hasText: 'Hola Varen' })
     .first()
     .waitFor({ state: 'visible', timeout: 10_000 })
     .catch(() => fail('the main group did not change file while split'));
@@ -205,7 +205,7 @@ async function splitEditor(run, project, fail) {
   // A group never gets under 160 px (ratioAt): on a narrow row that is more than 30 %.
   if (Math.abs(dragged - Math.max(row.width * 0.3, 160)) > 24)
     fail(`dragging the divider gave ${Math.round(dragged)} px of ${Math.round(row.width)}`);
-  // After a reload (like reopening Zinarix) the side group is back, with its file and width.
+  // After a reload (like reopening Varen) the side group is back, with its file and width.
   await win.reload();
   await side.locator('.monaco-editor').first().waitFor({ state: 'visible', timeout: 20_000 });
   await side
@@ -478,7 +478,7 @@ function sampleProject() {
   mkdirSync(join(dir, 'muchos'));
   for (let i = 0; i < MANY; i++)
     writeFileSync(join(dir, 'muchos', `f${String(i).padStart(4, '0')}.txt`), '');
-  writeFileSync(join(dir, 'hola.txt'), 'Hola Zinarix\n');
+  writeFileSync(join(dir, 'hola.txt'), 'Hola Varen\n');
   writeFileSync(join(dir, 'suma.js'), 'export const suma = (a, b) => a + b;\n');
   writeFileSync(join(dir, 'revisar.txt'), REVIEW_BEFORE);
   writeFileSync(join(dir, 'fragmento.txt'), '');
@@ -1151,7 +1151,7 @@ async function smoke(project) {
     if (!problems.length) {
       await row.click();
       await win
-        .locator('.monaco-editor', { hasText: 'Hola Zinarix' })
+        .locator('.monaco-editor', { hasText: 'Hola Varen' })
         .first()
         .waitFor({ state: 'visible', timeout: 20_000 })
         .catch(() => fail('the editor did not show the file'));
@@ -1164,7 +1164,7 @@ async function smoke(project) {
         .first()
         .waitFor({ state: 'visible', timeout: 10_000 })
         .catch(() => fail('the open tab did not follow a change on disk'));
-      writeFileSync(join(project, 'hola.txt'), 'Hola Zinarix\n');
+      writeFileSync(join(project, 'hola.txt'), 'Hola Varen\n');
     }
     if (!problems.length)
       await reviewInEditor(run, project, fail).catch((e) =>

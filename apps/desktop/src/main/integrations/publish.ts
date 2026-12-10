@@ -32,7 +32,7 @@ import {
 } from './types.js';
 
 /**
- * Publish what was made in Zinarix: games to itch.io (butler) or Steam (steamcmd), videos to
+ * Publish what was made in Varen: games to itch.io (butler) or Steam (steamcmd), videos to
  * YouTube (resumable upload with the user's Google sign-in) and 3D models to Thingiverse.
  * Every upload is approved by the user; nothing here ever handles a password.
  */
@@ -205,7 +205,7 @@ function steamPlan(a: Record<string, unknown>, ctx: IntegrationCtx): SteamPlan {
     throw new Error('depotid: el número del depot (Steamworks → SteamPipe → Depots).');
   const dir = projectDir(ctx.root, str(a, 'dir'));
   const desc = (
-    str(a, 'description') || `Zinarix Studio ${new Date().toISOString().slice(0, 16)}`
+    str(a, 'description') || `Varen Studio ${new Date().toISOString().slice(0, 16)}`
   ).slice(0, 200);
   const live = bool(a, 'live');
   let branch = str(a, 'branch');

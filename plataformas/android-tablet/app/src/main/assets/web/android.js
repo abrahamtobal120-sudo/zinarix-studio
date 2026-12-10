@@ -1,4 +1,4 @@
-/* Zinarix Studio on an Android tablet: the page of the iPad app (plataformas/ipad/Web) talks to
+/* Varen Studio on an Android tablet: the page of the iPad app (plataformas/ipad/Web) talks to
    Swift with window.webkit.messageHandlers.zx.postMessage(...), which answers with a promise.
    Here the same call goes to Java (LocalActivity.java, object "ZxAndroid"), which answers with
    window.__zxReply(id, ok, value). Loaded before app.js (copiar-web.mjs adds it to index.html). */

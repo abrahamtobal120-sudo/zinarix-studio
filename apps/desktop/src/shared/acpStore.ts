@@ -86,7 +86,7 @@ export function acpAgentId(e: StoreEntry): string {
 /**
  * The review of an ACP agent before installing it. Nothing is downloaded: the signed entry
  * says what gets installed and what runs. An agent is a separate program with its own model
- * and login: it reads and writes the project only through Zinarix (with approvals), but what
+ * and login: it reads and writes the project only through Varen (with approvals), but what
  * it reads goes to its own service.
  */
 export function acpReview(e: StoreEntry, pick: AcpPick): PluginReview {
@@ -176,7 +176,7 @@ export function acpReview(e: StoreEntry, pick: AcpPick): PluginReview {
     hosts,
     commands,
     files: { count: 0, bytes: 0 },
-    // A separate agent: nothing is added to the messages of Zinarix's own agent.
+    // A separate agent: nothing is added to the messages of Varen's own agent.
     cost: { always: 0, parts: [], onUse: [], pending: false },
     adds: { skills: 0, commands: 0, agents: 0, hooks: 0, mcp: 0 },
   };

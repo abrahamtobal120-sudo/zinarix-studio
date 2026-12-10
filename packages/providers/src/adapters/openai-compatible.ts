@@ -282,7 +282,7 @@ async function listModels(cfg: ProviderConfig, signal?: AbortSignal): Promise<Mo
     signal,
   });
   const list = Array.isArray(json) ? json : (json.data ?? json.models ?? []);
-  // Ollama's list has no context size: ask each model, and report the window Zinarix will
+  // Ollama's list has no context size: ask each model, and report the window Varen will
   // actually request, so the agent summarizes the conversation before it stops fitting.
   const ollamaCtx = new Map<string, number>();
   if (cfg.entry.id === 'ollama') {

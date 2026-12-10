@@ -15,8 +15,8 @@ import type { ConnectionTest, ProviderAdapter, ProviderConfig } from '../types.j
  * Coding-agent CLIs (Claude Code, Codex, Gemini CLI, Qwen Code, Cursor Agent, Copilot CLI,
  * OpenCode, Amp) driven in their non-interactive mode. They sign in with the user's own
  * account or subscription, run their own tools inside the project folder and stream their
- * answer back; Zinarix only shows it. Their tool activity is surfaced as reasoning lines,
- * never as tool calls, so Zinarix's agent never executes anything on their behalf.
+ * answer back; Varen only shows it. Their tool activity is surfaced as reasoning lines,
+ * never as tool calls, so Varen's agent never executes anything on their behalf.
  */
 
 /** What the CLI may do: answer only, edit files in the project, or anything (no prompts). */
@@ -216,7 +216,7 @@ function contentText(m: ChatMessage): string {
 
 /**
  * One prompt for a stateless CLI run: the last user message, preceded by the earlier turns
- * of the conversation. System prompts are dropped: they describe Zinarix's own tools, and
+ * of the conversation. System prompts are dropped: they describe Varen's own tools, and
  * the CLIs bring their own (plus AGENTS.md / CLAUDE.md from the project).
  */
 export function cliPrompt(messages: ChatMessage[]): string {
@@ -244,9 +244,9 @@ export function cliPrompt(messages: ChatMessage[]): string {
 //
 // Claude Code, Codex and Gemini CLI keep each conversation as a session on disk and can
 // continue it (`--resume <id>`). Then a turn sends only the new message, the CLI keeps its
-// own tool results and context, and the provider's prompt cache stays warm. Zinarix sends
+// own tool results and context, and the provider's prompt cache stays warm. Varen sends
 // the whole conversation every turn, so the adapter recognizes which session it continues:
-// the user turns sent before. Only those: the assistant turns Zinarix stores may differ from
+// the user turns sent before. Only those: the assistant turns Varen stores may differ from
 // what the CLI printed (tool calls taken out), and the agent loop adds its tool protocol to
 // the last user turn when sending, which is why the last turn of a session is compared by
 // prefix. Anything that does not match (an edited or regenerated turn, another model in
@@ -323,7 +323,7 @@ function rememberSession(scope: string, id: string, turns: string[], answer: str
 }
 
 /**
- * Chat mode only answers; agent mode (Zinarix sends its tools) lets the CLI act on the
+ * Chat mode only answers; agent mode (Varen sends its tools) lets the CLI act on the
  * open project with the permission level chosen in the provider settings.
  */
 export function cliMode(cfg: ProviderConfig, req: ChatRequest): CliMode {
@@ -333,7 +333,7 @@ export function cliMode(cfg: ProviderConfig, req: ChatRequest): CliMode {
 }
 
 const CLI_HINT_FULL =
-  'El modo del proveedor no deja hacer esto y nadie puede aprobarlo desde Zinarix. ' +
+  'El modo del proveedor no deja hacer esto y nadie puede aprobarlo desde Varen. ' +
   'Para que lo haga sin preguntar, cambia el modo a **full** en Proveedores.';
 
 /** Why the CLI could not act, and what to change: chat mode, no folder, or the provider mode. */
@@ -421,7 +421,7 @@ function notInstalled(cfg: ProviderConfig, command: string, spec: Profile): Omni
   );
 }
 
-/** Environment for the CLI: the user's own (its login may live there), minus Zinarix's secrets. */
+/** Environment for the CLI: the user's own (its login may live there), minus Varen's secrets. */
 function cliEnv(thinkingTokens?: number): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' };
   for (const k of Object.keys(env)) if (/^OMNI_/i.test(k)) delete env[k];
@@ -822,7 +822,7 @@ async function* runOnce(
     if (target.verbatim)
       throw new OmniError(
         'unsupported',
-        `${cfg.entry.name} no se puede usar desde Zinarix en Windows (recibe el mensaje como argumento)`,
+        `${cfg.entry.name} no se puede usar desde Varen en Windows (recibe el mensaje como argumento)`,
         { provider: cfg.entry.id, retryable: false },
       );
     if (prompt.length > MAX_ARG_PROMPT)

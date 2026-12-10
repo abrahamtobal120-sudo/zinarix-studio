@@ -1,8 +1,8 @@
-# SPDX-FileCopyrightText: 2026 Zinarix Studio
+# SPDX-FileCopyrightText: 2026 Varen Studio
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Spanish translations of the Zinarix AI add-on (registered by ``__init__.register``).
+"""Spanish translations of the Varen AI add-on (registered by ``__init__.register``).
 
 Keys are ``(context, msgid)``. Blender translates panel labels, property names and
 descriptions, enum items, layout labels and operator reports in the default context
@@ -40,8 +40,8 @@ _BUTTONS = {
 # Everything else, default context "*".
 _TEXTS = {
     # Add-on info (Preferences > Add-ons).
-    "Zinarix AI": "Zinarix AI",
-    "3D Viewport > Sidebar > Zinarix": "Vista 3D > Barra lateral > Zinarix",
+    "Varen AI": "Varen AI",
+    "3D Viewport > Sidebar > Varen": "Vista 3D > Barra lateral > Varen",
     "An AI agent that builds and edits your scene step by step, with your approval":
         "Un agente de IA que crea y edita tu escena paso a paso, con tu aprobación",
 
@@ -72,7 +72,7 @@ _TEXTS = {
         "Lo que quieres, p. ej. \"agrega un árbol low-poly junto al cubo\"",
 
     # Provider names (client.PROVIDERS labels).
-    "Zinarix Studio": "Zinarix Studio",
+    "Varen Studio": "Varen Studio",
     "Anthropic (Claude)": "Anthropic (Claude)",
     "OpenAI": "OpenAI",
     "OpenRouter": "OpenRouter",
@@ -80,8 +80,8 @@ _TEXTS = {
     "Custom (OpenAI-compatible)": "Personalizado (compatible con OpenAI)",
 
     # Preferences: labels.
-    "Zinarix Studio chose the provider for this session.":
-        "Zinarix Studio eligió el proveedor para esta sesión.",
+    "Varen Studio chose the provider for this session.":
+        "Varen Studio eligió el proveedor para esta sesión.",
     "Without a key here, {:s} is read.": "Sin una clave aquí, se lee {:s}.",
     "Keys saved here are stored in plain text in userpref.blend.":
         "Las claves guardadas aquí quedan en texto plano en userpref.blend.",
@@ -131,8 +131,8 @@ _TEXTS = {
     "The last answer \"zinarix_ai_answer.md\"": "La última respuesta \"zinarix_ai_answer.md\"",
 
     # Panel.
-    "Zinarix Studio connected": "Zinarix Studio conectado",
-    "Zinarix Studio not connected": "Zinarix Studio no conectado",
+    "Varen Studio connected": "Varen Studio conectado",
+    "Varen Studio not connected": "Varen Studio no conectado",
     "Add an API key in the add-on preferences":
         "Agrega una clave de API en las preferencias del complemento",
     "Step {:d}/{:d}": "Paso {:d}/{:d}",
@@ -160,9 +160,9 @@ _TEXTS = {
     "Stopped: another file was opened.": "Detenido: se abrió otro archivo.",
     "Stopped.": "Detenido.",
     "Online access is disabled. Enable it in Preferences > System > Network, "
-    "or use Zinarix Studio or a local server (Ollama).":
+    "or use Varen Studio or a local server (Ollama).":
         "El acceso en línea está desactivado. Actívalo en Preferencias > Sistema > Red, "
-        "o usa Zinarix Studio o un servidor local (Ollama).",
+        "o usa Varen Studio o un servidor local (Ollama).",
     "The script uses {:s}. Run it anyway?": "El script usa {:s}. ¿Ejecutarlo de todos modos?",
     "The script failed; the error was sent to the AI.": "El script falló; el error se envió a la IA.",
     "Nothing to show yet.": "Todavía no hay nada que mostrar.",
@@ -173,16 +173,16 @@ _TEXTS = {
 
     # client.ClientError messages with a fixed text: the add-on translates them before
     # putting them in "Error: {:s}" (messages with server details stay in English).
-    "Zinarix Studio is not running or the bridge is closed; open 3D Pro from Zinarix Studio.":
-        "Zinarix Studio no está abierto o el puente está cerrado; abre 3D Pro desde Zinarix Studio.",
+    "Varen Studio is not running or the bridge is closed; open 3D Pro from Varen Studio.":
+        "Varen Studio no está abierto o el puente está cerrado; abre 3D Pro desde Varen Studio.",
     "Set the server URL in the add-on preferences.":
         "Escribe la URL del servidor en las preferencias del complemento.",
     "Set the model in the add-on preferences.":
         "Escribe el modelo en las preferencias del complemento.",
     "Unexpected answer from the server.": "Respuesta inesperada del servidor.",
     "The model returned an empty answer.": "El modelo devolvió una respuesta vacía.",
-    "The Zinarix Studio bridge closed the connection; try again.":
-        "El puente de Zinarix Studio cerró la conexión; inténtalo de nuevo.",
+    "The Varen Studio bridge closed the connection; try again.":
+        "El puente de Varen Studio cerró la conexión; inténtalo de nuevo.",
     "The server did not return valid JSON.": "El servidor no devolvió un JSON válido.",
 }
 

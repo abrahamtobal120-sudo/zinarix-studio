@@ -111,7 +111,7 @@ export const GAME_TOOLS: ToolDefinition[] = [
   {
     name: 'godot_playtest',
     description:
-      'PLAY the game to test it: Godot runs it (or one scene) at a fixed 60 fps while Zinarix presses input actions or keys, clicks, reads node properties and takes screenshots at the game seconds you give. Use it to check that the controls and the gameplay really work (the player moves and jumps, a coin adds score, a menu button opens the level…). steps (sorted by "at", game seconds): {"at":0.5,"press":"jump"} (tap an input action, "for" = hold seconds, default 0.1), {"at":1,"hold":"move_right","for":2}, {"at":1,"key":"Space"} (a key by Godot name: A, Space, Enter, Escape, Left, Up, Shift…), {"at":2,"click":[320,180],"button":"left"} (window pixels), {"at":2,"move":[10,10]}, {"at":3,"probe":"Player:position"} (node path from the scene root, or /root/Autoload:prop; "." is the root; sub-properties like "Player:position:x"), {"at":3,"shot":true} (screenshot, up to 6; opens the game window). watch: probes repeated every "every" seconds (default 0.5). Returns the probe values over time, the screenshots (the last one as an image) and the errors with file:line. Input action names: see game_info. The user approves it.',
+      'PLAY the game to test it: Godot runs it (or one scene) at a fixed 60 fps while Varen presses input actions or keys, clicks, reads node properties and takes screenshots at the game seconds you give. Use it to check that the controls and the gameplay really work (the player moves and jumps, a coin adds score, a menu button opens the level…). steps (sorted by "at", game seconds): {"at":0.5,"press":"jump"} (tap an input action, "for" = hold seconds, default 0.1), {"at":1,"hold":"move_right","for":2}, {"at":1,"key":"Space"} (a key by Godot name: A, Space, Enter, Escape, Left, Up, Shift…), {"at":2,"click":[320,180],"button":"left"} (window pixels), {"at":2,"move":[10,10]}, {"at":3,"probe":"Player:position"} (node path from the scene root, or /root/Autoload:prop; "." is the root; sub-properties like "Player:position:x"), {"at":3,"shot":true} (screenshot, up to 6; opens the game window). watch: probes repeated every "every" seconds (default 0.5). Returns the probe values over time, the screenshots (the last one as an image) and the errors with file:line. Input action names: see game_info. The user approves it.',
     parameters: {
       type: 'object',
       properties: {
@@ -181,7 +181,7 @@ export const GAME_TOOLS: ToolDefinition[] = [
   {
     name: 'game_new',
     description:
-      'Create a new game project in a new folder of the open folder from a template: "godot-platformer" (2D platformer with a player, jump, a coin and a score), "godot-topdown" (2D top-down movement), "godot-3d" (3D character with a camera, sky and light), "godot-empty", "web-canvas" (2D canvas game, no libraries), "web-phaser" (2D platformer with Phaser 4 and arcade physics, works offline) "web-three" (3D with three.js, works offline) or "web-physics" (3D physics sandbox: three.js plus the Zinarix physics engine in lib/fisica.js; boxes, spheres, cylinders, cones fall, roll and stack; the starting scene is escena.json, edit it to change the bodies). Then edit it to the user\'s idea. The user approves it.',
+      'Create a new game project in a new folder of the open folder from a template: "godot-platformer" (2D platformer with a player, jump, a coin and a score), "godot-topdown" (2D top-down movement), "godot-3d" (3D character with a camera, sky and light), "godot-empty", "web-canvas" (2D canvas game, no libraries), "web-phaser" (2D platformer with Phaser 4 and arcade physics, works offline) "web-three" (3D with three.js, works offline) or "web-physics" (3D physics sandbox: three.js plus the Varen physics engine in lib/fisica.js; boxes, spheres, cylinders, cones fall, roll and stack; the starting scene is escena.json, edit it to change the bodies). Then edit it to the user\'s idea. The user approves it.',
     parameters: {
       type: 'object',
       properties: {
@@ -298,7 +298,7 @@ export function gamePreview(
         risk: 'medium',
         action: `Godot: jugar ${where}${scene} ${plan.seconds} s (${inputs} entradas${plan.shots ? `, ${plan.shots} capturas con ventana` : ', sin ventana'})`,
         warning:
-          'Godot ejecuta el código del proyecto. Zinarix añade un override.cfg temporal y lo deja como estaba al terminar.',
+          'Godot ejecuta el código del proyecto. Varen añade un override.cfg temporal y lo deja como estaba al terminar.',
         allowKey: `godot_run:${s(a.project)}`,
       };
     }

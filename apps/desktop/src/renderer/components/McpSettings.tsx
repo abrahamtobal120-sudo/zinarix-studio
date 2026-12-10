@@ -93,7 +93,7 @@ function hostOf(url: string | undefined): string {
   }
 }
 
-/** Settings → MCP: servers whose tools Zinarix's agent can use (Cursor / Claude format). */
+/** Settings → MCP: servers whose tools Varen's agent can use (Cursor / Claude format). */
 export function McpSection() {
   const [servers, setServers] = useState<McpServerView[]>([]);
   const [project, setProject] = useState<McpProjectView | null>(null);
@@ -441,7 +441,7 @@ export function McpSection() {
           <p className="dim small">{t('mcpSecretsNote')}</p>
         </div>
       )}
-      {/* 4.2a: other agents use Zinarix's tools (omni mcp). */}
+      {/* 4.2a: other agents use Varen's tools (omni mcp). */}
       <McpServeSection />
     </>
   );

@@ -44,7 +44,7 @@ function read(): ReturnType<typeof migrateLayout> {
 
 const first = read();
 let layout: Layout = first.layout;
-/** Saved with older presets: Zinarix offers to reset, never changes the layout by itself. */
+/** Saved with older presets: Varen offers to reset, never changes the layout by itself. */
 export const presetsChanged = first.presetsChanged;
 
 const listeners = new Set<() => void>();

@@ -1,5 +1,5 @@
 /**
- * Zinarix 3D Pro: the "Zinarix" app template loaded by a real Blender (4.2+). Skipped unless
+ * Varen 3D Pro: the "Varen" app template loaded by a real Blender (4.2+). Skipped unless
  * Blender is found (installed, on PATH, or named by ZINARIX_BLENDER, e.g. a portable build).
  */
 import { spawnSync } from 'node:child_process';
@@ -66,7 +66,7 @@ ai._stop()
 print("ZXJSON" + json.dumps(out))
 `;
 
-describe.skipIf(!blender || !recent)('Zinarix 3D Pro template', () => {
+describe.skipIf(!blender || !recent)('Varen 3D Pro template', () => {
   it('dresses Blender: menus, splash, violet theme, plain screens, AI that acts', () => {
     const r = spawnSync(
       blender!.path,
@@ -74,7 +74,7 @@ describe.skipIf(!blender || !recent)('Zinarix 3D Pro template', () => {
         '-b',
         '--factory-startup',
         '--app-template',
-        'Zinarix',
+        'Varen',
         '--python-exit-code',
         '1',
         '--python-expr',
@@ -129,7 +129,7 @@ describe.skipIf(!blender || !recent)('Zinarix 3D Pro template', () => {
         '-b',
         '--factory-startup',
         '--app-template',
-        'Zinarix',
+        'Varen',
         '--python-exit-code',
         '1',
         '--python-expr',
@@ -185,12 +185,12 @@ describe.skipIf(!blender || !recent)('Zinarix 3D Pro template', () => {
     };
     const show =
       'import bpy; p = bpy.context.preferences; print("ZXLANG", p.view.language, "zinarix_ai" in p.addons)';
-    // First start in Spanish; the user then picks British English and saves.
-    expect(run('es', `${show}; p.view.language = "en_GB"; bpy.ops.wm.save_userpref()`)).toMatch(
+    // First start in Spanish; the user then picks German (in Blender 4.2 and 5.x) and saves.
+    expect(run('es', `${show}; p.view.language = "de_DE"; bpy.ops.wm.save_userpref()`)).toMatch(
       /^es\S* True$/,
     );
-    expect(run('es', show)).toBe('en_GB True');
-    expect(run('en', show)).toBe('en_GB True');
+    expect(run('es', show)).toBe('de_DE True');
+    expect(run('en', show)).toBe('de_DE True');
   }, 300_000);
 
   it('refuses to open without the template folder', async () => {

@@ -81,7 +81,7 @@ function sampleMemories() {
     g('tmp-old', 'Por ahora no toques la carpeta legacy/.', 45),
     g('keep', 'Mi zona horaria es America/Mexico_City, la de la Ciudad de México.', 200),
     g('tz2', 'Trabajo en horario de la Ciudad de México.', 15),
-    g('ed', 'Mi editor es Zinarix Studio.', 30),
+    g('ed', 'Mi editor es Varen Studio.', 30),
     p('proj-tabs', 'En este proyecto se indenta con tabs.', 30),
     p('proj-spaces', 'Indentación con 2 espacios en este proyecto.', 4),
     p('gone', 'La base de datos de pruebas es SQLite.', 50, join(tmpdir(), 'zs-no-existe-ya')),

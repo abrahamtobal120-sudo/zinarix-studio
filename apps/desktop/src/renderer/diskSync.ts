@@ -1,5 +1,5 @@
 /**
- * Pure parts of "open files follow the disk" (store.ts `syncOpenFiles`): telling Zinarix's
+ * Pure parts of "open files follow the disk" (store.ts `syncOpenFiles`): telling Varen's
  * own writes from someone else's, and deciding what an open tab does about a change.
  */
 

@@ -55,8 +55,10 @@ export function blenderCandidates(
   const out: string[] = [];
   if (env.ZINARIX_BLENDER) out.push(env.ZINARIX_BLENDER);
   // Our own build (apps/desktop/blender/build/build-zinarix-3d.ps1 installs it here).
+  // Builds from before 0.8.0 installed it as "Zinarix Studio 3D".
   if (platform === 'win32' && env.LOCALAPPDATA)
-    out.push(join(env.LOCALAPPDATA, 'Programs', 'Zinarix Studio 3D', 'blender.exe'));
+    for (const name of ['Varen Studio 3D', 'Zinarix Studio 3D'])
+      out.push(join(env.LOCALAPPDATA, 'Programs', name, 'blender.exe'));
   const exe = platform === 'win32' ? 'blender.exe' : 'blender';
   for (const dir of (env.PATH ?? env.Path ?? '').split(delimiter))
     if (dir) out.push(join(dir, exe));
@@ -156,7 +158,7 @@ export class Scene3DService {
   constructor(
     private readonly userData: string,
     private readonly ffmpeg: () => string | null,
-    /** 3D Pro: the local bridge to the models connected in Zinarix (main/studio3d/blenderBridge.ts). */
+    /** 3D Pro: the local bridge to the models connected in Varen (main/studio3d/blenderBridge.ts). */
     private readonly bridge?: () => Promise<{ url: string; token: string }>,
   ) {}
 
@@ -428,7 +430,7 @@ export class Scene3DService {
   }
 
   /**
-   * Opens Blender with its window, dressed as Zinarix Studio 3D: the "Zinarix" app template
+   * Opens Blender with its window, dressed as Varen Studio 3D: the "Varen" app template
    * (theme, menus, splash, AI panel) from `scriptsDir`. Its preferences live in the app data
    * folder, so a normal Blender on the same PC keeps its own. Needs Blender 4.2+ (older ones
    * replace their whole scripts folder with BLENDER_SYSTEM_SCRIPTS instead of adding to it).
@@ -449,10 +451,10 @@ export class Scene3DService {
     if (major < 4 || (major === 4 && minor < 2))
       throw proError(
         'OLD_BLENDER',
-        `Zinarix 3D Pro necesita Blender 4.2 o más nuevo (encontré ${b.version}).`,
+        `Varen 3D Pro necesita Blender 4.2 o más nuevo (encontré ${b.version}).`,
       );
     if (!existsSync(join(scriptsDir, 'startup', 'bl_app_templates_system', 'Zinarix')))
-      throw proError('NO_TEMPLATE', 'Falta la plantilla de Zinarix 3D Pro en la instalación.');
+      throw proError('NO_TEMPLATE', 'Falta la plantilla de Varen 3D Pro en la instalación.');
     const userRes = join(this.userData, 'zinarix-3d-pro');
     mkdirSync(userRes, { recursive: true });
     const args = ['--app-template', 'Zinarix', ...(file ? [file] : [])];

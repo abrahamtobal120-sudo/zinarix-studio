@@ -344,7 +344,7 @@ describe('actions beyond the project', () => {
             join(h, 'AppData', 'Local', 'Google', 'Chrome', 'User Data', 'Default', 'Cookies'),
             join(h, 'AppData', 'Local', 'Microsoft', 'Edge', 'User Data', 'Default', 'Cookies'),
             join(h, 'AppData', 'Roaming', 'gcloud', 'credentials.db'),
-            join(h, 'AppData', 'Roaming', 'Zinarix Studio AI', 'vault.json'),
+            join(h, 'AppData', 'Roaming', 'Varen Studio AI', 'vault.json'),
             // Windows ignores case in paths.
             join(h, '.SSH', 'id_ed25519'),
             join(h.toLowerCase(), '.Aws', 'Credentials'),
@@ -372,10 +372,10 @@ describe('actions beyond the project', () => {
     // Where the installed app keeps its data (and so the tasks' worktrees).
     const data =
       process.platform === 'win32'
-        ? join(homedir(), 'AppData', 'Roaming', 'Zinarix Studio')
+        ? join(homedir(), 'AppData', 'Roaming', 'Varen Studio')
         : process.platform === 'darwin'
-          ? join(homedir(), 'Library', 'Application Support', 'Zinarix Studio')
-          : join(homedir(), '.config', 'Zinarix Studio');
+          ? join(homedir(), 'Library', 'Application Support', 'Varen Studio')
+          : join(homedir(), '.config', 'Varen Studio');
     const file = join(data, 'worktrees', 'abc123', '1234abcd', 'src', 'suma.js');
     setAppDataDirs([data]);
     try {

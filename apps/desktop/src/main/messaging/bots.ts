@@ -17,7 +17,7 @@ const KINDS: BotKind[] = ['telegram', 'discord'];
 type LinkKind = BotKind | 'whatsapp';
 /** Longest message each app accepts. */
 const LIMIT: Record<LinkKind, number> = { telegram: 4000, discord: 1900, whatsapp: 3000 };
-/** Longer answers are cut after this many messages (the rest stays in Zinarix). */
+/** Longer answers are cut after this many messages (the rest stays in Varen). */
 const MAX_PARTS = 4;
 const RETRY_MS = 5000;
 
@@ -135,7 +135,7 @@ function telegram(token: string, on: LinkEvents): Link {
         commands: [
           { command: 'repos', description: 'Lista tus repositorios' },
           { command: 'pull', description: 'git pull de un repo: /pull 2' },
-          { command: 'abrir', description: 'Abre un repo en Zinarix: /abrir 2' },
+          { command: 'abrir', description: 'Abre un repo en Varen: /abrir 2' },
           { command: 'parar', description: 'Detiene la respuesta de la IA' },
           { command: 'nuevo', description: 'Empieza un chat nuevo' },
           { command: 'ayuda', description: 'Qué puedo hacer' },
@@ -418,12 +418,12 @@ export interface BotDeps {
   onStatus(s: BotsStatus): void;
 }
 
-const HELP = `Escríbeme lo que quieras pedirle a la IA de Zinarix y te respondo aquí.
+const HELP = `Escríbeme lo que quieras pedirle a la IA de Varen y te respondo aquí.
 
 Comandos:
 /repos: tus repositorios (rama, cambios, commits por bajar y por subir)
 /pull 2: git pull del repo 2 de la lista (o su nombre)
-/abrir 2: abre ese repo en Zinarix, para que la IA trabaje en él
+/abrir 2: abre ese repo en Varen, para que la IA trabaje en él
 /parar: detiene la respuesta
 /nuevo: empieza un chat nuevo
 /chats: los chats abiertos · /chat 2: cambia al chat 2
@@ -563,7 +563,7 @@ export class ChatBots {
 
   /**
    * WhatsApp Web plugs in its chat (null unplugs it). The chat was picked by the user inside
-   * Zinarix, so it needs no PIN. Its messages count only while the phone remote runs.
+   * Varen, so it needs no PIN. Its messages count only while the phone remote runs.
    */
   plug(link: Link | null): void {
     if (link) this.links.set('whatsapp', link);
@@ -640,7 +640,7 @@ export class ChatBots {
       parts.push(rest.slice(0, cut));
       rest = rest.slice(cut).trimStart();
     }
-    if (rest) parts[parts.length - 1] += '\n\n… (el resto está en Zinarix)';
+    if (rest) parts[parts.length - 1] += '\n\n… (el resto está en Varen)';
     for (let i = 0; i < parts.length; i++)
       await link.send(chat, parts[i]!, i === parts.length - 1 ? buttons : undefined);
   }
@@ -654,7 +654,7 @@ export class ChatBots {
         return this.say(
           kind,
           m.chat,
-          'Para usar este bot, escribe el PIN que aparece en Zinarix (Configuración → Celular).',
+          'Para usar este bot, escribe el PIN que aparece en Varen (Configuración → Celular).',
         );
       const app = kind === 'telegram' ? 'Telegram' : 'Discord';
       const who = `${m.name ? `${m.name} ` : ''}(usuario ${m.user}) por ${app}`;
@@ -671,7 +671,7 @@ export class ChatBots {
       this.target = { kind, chat: m.chat };
       this.rememberChat(kind, m.chat);
       this.changed();
-      return this.say(kind, m.chat, `Listo, este chat quedó vinculado a Zinarix.\n\n${HELP}`);
+      return this.say(kind, m.chat, `Listo, este chat quedó vinculado a Varen.\n\n${HELP}`);
     }
     this.target = { kind, chat: m.chat };
     this.rememberChat(kind, m.chat);
@@ -719,7 +719,7 @@ export class ChatBots {
             return this.say(kind, m.chat, `${repo.name}:\n${out.trim() || 'Listo.'}`);
           }
           await this.deps.repos.open(repo.path);
-          return this.say(kind, m.chat, `${repo.name} abierto en Zinarix.`);
+          return this.say(kind, m.chat, `${repo.name} abierto en Varen.`);
         } catch (e) {
           return this.say(
             kind,

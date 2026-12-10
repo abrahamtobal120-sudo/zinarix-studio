@@ -4,7 +4,7 @@
   "id": "ola",
   "name": "Ola",
   "description": "Llega desde la izquierda subiendo y bajando como una ola.",
-  "author": "Zinarix Studio",
+  "author": "Varen Studio",
   "ease": "smooth",
   "channels": {
     "dx": [

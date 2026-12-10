@@ -6,7 +6,7 @@ import { stripJsonc } from './jsonc';
 /**
  * 4.5a: importing from another editor (VS Code, VS Code Insiders, VSCodium, Cursor, Windsurf and
  * the JetBrains IDEs). Everything here is pure: main/importEditors.ts finds the files, reads them
- * and hands their text to these functions, which turn them into what Zinarix uses (preferences,
+ * and hands their text to these functions, which turn them into what Varen uses (preferences,
  * keybindings.json rules, a theme, snippets and a list of extensions to look up in Open VSX).
  */
 
@@ -100,11 +100,11 @@ export interface SettingChange {
 
 export interface SettingsImport {
   changes: SettingChange[];
-  /** Settings of the other editor Zinarix has no equivalent for (or with a value it refuses). */
+  /** Settings of the other editor Varen has no equivalent for (or with a value it refuses). */
   skipped: string[];
 }
 
-/** VS Code's window.zoomLevel (each step is ×1.2) → the nearest interface zoom Zinarix offers. */
+/** VS Code's window.zoomLevel (each step is ×1.2) → the nearest interface zoom Varen offers. */
 export function zoomLevelToPercent(level: number): number {
   const pct = 100 * 1.2 ** level;
   let best: number = UI_ZOOM_STEPS[0]!;
@@ -118,7 +118,7 @@ const num: Mapper = (v) =>
 const bool: Mapper = (v) => (typeof v === 'boolean' ? v : undefined);
 const text: Mapper = (v) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
 
-/** VS Code setting → Zinarix preference (and how its value changes). */
+/** VS Code setting → Varen preference (and how its value changes). */
 const VSCODE_SETTINGS: Record<string, [keyof Prefs, Mapper]> = {
   'editor.fontSize': ['fontSize', num],
   'editor.fontFamily': ['fontFamily', text],
@@ -140,7 +140,7 @@ const VSCODE_HANDLED = new Set(['workbench.colorTheme', 'workbench.preferredDark
 
 /**
  * settings.json of the VS Code family → the preferences it changes. `valid` checks one value with
- * Zinarix's own schema (prefsSchema), so nothing outside its ranges gets in.
+ * Varen's own schema (prefsSchema), so nothing outside its ranges gets in.
  */
 export function mapVscodeSettings(
   data: unknown,
@@ -218,7 +218,7 @@ export interface JetbrainsFiles {
   colors: string | null;
 }
 
-/** JetBrains settings → Zinarix preferences (editor font, soft wraps, line numbers, indent). */
+/** JetBrains settings → Varen preferences (editor font, soft wraps, line numbers, indent). */
 export function mapJetbrainsSettings(
   f: JetbrainsFiles,
   valid: (key: keyof Prefs, value: unknown) => boolean,
@@ -258,9 +258,9 @@ export function mapJetbrainsSettings(
 export interface ThemeImport {
   /** The theme's name in the other editor. */
   name: string;
-  /** The built-in theme of Zinarix used for it (the closest one when it comes from an extension). */
+  /** The built-in theme of Varen used for it (the closest one when it comes from an extension). */
   builtin: ThemeId;
-  /** True when Zinarix has that same theme (not only a close one). */
+  /** True when Varen has that same theme (not only a close one). */
   exact: boolean;
 }
 
@@ -283,7 +283,7 @@ const THEME_NAMES: [RegExp, ThemeId][] = [
   ],
 ];
 
-/** A theme's name in the other editor → the built-in theme of Zinarix for it. */
+/** A theme's name in the other editor → the built-in theme of Varen for it. */
 export function mapThemeName(name: string): ThemeImport {
   const n = name.trim();
   for (const [re, id] of THEME_NAMES) if (re.test(n)) return { name: n, builtin: id, exact: true };
@@ -310,7 +310,7 @@ export function jetbrainsTheme(f: Pick<JetbrainsFiles, 'laf' | 'colors'>): Theme
 // Keybindings
 // ------------------------------------------------------------------------------------------------
 
-/** VS Code command → Zinarix command (only commands of the app; the editor's own keep Monaco's). */
+/** VS Code command → Varen command (only commands of the app; the editor's own keep Monaco's). */
 export const VSCODE_COMMANDS: Readonly<Record<string, string>> = {
   'workbench.action.quickOpen': 'quickOpen',
   'workbench.action.showCommands': 'palette',
@@ -367,7 +367,7 @@ export const VSCODE_COMMANDS: Readonly<Record<string, string>> = {
   'aipopup.action.modal.generate': 'ai.edit',
 };
 
-/** JetBrains action id → Zinarix command. */
+/** JetBrains action id → Varen command. */
 export const JETBRAINS_ACTIONS: Readonly<Record<string, string>> = {
   SaveAll: 'file.saveAll',
   GotoFile: 'quickOpen',
@@ -400,8 +400,8 @@ export const JETBRAINS_ACTIONS: Readonly<Record<string, string>> = {
 };
 
 /**
- * VS Code `when` context keys that mean the same in Zinarix (renderer/keys.ts CONTEXT_KEYS; a test
- * checks they are all there). A rule whose `when` uses any other key is left out: Zinarix would
+ * VS Code `when` context keys that mean the same in Varen (renderer/keys.ts CONTEXT_KEYS; a test
+ * checks they are all there). A rule whose `when` uses any other key is left out: Varen would
  * read the unknown key as false and the shortcut would never work.
  */
 export const SHARED_WHEN_KEYS = new Set([
@@ -436,7 +436,7 @@ export function whenIdentifiers(when: string): string[] {
 
 export interface KeyRuleImport {
   key: string;
-  /** Zinarix command (with "-" in front to remove a default shortcut). */
+  /** Varen command (with "-" in front to remove a default shortcut). */
   command: string;
   when?: string;
   /** The other editor's command or action. */
@@ -456,7 +456,7 @@ const isEditorCommand = (c: string) =>
     c,
   );
 
-/** keybindings.json of the VS Code family → Zinarix rules (same format: key, command, when). */
+/** keybindings.json of the VS Code family → Varen rules (same format: key, command, when). */
 export function mapVscodeKeybindings(data: unknown): KeybindingsImport {
   const rules: KeyRuleImport[] = [];
   const skipped: KeybindingsImport['skipped'] = [];
@@ -550,7 +550,7 @@ export function jetbrainsKeystroke(stroke: string, mac: boolean): string | null 
 }
 
 /**
- * The actions of a JetBrains keymap file (`keymaps/<name>.xml`) → Zinarix rules. Only the
+ * The actions of a JetBrains keymap file (`keymaps/<name>.xml`) → Varen rules. Only the
  * shortcuts the person changed live there (the rest come from its parent, a built-in keymap).
  */
 export function mapJetbrainsKeymap(xml: string, mac: boolean): KeybindingsImport {
@@ -844,7 +844,7 @@ export function vscodeExtensionIds(
 
 /**
  * JetBrains plugins with a counterpart in Open VSX (by words in the plugin's folder name). The
- * JetBrains plugins themselves cannot run in Zinarix; these are the closest VS Code extensions.
+ * JetBrains plugins themselves cannot run in Varen; these are the closest VS Code extensions.
  */
 export const JETBRAINS_PLUGIN_EQUIVALENTS: readonly [RegExp, string][] = [
   [/ideavim/i, 'vscodevim.vim'],

@@ -1,7 +1,7 @@
 /**
  * Fase 7 (mejora): slicing with PrusaSlicer / SuperSlicer through their command line, and
  * opening a model in a desktop slicer (Orca, Bambu Studio, Cura, PrusaSlicer). The slicer is a
- * separate program the user installs (AGPL): Zinarix only runs it.
+ * separate program the user installs (AGPL): Varen only runs it.
  */
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';

@@ -7,7 +7,7 @@
  * suggestAutoRules turns a bench comparison (evals/compare-auto.mjs) into rule changes.
  */
 
-/** The model spec that means "let Zinarix choose". */
+/** The model spec that means "let Varen choose". */
 export const AUTO_MODEL = 'auto';
 
 export function isAutoModel(spec: string | null | undefined): boolean {

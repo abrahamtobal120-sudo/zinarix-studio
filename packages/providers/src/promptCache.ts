@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
  * A1 (prompt caching): helpers shared by the adapters.
  *
  * Every provider caches the prompt as a prefix: tools and system first, then the
- * conversation. Zinarix keeps that prefix byte-for-byte the same between the steps of an
+ * conversation. Varen keeps that prefix byte-for-byte the same between the steps of an
  * agent run, so each adapter only has to say where it ends (or name it) in its own way:
  *  - Anthropic: `cache_control` breakpoints (anthropic.ts);
  *  - Bedrock Converse: `cachePoint` blocks (aws-bedrock.ts);

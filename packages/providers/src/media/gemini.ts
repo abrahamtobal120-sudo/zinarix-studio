@@ -184,7 +184,7 @@ export function geminiMediaBody(req: MediaRequest): {
   }
   throw new OmniError(
     'unsupported',
-    `Gemini todavía no genera ${req.kind === 'sound' ? 'efectos de sonido' : 'música'} desde Zinarix.`,
+    `Gemini todavía no genera ${req.kind === 'sound' ? 'efectos de sonido' : 'música'} desde Varen.`,
     {
       provider: 'google-gemini',
       retryable: false,

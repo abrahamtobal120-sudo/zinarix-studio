@@ -1,8 +1,8 @@
-# SPDX-FileCopyrightText: 2026 Zinarix Studio
+# SPDX-FileCopyrightText: 2026 Varen Studio
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""Agent brain for Zinarix AI: look at the scene, run code, read the result.
+"""Agent brain for Varen AI: look at the scene, run code, read the result.
 
 The UI module drives the loop (threads, operators, timers). This module only
 builds the prompts, describes the scene, runs code and formats the feedback.
@@ -126,7 +126,7 @@ def build_system_prompt(lang, auto_run):
         run_note = "The user reviews each code block and runs it; you then get the result."
 
     return "\n".join((
-        "You are the AI agent inside Zinarix Studio 3D, a 3D app built on Blender {:s}. "
+        "You are the AI agent inside Varen Studio 3D, a 3D app built on Blender {:s}. "
         "You control it directly through its Python API (bpy) and can do anything a user "
         "can do: modeling, materials, lighting, cameras, animation, rendering setup.".format(version),
         "",
@@ -232,7 +232,7 @@ def describe_scene(context, max_objects=60):
     render = scene.render
     units = scene.unit_settings
     lines = [
-        "Zinarix Studio 3D (Blender {:s})".format(bpy.app.version_string),
+        "Varen Studio 3D (Blender {:s})".format(bpy.app.version_string),
         "File: {:s}".format(bpy.path.basename(bpy.data.filepath) or "(unsaved)"),
         "Scene: {!r}, mode {:s}, frames {:d}-{:d} (current {:d}), fps {:g}".format(
             scene.name, context.mode, scene.frame_start, scene.frame_end, scene.frame_current,
@@ -324,7 +324,7 @@ def run_code(code):
     ok = error is None
     # Also after a failure: what the script changed before the error is one Ctrl+Z away.
     try:
-        bpy.ops.ed.undo_push(message="Zinarix AI" if ok else "Zinarix AI (failed)")
+        bpy.ops.ed.undo_push(message="Varen AI" if ok else "Varen AI (failed)")
     except Exception:
         pass
     return {"ok": ok, "output": truncate_tail(buffer.getvalue()), "error": error}

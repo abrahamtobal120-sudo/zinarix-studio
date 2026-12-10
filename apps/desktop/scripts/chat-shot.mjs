@@ -29,7 +29,7 @@ const answer = [
   '⚠ No se permitió usar:',
   '- Bash (echo "DISPLAY=$DISPLAY WAYLAND=$WAYLAND_DISPLAY"; which xdotool wmctrl 2>&1; wmctrl -l 2>&1 | head)',
   '',
-  'El modo del proveedor no deja hacer esto y nadie puede aprobarlo desde Zinarix. Para que lo haga sin preguntar, cambia el modo a **full** en Proveedores.',
+  'El modo del proveedor no deja hacer esto y nadie puede aprobarlo desde Varen. Para que lo haga sin preguntar, cambia el modo a **full** en Proveedores.',
 ].join('\n');
 const server = createServer((req, res) => {
   let body = '';

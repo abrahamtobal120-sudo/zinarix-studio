@@ -1,20 +1,20 @@
-# Plataformas de Zinarix
+# Plataformas de Varen
 
 Una carpeta por plataforma. Cada una tiene su `LEEME.md` con **cómo firmar y publicar, paso a paso**.
 
 **Pasos para instalar, conectar y compilar en cada dispositivo (iPad, tablet, iPhone, Samsung, Windows, Mac): [`PASOS.md`](PASOS.md).**
 
-| Carpeta                                      | Qué es                                                    | Dónde está el código                           | Se compila sola en GitHub                      |
-| -------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
-| [`windows/`](windows/LEEME.md)               | **Zinarix Studio para Windows** (.exe)                    | `apps/desktop`                                 | Sí: `release.yml` y `plataformas.yml`          |
-| [`mac/`](mac/LEEME.md)                       | **Zinarix Studio para Mac** (.dmg)                        | `apps/desktop`                                 | Sí: `release.yml` y `plataformas.yml`          |
-| [`linux/`](linux/LEEME.md)                   | **Zinarix Studio para Linux** (AppImage, .deb, .pacman)   | `apps/desktop`                                 | Sí: `release.yml`                              |
-| [`android/`](android/LEEME.md)               | **Zinarix Remote para celulares Android** (APK y Play)    | `apps/remote-android`                          | Sí: `release.yml` y `plataformas.yml`          |
-| [`android-tablet/`](android-tablet/LEEME.md) | **Zinarix Studio para tablets Android**, como en la compu | `plataformas/android-tablet` (completa)        | Sí: `release.yml` y `plataformas.yml`          |
-| [`ipad/`](ipad/LEEME.md)                     | **Zinarix Studio para iPad**, como en la compu            | `plataformas/ipad` + `plataformas/ios-comun`   | Sí: `ios.yml` (TestFlight) y `plataformas.yml` |
-| [`iphone/`](iphone/LEEME.md)                 | **Zinarix Remote para iPhone** (App Store)                | `plataformas/iphone` + `plataformas/ios-comun` | Sí: `ios.yml` (TestFlight) y `plataformas.yml` |
+| Carpeta                                      | Qué es                                                  | Dónde está el código                           | Se compila sola en GitHub                      |
+| -------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------- |
+| [`windows/`](windows/LEEME.md)               | **Varen Studio para Windows** (.exe)                    | `apps/desktop`                                 | Sí: `release.yml` y `plataformas.yml`          |
+| [`mac/`](mac/LEEME.md)                       | **Varen Studio para Mac** (.dmg)                        | `apps/desktop`                                 | Sí: `release.yml` y `plataformas.yml`          |
+| [`linux/`](linux/LEEME.md)                   | **Varen Studio para Linux** (AppImage, .deb, .pacman)   | `apps/desktop`                                 | Sí: `release.yml`                              |
+| [`android/`](android/LEEME.md)               | **Varen Remote para celulares Android** (APK y Play)    | `apps/remote-android`                          | Sí: `release.yml` y `plataformas.yml`          |
+| [`android-tablet/`](android-tablet/LEEME.md) | **Varen Studio para tablets Android**, como en la compu | `plataformas/android-tablet` (completa)        | Sí: `release.yml` y `plataformas.yml`          |
+| [`ipad/`](ipad/LEEME.md)                     | **Varen Studio para iPad**, como en la compu            | `plataformas/ipad` + `plataformas/ios-comun`   | Sí: `ios.yml` (TestFlight) y `plataformas.yml` |
+| [`iphone/`](iphone/LEEME.md)                 | **Varen Remote para iPhone** (App Store)                | `plataformas/iphone` + `plataformas/ios-comun` | Sí: `ios.yml` (TestFlight) y `plataformas.yml` |
 
-El iPad y la tablet Android usan **la misma interfaz** (`plataformas/ipad/Web`; la tablet tiene su copia en `android-tablet/app/src/main/assets/web`). En pantalla ancha se ven como Zinarix en la compu: barra de actividad, chats, explorador y editor al centro, chat a la derecha y barra de estado. Las dos trabajan solas y también se conectan al Zinarix de tu PC o Mac (botón 🖥 **Mis computadoras**).
+El iPad y la tablet Android usan **la misma interfaz** (`plataformas/ipad/Web`; la tablet tiene su copia en `android-tablet/app/src/main/assets/web`). En pantalla ancha se ven como Varen en la compu: barra de actividad, chats, explorador y editor al centro, chat a la derecha y barra de estado. Las dos trabajan solas y también se conectan al Varen de tu PC o Mac (botón 🖥 **Mis computadoras**).
 
 ## Compilar todo, cada una en su carpeta
 

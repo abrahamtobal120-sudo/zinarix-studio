@@ -783,7 +783,7 @@ export class TaskManager {
     this.changed();
   }
 
-  /** The agent's work, committed on its branch with the Zinarix-Task trailer. */
+  /** The agent's work, committed on its branch with the Varen-Task trailer. */
   private async commit(t: TaskView): Promise<void> {
     await this.git(['add', '-A'], t.path);
     const staged = (await this.git(['diff', '--cached', '--name-only'], t.path)).trim();
@@ -791,7 +791,7 @@ export class TaskManager {
       await this.git(
         [
           '-c',
-          'user.name=Zinarix',
+          'user.name=Varen',
           '-c',
           'user.email=tasks@zinarix.local',
           'commit',

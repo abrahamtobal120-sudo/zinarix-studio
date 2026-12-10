@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AccountError, ZinarixAccount, type TokenBox } from '../src/main/zinarixAccount.js';
 
 /**
- * The app's side of the Zinarix account, against the real server code (the local dev server
+ * The app's side of the Varen account, against the real server code (the local dev server
  * with its in-memory database): sign-in, the keys of the account and the signed feed.
  */
 
@@ -84,7 +84,7 @@ afterEach(async () => {
 // zinarix-ignore: valor falso de la prueba
 const ana = { email: 'ana@example.com', password: 'secreto-123', name: 'Ana' };
 
-describe('the Zinarix account in the app', () => {
+describe('the Varen account in the app', () => {
   it('registers, keeps the session across restarts and signs out', async () => {
     const tokens = box();
     const a = client({ tokens });

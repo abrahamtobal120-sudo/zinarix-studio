@@ -46,7 +46,7 @@ export function toBpy(scene: Scene3D, o: BpyOptions): string {
 }
 
 /** The fixed part. Kept as one string so the tests can check what it does and does not call. */
-export const BPY_PROGRAM = String.raw`# Zinarix Studio: builds a 3D scene and renders it (generated; data is base64 JSON).
+export const BPY_PROGRAM = String.raw`# Varen Studio: builds a 3D scene and renders it (generated; data is base64 JSON).
 import base64, json, math, os, sys
 import bpy
 from mathutils import Matrix, Vector
@@ -260,7 +260,7 @@ def main(cfg):
 
     # The world lights the objects with the ambient light, but the camera sees the background
     # colour (as in the viewer, where they are separate): Light Path "Is Camera Ray" picks.
-    world = bpy.data.worlds.new('Zinarix')
+    world = bpy.data.worlds.new('Varen')
     scene.world = world
     world.use_nodes = True
     nt = world.node_tree
@@ -286,7 +286,7 @@ def main(cfg):
     nt.links.new(seen_bg.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs['Surface'])
 
-    root = new_empty('Zinarix (Y arriba)', None)
+    root = new_empty('Varen (Y arriba)', None)
     root.rotation_euler = (math.pi / 2, 0, 0)
 
     for n in s['nodes']:

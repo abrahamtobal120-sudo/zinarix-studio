@@ -1,4 +1,4 @@
-# Vender Zinarix Studio: cobro, licencias, avisos y versiones nuevas
+# Vender Varen Studio: cobro, licencias, avisos y versiones nuevas
 
 Todo se controla con **un archivo**: `website/app-config.json`. Cada app instalada lo lee al abrir
 y cada 6 horas desde `https://zinarix-studio.vercel.app/app-config.json`. Cambias el archivo,
@@ -63,7 +63,7 @@ edición, sin importar el cobro. Para probar un plan, hazte una clave de ese pla
 ## Cobrar con Stripe (las licencias se entregan solas)
 
 1. Crea una cuenta en [stripe.com](https://stripe.com) (México incluido). Sin mensualidad.
-2. **Productos → Crear producto** "Zinarix Studio Pro", pago único (o suscripción anual).
+2. **Productos → Crear producto** "Varen Studio Pro", pago único (o suscripción anual).
 3. **Payment Links → Crear**. En "Después del pago" elige "No mostrar página de confirmación,
    redirigir a tu sitio" y pon:
    ```

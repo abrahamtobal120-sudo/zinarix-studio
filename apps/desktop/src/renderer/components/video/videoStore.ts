@@ -1,5 +1,5 @@
 /**
- * State of Zinarix Video Studio (same pattern as ../../store.ts: one object, setState, a
+ * State of Varen Video Studio (same pattern as ../../store.ts: one object, setState, a
  * useSyncExternalStore hook). The project itself is the pure model of shared/video.ts; every
  * edit goes through commit() so it can be undone.
  */

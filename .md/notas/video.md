@@ -1,10 +1,10 @@
-# Prompt: Zinarix Video Studio — editor de video profesional integrado
+# Prompt: Varen Video Studio — editor de video profesional integrado
 
 > Copia todo lo que está debajo de la línea y pégalo en el chat del agente.
 
 ---
 
-Quiero que agregues a **Zinarix Studio** un **editor de video profesional completo** llamado **Zinarix Video Studio**. Debe estar al nivel de los mejores editores de escritorio (Movavi, CapCut, DaVinci Resolve, Premiere) en funciones, pero con **diseño propio de Zinarix**: mismo tema, colores, iconos (`Icon.tsx` / `icons.tsx`), tipografía y traducciones (`i18n.ts`) que el resto de la app. No copies la apariencia, logos ni nombres de otros programas.
+Quiero que agregues a **Varen Studio** un **editor de video profesional completo** llamado **Varen Video Studio**. Debe estar al nivel de los mejores editores de escritorio (Movavi, CapCut, DaVinci Resolve, Premiere) en funciones, pero con **diseño propio de Varen**: mismo tema, colores, iconos (`Icon.tsx` / `icons.tsx`), tipografía y traducciones (`i18n.ts`) que el resto de la app. No copies la apariencia, logos ni nombres de otros programas.
 
 ## 1. Dónde y cómo se muestra
 
@@ -113,7 +113,7 @@ Quiero que agregues a **Zinarix Studio** un **editor de video profesional comple
 - Separar audio del video, grabar voz en off sobre la línea de tiempo.
 - Biblioteca de música y efectos de sonido libres de derechos (con carpeta local para agregar los propios).
 
-### 3.9 Inteligencia artificial (usando los modelos ya conectados en Zinarix — `ai.ts` / `agent.ts`)
+### 3.9 Inteligencia artificial (usando los modelos ya conectados en Varen — `ai.ts` / `agent.ts`)
 
 - **Subtítulos automáticos** (Whisper local o en la nube) en el idioma del video, y **traducción** de subtítulos.
 - **Cortar silencios y muletillas** ("eh", "este") con revisión antes de aplicar.
@@ -122,7 +122,7 @@ Quiero que agregues a **Zinarix Studio** un **editor de video profesional comple
 - **Reencuadre inteligente** de 16:9 a 9:16 siguiendo a la persona.
 - **Detectar escenas** y dividir automáticamente; **highlights** para crear clips cortos de un video largo.
 - **Texto a voz** con varias voces; **mejorar voz** (sonido de estudio).
-- **Asistente de edición en el chat:** el agente de Zinarix puede controlar el editor con herramientas (`video_add_clip`, `video_split`, `video_add_text`, `video_apply_effect`, `video_export`…) — p. ej. "hazme un short de 30 s con lo mejor de este video y subtítulos amarillos". Cada acción se puede deshacer y requiere aprobación como el resto de herramientas.
+- **Asistente de edición en el chat:** el agente de Varen puede controlar el editor con herramientas (`video_add_clip`, `video_split`, `video_add_text`, `video_apply_effect`, `video_export`…) — p. ej. "hazme un short de 30 s con lo mejor de este video y subtítulos amarillos". Cada acción se puede deshacer y requiere aprobación como el resto de herramientas.
 
 ### 3.10 Exportación
 

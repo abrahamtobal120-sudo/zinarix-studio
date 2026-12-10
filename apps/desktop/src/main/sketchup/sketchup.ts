@@ -1,8 +1,8 @@
 /**
- * SketchUp: finds the installed SketchUp, installs the Zinarix extension in its Plugins
+ * SketchUp: finds the installed SketchUp, installs the Varen extension in its Plugins
  * folder, and drives it through a job folder (~/.zinarix-sketchup, see sketchupRuby.ts).
  * SketchUp has no headless mode, so the ops run in the user's open SketchUp; when it is not
- * open, Zinarix starts it (with the model) and waits for the extension to answer.
+ * open, Varen starts it (with the model) and waits for the extension to answer.
  */
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -41,7 +41,7 @@ interface Alive {
 
 const ALIVE_MS = 8_000;
 
-/** Where Zinarix and the extension meet (ZINARIX_SKETCHUP_HOME overrides it, for tests). */
+/** Where Varen and the extension meet (ZINARIX_SKETCHUP_HOME overrides it, for tests). */
 export function bridgeDir(env: NodeJS.ProcessEnv = process.env): string {
   return env.ZINARIX_SKETCHUP_HOME?.trim() || join(homedir(), '.zinarix-sketchup');
 }
@@ -127,7 +127,7 @@ export class SketchupService {
     return all;
   }
 
-  /** The SketchUp Zinarix uses: ZINARIX_SKETCHUP, then the one the user picked, then the newest. */
+  /** The SketchUp Varen uses: ZINARIX_SKETCHUP, then the one the user picked, then the newest. */
   active(): SketchupInstall | null {
     const env = process.env.ZINARIX_SKETCHUP?.trim();
     const all = this.installs();
@@ -238,7 +238,7 @@ export class SketchupService {
       await sleep(700);
     }
     throw new Error(
-      'SketchUp did not answer. Is the Zinarix extension installed (SketchUp panel → Install extension) and enabled in Extension Manager?',
+      'SketchUp did not answer. Is the Varen extension installed (SketchUp panel → Install extension) and enabled in Extension Manager?',
     );
   }
 
@@ -260,12 +260,11 @@ export class SketchupService {
     opts: { signal?: AbortSignal; launch?: boolean; timeoutMs?: number } = {},
   ): Promise<SketchupResult & { shot?: Buffer }> {
     if (!this.alive()) {
-      if (opts.launch === false)
-        throw new Error('SketchUp is not open with the Zinarix extension.');
+      if (opts.launch === false) throw new Error('SketchUp is not open with the Varen extension.');
       const ext = this.extension();
       if (!ext.installed)
         throw new Error(
-          'The Zinarix extension is not installed in SketchUp. Use sketchup_install_extension (or the SketchUp panel) first.',
+          'The Varen extension is not installed in SketchUp. Use sketchup_install_extension (or the SketchUp panel) first.',
         );
       this.launch(job.path);
       await this.waitAlive(opts.signal);

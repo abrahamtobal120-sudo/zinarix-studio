@@ -38,7 +38,7 @@ const es = {
   costAlways: '~{n} tokens en cada mensaje del agente',
   costNone: 'No agrega nada a cada mensaje: solo cuesta cuando lo usas.',
   costAcp:
-    'No agrega nada a los mensajes de Zinarix: es un agente aparte que paga su propio modelo con tu cuenta en su servicio.',
+    'No agrega nada a los mensajes de Varen: es un agente aparte que paga su propio modelo con tu cuenta en su servicio.',
   costPending: 'más las herramientas de {servers} (se miden al conectarse)',
   costOnlyMcp: 'Las herramientas de {servers} en cada mensaje (se miden al conectarse)',
   'part.skills': 'Lista de skills ({name})',
@@ -103,7 +103,7 @@ const en: Record<keyof typeof es, string> = {
   costAlways: '~{n} tokens in every message of the agent',
   costNone: 'It adds nothing to every message: it only costs when you use it.',
   costAcp:
-    "It adds nothing to Zinarix's messages: it is a separate agent that pays for its own model with your account on its service.",
+    "It adds nothing to Varen's messages: it is a separate agent that pays for its own model with your account on its service.",
   costPending: 'plus the tools of {servers} (measured when it connects)',
   costOnlyMcp: 'The tools of {servers} in every message (measured when it connects)',
   'part.skills': 'Skill list ({name})',
@@ -143,8 +143,8 @@ const esFind: Record<ScanCode, string> = {
   inputSecret: 'Pide un dato secreto: {key} (se guarda en el llavero).',
   mcpEnv: 'El servidor MCP «{server}» recibe estas variables: {vars}.',
   acpAgent:
-    '«{name}» es un agente aparte con su propio modelo: lee y escribe el proyecto solo a través de Zinarix (cada cambio y cada comando piden tu permiso), pero lo que lee lo manda a su servicio con tu sesión.',
-  acpInstall: 'Se instala {what} ({how}) en una carpeta de Zinarix, no en tu sistema.',
+    '«{name}» es un agente aparte con su propio modelo: lee y escribe el proyecto solo a través de Varen (cada cambio y cada comando piden tu permiso), pero lo que lee lo manda a su servicio con tu sesión.',
+  acpInstall: 'Se instala {what} ({how}) en una carpeta de Varen, no en tu sistema.',
   hook: 'Hook {event} ({matcher}): corre un comando por su cuenta cuando el agente trabaja: {command}',
   mcpStdio: 'El servidor MCP «{server}» corre: {command}',
   mcpUnpinned:
@@ -185,8 +185,8 @@ const enFind: Record<ScanCode, string> = {
   inputSecret: 'It asks for a secret: {key} (kept in the keychain).',
   mcpEnv: 'The MCP server "{server}" gets these variables: {vars}.',
   acpAgent:
-    '"{name}" is a separate agent with its own model: it reads and writes the project only through Zinarix (every change and command asks for your permission), but what it reads goes to its service with your login.',
-  acpInstall: '{what} ({how}) is installed in a Zinarix folder, not in your system.',
+    '"{name}" is a separate agent with its own model: it reads and writes the project only through Varen (every change and command asks for your permission), but what it reads goes to its service with your login.',
+  acpInstall: '{what} ({how}) is installed in a Varen folder, not in your system.',
   hook: 'Hook {event} ({matcher}): runs a command on its own while the agent works: {command}',
   mcpStdio: 'The MCP server "{server}" runs: {command}',
   mcpUnpinned:

@@ -1,4 +1,4 @@
-# Auditoría de seguridad — Zinarix Studio 0.3.9
+# Auditoría de seguridad — Varen Studio 0.3.9
 
 Fecha: 2026-10-08 · Alcance: `apps/desktop` (main, preload, renderer), `packages/core`, `packages/providers`, `packages/security`, `catalog/`, `scripts/`, `website/install.*`, `.github/workflows/`. Revisión de código y pruebas de concepto locales; no se ejecutó nada contra sistemas de terceros.
 

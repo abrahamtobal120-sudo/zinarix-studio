@@ -40,14 +40,14 @@ const es = {
   loading: 'Leyendo los datos de esta versión…',
   loadFailed: 'No se pudieron leer los datos de esta versión.',
   restartBody:
-    'Zinarix se actualizó mientras estaba abierto y esta parte aún no está activa. Reinícialo para verla; tus chats y archivos se conservan.',
-  restartNow: 'Reiniciar Zinarix',
-  restartManual: 'Cierra Zinarix por completo y vuelve a abrirlo.',
+    'Varen se actualizó mientras estaba abierto y esta parte aún no está activa. Reinícialo para verla; tus chats y archivos se conservan.',
+  restartNow: 'Reiniciar Varen',
+  restartManual: 'Cierra Varen por completo y vuelve a abrirlo.',
   searchKeywords:
     'about acerca de versión version build commit electron chromium node v8 sistema operativo arquitectura copiar detalle',
   searchUpdatesKeywords: 'update updates actualizar actualización actualizaciones nueva versión',
   searchDiagnosticsKeywords: 'diagnostic diagnóstico log registro reporte fallo bug',
-  cmdOpen: 'Acerca de Zinarix Studio',
+  cmdOpen: 'Acerca de Varen Studio',
   showVersion: 'Mostrar la versión en la barra de estado',
   showVersionHint:
     'Al pulsarla se abre esta sección. Un punto indica que no es la versión estable.',
@@ -107,14 +107,14 @@ const en: typeof es = {
   loading: 'Reading the details of this version…',
   loadFailed: 'Could not read the details of this version.',
   restartBody:
-    'Zinarix was updated while it was open and this part is not active yet. Restart it to see it; your chats and files are kept.',
-  restartNow: 'Restart Zinarix',
-  restartManual: 'Close Zinarix completely and open it again.',
+    'Varen was updated while it was open and this part is not active yet. Restart it to see it; your chats and files are kept.',
+  restartNow: 'Restart Varen',
+  restartManual: 'Close Varen completely and open it again.',
   searchKeywords:
     'about acerca de versión version build commit electron chromium node v8 operating system architecture copy details',
   searchUpdatesKeywords: 'update updates actualizar actualización actualizaciones new version',
   searchDiagnosticsKeywords: 'diagnostic diagnóstico log report bug',
-  cmdOpen: 'About Zinarix Studio',
+  cmdOpen: 'About Varen Studio',
   showVersion: 'Show the version in the status bar',
   showVersionHint: 'Clicking it opens this section. A dot means it is not the stable version.',
   statusVersion: 'Version {version}. Open About',

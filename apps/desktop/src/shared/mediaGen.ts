@@ -43,7 +43,7 @@ export interface GenModelView {
   id: string;
   label: string;
   kind: GenKind;
-  /** The provider has a key in Zinarix. */
+  /** The provider has a key in Varen. */
   connected: boolean;
   /** A unit price is published (otherwise the cost shows as unknown). */
   priced: boolean;
@@ -131,7 +131,7 @@ export function genFileName(
 
 /** Problems that make a request impossible, before spending anything (null = fine). */
 export function genRequestIssue(req: GenRequest, model: GenModelView | undefined): string | null {
-  if (!model) return `El modelo ${req.provider}/${req.model} no genera medios en Zinarix.`;
+  if (!model) return `El modelo ${req.provider}/${req.model} no genera medios en Varen.`;
   if (model.kind !== req.kind) return `${model.label} genera ${model.kind}, no ${req.kind}.`;
   if (model.unavailable) return model.unavailable;
   if (!model.connected)

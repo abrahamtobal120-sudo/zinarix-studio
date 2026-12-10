@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The "Z" of the logo, inside the safe zone of an adaptive icon (66 of 108 dp). -->
+<!-- The "V" of the Varen Studio logo, inside the safe zone of an adaptive icon (66 of 108 dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:scaleX="0.2"
-        android:scaleY="0.2"
-        android:translateX="2.8"
-        android:translateY="2.8">
+        android:scaleX="0.1"
+        android:scaleY="0.1"
+        android:translateX="28.24"
+        android:translateY="28.48">
         <path
             android:fillColor="#FFFFFFFF"
-            android:pathData="M150,150h212v40L208,322h154v40H150v-40l154,-132H150z" />
+            android:pathData="M36.6,71.9H163.4L98.6,175.6Z M190.7,71.9H258.4L185,197.2L258.4,317.4L378.6,71.9H478.7L258.4,438.4L114.4,200.8Z" />
     </group>
 </vector>

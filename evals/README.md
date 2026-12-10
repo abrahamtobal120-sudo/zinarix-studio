@@ -1,6 +1,6 @@
 # Banco de tareas del agente
 
-Mide qué tan bien resuelve tareas reales el agente de Zinarix (`omni agent`), con cualquier
+Mide qué tan bien resuelve tareas reales el agente de Varen (`omni agent`), con cualquier
 modelo conectado. Sirve para saber si un cambio en el motor del agente mejora o empeora, y lo
 usan las fases que lo piden (calibrar el modelo «Auto», evaluar un plugin con y sin él).
 
@@ -69,7 +69,7 @@ Acepta las mismas opciones que `run.mjs` y `--lang es|en`. Termina con un veredi
 EMPEORA o IGUAL) y guarda `evals/results/<fecha>-plugin-<nombre>-<modelo>.json`. Ajustes →
 Plugins (botón «Revisión» de cada plugin) da este comando listo para copiar.
 
-El plugin (los mismos formatos que la app: Zinarix, Claude Code, Kiro Power o una carpeta) se
+El plugin (los mismos formatos que la app: Varen, Claude Code, Kiro Power o una carpeta) se
 pone en la copia de cada tarea **antes** de la foto inicial, así que no cuenta como cambio del
 agente (`evals/plugin.mjs`): sus archivos en `__plugin/<nombre>/`, cada skill en
 `.zinarix/skills/__<plugin>-<skill>/` y sus hooks en `.zinarix/settings.json` con

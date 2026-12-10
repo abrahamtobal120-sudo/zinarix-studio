@@ -4,7 +4,7 @@
   "id": "barrido-suave",
   "name": "Barrido suave",
   "description": "Se descubre de izquierda a derecha mientras aparece y se desliza un poco.",
-  "author": "Zinarix Studio",
+  "author": "Varen Studio",
   "ease": "smooth",
   "channels": {
     "reveal": [

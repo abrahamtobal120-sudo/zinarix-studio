@@ -1,6 +1,6 @@
-# Sistema de diseño de Zinarix Studio
+# Sistema de diseño de Varen Studio
 
-Esta guía explica con qué piezas se dibuja la interfaz de Zinarix: los tokens (los valores con nombre), los componentes de `ui/`, los tres estados de un panel, el movimiento, las capas de CSS y cómo se añade un tema.
+Esta guía explica con qué piezas se dibuja la interfaz de Varen: los tokens (los valores con nombre), los componentes de `ui/`, los tres estados de un panel, el movimiento, las capas de CSS y cómo se añade un tema.
 
 Todo sale del código. Las rutas son relativas a `apps/desktop/` salvo que digan otra cosa.
 

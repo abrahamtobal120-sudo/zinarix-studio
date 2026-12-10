@@ -1,4 +1,4 @@
-# Probar Zinarix con hardware de verdad
+# Probar Varen con hardware de verdad
 
 Esta guía es para comprobar, con un dispositivo real conectado, lo que hacen el panel
 **Más → Hardware** (Arduino / PlatformIO), el panel **Más → Celular** (Android) y las
@@ -32,7 +32,7 @@ celulares o emuladores ve. No cambia nada.
 
 **Necesitas**
 
-- PlatformIO Core (`pip install platformio`, o la extensión de VS Code; Zinarix usa
+- PlatformIO Core (`pip install platformio`, o la extensión de VS Code; Varen usa
   `~/.platformio/penv`).
 - Un cable USB **de datos** (muchos cables de carga no sirven).
 - El driver del chip USB si tu placa es un clon: **CH340** o **CP210x** (Windows y macOS).
@@ -88,7 +88,7 @@ copiado a tu carpeta):
 
 **Necesitas**
 
-- Las **Platform-Tools** del Android SDK (`adb`). Zinarix las busca en `ANDROID_HOME`,
+- Las **Platform-Tools** del Android SDK (`adb`). Varen las busca en `ANDROID_HOME`,
   `ANDROID_SDK_ROOT` o el lugar donde las deja Android Studio, y si no, en el PATH.
 - En el celular: **Opciones de desarrollador → Depuración USB** activada, y aceptar el aviso
   "¿Permitir depuración USB?" la primera vez.
@@ -104,7 +104,7 @@ node apps/desktop/scripts/hw-check.mjs --android R58N12ABCDE --apk mi-app.apk --
 ```
 
 - `auto` usa el primer dispositivo listo; o pon su número de serie (paso 0).
-- `--apk` / `--pkg`: una app para instalar, abrir y cerrar. Sin `--apk` usa la de Zinarix
+- `--apk` / `--pkg`: una app para instalar, abrir y cerrar. Sin `--apk` usa la de Varen
   Remote si está compilada (`apps/remote-android`); si no hay ninguna, se salta ese paso.
 - **La app de prueba solo se desinstala al final si no estaba instalada antes.** Si ya era
   tuya, no se toca.

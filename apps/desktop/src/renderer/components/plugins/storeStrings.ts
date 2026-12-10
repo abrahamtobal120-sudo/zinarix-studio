@@ -3,7 +3,7 @@ import { lang } from '../../i18n';
 /** Strings of the plugin store (4.3b). */
 const es = {
   title: 'Tienda de plugins',
-  hint: 'Servidores MCP, skills, plugins y agentes externos (ACP) revisados para Zinarix. El catálogo viene firmado: Zinarix no usa uno que no pase la firma.',
+  hint: 'Servidores MCP, skills, plugins y agentes externos (ACP) revisados para Varen. El catálogo viene firmado: Varen no usa uno que no pase la firma.',
   search: 'Buscar en la tienda',
   searchPh: 'Buscar: github, pagos, docs…',
   filter: 'Mostrar',
@@ -67,7 +67,7 @@ const es = {
 
 const en: Record<keyof typeof es, string> = {
   title: 'Plugin store',
-  hint: 'MCP servers, skills, plugins and external agents (ACP) reviewed for Zinarix. The catalog is signed: Zinarix does not use one that fails the signature.',
+  hint: 'MCP servers, skills, plugins and external agents (ACP) reviewed for Varen. The catalog is signed: Varen does not use one that fails the signature.',
   search: 'Search the store',
   searchPh: 'Search: github, payments, docs…',
   filter: 'Show',

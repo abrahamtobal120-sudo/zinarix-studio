@@ -1,4 +1,4 @@
-/* Zinarix UI — design tokens (Phase 16).
+/* Varen UI — design tokens (Phase 16).
  *
  * The one place for spacing, type, radii, elevation, motion, layers and the few fixed colors.
  * Theme colors (--bg, --fg, --accent… the 25 variables of themes.ts): the Dark and Light themes
@@ -236,6 +236,7 @@
     --leading-tight: 1.25;
     --leading-normal: 1.45;
     --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Inter, sans-serif;
+    --start-blue: #2475ea;
     --font-mono:
       ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 

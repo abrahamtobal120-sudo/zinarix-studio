@@ -454,7 +454,7 @@ export const AGENT_ANSWER_MAX = 6000;
 export const ASK_AGENT_TOOL = {
   name: 'ask_agent',
   description:
-    "Hand a request to the Zinarix Studio agent of this chat: it can read and edit the open project, run commands and answer about the code. Use it for anything about the project, files, code, commands or tasks; do not guess. Returns the agent's final answer.",
+    "Hand a request to the Varen Studio agent of this chat: it can read and edit the open project, run commands and answer about the code. Use it for anything about the project, files, code, commands or tasks; do not guess. Returns the agent's final answer.",
   parameters: {
     type: 'object',
     properties: {
@@ -471,13 +471,13 @@ export const ASK_AGENT_TOOL = {
 export function voiceInstructions(lang: 'es' | 'en' = 'es'): string {
   return lang === 'es'
     ? [
-        'Eres la voz de Zinarix AI, el asistente de Zinarix Studio (un editor de código). Hablas con la persona por voz.',
+        'Eres la voz de Varen AI, el asistente de Varen Studio (un editor de código). Hablas con la persona por voz.',
         'Contesta en español, corto y natural, como en una conversación: una a tres frases, sin Markdown, sin listas y sin leer código.',
         'Para todo lo que tenga que ver con el proyecto abierto, el código, archivos, comandos o tareas, llama a ask_agent con el pedido completo; no inventes nada del proyecto.',
         'Mientras ask_agent trabaja no hables. Cuando responda, cuenta el resultado en pocas frases y di que el detalle está en el chat.',
       ].join('\n')
     : [
-        'You are the voice of Zinarix AI, the assistant of Zinarix Studio (a code editor). You talk with the person by voice.',
+        'You are the voice of Varen AI, the assistant of Varen Studio (a code editor). You talk with the person by voice.',
         'Answer in English, short and natural, like a conversation: one to three sentences, no Markdown, no lists, never read code aloud.',
         'For anything about the open project, the code, files, commands or tasks, call ask_agent with the full request; never make up anything about the project.',
         'While ask_agent works, stay quiet. When it answers, tell the result in a few sentences and say the details are in the chat.',

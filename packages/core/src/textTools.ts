@@ -8,7 +8,7 @@ import type { ChatMessage, ToolCall, ToolDefinition } from '@omni/shared';
  *   {"name": "browser_open", "arguments": {"url": "https://example.com"}}
  *   </tool_call>
  *
- * in its answer, Zinarix runs the tool (with the same approvals as always) and sends the
+ * in its answer, Varen runs the tool (with the same approvals as always) and sends the
  * result back as a <tool_results> message. The format is the one most open models are
  * trained on (Hermes / Qwen), so even small local models follow it.
  */
@@ -33,7 +33,7 @@ function signature(t: ToolDefinition): string {
 /** Instructions appended to the system prompt (API models) or the user message (CLI agents). */
 export function protocolBlock(tools: ToolDefinition[], cli: boolean): string {
   const intro = cli
-    ? 'Zinarix Studio (the app running you) gives you extra tools besides your own: a real web browser the user watches (you can open pages, read them, click and type), and other AI models you can ask for help. Keep using your own tools for files and commands; use these for the browser and for delegating.'
+    ? 'Varen Studio (the app running you) gives you extra tools besides your own: a real web browser the user watches (you can open pages, read them, click and type), and other AI models you can ask for help. Keep using your own tools for files and commands; use these for the browser and for delegating.'
     : 'You can use tools.';
   const list = tools.map((t) => `- ${signature(t)}: ${t.description}`).join('\n');
   return (
@@ -41,7 +41,7 @@ export function protocolBlock(tools: ToolDefinition[], cli: boolean): string {
     'To call a tool, write exactly this block (valid JSON inside) and then STOP writing until the result arrives:\n' +
     `${OPEN}\n{"name": "TOOL_NAME", "arguments": {"arg": "value"}}\n${CLOSE}\n` +
     'You may write several blocks in a row for independent calls. Never invent a tool result: ' +
-    'Zinarix runs the tool (the user approves actions) and replies with a <tool_results> message. ' +
+    'Varen runs the tool (the user approves actions) and replies with a <tool_results> message. ' +
     'When the task is done, answer normally, with no tool_call block.\n' +
     `Available tools:\n${list}\n</zinarix-tools>`
   );

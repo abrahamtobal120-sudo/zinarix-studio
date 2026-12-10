@@ -58,7 +58,7 @@ export function parseSpecText(text: string, name: string): Json {
   if (!t.startsWith('{')) {
     throw new Error(
       /\.ya?ml$/i.test(name) || /^(openapi|swagger)\s*:/m.test(t)
-        ? `${name} está en YAML y Zinarix solo lee especificaciones OpenAPI en JSON. Conviértela a JSON (p. ej. pide al servidor /openapi.json, o en el proyecto: npx -y js-yaml ${name} > openapi.json) y vuelve a cargarla.`
+        ? `${name} está en YAML y Varen solo lee especificaciones OpenAPI en JSON. Conviértela a JSON (p. ej. pide al servidor /openapi.json, o en el proyecto: npx -y js-yaml ${name} > openapi.json) y vuelve a cargarla.`
         : `${name} no es un documento OpenAPI en JSON.`,
     );
   }

@@ -6,6 +6,6 @@ Lo que ya existe y no vive aquí:
 
 - **Cuentas y licencias:** las funciones de `website/api/` (Vercel) con la base de datos de Supabase.
 - **Control desde el teléfono:** el servidor local que levanta la app de escritorio (`apps/desktop/src/main/phone/`).
-- **Zinarix como servidor MCP:** `omni mcp` en la CLI (servidor MCP por stdio).
+- **Varen como servidor MCP:** `omni mcp` en la CLI (servidor MCP por stdio).
 
 El núcleo de IA está en `packages/core`; cuando este servidor exista, solo debe consumirlo.

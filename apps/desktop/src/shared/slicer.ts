@@ -1,6 +1,6 @@
 /**
  * Fase 7 (mejora): slicing a model to G-code with PrusaSlicer / SuperSlicer (their command
- * line). Zinarix writes the settings to a temporary .ini (simple choices: printer, material,
+ * line). Varen writes the settings to a temporary .ini (simple choices: printer, material,
  * layer height, infill, supports, brim); a profile exported from PrusaSlicer can go first, so
  * a tuned printer keeps its own settings and only the simple choices change.
  */

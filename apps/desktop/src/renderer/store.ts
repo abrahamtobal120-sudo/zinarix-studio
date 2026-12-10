@@ -1173,7 +1173,7 @@ let syncing: Promise<void> = Promise.resolve();
  * The folder changed on disk (git checkout, a formatter, another program): open text tabs
  * follow it. A tab without unsaved changes takes the new text (undo brings the old one
  * back); one with unsaved changes is left alone and the user is told, once per minute at
- * most. Zinarix's own saves are told apart by the fingerprint of what it last wrote, so
+ * most. Varen's own saves are told apart by the fingerprint of what it last wrote, so
  * typing right after a save does not raise the notice. `paths` limits the check to the
  * files that changed; without it every open tab is checked.
  */

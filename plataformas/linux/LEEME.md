@@ -1,10 +1,10 @@
-# Zinarix Studio para Linux
+# Varen Studio para Linux
 
 La app de escritorio completa para Linux. **Ya está lista**: se compila sola en cada versión y la firma (minisign) ya tiene sus secretos puestos. En Linux no hay que comprar ningún certificado.
 
 - **Funciona en:** Linux de 64 bits (x86_64)
 - **Archivos que salen:**
-  - `Zinarix-Studio-<versión>-x86_64.AppImage` (cualquier distribución)
+  - `Varen-Studio-<versión>-x86_64.AppImage` (cualquier distribución)
   - `zinarix-studio_<versión>_amd64.deb` (Ubuntu, Debian, Mint)
   - `zinarix-studio-<versión>-x64.pacman` (Arch, Manjaro)
 - **Código:** [`apps/desktop`](../../apps/desktop) (el mismo de Windows y Mac; no se tocó)
@@ -76,11 +76,11 @@ curl -fsSL https://zinarix-studio.vercel.app/install.sh | sh
 
 O descargando el archivo desde Releases:
 
-| Sistema              | Comando                                                             |
-| -------------------- | ------------------------------------------------------------------- |
-| Ubuntu, Debian, Mint | `sudo apt install ./zinarix-studio_<versión>_amd64.deb`             |
-| Arch, Manjaro        | `sudo pacman -U zinarix-studio-<versión>-x64.pacman`                |
-| Cualquier otro       | `chmod +x Zinarix-Studio-*.AppImage && ./Zinarix-Studio-*.AppImage` |
+| Sistema              | Comando                                                         |
+| -------------------- | --------------------------------------------------------------- |
+| Ubuntu, Debian, Mint | `sudo apt install ./zinarix-studio_<versión>_amd64.deb`         |
+| Arch, Manjaro        | `sudo pacman -U zinarix-studio-<versión>-x64.pacman`            |
+| Cualquier otro       | `chmod +x Varen-Studio-*.AppImage && ./Varen-Studio-*.AppImage` |
 
 ### Paso 5. Comprobar una descarga a mano (opcional)
 
@@ -104,7 +104,7 @@ Los paquetes quedan en `apps/desktop/release`.
 
 ## Tiendas de Linux (opcional, todavía no preparado)
 
-Flathub, Snap Store y AUR son gratis, pero cada una pide su propio empaquetado y no están hechas. Las tres tienen el mismo problema que la Mac App Store en menor grado: Flatpak y Snap aíslan la app, y Zinarix necesita terminal y acceso a tus carpetas. La más sencilla sería **AUR** (un archivo `PKGBUILD` que baja el `.pacman` de Releases).
+Flathub, Snap Store y AUR son gratis, pero cada una pide su propio empaquetado y no están hechas. Las tres tienen el mismo problema que la Mac App Store en menor grado: Flatpak y Snap aíslan la app, y Varen necesita terminal y acceso a tus carpetas. La más sencilla sería **AUR** (un archivo `PKGBUILD` que baja el `.pacman` de Releases).
 
 ## Problemas comunes
 

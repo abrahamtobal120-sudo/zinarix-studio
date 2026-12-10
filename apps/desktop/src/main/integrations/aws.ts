@@ -15,7 +15,7 @@ import {
 import type { OptionalModule } from './optional.js';
 
 /**
- * AWS through the user's own `aws` CLI and profile (Zinarix keeps no AWS keys): S3 buckets
+ * AWS through the user's own `aws` CLI and profile (Varen keeps no AWS keys): S3 buckets
  * and objects, Lambda functions, CloudWatch Logs and ECS services. Uploading to S3 and
  * invoking a Lambda are approved by the user every time.
  */

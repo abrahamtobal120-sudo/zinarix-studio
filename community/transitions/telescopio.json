@@ -4,7 +4,7 @@
   "id": "telescopio",
   "name": "Telescopio",
   "description": "Sale desde el fondo, pequeño y abajo, hasta llenar la pantalla.",
-  "author": "Zinarix Studio",
+  "author": "Varen Studio",
   "ease": "smooth",
   "channels": {
     "alpha": [

@@ -6804,7 +6804,7 @@
       },
       "status": "active",
       "verifiedAt": "2026-11-19",
-      "notes": "Runs the local `claude` CLI (claude -p --output-format stream-json) with the user's Claude subscription or key. Its own tools act on the open folder; Zinarix shows them as activity."
+      "notes": "Runs the local `claude` CLI (claude -p --output-format stream-json) with the user's Claude subscription or key. Its own tools act on the open folder; Varen shows them as activity."
     },
     {
       "id": "codex-cli",

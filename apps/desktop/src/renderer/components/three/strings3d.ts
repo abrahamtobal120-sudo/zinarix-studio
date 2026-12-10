@@ -2,10 +2,10 @@ import { lang } from '../../i18n';
 
 /** Strings of the 3D editor (Fase 14). */
 const es = {
-  title: 'Zinarix 3D',
-  tagline: 'Crea en 3D con Zinarix',
+  title: 'Varen 3D',
+  tagline: 'Crea en 3D con Varen',
   tab: '3D',
-  open: 'Abrir Zinarix 3D',
+  open: 'Abrir Varen 3D',
   close: 'Cerrar',
   newScene: 'Nueva escena',
   openFile: 'Abrir…',
@@ -70,24 +70,24 @@ const es = {
   pickBlender: 'Elegir el motor Pro (blender.exe)…',
   openPro: 'Modo Pro',
   openProHint:
-    'Abre Zinarix 3D Pro con la IA integrada: pídele cosas en la barra lateral (tecla N → Zinarix)',
-  openProStarted: 'Abriendo Zinarix 3D Pro… puede tardar unos segundos.',
+    'Abre Varen 3D Pro con la IA integrada: pídele cosas en la barra lateral (tecla N → Varen)',
+  openProStarted: 'Abriendo Varen 3D Pro… puede tardar unos segundos.',
   openProLaunching: 'Abriendo…',
   proNeedsBlender:
-    'Zinarix 3D Pro funciona con Blender, un programa gratuito. Descárgalo o, si ya lo tienes, dinos dónde está.',
+    'Varen 3D Pro funciona con Blender, un programa gratuito. Descárgalo o, si ya lo tienes, dinos dónde está.',
   proOldBlender:
-    'Tienes Blender {v}, pero Zinarix 3D Pro necesita la versión 4.2 o más nueva. Descarga la última versión (es gratis).',
+    'Tienes Blender {v}, pero Varen 3D Pro necesita la versión 4.2 o más nueva. Descarga la última versión (es gratis).',
   proDownload: 'Descargar Blender (gratis)',
   proPick: 'Ya lo tengo: elegir blender.exe…',
   proNotFound: 'Todavía no encuentro Blender en este equipo.',
-  proNoTemplate: 'Falta una parte de Zinarix 3D Pro. Reinstala Zinarix Studio para repararlo.',
-  proFailed: 'No se pudo abrir Zinarix 3D Pro: {msg}',
+  proNoTemplate: 'Falta una parte de Varen 3D Pro. Reinstala Varen Studio para repararlo.',
+  proFailed: 'No se pudo abrir Varen 3D Pro: {msg}',
   notBlender: 'Ese archivo no sirve como motor Pro: hace falta Blender 3.6 o más nuevo.',
   bridge: 'Puente',
   bridgeHint:
-    'Puente permanente: deja abierta la conexión con tus modelos de Zinarix para que cualquier Blender con el complemento Zinarix AI, o una app web, la use aunque no la abras desde aquí. Se abre también al iniciar la app.',
+    'Puente permanente: deja abierta la conexión con tus modelos de Varen para que cualquier Blender con el complemento Varen AI, o una app web, la use aunque no la abras desde aquí. Se abre también al iniciar la app.',
   bridgeOn:
-    'Puente permanente abierto: cualquier Blender con el complemento Zinarix AI ya puede usar tus modelos.',
+    'Puente permanente abierto: cualquier Blender con el complemento Varen AI ya puede usar tus modelos.',
   bridgeOff: 'Puente permanente cerrado. El token anterior ya no sirve.',
   bridgeFailed: 'No se pudo abrir el puente: {msg}',
   bridgeOpen: 'Abrir puente permanente',
@@ -165,9 +165,9 @@ const es = {
   render: 'Renderizar',
   renderTitle: 'Renderizar a video',
   engine: 'Motor',
-  e_viewer: 'Zinarix · Rápido',
-  e_eevee: 'Zinarix Pro · Calidad',
-  e_cycles: 'Zinarix Pro · Realista (trazado de rayos)',
+  e_viewer: 'Varen · Rápido',
+  e_eevee: 'Varen Pro · Calidad',
+  e_cycles: 'Varen Pro · Realista (trazado de rayos)',
   noBlender:
     'El motor Pro no está listo: usa Blender 3.6 o más nuevo (gratis, de blender.org). Instálalo y pulsa «Buscar otra vez».',
   findAgain: 'Buscar otra vez',
@@ -216,10 +216,10 @@ const es = {
 };
 
 const en: Record<keyof typeof es, string> = {
-  title: 'Zinarix 3D',
-  tagline: 'Create in 3D with Zinarix',
+  title: 'Varen 3D',
+  tagline: 'Create in 3D with Varen',
   tab: '3D',
-  open: 'Open Zinarix 3D',
+  open: 'Open Varen 3D',
   close: 'Close',
   newScene: 'New scene',
   openFile: 'Open…',
@@ -284,24 +284,23 @@ const en: Record<keyof typeof es, string> = {
   pickBlender: 'Choose the Pro engine (blender.exe)…',
   openPro: 'Pro Mode',
   openProHint:
-    'Opens Zinarix 3D Pro with the built-in AI: ask it for things in the sidebar (N key → Zinarix)',
-  openProStarted: 'Opening Zinarix 3D Pro… this can take a few seconds.',
+    'Opens Varen 3D Pro with the built-in AI: ask it for things in the sidebar (N key → Varen)',
+  openProStarted: 'Opening Varen 3D Pro… this can take a few seconds.',
   openProLaunching: 'Opening…',
   proNeedsBlender:
-    'Zinarix 3D Pro runs on Blender, a free program. Download it or, if you already have it, show us where it is.',
+    'Varen 3D Pro runs on Blender, a free program. Download it or, if you already have it, show us where it is.',
   proOldBlender:
-    'You have Blender {v}, but Zinarix 3D Pro needs version 4.2 or newer. Download the latest version (it’s free).',
+    'You have Blender {v}, but Varen 3D Pro needs version 4.2 or newer. Download the latest version (it’s free).',
   proDownload: 'Download Blender (free)',
   proPick: 'I already have it: choose blender.exe…',
   proNotFound: 'Still can’t find Blender on this computer.',
-  proNoTemplate: 'Part of Zinarix 3D Pro is missing. Reinstall Zinarix Studio to repair it.',
-  proFailed: 'Couldn’t open Zinarix 3D Pro: {msg}',
+  proNoTemplate: 'Part of Varen 3D Pro is missing. Reinstall Varen Studio to repair it.',
+  proFailed: 'Couldn’t open Varen 3D Pro: {msg}',
   notBlender: 'That file can’t be the Pro engine: it needs Blender 3.6 or newer.',
   bridge: 'Bridge',
   bridgeHint:
-    'Permanent bridge: keeps the connection to your Zinarix models open so any Blender with the Zinarix AI add-on, or a web app, can use it even if you don’t open it from here. It also opens when the app starts.',
-  bridgeOn:
-    'Permanent bridge open: any Blender with the Zinarix AI add-on can now use your models.',
+    'Permanent bridge: keeps the connection to your Varen models open so any Blender with the Varen AI add-on, or a web app, can use it even if you don’t open it from here. It also opens when the app starts.',
+  bridgeOn: 'Permanent bridge open: any Blender with the Varen AI add-on can now use your models.',
   bridgeOff: 'Permanent bridge closed. The previous token no longer works.',
   bridgeFailed: 'Could not open the bridge: {msg}',
   bridgeOpen: 'Open permanent bridge',
@@ -381,9 +380,9 @@ const en: Record<keyof typeof es, string> = {
   render: 'Render',
   renderTitle: 'Render to video',
   engine: 'Engine',
-  e_viewer: 'Zinarix · Fast',
-  e_eevee: 'Zinarix Pro · Quality',
-  e_cycles: 'Zinarix Pro · Realistic (ray tracing)',
+  e_viewer: 'Varen · Fast',
+  e_eevee: 'Varen Pro · Quality',
+  e_cycles: 'Varen Pro · Realistic (ray tracing)',
   noBlender:
     'The Pro engine isn’t ready: it uses Blender 3.6 or newer (free, from blender.org). Install it and press “Look again”.',
   findAgain: 'Look again',

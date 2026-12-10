@@ -96,7 +96,7 @@ export function srViaUtility(script: string, fork: ForkUtility): SrRunner {
       let child: ReturnType<ForkUtility>;
       try {
         child = fork(script, [], {
-          serviceName: 'Zinarix upscale',
+          serviceName: 'Varen upscale',
           stdio: ['ignore', 'ignore', 'pipe'],
           env,
         });

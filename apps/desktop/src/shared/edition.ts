@@ -2,7 +2,7 @@ import type { PaidPlan, PlanFeatures } from './plans.js';
 import { AI_FEATURES, PRO_AI_FEATURES, PRO_FEATURES } from './plans.js';
 
 /**
- * Editions: one installable app per plan. `standard` is "Zinarix Studio", the free download
+ * Editions: one installable app per plan. `standard` is "Varen Studio", the free download
  * that any key unlocks; `pro`, `ai` and `proai` are their own apps (own name, installer and
  * update channel), built with ZINARIX_EDITION (scripts/build-editions.mjs). An edition never
  * grants more than its plan, and its paid features still need that plan's key.
@@ -13,6 +13,12 @@ export interface Edition {
   id: EditionId;
   /** Window and menu name. */
   productName: string;
+  /**
+   * Folder of the user's data (settings, chats, keys) inside the system's app-data folder. It
+   * keeps the name from before Zinarix Studio became Varen Studio (0.8.0), so an update finds
+   * everything where it was.
+   */
+  dataName: string;
   /** Installer and package names (no spaces). */
   slug: string;
   appId: string;
@@ -27,16 +33,18 @@ export interface Edition {
 export const EDITIONS: Record<EditionId, Edition> = {
   standard: {
     id: 'standard',
-    productName: 'Zinarix Studio',
-    slug: 'zinarix-studio',
+    productName: 'Varen Studio',
+    dataName: 'Zinarix Studio',
+    slug: 'varen-studio',
     appId: 'dev.zinarix.studio',
     channel: 'latest',
     plans: ['free', 'pro', 'ai', 'proai'],
   },
   pro: {
     id: 'pro',
-    productName: 'Zinarix Studio Pro',
-    slug: 'zinarix-studio-pro',
+    productName: 'Varen Studio Pro',
+    dataName: 'Zinarix Studio Pro',
+    slug: 'varen-studio-pro',
     appId: 'dev.zinarix.studio.pro',
     channel: 'pro',
     ceiling: PRO_FEATURES,
@@ -44,8 +52,9 @@ export const EDITIONS: Record<EditionId, Edition> = {
   },
   ai: {
     id: 'ai',
-    productName: 'Zinarix Studio AI',
-    slug: 'zinarix-studio-ai',
+    productName: 'Varen Studio AI',
+    dataName: 'Zinarix Studio AI',
+    slug: 'varen-studio-ai',
     appId: 'dev.zinarix.studio.ai',
     channel: 'ai',
     ceiling: AI_FEATURES,
@@ -53,8 +62,9 @@ export const EDITIONS: Record<EditionId, Edition> = {
   },
   proai: {
     id: 'proai',
-    productName: 'Zinarix Studio Pro + AI',
-    slug: 'zinarix-studio-proai',
+    productName: 'Varen Studio Pro + AI',
+    dataName: 'Zinarix Studio Pro + AI',
+    slug: 'varen-studio-proai',
     appId: 'dev.zinarix.studio.proai',
     channel: 'proai',
     ceiling: PRO_AI_FEATURES,

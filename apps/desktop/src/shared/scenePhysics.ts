@@ -1,5 +1,5 @@
 /**
- * "Simular física" of the 3D studio: runs Zinarix Física (physics3d.ts) on the scene and bakes
+ * "Simular física" of the 3D studio: runs Varen Física (physics3d.ts) on the scene and bakes
  * the motion into position / rotation keyframes, so the result plays in the editor, renders
  * with the viewer or Blender and can be edited (or undone) like any animation.
  *

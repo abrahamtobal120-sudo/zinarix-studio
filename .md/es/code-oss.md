@@ -15,7 +15,7 @@ pnpm code:status
 
 La preparacion extrae `~/Downloads/vscode-main.zip` si falta la fuente y aplica `config/code-oss/product.json` conservando los demas campos originales, las licencias y los avisos de Microsoft. Para otro ZIP usa `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/code-oss.ps1 prepare -Archive C:\ruta\vscode-main.zip`. El ZIP debe contener la carpeta `vscode-main`.
 
-La fuente descargada no se incluye en Git ni se agrega al workspace pnpm de Zinarix. Para reproducir exactamente esta base, conserva el ZIP original: una descarga futura de `main` puede contener otra version. La personalizacion y los comandos si quedan versionados.
+La fuente descargada no se incluye en Git ni se agrega al workspace pnpm de Varen. Para reproducir exactamente esta base, conserva el ZIP original: una descarga futura de `main` puede contener otra version. La personalizacion y los comandos si quedan versionados.
 
 ## Compilar y abrir
 
@@ -37,9 +37,9 @@ El siguiente trabajo es conectar `packages/providers`, `packages/core` y `packag
 
 ## Plan de migracion por etapas
 
-Objetivo: usar Code - OSS como base del IDE y conservar las funciones propias de Zinarix: proveedores de IA, agentes, navegador e integraciones. Este plan documenta trabajo pendiente; no implica que esas funciones ya esten conectadas.
+Objetivo: usar Code - OSS como base del IDE y conservar las funciones propias de Varen: proveedores de IA, agentes, navegador e integraciones. Este plan documenta trabajo pendiente; no implica que esas funciones ya esten conectadas.
 
-1. **Base experimental.** Preparar, compilar y abrir la variante separada con la identidad de Zinarix. Registrar la revision exacta del upstream y los requisitos de compilacion para poder reproducirla.
+1. **Base experimental.** Preparar, compilar y abrir la variante separada con la identidad de Varen. Registrar la revision exacta del upstream y los requisitos de compilacion para poder reproducirla.
 2. **Nucleo reutilizable.** Adaptar `packages/providers`, `packages/core` y `packages/security`. Evaluar primero una extension para integrar modelos, chat y herramientas; reservar los cambios al workbench para funciones que realmente los necesiten.
 3. **Flujo completo del agente.** Abrir un proyecto, elegir un modelo, conversar, proponer una edicion, mostrar diferencias, solicitar aprobacion, aplicar o revertir cambios y utilizar la terminal. Comprobar que se conservan los controles de permisos y el manejo seguro de credenciales.
 4. **Funciones propias.** Incorporar navegador, integraciones, consumo de creditos y las demas funciones del escritorio. Registrar cuales estan listas y cuales siguen pendientes antes de ofrecer la nueva variante como reemplazo.
@@ -48,9 +48,9 @@ Objetivo: usar Code - OSS como base del IDE y conservar las funciones propias de
 ### Criterios para adoptar la nueva base
 
 - El flujo de proyecto, chat, aprobacion, edicion y terminal funciona de principio a fin.
-- Las funciones migradas mantienen las aprobaciones y protecciones de credenciales de Zinarix.
+- Las funciones migradas mantienen las aprobaciones y protecciones de credenciales de Varen.
 - Las extensiones necesarias se prueban con una fuente de distribucion y licencias compatibles; no se presupone acceso al Marketplace de Microsoft.
 - La identidad visual, los iconos, las licencias y los avisos estan revisados antes de distribuir instaladores.
-- Existe un procedimiento reproducible para incorporar actualizaciones de Code - OSS y comprobar que las funciones de Zinarix siguen funcionando.
+- Existe un procedimiento reproducible para incorporar actualizaciones de Code - OSS y comprobar que las funciones de Varen siguen funcionando.
 
 Referencias del proyecto upstream: [codigo fuente de VS Code](https://github.com/microsoft/vscode) y [preguntas frecuentes de VS Code](https://code.visualstudio.com/docs/supporting/faq).

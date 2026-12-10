@@ -48,7 +48,7 @@ const L = {
   es: {
     index: 'Wiki del proyecto',
     indexIntro:
-      'Páginas escritas por Zinarix Studio a partir del mapa del proyecto: una por módulo (carpeta). Se actualizan solas cuando cambian los archivos.',
+      'Páginas escritas por Varen Studio a partir del mapa del proyecto: una por módulo (carpeta). Se actualizan solas cuando cambian los archivos.',
     entries: 'Puntos de entrada',
     flows: 'Flujos principales',
     modules: 'Módulos',
@@ -66,13 +66,13 @@ const L = {
     kind: { code: 'código', test: 'pruebas', script: 'scripts' },
     written: (model: string, date: string) => `Descripción escrita por ${model} el ${date}.`,
     notes:
-      '## Notas\n\n_Lo que escribas debajo de la línea de notas se conserva cuando Zinarix actualiza la página._',
+      '## Notas\n\n_Lo que escribas debajo de la línea de notas se conserva cuando Varen actualiza la página._',
     lang: 'español',
   },
   en: {
     index: 'Project wiki',
     indexIntro:
-      'Pages written by Zinarix Studio from the project map: one per module (folder). They update on their own when the files change.',
+      'Pages written by Varen Studio from the project map: one per module (folder). They update on their own when the files change.',
     entries: 'Entry points',
     flows: 'Main flows',
     modules: 'Modules',
@@ -89,8 +89,7 @@ const L = {
     test: '_Test module: the AI does not describe tests._',
     kind: { code: 'code', test: 'tests', script: 'scripts' },
     written: (model: string, date: string) => `Description written by ${model} on ${date}.`,
-    notes:
-      '## Notes\n\n_What you write under the notes line is kept when Zinarix updates the page._',
+    notes: '## Notes\n\n_What you write under the notes line is kept when Varen updates the page._',
     lang: 'English',
   },
 } as const;

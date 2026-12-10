@@ -1,5 +1,5 @@
 /**
- * 4.2b: Zinarix as an MCP server over local HTTP with a token (MCP "Streamable HTTP").
+ * 4.2b: Varen as an MCP server over local HTTP with a token (MCP "Streamable HTTP").
  *
  * The same tools and approvals as `omni mcp` (4.2a, mcpServe.ts), but for agents that speak
  * MCP over HTTP: `http://127.0.0.1:<port>/mcp` with `Authorization: Bearer <token>`.
@@ -338,11 +338,11 @@ export class McpHttpServer {
         result: {
           protocolVersion: s.protocol,
           capabilities: { tools: { listChanged: true } },
-          serverInfo: { name: 'zinarix-studio', title: 'Zinarix Studio', version: this.o.version },
+          serverInfo: { name: 'zinarix-studio', title: 'Varen Studio', version: this.o.version },
           instructions:
             this.o.lang === 'en'
-              ? 'Zinarix Studio tools, run by the app open on this PC. Actions that change something are approved by the user in Zinarix (Agents board); if one is denied, do not retry it.'
-              : 'Herramientas de Zinarix Studio, que corren en la app abierta en esta PC. Las acciones que cambian algo las aprueba el usuario en Zinarix (tablero Agentes); si te las rechaza, no insistas.',
+              ? 'Varen Studio tools, run by the app open on this PC. Actions that change something are approved by the user in Varen (Agents board); if one is denied, do not retry it.'
+              : 'Herramientas de Varen Studio, que corren en la app abierta en esta PC. Las acciones que cambian algo las aprueba el usuario en Varen (tablero Agentes); si te las rechaza, no insistas.',
         },
       });
     }
@@ -418,8 +418,8 @@ export class McpHttpServer {
               progress: ++n,
               message:
                 this.o.lang === 'en'
-                  ? 'Running in Zinarix Studio (it may be waiting for the user’s approval)'
-                  : 'Corriendo en Zinarix Studio (puede estar esperando la aprobación del usuario)',
+                  ? 'Running in Varen Studio (it may be waiting for the user’s approval)'
+                  : 'Corriendo en Varen Studio (puede estar esperando la aprobación del usuario)',
             },
           });
         else res.write(': waiting\n\n');

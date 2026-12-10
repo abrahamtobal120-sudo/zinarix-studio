@@ -5,7 +5,7 @@ import { LOGO_SVG } from '../zinarixLogo.js';
 
 /**
  * "Controlar la compu" (full computer control) for one chat run: the first time the AI acts
- * on the screen, the Zinarix window gets out of the way (minimized, so the AI sees the
+ * on the screen, the Varen window gets out of the way (minimized, so the AI sees the
  * desktop and the user's programs) and a small always-on-top bar shows what the AI is doing
  * with Pause, Show chat and Stop. The window comes back when the AI needs the user (an
  * approval, a question) and when the run ends.
@@ -174,7 +174,7 @@ button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 #stop{background:var(--danger);border-color:var(--danger);color:var(--bg);font-weight:600}
 #stop:hover{background:color-mix(in srgb,var(--danger) 88%,var(--fg))}
 kbd{font:inherit;font-size:11px;font-weight:400;padding:1px 4px;border-radius:4px;border:1px solid currentColor}
-/* Reduced motion (the system's or Zinarix's): fades only, and the dot stops beating. */
+/* Reduced motion (the system's or Varen's): fades only, and the dot stops beating. */
 html.rm .dot{animation:none}
 @media (prefers-reduced-motion:reduce){:root{--dy:0px;--hs:1}.dot{animation:none}}
 </style></head><body><div class="bar" role="group" aria-label="${esc(labels.title)}">
@@ -233,7 +233,7 @@ export interface ComputerBarLabels {
 export const BAR_LABELS: Record<'es' | 'en', ComputerBarLabels> = {
   es: {
     lang: 'es',
-    title: 'Zinarix Studio AI navegando…',
+    title: 'Varen Studio AI navegando…',
     starting: 'Empezando…',
     step: 'Paso {n}: {what}',
     stop: 'Detener',
@@ -241,31 +241,31 @@ export const BAR_LABELS: Record<'es' | 'en', ComputerBarLabels> = {
       'Detiene a la IA (también: Ctrl+Alt+Esc o mover el mouse a la esquina de arriba a la izquierda)',
     stopKey: 'Ctrl+Alt+Esc',
     show: 'Ver chat',
-    showHint: 'Pausa a la IA y muestra la ventana de Zinarix',
+    showHint: 'Pausa a la IA y muestra la ventana de Varen',
     pause: 'Pausar',
     pauseHint: 'Pausa a la IA para que uses tu compu (también: mover el mouse)',
     resume: 'Continuar',
     resumeHint: 'La IA sigue desde donde quedó la pantalla',
-    pausedTitle: 'Zinarix Studio AI en pausa',
+    pausedTitle: 'Varen Studio AI en pausa',
     pausedByUser: 'Pulsa Continuar cuando quieras que siga.',
     pausedTakeover: 'Moviste el mouse. Pulsa Continuar cuando quieras que siga.',
     waiting: 'Espera tu respuesta en el chat.',
   },
   en: {
     lang: 'en',
-    title: 'Zinarix Studio AI navigating…',
+    title: 'Varen Studio AI navigating…',
     starting: 'Starting…',
     step: 'Step {n}: {what}',
     stop: 'Stop',
     stopHint: 'Stops the AI (or Ctrl+Alt+Esc, or move the mouse to the top-left corner)',
     stopKey: 'Ctrl+Alt+Esc',
     show: 'Show chat',
-    showHint: 'Pauses the AI and shows the Zinarix window',
+    showHint: 'Pauses the AI and shows the Varen window',
     pause: 'Pause',
     pauseHint: 'Pauses the AI so you can use your computer (moving the mouse does too)',
     resume: 'Continue',
     resumeHint: 'The AI goes on from what is on screen now',
-    pausedTitle: 'Zinarix Studio AI is paused',
+    pausedTitle: 'Varen Studio AI is paused',
     pausedByUser: 'Press Continue when you want it to go on.',
     pausedTakeover: 'You moved the mouse. Press Continue when you want it to go on.',
     waiting: 'Waiting for your answer in the chat.',
@@ -274,14 +274,14 @@ export const BAR_LABELS: Record<'es' | 'en', ComputerBarLabels> = {
 
 /**
  * The name the bar shows for the AI: the app's own name (its edition), with "AI" when the
- * name does not already say it ("Zinarix Studio" → "Zinarix Studio AI").
+ * name does not already say it ("Varen Studio" → "Varen Studio AI").
  */
 export function aiName(productName: string): string {
-  const name = productName.trim() || 'Zinarix Studio';
+  const name = productName.trim() || 'Varen Studio';
   return /\bAI\b/.test(name) ? name : `${name} AI`;
 }
 
-/** The bar's labels with the edition's name: "Zinarix Studio AI navegando…". */
+/** The bar's labels with the edition's name: "Varen Studio AI navegando…". */
 export function barLabelsFor(lang: 'es' | 'en', productName: string): ComputerBarLabels {
   const name = aiName(productName);
   const base = BAR_LABELS[lang];
@@ -302,7 +302,7 @@ export interface ComputerModeDeps {
   registerStop?: (cb: () => void) => (() => void) | null;
   /** The bar's colors (the app's theme; default: dark). */
   look?: BarLook;
-  /** The user asked for reduced motion in Zinarix. */
+  /** The user asked for reduced motion in Varen. */
   reduceMotion?: boolean;
   /**
    * F6.2.3: says a change of the bar in the chat's window (screen readers). The bar itself
@@ -332,7 +332,7 @@ export interface RunWindow {
 
 export class ComputerControlRun implements ComputerRunHooks {
   private bar?: BarHandle;
-  /** The Zinarix window is minimized by this run (to bring it back afterwards). */
+  /** The Varen window is minimized by this run (to bring it back afterwards). */
   private hidden = false;
   private ended = false;
   private steps = 0;
@@ -551,7 +551,7 @@ function electronGlow(): GlowHandle | null {
       show: false,
       hasShadow: false,
       enableLargerThanScreen: true,
-      title: 'Zinarix',
+      title: 'Varen',
       webPreferences: {
         sandbox: true,
         contextIsolation: true,
@@ -619,7 +619,7 @@ function electronBar(run: ComputerControlRun): BarHandle {
     focusable: false,
     show: false,
     hasShadow: !run.barLook.look.hc,
-    title: 'Zinarix',
+    title: 'Varen',
     webPreferences: {
       sandbox: true,
       contextIsolation: true,

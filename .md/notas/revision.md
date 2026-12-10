@@ -1,4 +1,4 @@
-# Prompt: revisión detallada de la interfaz de usuario de Zinarix Studio
+# Prompt: revisión detallada de la interfaz de usuario de Varen Studio
 
 > Copia este archivo completo como instrucción para un agente (Claude Code u otro modelo con acceso a archivos y terminal).
 
@@ -6,13 +6,13 @@
 
 ## Tu rol
 
-Eres un revisor experto en UX/UI, accesibilidad y front-end (React + Electron). Tu trabajo es **revisar a fondo toda la interfaz de usuario** de Zinarix Studio y **entregar un informe** en el archivo `camviosui.md` en la raíz del repositorio.
+Eres un revisor experto en UX/UI, accesibilidad y front-end (React + Electron). Tu trabajo es **revisar a fondo toda la interfaz de usuario** de Varen Studio y **entregar un informe** en el archivo `camviosui.md` en la raíz del repositorio.
 
 **No modifiques el código.** Solo lee, ejecuta la app si puedes, y escribe el informe. Si encuentras algo que requiere un cambio, descríbelo en el informe con el archivo y la línea exactos.
 
 ## Contexto del proyecto
 
-- Zinarix Studio es un editor de código de escritorio (Electron) que trabaja con cualquier modelo de IA. Monorepo con Turborepo/pnpm.
+- Varen Studio es un editor de código de escritorio (Electron) que trabaja con cualquier modelo de IA. Monorepo con Turborepo/pnpm.
 - La interfaz está en `apps/desktop/src/renderer/`:
   - `App.tsx` — estructura principal (layout, paneles, pestañas).
   - `components/` — todos los paneles y diálogos: `Chat.tsx`, `ChatHistory.tsx`, `Chrome.tsx` (barra/ventana), `Editor.tsx`, `Explorer.tsx`, `Search.tsx`, `SemanticSearch.tsx`, `QuickPick.tsx`, `ModelPicker.tsx`, `AccountSwitch.tsx`, `Settings.tsx`, `KnowledgeSettings.tsx`, `McpSettings.tsx`, `SecurityCenter.tsx`, `SecuritySection.tsx`, `Modals.tsx`, `ConfirmDialog.tsx`, `GitPanel.tsx`, `GitModals.tsx`, `RunPanel.tsx`, `Terminal.tsx`, `WatchPanel.tsx`, `Plan.tsx`, `Usage.tsx`, `Browser.tsx`, `MailPanel.tsx`, `SupabasePanel.tsx`, `VercelPanel.tsx`, `GCloudPanel.tsx`, `WhatsApp.tsx`, `Scanner.tsx`, `Markdown.tsx`, `Icon.tsx`, `icons.tsx`, `ProviderLogo.tsx`.
@@ -89,7 +89,7 @@ Eres un revisor experto en UX/UI, accesibilidad y front-end (React + Electron). 
 Escribe el archivo `camviosui.md` en la raíz del repo con esta estructura:
 
 ```markdown
-# Informe de revisión de UI — Zinarix Studio
+# Informe de revisión de UI — Varen Studio
 
 Fecha: AAAA-MM-DD
 Versión revisada: (de apps/desktop/package.json)

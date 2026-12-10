@@ -46,7 +46,7 @@ export interface MediaModel {
   /** Fase 10D: edits an image (with a mask when `mask` is true). */
   edit?: boolean;
   mask?: boolean;
-  /** Fase 10D: mark the provider puts in the file (kept: Zinarix does not re-encode it). */
+  /** Fase 10D: mark the provider puts in the file (kept: Varen does not re-encode it). */
   watermark?: string;
   /** Longest sound / music, seconds. */
   maxSeconds?: number;
@@ -310,7 +310,7 @@ export const MEDIA_MODELS: readonly MediaModel[] = [
     kind: 'music',
     price: null,
     unavailable:
-      'No disponible todavía: falta confirmar cómo se pide Lyria por la API de Gemini que usa Zinarix. Usa ElevenLabs Music.',
+      'No disponible todavía: falta confirmar cómo se pide Lyria por la API de Gemini que usa Varen. Usa ElevenLabs Music.',
     verifiedAt: CHECKED,
     source: GOOGLE_MUSIC,
   },
@@ -361,7 +361,7 @@ export const MEDIA_MODELS: readonly MediaModel[] = [
     verifiedAt: CHECKED,
     source: ELEVEN_MUSIC,
   },
-  // ---- Local (Fase 10C): servers / programs the user already runs; Zinarix only connects ----
+  // ---- Local (Fase 10C): servers / programs the user already runs; Varen only connects ----
   {
     provider: 'comfyui',
     id: 'comfyui',

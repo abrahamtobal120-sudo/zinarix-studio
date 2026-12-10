@@ -139,7 +139,7 @@ export interface PhoneGit {
   log(): Promise<unknown>;
 }
 
-/** Zinarix's settings for the phone's "Configuración" screen (see main.ts). */
+/** Varen's settings for the phone's "Configuración" screen (see main.ts). */
 export interface PhoneConfig {
   get(): Promise<PhoneConfigView>;
   /** Applies a change already checked by PhoneConfigPatchSchema; throws a message for the phone. */
@@ -155,7 +155,7 @@ export interface PhoneTools {
 
 const Ref = z.string().min(3).max(300);
 const Usd = z.number().min(0).max(1_000_000);
-/** What the phone may change in Zinarix's settings (keys, fonts and commands stay on the PC). */
+/** What the phone may change in Varen's settings (keys, fonts and commands stay on the PC). */
 export const PhoneConfigPatchSchema = z
   .object({
     defaultModel: Ref,
@@ -281,7 +281,7 @@ interface SavedDevice extends PhoneDevice {
 /**
  * What survives a restart (userData/phone-remote.json): whether the remote and the access
  * from anywhere were on, the paired phones and the key of the link. Same link, same pairing:
- * the phone reconnects by itself when Zinarix opens again.
+ * the phone reconnects by itself when Varen opens again.
  */
 interface Saved {
   enabled?: boolean;
@@ -433,7 +433,7 @@ export class PhoneRemote {
     }
   }
 
-  /** What was on when Zinarix closed: the remote, and the access from anywhere. */
+  /** What was on when Varen closed: the remote, and the access from anywhere. */
   wanted(): { enabled: boolean; remote: boolean } {
     const s = this.state();
     return { enabled: !!s.enabled, remote: !!s.remote };
@@ -573,8 +573,8 @@ export class PhoneRemote {
   /** Called when the terminal is turned off for the phones (main closes the phone's shells). */
   onTerminalOff?: () => void;
   /**
-   * The Android app (Zinarix-Remote.apk) shipped with this Zinarix: phones download it from
-   * this computer at /Zinarix-Remote.apk (same Wi-Fi or the tunnel), no GitHub needed.
+   * The Android app (Varen-Remote.apk) shipped with this Varen: phones download it from
+   * this computer at /Varen-Remote.apk (same Wi-Fi or the tunnel), no GitHub needed.
    */
   appApk: string | null = null;
 
@@ -769,7 +769,7 @@ export class PhoneRemote {
     } catch (e) {
       if (live()) {
         remote.error = e instanceof Error ? e.message : String(e);
-        // No internet yet (Zinarix opening with the computer): keep trying in the background.
+        // No internet yet (Varen opening with the computer): keep trying in the background.
         if (!user) this.retryRemote(remote);
       }
     }
@@ -822,7 +822,7 @@ export class PhoneRemote {
     this.retryTimer.unref?.();
   }
 
-  /** `user`: the user turned it off (it stays off next time); else Zinarix is closing. */
+  /** `user`: the user turned it off (it stays off next time); else Varen is closing. */
   stop(user = false): PhoneStatus {
     if (user) {
       const saved = this.state();
@@ -960,7 +960,7 @@ export class PhoneRemote {
         if (url.pathname.startsWith('/api/'))
           return end(res, 426, {
             error:
-              'Conexión sin cifrar: abre Zinarix con la app Zinarix Remote o con el enlace de internet.',
+              'Conexión sin cifrar: abre Varen con la app Varen Remote o con el enlace de internet.',
             https: true,
           });
         return this.notice(req, res);
@@ -1013,7 +1013,7 @@ export class PhoneRemote {
         res.writeHead(200, {
           'Content-Type': 'application/vnd.android.package-archive',
           'Content-Length': statSync(this.appApk!).size,
-          'Content-Disposition': 'attachment; filename="Zinarix-Remote.apk"',
+          'Content-Disposition': 'attachment; filename="Varen-Remote.apk"',
           'Cache-Control': 'no-cache',
           'X-Content-Type-Options': 'nosniff',
         });
@@ -1033,7 +1033,7 @@ export class PhoneRemote {
           .parse(await body(req));
         // Through the tunnel the address is public: the key of the link is required too.
         if (viaTunnel && !(this.remote?.url && same(key ?? '', this.remote.key)))
-          return end(res, 403, { error: 'Enlace incompleto: copia otra vez el enlace de Zinarix' });
+          return end(res, 403, { error: 'Enlace incompleto: copia otra vez el enlace de Varen' });
         const ua = String(req.headers['user-agent'] ?? '').slice(0, 160);
         const where = viaTunnel
           ? 'Un celular a través de internet (enlace de Cloudflare)'
@@ -1350,9 +1350,9 @@ function friendly(e: unknown): string {
 const ICON = ICON_SVG;
 
 const MANIFEST = {
-  name: 'Zinarix Studio',
-  short_name: 'Zinarix',
-  description: 'Controla Zinarix Studio desde el celular',
+  name: 'Varen Studio',
+  short_name: 'Varen',
+  description: 'Controla Varen Studio desde el celular',
   start_url: '/',
   scope: '/',
   display: 'standalone',
@@ -1365,7 +1365,7 @@ const MANIFEST = {
 };
 
 /** Where the phone server hands out the bundled Android app. */
-const APK_PATH = '/Zinarix-Remote.apk';
+const APK_PATH = '/Varen-Remote.apk';
 
 function end(res: ServerResponse, code: number, json: unknown): void {
   if (res.headersSent) return void res.end();

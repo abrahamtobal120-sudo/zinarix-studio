@@ -13,7 +13,7 @@ import {
 import { tm } from './mobileStrings';
 
 /**
- * The phone inside Zinarix (mejoras de la Fase 5B): its screen refreshed over adb (screencap)
+ * The phone inside Varen (mejoras de la Fase 5B): its screen refreshed over adb (screencap)
  * and used with the mouse (click = tap, hold = long press, drag = swipe), the keyboard
  * (typing, Enter, Backspace, arrows) and the Android buttons. And the apps of the phone:
  * open, stop, clear, uninstall, and install an .apk of the project.

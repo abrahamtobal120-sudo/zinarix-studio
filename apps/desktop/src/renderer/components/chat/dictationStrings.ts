@@ -13,7 +13,7 @@ const es = {
   empty: 'No se oyó nada. Habla más cerca del micrófono.',
   noMic: 'No se pudo abrir el micrófono: {e}',
   denied:
-    'Zinarix no tiene permiso para usar el micrófono. Revísalo en la configuración de privacidad del sistema.',
+    'Varen no tiene permiso para usar el micrófono. Revísalo en la configuración de privacidad del sistema.',
   failed: 'No se pudo transcribir: {e}',
   level: 'Nivel del micrófono',
   // 3.1b
@@ -40,7 +40,7 @@ const en: Record<keyof typeof es, string> = {
   done: 'Dictation added to the message box.',
   empty: 'Nothing was heard. Speak closer to the microphone.',
   noMic: 'Could not open the microphone: {e}',
-  denied: 'Zinarix is not allowed to use the microphone. Check the system privacy settings.',
+  denied: 'Varen is not allowed to use the microphone. Check the system privacy settings.',
   failed: 'Could not transcribe: {e}',
   level: 'Microphone level',
   comment: 'Dictate comment',

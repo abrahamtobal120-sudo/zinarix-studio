@@ -29,7 +29,7 @@ import { getState, setState } from '../../src/renderer/store';
 import type { AboutInfo } from '../../src/shared/api';
 
 const INFO: AboutInfo = {
-  name: 'Zinarix Studio',
+  name: 'Varen Studio',
   version: '0.7.0',
   channel: 'stable',
   edition: 'latest',
@@ -131,7 +131,7 @@ describe('Settings → About', () => {
     expect(built.getAttribute('title')).toBe(INFO.builtAt);
     expect(built.textContent).toBe(localBuildDate(INFO.builtAt));
     // Header: name, plan and the version as a big button.
-    expect(screen.getByRole('heading', { name: 'Zinarix Studio' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Varen Studio' })).toBeTruthy();
     expect(
       screen.getByRole('button', { name: tab('versionButtonName', { version: '0.7.0' }) }),
     ).toBeTruthy();
@@ -143,7 +143,7 @@ describe('Settings → About', () => {
     await waitFor(() => expect(clipboard).toHaveLength(1));
     expect(clipboard[0]).toBe(
       [
-        'Zinarix Studio 0.7.0 (stable, latest)',
+        'Varen Studio 0.7.0 (stable, latest)',
         'Commit: c63f004 · Build: 2026-11-25T18:04:11Z',
         'Electron 44.11.3 · Chromium 140.0.0.0 · Node 24.7.0 · V8 14.0.0',
         'Windows 11 Pro 10.0.26300 · x64',

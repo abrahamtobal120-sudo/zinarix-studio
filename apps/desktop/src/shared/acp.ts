@@ -2,7 +2,7 @@
  * 4.4a: Agent Client Protocol (ACP, https://agentclientprotocol.com) — the pure part, shared
  * by main (main/acp.ts runs the agents) and the window (the session view of the Agents board).
  *
- * ACP is JSON-RPC 2.0 over the agent's stdio, one message per line. Zinarix is the client:
+ * ACP is JSON-RPC 2.0 over the agent's stdio, one message per line. Varen is the client:
  * it starts the agent (Claude Code, Codex, Gemini CLI, Junie, OpenCode or one the user adds),
  * opens a session in the project folder, sends prompts, and answers what the agent asks of the
  * editor: permissions (`session/request_permission`), reading and writing files
@@ -13,7 +13,7 @@
  * Nothing here touches the disk or processes.
  */
 
-/** The ACP version Zinarix speaks (stable v1). */
+/** The ACP version Varen speaks (stable v1). */
 export const ACP_PROTOCOL_VERSION = 1;
 
 /** JSON-RPC error the agent returns when it needs the user to log in first. */
@@ -42,7 +42,7 @@ export interface AcpAgentDef {
 }
 
 /**
- * The agents Zinarix knows. Claude Code and Codex speak ACP through their official adapters
+ * The agents Varen knows. Claude Code and Codex speak ACP through their official adapters
  * (npx, pinned versions); Gemini CLI, Junie and OpenCode speak it themselves.
  */
 export const ACP_AGENTS: readonly AcpAgentDef[] = [
@@ -138,7 +138,7 @@ export function mergeAgents(
       ...(a.homepage ? { homepage: a.homepage } : {}),
       store: a.store,
     };
-    // Installed by Zinarix: nothing left to install.
+    // Installed by Varen: nothing left to install.
     delete def.install;
     if (i >= 0) out[i] = def;
     else out.push(def);
@@ -270,7 +270,7 @@ export type AcpSessionState =
   | 'failed';
 
 export interface AcpSessionView {
-  /** Zinarix's id of the session ("acp1"…). */
+  /** Varen's id of the session ("acp1"…). */
   id: string;
   agentId: string;
   agentName: string;
@@ -658,7 +658,7 @@ export function pickOption(
 }
 
 /**
- * A tool call as the board describes it: the same tool names Zinarix's own agent uses, so
+ * A tool call as the board describes it: the same tool names Varen's own agent uses, so
  * the card reads "$ npm test" or "edit_file src/a.ts" and the approval rules
  * (approvalPolicy: git push, deleting… ask every time) apply to it too.
  */

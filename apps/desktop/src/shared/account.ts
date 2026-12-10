@@ -1,5 +1,5 @@
 /**
- * The Zinarix account (optional): people register on the website's server, and the app signs
+ * The Varen account (optional): people register on the website's server, and the app signs
  * in to pick up the license keys linked to the account. The same server carries the owner's
  * messages for every installed app. Shared by the main process and the renderer.
  */

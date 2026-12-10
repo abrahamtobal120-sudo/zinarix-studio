@@ -17,9 +17,9 @@ const CLOSED: BridgeState = { permanent: false, url: null, token: null, origins:
 
 /**
  * Status bar item for the permanent bridge: keeps the local connection to the models connected
- * in Zinarix open (also at app start), for any Blender with the Zinarix AI add-on and for web
+ * in Varen open (also at app start), for any Blender with the Varen AI add-on and for web
  * apps. The user copies the URL and token into the web app and lists the sites allowed to call it.
- * It lives in the status bar so it is reachable from every part of Zinarix, not only the 3D studio.
+ * It lives in the status bar so it is reachable from every part of Varen, not only the 3D studio.
  */
 export function BridgeStatus() {
   const [state, setState] = useState<BridgeState | undefined>(undefined);

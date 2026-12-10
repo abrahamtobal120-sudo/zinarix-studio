@@ -197,7 +197,7 @@ function HttpPart({ status }: { status: Status }) {
   );
 }
 
-/** 4.2a: "Exponer Zinarix por MCP", how to add it to another agent, and who is connected. */
+/** 4.2a: "Exponer Varen por MCP", how to add it to another agent, and who is connected. */
 export function McpServeSection() {
   const enabled = useStore((st) => st.prefs.mcpServer);
   const [status, setStatus] = useState<McpServeStatus | null>(null);

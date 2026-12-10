@@ -22,7 +22,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationC
 }
 
 /// One window of the app. iPhone: the list of computers, then the panel on top of it.
-/// iPad: Zinarix working on its own (LocalViewController), with a side bar to change to the
+/// iPad: Varen working on its own (LocalViewController), with a side bar to change to the
 /// panel of a computer; every window is its own session, so two chats (or two computers)
 /// can be side by side.
 final class SceneDelegate: UIResponder, UIWindowSceneDelegate, PanelDelegate, ComputersDelegate, LocalDelegate {
@@ -30,7 +30,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate, PanelDelegate, Co
 
     private let list = ComputersViewController()
     private let panel = PanelViewController()
-    /// Zinarix on this device (iPad only), made the first time it is shown.
+    /// Varen on this device (iPad only), made the first time it is shown.
     private var local: LocalViewController?
     private var showingLocal = false
     private var nav: UINavigationController?
@@ -100,7 +100,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate, PanelDelegate, Co
         }
     }
 
-    /// Zinarix on this iPad, without a computer.
+    /// Varen on this iPad, without a computer.
     private func showLocal(withList: Bool = false) {
         guard let s = split else { return }
         Prefs.local = true

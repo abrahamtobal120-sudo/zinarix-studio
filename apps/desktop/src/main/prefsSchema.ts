@@ -96,7 +96,7 @@ export const prefsShape = {
     .boolean()
     .describe('Predecir la siguiente edición (Tab salta ahí); va junto con inlineCompletions.'),
   autoImport: z.boolean().describe('Agregar los imports que faltan al aceptar una sugerencia.'),
-  helperBubble: z.boolean().describe('Botón redondo «Ayuda de Zinarix» en la esquina.'),
+  helperBubble: z.boolean().describe('Botón redondo «Ayuda de Varen» en la esquina.'),
   helperModel: z
     .string()
     .regex(MODEL_NAME)
@@ -184,26 +184,26 @@ export const prefsShape = {
   mcpServer: z
     .boolean()
     .describe(
-      'Exponer Zinarix por MCP: otros agentes (Claude Code, Cursor, Codex…) usan sus herramientas con "omni mcp"; lo que cambia algo se aprueba en el tablero Agentes.',
+      'Exponer Varen por MCP: otros agentes (Claude Code, Cursor, Codex…) usan sus herramientas con "omni mcp"; lo que cambia algo se aprueba en el tablero Agentes.',
     ),
   mcpServerHttp: z
     .boolean()
     .describe(
-      'Exponer Zinarix por MCP también por HTTP local (http://127.0.0.1:<mcpHttpPort>/mcp) con un token; necesita "mcpServer".',
+      'Exponer Varen por MCP también por HTTP local (http://127.0.0.1:<mcpHttpPort>/mcp) con un token; necesita "mcpServer".',
     ),
   mcpHttpPort: z
     .number()
     .int()
     .min(1024)
     .max(65535)
-    .describe('Puerto del servidor MCP de Zinarix por HTTP local.'),
+    .describe('Puerto del servidor MCP de Varen por HTTP local.'),
   mcpServeTools: z
     .object({
       on: z.array(z.string().regex(/^[a-z0-9_]{1,64}$/)).max(500),
       off: z.array(z.string().regex(/^[a-z0-9_]{1,64}$/)).max(500),
     })
     .describe(
-      'Lista blanca de "Exponer Zinarix por MCP": "on" son herramientas opcionales que se agregan y "off" las de siempre que se quitan.',
+      'Lista blanca de "Exponer Varen por MCP": "on" son herramientas opcionales que se agregan y "off" las de siempre que se quitan.',
     ),
   acpAgents: z
     .array(
@@ -257,7 +257,7 @@ export function settingsJsonSchema(): Record<string, unknown> {
   // only in this one: Monaco's JSON language reads these two from the schema.
   return {
     ...schema,
-    title: 'Zinarix Studio settings.json',
+    title: 'Varen Studio settings.json',
     allowComments: true,
     allowTrailingCommas: true,
   };

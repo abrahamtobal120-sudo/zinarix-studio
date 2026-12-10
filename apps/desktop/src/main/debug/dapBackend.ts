@@ -142,7 +142,7 @@ export class DapBackend implements DebugBackend {
     conn.on('event', (m: DapMessage) => this.onEvent(m));
     conn.on('request', (m: DapMessage) =>
       // runInTerminal / startDebugging: not offered (the program runs in the adapter).
-      conn.respond(m, false, undefined, 'not supported by Zinarix'),
+      conn.respond(m, false, undefined, 'not supported by Varen'),
     );
     const initialized = new Promise<void>((resolve) => conn.once('initialized', resolve));
     this.caps =
@@ -150,7 +150,7 @@ export class DapBackend implements DebugBackend {
         'initialize',
         {
           clientID: 'zinarix',
-          clientName: 'Zinarix Studio',
+          clientName: 'Varen Studio',
           adapterID: this.adapterId,
           locale: 'es',
           linesStartAt1: true,

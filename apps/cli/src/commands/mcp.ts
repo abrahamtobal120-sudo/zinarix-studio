@@ -13,7 +13,7 @@ export function mcpConfigSnippet(): Record<string, unknown> {
 }
 
 /**
- * 4.2a: `omni mcp` is an MCP server on stdio: other agents use the tools of the Zinarix
+ * 4.2a: `omni mcp` is an MCP server on stdio: other agents use the tools of the Varen
  * Studio app that is open on this PC. It never opens the vault or the database (no password
  * prompt can reach stdout, which belongs to the MCP client).
  */
@@ -21,7 +21,7 @@ export function registerMcp(program: Command): void {
   const mcp = program
     .command('mcp')
     .description(
-      'Servidor MCP por stdio con las herramientas de Zinarix Studio / MCP server on stdio',
+      'Servidor MCP por stdio con las herramientas de Varen Studio / MCP server on stdio',
     )
     .action(async () => {
       await runMcpStdio({
@@ -44,7 +44,7 @@ export function registerMcp(program: Command): void {
 
   mcp
     .command('status')
-    .description('¿Está Zinarix Studio disponible por MCP? / is the app reachable?')
+    .description('¿Está Varen Studio disponible por MCP? / is the app reachable?')
     .option('--json', 'salida JSON')
     .action(async (opts: { json?: boolean }) => {
       const b = new BridgeClient({
@@ -64,8 +64,8 @@ export function registerMcp(program: Command): void {
       else if (ok)
         outln(
           lang === 'en'
-            ? `Zinarix Studio is reachable: ${tools} tools.`
-            : `Zinarix Studio está disponible: ${tools} herramientas.`,
+            ? `Varen Studio is reachable: ${tools} tools.`
+            : `Varen Studio está disponible: ${tools} herramientas.`,
         );
       else outln(bridgeProblem(b.lastError, lang));
       if (!ok) process.exitCode = 1;

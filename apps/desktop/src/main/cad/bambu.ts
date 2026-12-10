@@ -3,7 +3,7 @@
  * - Status and commands: MQTT over TLS on port 8883, user "bblp", password = the access code
  *   shown on the printer; topics device/<serial>/report and device/<serial>/request.
  * - Files: implicit FTPS on port 990 (same user and code); they land on the SD card / storage.
- * The printer has a self-signed certificate whose CN is its serial number: Zinarix checks that
+ * The printer has a self-signed certificate whose CN is its serial number: Varen checks that
  * CN instead of a CA. A tiny MQTT 3.1.1 and FTP client live here (no extra dependencies).
  */
 import { randomBytes } from 'node:crypto';

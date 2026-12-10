@@ -4,7 +4,7 @@
   "id": "zoom-desde-lejos",
   "name": "Zoom desde lejos",
   "description": "El clip llega pequeño desde el centro, se pasa un poco y se asienta.",
-  "author": "Zinarix Studio",
+  "author": "Varen Studio",
   "ease": "smooth",
   "channels": {
     "alpha": [

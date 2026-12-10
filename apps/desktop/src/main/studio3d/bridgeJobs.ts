@@ -5,7 +5,7 @@
  *
  * Everything is saved to <userData>/bridge-jobs.json: if the window is closed, the app quits
  * or the computer turns off, the tasks still waiting (and the one cut halfway) run again the
- * next time Zinarix opens (also at login, see main.ts). No Electron imports: tests drive it.
+ * next time Varen opens (also at login, see main.ts). No Electron imports: tests drive it.
  */
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -99,7 +99,7 @@ export class BridgeJobQueue {
       const job = this.find(r.id);
       if (job && job.status === 'running') job.status = 'queued';
       this.running = null;
-      r.ctrl.abort(new Error('Zinarix is closing'));
+      r.ctrl.abort(new Error('Varen is closing'));
     }
     this.save();
   }

@@ -3,7 +3,7 @@
  *  - parseSkp: reads the file header (UTF-16LE "SketchUp Model" + "{23.0.367}") and the
  *    embedded PNG thumbnail, without SketchUp.
  *  - validateSketchupOps: the agent never sends Ruby. It sends a list of ops that this file
- *    validates (names, numbers, enums, paths) and the FIXED Ruby runner of the Zinarix
+ *    validates (names, numbers, enums, paths) and the FIXED Ruby runner of the Varen
  *    extension (main/sketchup/sketchupRuby.ts) applies them inside SketchUp. What the user approves
  *    is exactly what happens.
  * Lengths are in the job's units (mm by default; SketchUp works in inches inside).
@@ -409,7 +409,7 @@ export function describeSketchupOps(ops: SketchupOp[]): string {
 
 // ---------------------------------------------------------------- jobs and reports
 
-/** What Zinarix leaves in the jobs folder for the SketchUp extension. */
+/** What Varen leaves in the jobs folder for the SketchUp extension. */
 export interface SketchupJob {
   id: string;
   /** ms since 1970: the extension drops jobs older than 10 minutes. */
@@ -483,7 +483,7 @@ export function describeSketchupReport(r: SketchupReport): string {
 /** What the window gets from sketchup:status. */
 export interface SketchupStatusView {
   installs: { exe: string; year: number | null }[];
-  /** The SketchUp Zinarix uses (picked, ZINARIX_SKETCHUP, or the newest installed). */
+  /** The SketchUp Varen uses (picked, ZINARIX_SKETCHUP, or the newest installed). */
   active: { exe: string; year: number | null } | null;
   extension: { installed: boolean; outdated: boolean; path: string | null };
   /** SketchUp is open with the extension (it answered in the last seconds). */

@@ -19,7 +19,7 @@ import { radioKeyDown, StepProgress, useStepTitle } from './onbSteps';
 import './questionnaire.css';
 
 /**
- * Before the app is used for the first time: five quick questions, and Zinarix sets itself up
+ * Before the app is used for the first time: five quick questions, and Varen sets itself up
  * for that person (the panels they need in the bar, theme, how much the AI does alone, help).
  * Can be skipped, and repeated from Settings → Apariencia.
  */
@@ -29,7 +29,7 @@ const es = {
   hello: 'Configuración inicial',
   helloLead:
     'Responde 5 preguntas rápidas y la app se acomoda a lo que haces: los paneles que vas a usar, el tema y cuánto te ayuda la IA.',
-  q1: '¿Qué quieres hacer con Zinarix?',
+  q1: '¿Qué quieres hacer con Varen?',
   q1Hint: 'Elige todo lo que aplique.',
   q2: '¿Cuánta experiencia tienes programando?',
   q3: '¿Cómo quieres usar la IA?',
@@ -74,7 +74,7 @@ const es = {
   start: 'Empezar',
   finish: 'Listo, armar mi app',
   pickOne: 'Elige al menos una opción.',
-  done: 'Zinarix quedó listo para ti. Puedes repetir el cuestionario en Configuración.',
+  done: 'Varen quedó listo para ti. Puedes repetir el cuestionario en Configuración.',
   stepOf: 'Paso {n} de {total}',
   picked: '{n} elegidas',
   sumTitle: 'Así quedará tu app',
@@ -94,7 +94,7 @@ const en: typeof es = {
   hello: 'Initial setup',
   helloLead:
     'Answer 5 quick questions and the app adapts to what you do: the panels you will use, the theme and how much the AI helps.',
-  q1: 'What do you want to do with Zinarix?',
+  q1: 'What do you want to do with Varen?',
   q1Hint: 'Pick everything that applies.',
   q2: 'How much programming experience do you have?',
   q3: 'How do you want to use AI?',
@@ -139,7 +139,7 @@ const en: typeof es = {
   start: 'Start',
   finish: 'Done, build my app',
   pickOne: 'Pick at least one option.',
-  done: 'Zinarix is ready for you. You can repeat the questionnaire in Settings.',
+  done: 'Varen is ready for you. You can repeat the questionnaire in Settings.',
   stepOf: 'Step {n} of {total}',
   picked: '{n} picked',
   sumTitle: 'This is how your app will look',

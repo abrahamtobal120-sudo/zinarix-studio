@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Coding-agent CLIs Zinarix can drive (they run with the user's own login/subscription).
+ * Coding-agent CLIs Varen can drive (they run with the user's own login/subscription).
  * Each profile knows the CLI's flags and its streaming output format.
  */
 export const CliProfile = z.enum([
@@ -247,7 +247,7 @@ export interface ChatRequest {
   /** Plan mode: CLI agents run read-only whatever their provider mode says. */
   readOnly?: boolean;
   /**
-   * Answer only, for callers outside Zinarix (the Blender bridge): CLI agents run in a new
+   * Answer only, for callers outside Varen (the Blender bridge): CLI agents run in a new
    * empty folder (not the project, not the home folder), with their tools switched off
    * where the CLI allows it. `cwd` is ignored.
    */

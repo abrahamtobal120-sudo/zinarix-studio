@@ -879,7 +879,7 @@ export function addTransition(
   return {
     project,
     label: 'IA: transición',
-    content: `${what} on ${targets.length} clip(s): ${targets.map((c) => c.id).join(', ')}${tr ? `, ${round(d)} s each` : ''}.${isNew ? ` Saved to the user's library as "${def!.id}"; video_share_transition proposes it to the Zinarix Studio repository.` : ''}`,
+    content: `${what} on ${targets.length} clip(s): ${targets.map((c) => c.id).join(', ')}${tr ? `, ${round(d)} s each` : ''}.${isNew ? ` Saved to the user's library as "${def!.id}"; video_share_transition proposes it to the Varen Studio repository.` : ''}`,
     ...(def ? { def } : {}),
     ...(isNew ? { isNew } : {}),
   };

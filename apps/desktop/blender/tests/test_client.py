@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 Zinarix Studio
+# SPDX-FileCopyrightText: 2026 Varen Studio
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -110,7 +110,7 @@ class TestProviders(unittest.TestCase):
     def test_zinarix_first_and_shape(self):
         self.assertEqual(next(iter(client.PROVIDERS)), "ZINARIX")
         info = client.PROVIDERS["ZINARIX"]
-        self.assertEqual(info["label"], "Zinarix Studio")
+        self.assertEqual(info["label"], "Varen Studio")
         self.assertEqual(info["kind"], "openai")
         self.assertEqual(info["model"], "")
         self.assertFalse(info["needs_key"])
@@ -184,7 +184,7 @@ class TestProviders(unittest.TestCase):
             with self.assertRaises(client.ClientError) as cm:
                 client.build_request("ZINARIX", base_url="", model="", api_key="", system="",
                                      messages=[], max_tokens=1)
-            self.assertIn("Zinarix Studio is not running", str(cm.exception))
+            self.assertIn("Varen Studio is not running", str(cm.exception))
             with self.assertRaises(client.ClientError):
                 client.list_models({"provider": "ZINARIX"})
 
@@ -400,7 +400,7 @@ class TestListModels(StubServerCase):
 
 
 class TestPermanentBridgeFile(unittest.TestCase):
-    """Without Zinarix's environment the add-on finds the permanent bridge in its file."""
+    """Without Varen's environment the add-on finds the permanent bridge in its file."""
 
     def _file(self, data):
         path = os.path.join(_TMP, "bridge-{:d}.json".format(id(data)))
@@ -438,7 +438,7 @@ class TestPermanentBridgeFile(unittest.TestCase):
                 self.assertEqual(client.resolve_api_key("ZINARIX"), "")
 
     def test_ignores_file_of_a_closed_zinarix(self):
-        # A crash leaves the file behind: whatever answers on that port now is not Zinarix.
+        # A crash leaves the file behind: whatever answers on that port now is not Varen.
         for pid in (None, "123", 0, -4, 2 ** 22 + 12345):
             data = {"url": "http://127.0.0.1:47815/v1", "token": TOKEN}
             if pid is not None:

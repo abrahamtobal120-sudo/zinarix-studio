@@ -4,7 +4,7 @@
  * with its own arrangement. Pure: no DOM, no storage. The renderer reads and writes it in
  * renderer/layout.ts.
  *
- * Stability rule: the layout never changes by itself. A newer version of Zinarix may ship new
+ * Stability rule: the layout never changes by itself. A newer version of Varen may ship new
  * presets; the user's saved arrangements stay as they are and `presetsChanged` tells the UI
  * to offer "Restablecer" instead of applying the new ones.
  */
@@ -198,7 +198,7 @@ export interface Migrated {
 
 /**
  * Reads whatever was saved (parsed JSON, or null) into a valid Layout. Never throws: a broken
- * field falls back to its preset, the rest is kept. A layout from a newer Zinarix (version > 2)
+ * field falls back to its preset, the rest is kept. A layout from a newer Varen (version > 2)
  * keeps every field this version knows.
  */
 export function migrateLayout(raw: unknown, legacy: LegacySizes = {}): Migrated {

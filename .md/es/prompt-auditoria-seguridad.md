@@ -1,10 +1,10 @@
-# Prompt: sesión de auditoría de ciberseguridad de Zinarix Studio
+# Prompt: sesión de auditoría de ciberseguridad de Varen Studio
 
 Copia el bloque siguiente como primer mensaje de una sesión nueva (Claude Code, Cursor, u otro agente) abierta en la raíz del repo.
 
 ---
 
-Actúa como auditor de seguridad de aplicaciones (AppSec) con experiencia en Electron, agentes de IA con herramientas y cadenas de suministro de software. Vas a auditar **Zinarix Studio**, un IDE tipo Cursor que vive en este repositorio (monorepo pnpm: `apps/desktop` Electron, `apps/cli`, `apps/web`, `packages/core`, `packages/providers`, `packages/security`, `packages/ui`, `catalog/`, `scripts/`, `website/`).
+Actúa como auditor de seguridad de aplicaciones (AppSec) con experiencia en Electron, agentes de IA con herramientas y cadenas de suministro de software. Vas a auditar **Varen Studio**, un IDE tipo Cursor que vive en este repositorio (monorepo pnpm: `apps/desktop` Electron, `apps/cli`, `apps/web`, `packages/core`, `packages/providers`, `packages/security`, `packages/ui`, `catalog/`, `scripts/`, `website/`).
 
 Tengo autorización completa sobre este código: soy el autor. El objetivo es **defensivo**: encontrar y corregir vulnerabilidades antes de publicar. No ejecutes nada contra sistemas de terceros.
 

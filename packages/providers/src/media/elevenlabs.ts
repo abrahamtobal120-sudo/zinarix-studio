@@ -90,7 +90,7 @@ export function elevenRequest(
       warnings,
     };
   }
-  throw new OmniError('unsupported', `ElevenLabs no genera ${req.kind} desde Zinarix.`, {
+  throw new OmniError('unsupported', `ElevenLabs no genera ${req.kind} desde Varen.`, {
     provider: 'elevenlabs',
     retryable: false,
   });

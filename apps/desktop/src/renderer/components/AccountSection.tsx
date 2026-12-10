@@ -7,12 +7,12 @@ import { Icon } from './Icon';
 import './account.css';
 
 /**
- * Settings → Cuenta: register or sign in to the Zinarix account (optional). The keys linked
+ * Settings → Cuenta: register or sign in to the Varen account (optional). The keys linked
  * to the account activate by themselves, and the owner's messages are listed here.
  */
 
 const es = {
-  title: 'Cuenta de Zinarix',
+  title: 'Cuenta de Varen',
   lead: 'Opcional. Con una cuenta, las licencias que te asignen se activan solas en esta app y en tus otras computadoras.',
   tabLogin: 'Iniciar sesión',
   tabRegister: 'Crear cuenta',
@@ -42,7 +42,7 @@ const es = {
   newPass: 'Contraseña nueva',
   save: 'Guardar',
   passChanged: 'Contraseña cambiada. Tus otras computadoras tendrán que iniciar sesión de nuevo.',
-  messages: 'Mensajes de Zinarix',
+  messages: 'Mensajes de Varen',
   noMessages: 'No hay mensajes.',
   more: 'Ver más',
   loading: 'Cargando…',
@@ -50,7 +50,7 @@ const es = {
   formTabs: 'Entrar o crear cuenta',
 };
 const en: typeof es = {
-  title: 'Zinarix account',
+  title: 'Varen account',
   lead: 'Optional. With an account, the licenses assigned to you activate by themselves in this app and on your other computers.',
   tabLogin: 'Sign in',
   tabRegister: 'Create account',
@@ -80,7 +80,7 @@ const en: typeof es = {
   newPass: 'New password',
   save: 'Save',
   passChanged: 'Password changed. Your other computers will have to sign in again.',
-  messages: 'Messages from Zinarix',
+  messages: 'Messages from Varen',
   noMessages: 'No messages.',
   more: 'Learn more',
   loading: 'Loading…',

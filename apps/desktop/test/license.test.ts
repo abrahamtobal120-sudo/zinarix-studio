@@ -410,12 +410,12 @@ describe('editions (one app per plan)', () => {
     );
     expect(st.edition).toBe('pro');
     expect(st.features).toEqual(FREE_FEATURES);
-    expect(st.problem).toMatch(/Zinarix Studio AI/);
+    expect(st.problem).toMatch(/Varen Studio AI/);
   });
 
   it('editionOf falls back to the standard app', () => {
     expect(editionOf(undefined)).toBe(EDITIONS.standard);
     expect(editionOf('nope')).toBe(EDITIONS.standard);
-    expect(editionOf('proai').productName).toBe('Zinarix Studio Pro + AI');
+    expect(editionOf('proai').productName).toBe('Varen Studio Pro + AI');
   });
 });

@@ -18,16 +18,16 @@ const es = {
   widgetGoBots: 'Ir a Mis bots',
   runOk: 'Terminó bien',
   runFailed: 'Falló',
-  restartTitle: 'Falta reiniciar Zinarix',
+  restartTitle: 'Falta reiniciar Varen',
   restartBody:
-    'Zinarix se actualizó mientras estaba abierto y esta parte todavía no está activa. Por eso no se pueden crear tareas ni bots. Al reiniciar queda lista; tus chats y archivos se conservan.',
-  restartNow: 'Reiniciar Zinarix',
-  restartManual: 'Cierra Zinarix por completo y vuelve a abrirlo.',
+    'Varen se actualizó mientras estaba abierto y esta parte todavía no está activa. Por eso no se pueden crear tareas ni bots. Al reiniciar queda lista; tus chats y archivos se conservan.',
+  restartNow: 'Reiniciar Varen',
+  restartManual: 'Cierra Varen por completo y vuelve a abrirlo.',
   // Tasks
   newTask: 'Nueva tarea',
   tasksIntro: 'La IA hace algo sola a la hora que elijas y te avisa con el resultado.',
   tasksOpenOnly:
-    'Las tareas se ejecutan mientras Zinarix está abierto (si estaba cerrado, se pone al día al abrirlo, hasta 6 h después).',
+    'Las tareas se ejecutan mientras Varen está abierto (si estaba cerrado, se pone al día al abrirlo, hasta 6 h después).',
   noTasks: 'Todavía no hay tareas. Empieza con una de estas:',
   tplMail: 'Resumen del correo',
   tplMailPrompt:
@@ -159,7 +159,7 @@ const es = {
   wPublished: 'Publicado en {url}',
   wSendKey: 'Guardar mi clave del proveedor en Vercel (cifrada, como BOT_API_KEY)',
   wSendKeyHint:
-    'Sin esto, el chat no contesta hasta que pongas BOT_API_KEY tú mismo en Vercel → Settings → Environment Variables. Zinarix te pide confirmarlo antes de enviarla.',
+    'Sin esto, el chat no contesta hasta que pongas BOT_API_KEY tú mismo en Vercel → Settings → Environment Variables. Varen te pide confirmarlo antes de enviarla.',
   wKeyMissing: 'Falta BOT_API_KEY: ponla en Vercel para que el chat conteste.',
   wSnippet: 'Pega esto en tu página, antes de </body>:',
   wTest: 'Probar',
@@ -169,7 +169,7 @@ const es = {
   wModelNote:
     'Usa el modelo del bot ({model}). Funciona con OpenAI, Anthropic, Gemini y proveedores compatibles con OpenAI en la nube.',
   wDocsNote:
-    '@Docs solo funciona dentro de Zinarix: para el sitio, copia lo importante en "Conocimiento".',
+    '@Docs solo funciona dentro de Varen: para el sitio, copia lo importante en "Conocimiento".',
   wNoVercel: 'Conecta tu cuenta de Vercel (panel Vercel en "Más") para publicar.',
 };
 
@@ -190,15 +190,15 @@ const en: typeof es = {
   widgetGoBots: 'Go to My bots',
   runOk: 'Finished',
   runFailed: 'Failed',
-  restartTitle: 'Zinarix needs a restart',
+  restartTitle: 'Varen needs a restart',
   restartBody:
-    'Zinarix was updated while it was open and this part is not active yet. That is why tasks and bots cannot be created. After a restart it is ready; your chats and files are kept.',
-  restartNow: 'Restart Zinarix',
-  restartManual: 'Close Zinarix completely and open it again.',
+    'Varen was updated while it was open and this part is not active yet. That is why tasks and bots cannot be created. After a restart it is ready; your chats and files are kept.',
+  restartNow: 'Restart Varen',
+  restartManual: 'Close Varen completely and open it again.',
   newTask: 'New task',
   tasksIntro: 'The AI does something by itself at the time you choose and tells you the result.',
   tasksOpenOnly:
-    'Tasks run while Zinarix is open (if it was closed, it catches up when opened, up to 6 h later).',
+    'Tasks run while Varen is open (if it was closed, it catches up when opened, up to 6 h later).',
   noTasks: 'No tasks yet. Start with one of these:',
   tplMail: 'Mail summary',
   tplMailPrompt:
@@ -327,7 +327,7 @@ const en: typeof es = {
   wPublished: 'Published at {url}',
   wSendKey: 'Store my provider key in Vercel (encrypted, as BOT_API_KEY)',
   wSendKeyHint:
-    'Without it, the chat does not answer until you set BOT_API_KEY yourself in Vercel → Settings → Environment Variables. Zinarix asks you to confirm before sending it.',
+    'Without it, the chat does not answer until you set BOT_API_KEY yourself in Vercel → Settings → Environment Variables. Varen asks you to confirm before sending it.',
   wKeyMissing: 'BOT_API_KEY is missing: set it in Vercel so the chat answers.',
   wSnippet: 'Paste this on your page, before </body>:',
   wTest: 'Test',
@@ -335,7 +335,7 @@ const en: typeof es = {
   modelAppDefault: 'the default model',
   wModelNote:
     'Uses the bot’s model ({model}). Works with OpenAI, Anthropic, Gemini and OpenAI-compatible cloud providers.',
-  wDocsNote: '@Docs only works inside Zinarix: for the site, copy what matters into "Knowledge".',
+  wDocsNote: '@Docs only works inside Varen: for the site, copy what matters into "Knowledge".',
   wNoVercel: 'Connect your Vercel account (Vercel panel in "More") to publish.',
 };
 

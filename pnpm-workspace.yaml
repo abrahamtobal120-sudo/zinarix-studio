@@ -22,7 +22,7 @@ supportedArchitectures:
 # ajv (electron-builder) brings fast-uri 3.1.8 (GHSA-w74x-v6f9-j3xg and others).
 overrides:
   'fast-uri@>=3 <3.1.9': ^3.1.9
-  dompurify: ^3.4.17
+  dompurify: ^3.5.1
   'undici@>=7 <7.30.2': ^7.30.2
   'undici@>=4 <6.29.1': ^6.29.1
   'zod@>=4 <4.6.6': ^4.6.6

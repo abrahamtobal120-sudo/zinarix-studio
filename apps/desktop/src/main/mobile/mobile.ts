@@ -101,7 +101,7 @@ export class MobileService {
     return parseAvds(await this.runner.text(t.emulator, ['-list-avds'], 20_000));
   }
 
-  /** Starts an emulator (it keeps running after Zinarix closes, like Android Studio's). */
+  /** Starts an emulator (it keeps running after Varen closes, like Android Studio's). */
   async startEmulator(avd: string): Promise<void> {
     if (!validAvd(avd)) throw new Error('Nombre de emulador no válido.');
     const t = await this.tools();
@@ -121,7 +121,7 @@ export class MobileService {
     const t = await this.tools();
     if (!t.scrcpy) throw new Error('scrcpy no está instalado.');
     const env = { ...childEnv(process.env), ...(t.adb ? { ADB: t.adb } : {}) };
-    spawn(t.scrcpy, ['-s', serial, '--window-title', `Zinarix · ${serial}`], {
+    spawn(t.scrcpy, ['-s', serial, '--window-title', `Varen · ${serial}`], {
       detached: true,
       stdio: 'ignore',
       env,

@@ -1,5 +1,5 @@
 /**
- * Zinarix Video Studio: the project model (pure and serializable) and the timeline edits.
+ * Varen Video Studio: the project model (pure and serializable) and the timeline edits.
  * Used by the renderer (editing, preview) and by the main process (export with FFmpeg).
  * Every edit returns a new project; nothing here touches the DOM, Electron or the disk.
  * Times are in seconds.

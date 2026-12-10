@@ -1,6 +1,6 @@
 # Transiciones de la comunidad
 
-Cada archivo `.json` de esta carpeta es una transición de video que cualquier usuario de Zinarix Studio puede usar. Aparecen en **Video Studio → Transiciones → De la comunidad**: las que ya estaban al compilar la app vienen dentro del instalador, y las nuevas se descargan de aquí con el botón **Actualizar**.
+Cada archivo `.json` de esta carpeta es una transición de video que cualquier usuario de Varen Studio puede usar. Aparecen en **Video Studio → Transiciones → De la comunidad**: las que ya estaban al compilar la app vienen dentro del instalador, y las nuevas se descargan de aquí con el botón **Actualizar**.
 
 ## Cómo compartir una
 

@@ -5,8 +5,8 @@ import { bin } from '../bin.js';
  * The permanent link of the phone remote (without a domain of one's own).
  *
  * The free Cloudflare tunnel gets a new random address each time it opens. So that the link
- * on the phone never changes, Zinarix writes the current address in a secret gist of the
- * user's GitHub account (through `gh`), and the link points to a small page of the Zinarix
+ * on the phone never changes, Varen writes the current address in a secret gist of the
+ * user's GitHub account (through `gh`), and the link points to a small page of the Varen
  * website that reads that gist and goes on to the current address. The gist only holds the
  * address: the key of the link travels after the #, and pairing still needs the PIN and the
  * OK on the computer.
@@ -68,7 +68,7 @@ export const githubBeacon: PhoneBeacon = async (url, id) => {
     ['api', '--method', 'POST', 'gists', '--input', '-'],
     JSON.stringify({
       public: false,
-      description: 'Zinarix Studio · dirección actual del control remoto (no la borres)',
+      description: 'Varen Studio · dirección actual del control remoto (no la borres)',
       files,
     }),
   );

@@ -1,5 +1,5 @@
 /**
- * Pure text helpers for Zinarix's knowledge features (semantic code search, indexed docs):
+ * Pure text helpers for Varen's knowledge features (semantic code search, indexed docs):
  * tokenizing code and prose, chunking, a BM25 ranker, cosine similarity and HTML to text.
  * No I/O here, so it is unit-tested directly (apps/desktop/test/knowledge.test.ts).
  */

@@ -95,7 +95,7 @@ export interface IntegrationField {
 export interface IntegrationInfo {
   id: IntegrationId;
   name: string;
-  /** One line: what Zinarix does with it. */
+  /** One line: what Varen does with it. */
   about: string;
   /** Where the user makes the key (or how to sign in). */
   help: string;
@@ -145,7 +145,7 @@ const OPTIONAL_INTEGRATIONS: IntegrationInfo[] = [
     enabledByDefault: false,
     about:
       'S3, Lambda, CloudWatch Logs y ECS con la CLI aws y tu perfil. Subir a S3 e invocar Lambda piden aprobación.',
-    help: 'Instala la CLI de AWS y configura tu perfil una vez en la terminal: aws configure (o aws configure sso). Zinarix no guarda llaves de AWS: usa las de la CLI. Aquí solo eliges el perfil y la región.',
+    help: 'Instala la CLI de AWS y configura tu perfil una vez en la terminal: aws configure (o aws configure sso). Varen no guarda llaves de AWS: usa las de la CLI. Aquí solo eliges el perfil y la región.',
     helpUrl: 'https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html',
     fields: [
       { key: 'profile', label: 'Perfil de la CLI', optional: true, placeholder: 'default' },
@@ -449,7 +449,7 @@ const OPTIONAL_INTEGRATIONS: IntegrationInfo[] = [
     enabledByDefault: false,
     about:
       'Prepara la subida de un video del proyecto: abre TikTok Studio en tu navegador y te muestra el archivo.',
-    help: 'La API de publicación de TikTok (Content Posting API) solo deja publicar en público a apps que pasaron la auditoría de TikTok; sin ella los videos quedan privados. Por eso Zinarix abre la página de subida de TikTok Studio en tu navegador y te muestra el archivo listo para arrastrarlo. No hace falta llave.',
+    help: 'La API de publicación de TikTok (Content Posting API) solo deja publicar en público a apps que pasaron la auditoría de TikTok; sin ella los videos quedan privados. Por eso Varen abre la página de subida de TikTok Studio en tu navegador y te muestra el archivo listo para arrastrarlo. No hace falta llave.',
     helpUrl: 'https://developers.tiktok.com/doc/content-posting-api-get-started',
     fields: [],
     tools: { read: [], write: ['tiktok_upload'] },
@@ -461,7 +461,7 @@ const OPTIONAL_INTEGRATIONS: IntegrationInfo[] = [
     enabledByDefault: false,
     about:
       'Publica un Reel con la API de Meta (con aprobación). Sin token, abre Instagram en tu navegador con el archivo listo.',
-    help: 'Necesitas una cuenta de Instagram profesional (Empresa o Creador) vinculada a una página de Facebook, y una app en developers.facebook.com con el permiso instagram_content_publish. En el Graph API Explorer genera un token de usuario con instagram_basic, instagram_content_publish y pages_show_list, y copia el ID de tu cuenta de Instagram (me/accounts → instagram_business_account). Para cuentas que no son tuyas, Meta pide revisión de la app. Si dejas esto vacío, Zinarix abre Instagram en el navegador para que lo subas tú.',
+    help: 'Necesitas una cuenta de Instagram profesional (Empresa o Creador) vinculada a una página de Facebook, y una app en developers.facebook.com con el permiso instagram_content_publish. En el Graph API Explorer genera un token de usuario con instagram_basic, instagram_content_publish y pages_show_list, y copia el ID de tu cuenta de Instagram (me/accounts → instagram_business_account). Para cuentas que no son tuyas, Meta pide revisión de la app. Si dejas esto vacío, Varen abre Instagram en el navegador para que lo subas tú.',
     helpUrl: 'https://developers.facebook.com/docs/instagram-platform/content-publishing',
     fields: [
       {
@@ -481,7 +481,7 @@ const OPTIONAL_INTEGRATIONS: IntegrationInfo[] = [
     enabledByDefault: false,
     about:
       'Prepara la publicación de un modelo 3D: abre la página de subida y te muestra el archivo listo.',
-    help: 'Printables y MakerWorld no tienen una API pública para subir modelos, así que Zinarix no la inventa: abre su página de subida en tu navegador (con tu sesión) y te muestra el archivo en el explorador para arrastrarlo. No hace falta llave.',
+    help: 'Printables y MakerWorld no tienen una API pública para subir modelos, así que Varen no la inventa: abre su página de subida en tu navegador (con tu sesión) y te muestra el archivo en el explorador para arrastrarlo. No hace falta llave.',
     helpUrl: 'https://www.printables.com/',
     fields: [],
     tools: { read: [], write: ['printables_upload'] },
@@ -560,7 +560,7 @@ const OPTIONAL_INTEGRATIONS: IntegrationInfo[] = [
     enabledByDefault: false,
     about:
       'Exporta los Gerber de tu placa de KiCad en un .zip y abre la página de cotización de JLCPCB.',
-    help: 'JLCPCB no tiene una API pública para pedidos, así que Zinarix no la inventa: exporta los Gerber y el taladrado con kicad-cli (necesitas KiCad 8 o 9), los junta en un .zip y abre la cotización en tu navegador para que lo subas. No hace falta llave.',
+    help: 'JLCPCB no tiene una API pública para pedidos, así que Varen no la inventa: exporta los Gerber y el taladrado con kicad-cli (necesitas KiCad 8 o 9), los junta en un .zip y abre la cotización en tu navegador para que lo subas. No hace falta llave.',
     helpUrl: 'https://cart.jlcpcb.com/quote',
     fields: [],
     tools: { read: [], write: ['jlcpcb_order'] },
@@ -824,7 +824,7 @@ export const INTEGRATIONS: readonly IntegrationInfo[] = [
     id: 'kicad',
     name: 'KiCad',
     about: 'Revisa esquemas y placas (ERC/DRC) y exporta Gerber, BOM, PDF, STEP e imágenes.',
-    help: 'Instala KiCad 8 o 9; Zinarix usa su kicad-cli.',
+    help: 'Instala KiCad 8 o 9; Varen usa su kicad-cli.',
     helpUrl: 'https://www.kicad.org/download/',
     fields: [],
   },

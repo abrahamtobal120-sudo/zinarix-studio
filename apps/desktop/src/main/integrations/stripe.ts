@@ -40,7 +40,7 @@ const ARCHIVE: Record<string, { prefix: string; label: string }> = {
 };
 
 const LIVE_MSG =
-  'Stripe solo funciona en modo de prueba en Zinarix: la clave guardada no es de prueba (sk_test_… o rk_test_…). Pide al usuario que ponga su clave de prueba en Configuración → Integraciones → Stripe.';
+  'Stripe solo funciona en modo de prueba en Varen: la clave guardada no es de prueba (sk_test_… o rk_test_…). Pide al usuario que ponga su clave de prueba en Configuración → Integraciones → Stripe.';
 
 /** The saved key, only if it is a test key (checked again before every call). */
 export function stripeKey(ctx: IntegrationCtx): string {
@@ -59,7 +59,7 @@ export function assertTestMode(j: unknown): void {
       (o.data as { livemode?: unknown }[]).some((x) => x?.livemode === true));
   if (live)
     throw new Error(
-      'Stripe respondió con datos en modo real (livemode). Zinarix solo trabaja en modo de prueba.',
+      'Stripe respondió con datos en modo real (livemode). Varen solo trabaja en modo de prueba.',
     );
 }
 

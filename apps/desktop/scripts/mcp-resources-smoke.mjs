@@ -241,7 +241,7 @@ try {
   const subs = await win.evaluate(async () =>
     JSON.parse((await window.omni.mcp.readResource('notas', 'test://subs')).text),
   );
-  ok(subs.includes('note://counter'), 'Zinarix se suscribió al recurso (resources/subscribe)');
+  ok(subs.includes('note://counter'), 'Varen se suscribió al recurso (resources/subscribe)');
   await idle();
   await box.click();
   await box.fill('¿y ahora?');

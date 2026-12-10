@@ -69,9 +69,7 @@ describe('backup', () => {
       'omnicode|__omni_probe__': 'x',
     });
 
-    const c = collectBackup({ home, user }, secrets, 'Zinarix 1.0', (to) =>
-      writeFileSync(to, 'DB'),
-    );
+    const c = collectBackup({ home, user }, secrets, 'Varen 1.0', (to) => writeFileSync(to, 'DB'));
     const paths = c.files.map((f) => `${f.root}:${f.path}`).sort();
     expect(paths).toEqual([
       'home:config.json',
@@ -111,7 +109,7 @@ describe('backup', () => {
   });
 
   it('refuses files that are not backups and paths that escape', () => {
-    expect(() => openBackup(Buffer.from('hello'), 'whatever1')).toThrow(/not a Zinarix backup/);
+    expect(() => openBackup(Buffer.from('hello'), 'whatever1')).toThrow(/not a Varen backup/);
     const evil = sealBackup(
       {
         createdAt: '',

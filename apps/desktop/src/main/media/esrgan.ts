@@ -1,7 +1,7 @@
 /**
  * Fase 1B (plan de funciones): "Mejorar resolución" on this PC with Real-ESRGAN general x4v3
  * (Xintao Wang et al., BSD-3-Clause). The authors publish the weights only as a PyTorch file
- * (.pth); instead of trusting a third-party ONNX copy, Zinarix downloads the official file
+ * (.pth); instead of trusting a third-party ONNX copy, Varen downloads the official file
  * (checked with SHA-256) and turns it into an ONNX model itself, here, without PyTorch:
  *
  *   .pth = zip (stored) with data.pkl (a pickle of the state dict) + one raw file per tensor
