@@ -478,7 +478,7 @@ function sampleProject() {
   mkdirSync(join(dir, 'muchos'));
   for (let i = 0; i < MANY; i++)
     writeFileSync(join(dir, 'muchos', `f${String(i).padStart(4, '0')}.txt`), '');
-  writeFileSync(join(dir, 'hola.txt'), 'Hola Zinarix\n');
+  writeFileSync(join(dir, 'hola.txt'), 'Hola Varen\n');
   writeFileSync(join(dir, 'suma.js'), 'export const suma = (a, b) => a + b;\n');
   writeFileSync(join(dir, 'revisar.txt'), REVIEW_BEFORE);
   writeFileSync(join(dir, 'fragmento.txt'), '');
@@ -1164,7 +1164,7 @@ async function smoke(project) {
         .first()
         .waitFor({ state: 'visible', timeout: 10_000 })
         .catch(() => fail('the open tab did not follow a change on disk'));
-      writeFileSync(join(project, 'hola.txt'), 'Hola Zinarix\n');
+      writeFileSync(join(project, 'hola.txt'), 'Hola Varen\n');
     }
     if (!problems.length)
       await reviewInEditor(run, project, fail).catch((e) =>
