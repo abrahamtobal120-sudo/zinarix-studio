@@ -1,5 +1,6 @@
 import './system-ca.js';
 import { createHash, randomUUID } from 'node:crypto';
+import { checkEspChat, sendEspChat } from './hardware/esp-chat.js';
 import {
   existsSync,
   mkdirSync,
@@ -10,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { homedir, tmpdir, version as osVersion } from 'node:os';
-import { mkdtemp, readFile, rm, stat as statAsync, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, stat as statAsync, writeFile } from 'node:fs/promises';
 import {
   basename,
   dirname,
@@ -54,6 +55,7 @@ import type {
   AppEvent,
   BotKind,
   Channel,
+  ChatEventView,
   McpServeStatus,
   PhoneAction,
   PhoneConfigView,
@@ -65,6 +67,7 @@ import type {
   WorkspaceInfo,
 } from '../shared/api.js';
 import { UI_ZOOM_STEPS } from '../shared/api.js';
+import { webTaskName } from '../shared/webTask.js';
 import {
   DEFAULT_PREFS,
   DEV_BUNDLE_SECTIONS,
@@ -157,6 +160,14 @@ import {
   Workspace,
 } from './workspace.js';
 import { applyChrome, chromeOptions } from './windowChrome.js';
+import {
+  defaultAppsStatus,
+  isMediaFile,
+  launchTargetFromArgv,
+  removeDefaultApp,
+  setDefaultApp,
+  type LaunchTarget,
+} from './defaultApps.js';
 import { isInside } from '../shared/tasks.js';
 import { SETUP_SCRIPT, TaskManager } from './tasks.js';
 import { Judge } from './judge.js';
@@ -293,6 +304,7 @@ import {
   TestManager,
   type TestRunRequest,
 } from './testing.js';
+import { extensionRecipe } from './extensions/recipes.js';
 import { ExtensionStore } from './extensions/store.js';
 import { EditorImporter, systemEnv } from './importEditors.js';
 import { HelperService, MODEL_NAME } from './helper.js';
@@ -325,6 +337,7 @@ import type { VideoProject } from '../shared/video.js';
 import type { VideoAgentResult } from '../shared/videoAgent.js';
 import { communityTransitions } from './video/communityTransitions.js';
 import { windowMinSize } from './windowMin.js';
+import { clearFolderLogo, folderLogo, setFolderLogo } from './folderLogo.js';
 import { MEDIA_EXTENSIONS, PROJECT_EXT, mediaKindOf, validProject } from '../shared/video.js';
 
 let mcp: McpManager | undefined;
@@ -376,7 +389,19 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 // A separate data folder (OMNI_HOME: portable installs, tests) is a separate app instance.
-if (process.env.OMNI_HOME) app.setPath('userData', join(process.env.OMNI_HOME, 'electron'));
+if (process.env.OMNI_HOME) {
+  app.setPath('userData', join(process.env.OMNI_HOME, 'electron'));
+} else {
+  const previousName = APP_NAME.replace(/^Varen\b/, 'Zinarix');
+  const previousProfile = join(app.getPath('appData'), previousName);
+  if (
+    previousName !== APP_NAME &&
+    existsSync(previousProfile) &&
+    !existsSync(app.getPath('userData'))
+  ) {
+    app.setPath('userData', previousProfile);
+  }
+}
 // E1: failures are written to <userData>/logs/main.log (redacted, never sent anywhere), so a
 // crash leaves a trace the user can export. With these handlers a stray error in the main
 // process no longer opens Electron's raw error dialog: it is logged and the app keeps going.
@@ -1319,6 +1344,33 @@ function focused(): Win | undefined {
 }
 
 /**
+ * "Tarea web": a system notice when the task waits for the user (a decisive step) or ends,
+ * only while Varen is not in front (in front, the chat already shows it). Click = back to it.
+ */
+function webTaskAlert(w: Win, event: ChatEventView, title?: string, name = 'Tarea web'): void {
+  const body =
+    event.type === 'tool_approval'
+      ? `Espera tu permiso: ${event.preview.action ?? event.name}`
+      : event.type === 'done'
+        ? 'Terminó. Abre el chat para ver el resultado.'
+        : event.type === 'error'
+          ? `Se detuvo: ${event.message}`
+          : null;
+  if (!body || w.win.isDestroyed() || BrowserWindow.getFocusedWindow()) return;
+  if (!Notification.isSupported()) return;
+  const n = new Notification({
+    title: title ? `${name} · ${title}` : name,
+    body: body.slice(0, 200),
+  });
+  n.on('click', () => {
+    if (w.win.isDestroyed()) return;
+    if (w.win.isMinimized()) w.win.restore();
+    w.win.focus();
+  });
+  n.show();
+}
+
+/**
  * Opens a folder in the window, or a .code-workspace file (0B.5: its first folder is the main
  * one, the others are added next to it). A plain folder gets back the folders that were
  * added to it last time.
@@ -1424,6 +1476,106 @@ function folderFromArgv(argv: string[]): string | undefined {
   return undefined;
 }
 
+/** What the system asked to open (Varen as default app): a folder, a file or a web page. */
+const launchTarget = (argv: string[]) => launchTargetFromArgv(argv, isCodeWorkspaceFile);
+
+function bringToFront(w: Win): void {
+  if (w.win.isDestroyed()) return;
+  if (w.win.isMinimized()) w.win.restore();
+  w.win.show();
+  w.win.focus();
+}
+
+const holds = (root: string, abs: string) => {
+  const r = relative(root, abs);
+  return r !== '' && !r.startsWith('..') && !isAbsolute(r);
+};
+
+/**
+ * A file opened from the system (double click, "Abrir con"): a window whose folders hold it
+ * shows it; otherwise its folder opens (in an empty window, or a new one) with the file in front.
+ */
+async function openFileFromSystem(file: string): Promise<void> {
+  for (const w of wins.values()) {
+    const ws = w.workspace;
+    if (ws && ws.folders().some((f) => holds(resolve(f.path), file))) {
+      bringToFront(w);
+      send(w, { type: 'open:file', path: ws.toRel(file) });
+      return;
+    }
+  }
+  const dir = dirname(file);
+  const empty = [...wins.values()].find((w) => !w.workspace);
+  // Without the multi-window feature, the folder opens in the current window.
+  const dest = empty ?? (license().features.windows ? undefined : focused());
+  let w: Win;
+  if (dest) {
+    w = dest;
+    await openFolder(w, dir);
+  } else w = await createWindow({ folder: dir, near: focused() });
+  bringToFront(w);
+  if (w.workspace) send(w, { type: 'open:file', path: w.workspace.toRel(file) });
+}
+
+/**
+ * A web link opened from the system (Varen as default browser): a tab of the built-in browser
+ * of the window in front. Always inside, even for EXTERNAL_ONLY sites: "outside" would be
+ * Varen again.
+ */
+async function openUrlFromSystem(url: string): Promise<void> {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return;
+  const w = focused() ?? (await createWindow({ restore: true }));
+  w.browser.openTab(u.toString());
+  send(w, { type: 'browser:focus' });
+  bringToFront(w);
+}
+
+/** A window to show something the system handed over (the one in front, or a new one). */
+async function frontWindow(): Promise<Win> {
+  const w = focused() ?? (await createWindow({ restore: true }));
+  bringToFront(w);
+  return w;
+}
+
+function openFromSystem(t: LaunchTarget): Promise<void> {
+  if (t.kind === 'url') return openUrlFromSystem(t.url);
+  if (t.kind === 'mailto')
+    // A draft in the Mail panel (nothing is sent without the user).
+    return frontWindow().then((w) => send(w, { type: 'open:mailto', url: t.url }));
+  if (t.kind === 'file' && isMediaFile(t.path))
+    // Video and audio go to Video Studio, without opening their folder as a project.
+    return frontWindow().then((w) => send(w, { type: 'open:media', path: t.path }));
+  if (t.kind === 'file') return openFileFromSystem(t.path);
+  return Promise.resolve();
+}
+
+/** macOS hands files and links through events, sometimes before the app is ready. */
+const earlyOpens: LaunchTarget[] = [];
+const openOnMac = (t: LaunchTarget) => {
+  if (app.isReady() && wins.size)
+    void openFromSystem(t).catch((e: unknown) => logError('open', String(e)));
+  else earlyOpens.push(t);
+};
+app.on('open-file', (e, path) => {
+  e.preventDefault();
+  const abs = resolve(path);
+  if (existsSync(abs) && statSync(abs).isDirectory()) {
+    const w = focused();
+    if (w && app.isReady()) void openFolder(w, abs);
+    else earlyOpens.push({ kind: 'folder', path: abs });
+  } else openOnMac({ kind: 'file', path: abs });
+});
+app.on('open-url', (e, url) => {
+  e.preventDefault();
+  openOnMac(/^mailto:/i.test(url) ? { kind: 'mailto', url } : { kind: 'url', url });
+});
+
 // ---------------- Video Studio ----------------
 
 let video: VideoService | undefined;
@@ -1509,7 +1661,15 @@ function testsOf(w: Win): TestManager {
 }
 let extStore: ExtensionStore | undefined;
 function extensions(): ExtensionStore {
-  return (extStore ??= new ExtensionStore(app.getPath('userData')));
+  return (extStore ??= new ExtensionStore(app.getPath('userData'), fetch, async (id) => {
+    const language = extensionRecipe(id)?.language;
+    if (!language) return () => undefined;
+    const hosts = [...lspHosts.values()];
+    await Promise.allSettled(hosts.map((host) => host.pauseLanguage(language)));
+    return () => {
+      for (const host of hosts) void host.resumeLanguage(language).catch(() => undefined);
+    };
+  }));
 }
 
 /** 4.5a: the importer of other editors' settings (one for the app: its backup is shared). */
@@ -1564,6 +1724,7 @@ function lspOf(w: Win): LspHost {
         commands: () => prefs().lspCommands ?? {},
         dataDir: app.getPath('userData'),
         special: godotLspServer,
+        extensionServer: (language) => extensions().serverFor(language),
       },
     );
     lspHosts.set(w.id, h);
@@ -1689,6 +1850,12 @@ function registerIpc(): void {
     });
     return r.canceled || !r.filePaths[0] ? null : openFolder(w, r.filePaths[0]);
   });
+  // "Tarea web": the folder of screenshots and results, in the system's file manager.
+  handle('ai:openWebTaskResults', z.tuple([]), async () => {
+    const dir = ai.agent.resultsRoot;
+    mkdirSync(dir, { recursive: true });
+    await shell.openPath(dir);
+  });
   handle('workspace:openPath', z.tuple([z.string().min(1).max(4096)]), async (w, p) => {
     const abs = resolve(p);
     if (!existsSync(abs)) return null;
@@ -1795,6 +1962,16 @@ function registerIpc(): void {
   );
   handle('workspace:readDir', z.tuple([rel]), (w, p) => ws(w).readDir(p));
   handle('workspace:readFile', z.tuple([rel]), (w, p) => ws(w).readFile(p));
+  handle('workspace:downloadFile', z.tuple([rel]), async (w, p) => {
+    const workspace = ws(w);
+    const source = workspace.resolve(p);
+    const result = await dialog.showSaveDialog(w.win, {
+      defaultPath: join(app.getPath('downloads'), basename(source)),
+    });
+    if (result.canceled || !result.filePath || w.workspace !== workspace) return null;
+    await copyFile(workspace.resolve(p), result.filePath);
+    return result.filePath;
+  });
   handle(
     'workspace:readBytes',
     z.tuple([
@@ -1834,6 +2011,9 @@ function registerIpc(): void {
   handle('workspace:listFiles', z.tuple([]), (w) => ws(w).listFiles());
   handle('workspace:search', z.tuple([str, z.boolean(), z.boolean()]), (w, q, r, c) =>
     ws(w).search(q, r, c),
+  );
+  handle('workspace:searchPaths', z.tuple([str, z.boolean(), z.boolean()]), (w, q, r, c) =>
+    ws(w).searchPaths(q, r, c),
   );
 
   handle('ai:providers', z.tuple([]), () => ai.providers());
@@ -2356,9 +2536,9 @@ function registerIpc(): void {
     .min(1)
     .max(150)
     .regex(/^[\w.-]+$/);
-  const extChanged = <T>(r: T): T => {
-    for (const x of wins.values()) send(x, { type: 'extensions:changed' });
-    return r;
+  const extChanged = <T>(result: T): T => {
+    for (const window of wins.values()) send(window, { type: 'extensions:changed' });
+    return result;
   };
   handle('ext:search', z.tuple([z.string().max(200)]), (_w, q) => extensions().search(q));
   handle('ext:icon', z.tuple([z.string().max(4096)]), (_w, url) => extensions().icon(url));
@@ -2468,6 +2648,17 @@ function registerIpc(): void {
     'ai:improvePrompt',
     z.tuple([z.string().min(1).max(20000), z.string().max(300).optional()]),
     (_w, prompt, model) => ai.improvePrompt(prompt, model),
+  );
+  handle(
+    'ai:translateInterface',
+    z.tuple([
+      z.string().min(1).max(100),
+      z.string().min(1).max(120),
+      z.record(z.string().regex(/^\d{1,3}$/), z.string().max(12_000)),
+      z.string().max(300).optional(),
+    ]),
+    (w, requestId, language, strings, model) =>
+      ai.translateInterface(rid(w, requestId), language, strings, model),
   );
   handle('ai:rulesFile', z.tuple([z.string().min(1).max(4096).optional()]), (w, folder) =>
     ai.rulesFile(scope(w, folder)),
@@ -3425,6 +3616,15 @@ function registerIpc(): void {
     );
     return r.text;
   };
+  const chatModelSettings = z.object({
+    model: str.optional(),
+    reasoning: z.enum(['low', 'medium', 'high']).optional(),
+  });
+  const activeChatModels = new Map<string, z.infer<typeof chatModelSettings>>();
+  handle('ai:updateChatModel', z.tuple([str, chatModelSettings]), (w, requestId, settings) => {
+    const id = rid(w, requestId);
+    if (activeChatModels.has(id)) activeChatModels.set(id, settings);
+  });
   handle(
     'ai:chat',
     z.tuple([
@@ -3456,6 +3656,24 @@ function registerIpc(): void {
           .optional(),
         reasoning: z.enum(['low', 'medium', 'high']).optional(),
         computer: z.boolean().optional(),
+        // "Tarea web": the browser works alone; only decisive steps ask.
+        webTask: z.boolean().optional(),
+        webTaskOpts: z
+          .object({
+            ask: z.enum(['decisive', 'money']),
+            minutes: z.number().int().min(0).max(240),
+            shots: z.boolean(),
+            notify: z.boolean(),
+            budget: z.number().int().min(0).max(1_000_000).optional(),
+            compare: z.number().int().min(0).max(20).optional(),
+            format: z.enum(['auto', 'short', 'table', 'report']).optional(),
+            currency: z.enum(['site', 'MXN', 'USD', 'EUR']).optional(),
+            prefer: z.enum(['auto', 'price', 'rating', 'fast']).optional(),
+            finish: z.enum(['none', 'email']).optional(),
+            skill: z.string().max(100).optional(),
+            name: z.string().max(60).optional(),
+          })
+          .optional(),
         uiLang: z.enum(['es', 'en']).optional(),
         bot: z.string().uuid().optional(),
         saver: z.boolean().optional(),
@@ -3551,18 +3769,23 @@ function registerIpc(): void {
             emit: (text) => send(w, { type: 'chat', requestId, event: { type: 'progress', text } }),
           })
         : null;
+      if (req.agent) activeChatModels.set(id, { model: req.model, reasoning: req.reasoning });
       void ai
         .chat(
           id,
           req,
           (_r, event) => {
             agentsBoard().chatEvent(id, event);
+            if (req.webTask && req.agent && req.webTaskOpts?.notify !== false)
+              webTaskAlert(w, event, tab?.title, webTaskName(req.webTaskOpts?.name) || undefined);
             narrator?.observe(event);
             send(w, { type: 'chat', requestId, event });
           },
           where,
+          () => activeChatModels.get(id),
         )
         .finally(() => {
+          activeChatModels.delete(id);
           narrator?.stop();
           w.requests.delete(id);
           agentsBoard().chatFinished(id);
@@ -3603,6 +3826,23 @@ function registerIpc(): void {
     } catch {
       return []; // the folder is gone
     }
+  });
+  // Logo of a folder of the side list: its own (.zinarix/logo.*) or the project's icon.
+  const folderPath = z.string().min(1).max(4096);
+  handle('ai:folderLogo', z.tuple([folderPath]), (_w, folder) => folderLogo(folder));
+  handle('ai:pickFolderLogo', z.tuple([folderPath]), async (w, folder) => {
+    const r = await dialog.showOpenDialog(w.win, {
+      title: 'Logo de la carpeta',
+      defaultPath: folder,
+      properties: ['openFile'],
+      filters: [{ name: 'Imágenes', extensions: ['svg', 'png', 'jpg', 'jpeg', 'webp', 'ico'] }],
+    });
+    const p = r.canceled ? undefined : r.filePaths[0];
+    return p ? setFolderLogo(folder, resolve(p)) : null;
+  });
+  handle('ai:clearFolderLogo', z.tuple([folderPath]), async (_w, folder) => {
+    await clearFolderLogo(folder);
+    return folderLogo(folder);
   });
   handle('ai:conversation', z.tuple([conv]), (_w, id) => ai.conversation(id));
   handle('ai:renameConversation', z.tuple([conv, z.string().max(200)]), (_w, id, t) =>
@@ -3980,6 +4220,20 @@ function registerIpc(): void {
   const passphrase = z.string().min(8).max(1024);
   handle('app:exportBackup', z.tuple([passphrase]), (w, pass) => exportBackup(w.win, pass));
   handle('app:importBackup', z.tuple([passphrase]), (w, pass) => importBackup(w.win, pass));
+  handle('app:defaultApps', z.tuple([]), () => defaultAppsStatus());
+  handle(
+    'app:setDefaultApp',
+    z.tuple([z.enum(['files', 'images', 'models', 'media', 'browser', 'mail', 'menu'])]),
+    async (_w, part) => {
+      const next = await setDefaultApp(part);
+      logInfo('defaults', `offered for ${part}`);
+      return next;
+    },
+  );
+  handle('app:removeDefaultApp', z.tuple([]), async () => {
+    await removeDefaultApp();
+    logInfo('defaults', 'removed');
+  });
 
   // Developer mode. Each handler checks the mode first; DevTools checks it again.
   handle('dev:logTail', z.tuple([z.number().int().min(1).max(2000)]), (w, n) => {
@@ -6653,6 +6907,31 @@ function registerPioIpc(): void {
     z.tuple([port, z.number().int().min(50).max(4_000_000)]),
     (_w, p, baud) => pio.openSerial(p, baud),
   );
+  const espChatToken = new TokenStore(
+    join(app.getPath('userData'), 'gmaj-esp32-chat.bin'),
+    'gmaj-esp32-chat',
+  );
+  const requireEspChatToken = () => {
+    const token = espChatToken.get();
+    if (!token) throw new Error('Ingresa el código de enlace del ESP32.');
+    return token;
+  };
+  handle(
+    'pio:espChatConnect',
+    z.tuple([
+      z
+        .string()
+        .regex(/^[a-f0-9]{64}$/)
+        .optional(),
+    ]),
+    async (_w, code) => {
+      await checkEspChat(code ?? requireEspChatToken());
+      if (code) espChatToken.set(code);
+    },
+  );
+  handle('pio:espChatSend', z.tuple([z.string().min(1).max(64)]), (_w, command) =>
+    sendEspChat(requireEspChatToken(), command),
+  );
   handle('pio:serialClose', z.tuple([port]), (_w, p) => pio.closeSerial(p));
   handle('pio:serialWrite', z.tuple([port, z.string().max(64 * 1024)]), (_w, p, data) =>
     pio.writeSerial(p, data),
@@ -8743,6 +9022,11 @@ async function createWindow(
 }
 
 app.on('second-instance', (_e, argv) => {
+  const target = launchTarget(argv);
+  if (target && target.kind !== 'folder') {
+    void openFromSystem(target).catch((e: unknown) => logError('open', String(e)));
+    return;
+  }
   const folder = folderFromArgv(argv);
   if (folder) {
     // Already open somewhere: show that window. Otherwise use an empty window, or a new one.
@@ -8878,6 +9162,12 @@ app.whenReady().then(async () => {
   // The trial counts from the first launch.
   if (!loadState().firstRun) saveState({ firstRun: Date.now() });
   ai.features = () => license().features;
+  // "Tarea web": results in the real Documents folder (it may live in OneDrive).
+  try {
+    ai.agent.resultsRoot = join(app.getPath('documents'), 'Varen', 'Tareas web');
+  } catch {
+    /* keep ~/Documents */
+  }
   watcher = new Watcher({
     home: ai.core.paths.home,
     core: ai.core,
@@ -8927,12 +9217,35 @@ app.whenReady().then(async () => {
   registerReviewIpc();
   buildMenu();
   // Start empty unless a folder is passed explicitly: the user drops or picks one.
-  const initial = folderFromArgv(process.argv) ?? process.env.OMNI_OPEN_FOLDER;
+  const launched = launchTarget(process.argv);
+  // A code file opens with its folder; video, audio, links and mail are handed over afterwards.
+  const firstFile =
+    launched?.kind === 'file' && !isMediaFile(launched.path) ? launched.path : undefined;
+  const firstMac = earlyOpens.shift();
+  const initial =
+    folderFromArgv(process.argv) ??
+    (firstFile ? dirname(firstFile) : undefined) ??
+    (firstMac?.kind === 'folder' ? firstMac.path : undefined) ??
+    process.env.OMNI_OPEN_FOLDER;
   // Opened at login for the bridge only: stay in the tray (a chat to resume needs a window).
   const hidden =
-    process.argv.includes(BACKGROUND_ARG) && background.on() && !interruptedRuns.length && !initial;
+    process.argv.includes(BACKGROUND_ARG) &&
+    background.on() &&
+    !interruptedRuns.length &&
+    !initial &&
+    !launched &&
+    !firstMac;
   if (hidden) updateTray();
-  else await createWindow({ folder: initial, restore: true });
+  else {
+    const w = await createWindow({ folder: initial, restore: true });
+    // Started by a double click on a file or a link (Varen as default app).
+    if (firstFile && w.workspace)
+      send(w, { type: 'open:file', path: w.workspace.toRel(firstFile) });
+    if (launched && launched.kind !== 'folder' && !firstFile)
+      await openFromSystem(launched).catch(() => undefined);
+    const rest = firstMac && firstMac.kind !== 'folder' ? [firstMac, ...earlyOpens] : earlyOpens;
+    for (const t of rest.splice(0)) await openFromSystem(t).catch(() => undefined);
+  }
   // WhatsApp control left on: its page opens out of sight and keeps listening.
   whatsapp.resume();
   // Installed copies update themselves from the GitHub releases (silently when offline).

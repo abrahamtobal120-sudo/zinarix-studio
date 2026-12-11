@@ -84,6 +84,66 @@ copiado a tu carpeta):
 
 ---
 
+### Chat con un ESP32 por Wi-Fi
+
+El chat usa TCP y envía una línea por comando. Este ejemplo para Arduino ESP32 reconoce
+`ping` y `estado`. Puedes cargarlo por USB en un proyecto de prueba o incorporar el
+servidor y el manejo de comandos al firmware que ya usa la placa.
+
+```cpp
+#include <Arduino.h>
+#include <WiFi.h>
+
+WiFiServer server(23);
+WiFiClient client;
+String command;
+bool discardLine = false;
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.mode(WIFI_STA);
+  WiFi.begin("MI_WIFI", "MI_CLAVE");
+  while (WiFi.status() != WL_CONNECTED) delay(250);
+  Serial.println(WiFi.localIP());
+  server.begin();
+}
+
+void loop() {
+  if (!client.connected()) {
+    client.stop();
+    client = server.accept();
+    if (!client) {
+      delay(1);
+      return;
+    }
+    command = "";
+    discardLine = false;
+    client.println("ESP32 listo");
+  }
+
+  for (int i = 0; i < 128 && client.available(); ++i) {
+    const char byte = client.read();
+    if (byte == '\n') {
+      if (discardLine) client.println("Comando demasiado largo");
+      else if (command == "ping") client.println("pong");
+      else if (command == "estado") client.println(WiFi.localIP());
+      else client.println("Comandos: ping, estado");
+      command = "";
+      discardLine = false;
+    } else if (byte != '\r' && !discardLine) {
+      if (command.length() < 64) command += byte;
+      else discardLine = true;
+    }
+  }
+  delay(1);
+}
+```
+
+En **Hardware → Chat con el ESP32**, escribe la IP que aparece en el monitor USB,
+deja el puerto `23`, abre la conexión y envía `ping`. El historial debe mostrar
+`Tú ping` y `ESP32 pong`. El chat necesita PlatformIO con pySerial. Usa una red
+privada de confianza o una VPN y mantén el puerto TCP fuera de Internet.
+
 ## 2. Celular Android (o emulador)
 
 **Necesitas**

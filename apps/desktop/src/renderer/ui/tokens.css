@@ -14,7 +14,7 @@
  * specificity, so a utility always beats a component. CSS outside every layer wins over all of
  * them: only styles/overrides.css (our touches on Monaco and xterm, whose own CSS has no layer)
  * may stay that way. */
-@layer reset, tokens, base, components, features, utilities;
+@layer reset, tokens, base, components, features, refine, utilities;
 
 @layer tokens {
   /* Base themes. Neutral grays with one accent color; custom themes override these from themes.ts. */
@@ -22,33 +22,33 @@
   :root[data-theme='dark'] {
     /* Native controls (checkboxes, select lists, date pickers) follow the theme, not the system. */
     color-scheme: dark;
-    --bg: #1e1e1e;
-    --bg-2: #262626;
-    --bg-3: #2e2e2e;
-    --bg-4: #3a3a3a;
-    --activity: #2b2b2b;
-    --border: #696969;
-    --fg: #d4d4d4;
-    /* >= 4.5:1 on every surface (--bg … --bg-4, --sel, --hover); #8c8c96 fell to 4.17 on --bg-4. */
-    --fg-dim: #a6a6a6;
-    --fg-strong: #f2f2f2;
-    --accent: #2f6fdb;
-    /* A hover fill under white text: darker than --accent, like the light theme. The old lighter
-     a lighter fill dropped white text below 4.5:1. */
-    --accent-hover: #2862c6;
+    /* Precision dark (rediseño de UI): zinc surfaces by elevation, one blue accent. */
+    --bg: #09090b; /* canvas: editor, start screen, terminal, chat thread */
+    --bg-2: #0d0d10; /* chrome: side bar, chat list */
+    --bg-3: #131317; /* raised: cards, inputs, user message */
+    --bg-4: #22222b; /* selected row, active tab */
+    --activity: #0d0d10;
+    /* Controls keep 3:1 on --bg (WCAG 1.4.11); panel separators use --border-hairline. */
+    --border: #5f5f69;
+    --fg: #e4e4e7;
+    /* >= 4.5:1 on every surface (--bg … --bg-4, --sel, --hover). */
+    --fg-dim: #a1a1aa;
+    --fg-strong: #f4f4f5;
+    --accent: #2563eb;
+    /* A hover fill under white text: darker than --accent. */
+    --accent-hover: #1d4ed8;
     --accent-fg: #ffffff;
-    --focus: #5b9bff;
-    --sel: #24364f;
-    --hover: #323232;
-    --status: #2b2b2b;
-    --status-fg: #b0b0b0;
-    --danger: #f48284;
-    --ok: #83d6a0;
-    --warn: #e0b341;
-    --info: #6cb6ff; /* informative state */
-    --scrim: rgb(0 0 0 / 0.5); /* veil behind modals */
-    --scrim-soft: rgb(0 0 0 / 0.25); /* veil over a drop zone */
-    /* Diff tints: added and removed lines. */
+    --focus: #3b82f6;
+    --sel: #1e2740;
+    --hover: #1a1a21;
+    --status: #0d0d10;
+    --status-fg: #a1a1aa;
+    --danger: #f87171;
+    --ok: #4ade80;
+    --warn: #f59e0b;
+    --info: #60a5fa; /* informative state */
+    --scrim: rgb(0 0 0 / 0.6); /* veil behind modals */
+    --scrim-soft: rgb(0 0 0 / 0.3); /* veil over a drop zone */
     --diff-add: color-mix(in srgb, var(--ok) 18%, transparent);
     --diff-del: color-mix(in srgb, var(--danger) 18%, transparent);
     /* Color vision modes (F6.3.3, styles/25-color-vision.css). pd = protan and deutan
@@ -65,7 +65,7 @@
     --cv-pd-tint-danger: #e88a1a;
     --cv-t-tint-ok: #19b3a3;
     --cv-t-tint-danger: #e04cbd;
-    --code-bg: #181818;
+    --code-bg: #0e0e12;
     /* Code colours in the chat (the editor takes its own from the Monaco theme). */
     --syn-comment: #7f8c98;
     --syn-string: #e0a878;
@@ -101,10 +101,11 @@
     --term-scrollbar-hover: rgb(255 255 255 / 0.3);
     --term-scrollbar-active: rgb(255 255 255 / 0.4);
     --shadow: var(--elevation-4); /* deprecated: remove in F8.5.1 */
-    --brand-1: #2f6fdb;
-    --brand-2: #2563eb;
-    --brand: #5b9bff;
-    --brand-grad: linear-gradient(135deg, #2f6fdb, #2563eb);
+    --brand-1: #2563eb;
+    --brand-2: #1d4ed8;
+    --brand: #60a5fa;
+    /* Flat on purpose: no gradients in the precision look. */
+    --brand-grad: linear-gradient(#2563eb, #2563eb);
     --radius: var(--radius-md); /* deprecated: remove in F8.5.1 */
     --radius-sm: var(--radius-xs); /* deprecated: remove in F8.5.1 */
     --ring: 0 0 0 2px color-mix(in srgb, var(--focus) 38%, transparent);
@@ -189,7 +190,7 @@
     --brand-1: #1f5fd0;
     --brand-2: #2563eb;
     --brand: #1f5fd0;
-    --brand-grad: linear-gradient(135deg, #1f5fd0, #2563eb);
+    --brand-grad: linear-gradient(#1f5fd0, #1f5fd0);
     --radius: var(--radius-md); /* deprecated: remove in F8.5.1 */
     --radius-sm: var(--radius-xs); /* deprecated: remove in F8.5.1 */
     --ring: 0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent);
@@ -235,10 +236,13 @@
     --text-hero: calc(40px * var(--font-scale));
     --leading-tight: 1.25;
     --leading-normal: 1.45;
-    --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Inter, sans-serif;
+    --font-ui:
+      Inter, 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
+      sans-serif;
     --start-blue: #2475ea;
     --font-mono:
-      ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+      'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, 'SF Mono', Menlo, Consolas,
+      'Liberation Mono', monospace;
 
     /* ---- Control and row heights: they grow with the text. Compact density (layout/layout.css)
      lowers --control-h and --row-h. F6.3.4: never under --target-min (a small text size or the
@@ -248,9 +252,10 @@
     --row-h: max(var(--target-min), calc(26px * var(--font-scale)));
 
     /* ---- Radii ---- */
-    --radius-xs: 2px;
-    --radius-md: 3px;
-    --radius-lg: 4px;
+    --radius-xs: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px; /* message cards and the chat box */
     --radius-full: 9999px;
 
     /* ---- Focus ring, pointer targets and the edge floating UI must stay below ---- */
@@ -351,6 +356,34 @@
      of every theme (test/themes.test.ts). Step 11 (70%) fell to 3.9:1 on --bg-4 in Dark. */
     --accent-text: color-mix(in oklch, var(--accent) 60%, var(--fg-strong));
 
+    /* ---- Precision surfaces (rediseño de UI, styles/27-refine.css). Built from the theme
+     variables, so the light and custom themes get a matching set; the high contrast themes
+     map them back to the strong lines below. ---- */
+    --bg-canvas: var(--bg);
+    --bg-chrome: var(--activity);
+    --bg-surface: var(--bg-3);
+    --bg-surface-hover: var(--hover);
+    --bg-surface-active: var(--bg-4);
+    --bg-popover: color-mix(in oklch, var(--bg-3) 60%, var(--bg-4));
+    /* Hairlines are always 1px: separators between panels, cards and inputs, hover. */
+    --border-hairline: color-mix(in srgb, var(--fg-strong) 7%, transparent);
+    --border-subtle: color-mix(in srgb, var(--fg-strong) 10%, transparent);
+    --border-default: color-mix(in srgb, var(--fg-strong) 16%, transparent);
+    --border-focus: color-mix(in srgb, var(--focus) 60%, transparent);
+    /* Text: --fg-strong (primary), --fg-dim (secondary) and these two. Paths, timestamps,
+     placeholders and group headings use --fg-tertiary, still 4.5:1 on the canvas. */
+    --fg-tertiary: color-mix(in oklch, var(--fg-dim) 80%, var(--bg));
+    --fg-disabled: color-mix(in oklch, var(--fg-dim) 45%, var(--bg));
+    --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+    --accent-line: color-mix(in srgb, var(--accent) 30%, transparent);
+    --danger-soft: color-mix(in srgb, var(--danger) 14%, transparent);
+    --danger-line: color-mix(in srgb, var(--danger) 32%, transparent);
+    --shadow-focus: 0 0 0 2px color-mix(in srgb, var(--focus) 22%, transparent);
+    --shadow-popover:
+      0 12px 32px rgb(0 0 0 / 0.55), 0 0 0 1px color-mix(in srgb, var(--fg-strong) 8%, transparent);
+    --scrollbar-thumb: color-mix(in srgb, var(--fg-strong) 10%, transparent);
+    --scrollbar-thumb-hover: color-mix(in srgb, var(--fg-strong) 22%, transparent);
+
     /* ---- Fixed colors (the same in every theme) ---- */
     --white: #ffffff;
     --black: #000000;
@@ -400,6 +433,29 @@
   :root[data-theme='light'] {
     --shadow-color: rgb(0 0 0 / 0.12);
     --dbg-var: #8b2f8b;
+  }
+
+  /* The high contrast themes and "more contrast" keep every line and text strong: the
+     precision tokens fall back to the theme's own border, dim text and no shadows. */
+  :root[data-contrast='high'] {
+    --border-hairline: var(--border);
+    --border-subtle: var(--border);
+    --border-default: var(--border);
+    --border-focus: var(--focus);
+    --fg-tertiary: var(--fg-dim);
+    --fg-disabled: var(--fg-dim);
+    --shadow-focus: none;
+    --shadow-popover: none;
+    --scrollbar-thumb: var(--fg-dim);
+    --scrollbar-thumb-hover: var(--fg);
+  }
+  @media (prefers-contrast: more) {
+    :root {
+      --border-hairline: var(--border);
+      --border-subtle: var(--border);
+      --border-default: var(--border);
+      --fg-tertiary: var(--fg-dim);
+    }
   }
 }
 

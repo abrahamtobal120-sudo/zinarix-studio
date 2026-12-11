@@ -42,6 +42,43 @@ export function readImage(file: File): Promise<PendingImage> {
   });
 }
 
+/** Longest side of a picture made smaller to fit (models scale bigger ones down anyway). */
+const FIT_SIDE = 4096;
+
+/**
+ * Any picture, however big: the ones over MAX_IMAGE_BYTES (the limit of the AI providers) are
+ * made smaller here (resized and re-encoded, JPEG for photos, WebP for the rest so transparency
+ * stays) until they fit, instead of being refused.
+ */
+export async function fitImage(file: File): Promise<PendingImage> {
+  if (file.size <= MAX_IMAGE_BYTES) return readImage(file);
+  const bmp = await createImageBitmap(file);
+  try {
+    const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
+    let scale = Math.min(1, FIT_SIDE / Math.max(bmp.width, bmp.height));
+    let quality = 0.9;
+    for (let i = 0; i < 12; i++) {
+      const w = Math.max(1, Math.round(bmp.width * scale));
+      const h = Math.max(1, Math.round(bmp.height * scale));
+      const canvas = new OffscreenCanvas(w, h);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('no canvas');
+      ctx.drawImage(bmp, 0, 0, w, h);
+      const blob = await canvas.convertToBlob({ type, quality });
+      if (blob.size <= MAX_IMAGE_BYTES) {
+        const base = (file.name || t('chatImageName')).replace(/\.[^.]+$/, '');
+        const ext = type === 'image/jpeg' ? 'jpg' : 'webp';
+        return readImage(new File([blob], `${base}.${ext}`, { type }));
+      }
+      if (quality > 0.7) quality -= 0.1;
+      else scale *= 0.75;
+    }
+    throw new Error('could not shrink');
+  } finally {
+    bmp.close();
+  }
+}
+
 let turnSeq = 0;
 /** A new message id (unique in this window; saved conversations get theirs when loaded). */
 export function newTurnId(): string {

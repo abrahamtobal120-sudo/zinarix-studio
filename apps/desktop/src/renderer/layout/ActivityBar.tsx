@@ -185,7 +185,7 @@ export function ActivityBar() {
         onClick={it.run}
         icon={
           <>
-            <Icon name={it.icon} size={20} />
+            <Icon name={it.icon} size={18} />
             {n ? (
               <span className={`activity-badge${it.alert ? ' alert' : ''}`} aria-hidden="true">
                 {n > 99 ? '99+' : n}

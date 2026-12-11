@@ -61,7 +61,10 @@ export function extractEntry(buf: Buffer, e: ZipEntry, maxSize: number): Buffer 
   const start = p + 30 + buf.readUInt16LE(p + 26) + buf.readUInt16LE(p + 28);
   const data = buf.subarray(start, start + e.compressedSize);
   if (data.length !== e.compressedSize) throw new Error('corrupt zip (truncated)');
-  if (e.method === 0) return Buffer.from(data);
+  if (e.method === 0) {
+    if (data.length !== e.size) throw new Error(`${e.name}: size mismatch`);
+    return Buffer.from(data);
+  }
   if (e.method === 8) {
     const out = inflateRawSync(data, { maxOutputLength: Math.max(1, maxSize) });
     if (out.length !== e.size) throw new Error(`${e.name}: size mismatch`);
@@ -80,7 +83,12 @@ export function safeEntryPath(name: string): string | null {
   const parts: string[] = [];
   for (const seg of n.split('/')) {
     if (seg === '' || seg === '.') continue;
-    if (seg === '..') return null;
+    if (
+      seg === '..' ||
+      /[:<>"|?*\x00-\x1f]|[. ]$/.test(seg) ||
+      /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(seg)
+    )
+      return null;
     parts.push(seg);
   }
   return parts.length ? parts.join('/') : null;

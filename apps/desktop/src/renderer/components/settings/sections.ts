@@ -17,6 +17,7 @@ import { tpl } from '../plugins/pluginStrings';
 import { tst } from '../plugins/storeStrings';
 import { tim } from './importStrings';
 import { tbk } from './backupStrings';
+import { tda } from './defaultAppsStrings';
 import type { IconName } from '../Icon';
 
 /**
@@ -33,6 +34,8 @@ export type SectionId =
   | 'import'
   /** Export and import everything (chats, settings, accounts, keys) in one encrypted file. */
   | 'backup'
+  /** Varen as the default app for code files and web links. */
+  | 'defaults'
   | 'ai'
   /** Fase 1.5b: the rules of the "Auto" model. */
   | 'autoModel'
@@ -173,6 +176,21 @@ export const SECTIONS: readonly SettingsSection[] = [
     search: () => [
       [tbk('exportTitle'), tbk('lead'), tbk('keywords')],
       [tbk('importTitle'), tbk('importHint'), tbk('keywords')],
+    ],
+  },
+  {
+    id: 'defaults',
+    label: () => tda('title'),
+    icon: 'star',
+    Component: lazyNamed(() => import('./DefaultAppsSection'), 'DefaultAppsSection'),
+    search: () => [
+      [tda('filesTitle'), tda('filesHint'), tda('keywords')],
+      [tda('imagesTitle'), tda('imagesHint'), tda('keywords')],
+      [tda('modelsTitle'), tda('modelsHint'), tda('keywords')],
+      [tda('mediaTitle'), tda('mediaHint'), tda('keywords')],
+      [tda('browserTitle'), tda('browserHint'), tda('keywords')],
+      [tda('mailTitle'), tda('mailHint'), tda('keywords')],
+      [tda('menuTitle'), tda('menuHint'), tda('keywords')],
     ],
   },
   {

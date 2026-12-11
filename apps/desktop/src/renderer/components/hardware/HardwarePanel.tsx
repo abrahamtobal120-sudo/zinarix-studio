@@ -22,6 +22,8 @@ import { AnsiText } from '../notebook/Ansi';
 import {
   BAUD_RATES,
   lineEnding,
+  netPort,
+  otaHost,
   problemPath,
   type PioBoard,
   type PioDevice,
@@ -32,6 +34,7 @@ import {
 } from '../../../shared/platformio';
 import { PlotData } from '../../../shared/serialPlot';
 import { LibrariesBox } from './LibrariesBox';
+import { RemoteChat } from './RemoteChat';
 import { SerialPlot } from './SerialPlot';
 import { th } from './hardwareStrings';
 import './hardware.css';
@@ -300,6 +303,9 @@ function BuildBox({
   port: string;
   onDone: () => void;
 }) {
+  const [otaAddress, setOtaAddress] = useState('');
+  const otaDestination = otaAddress.trim();
+  const validOtaDestination = otaHost(otaDestination);
   const [out, setOut] = useState('');
   const [running, setRunning] = useState<PioTarget | null>(null);
   const [result, setResult] = useState<PioResult | null>(null);
@@ -347,11 +353,12 @@ function BuildBox({
     [],
   );
 
-  const start = async (target: PioTarget) => {
+  const start = async (target: PioTarget, uploadPort = port) => {
     if (target === 'upload') {
-      const ok = await confirmDialog(th('uploadAsk', { port: port ? ` (${port})` : '' }), {
-        okLabel: th('uploadGo'),
-      });
+      const ok = await confirmDialog(
+        th('uploadAsk', { port: uploadPort ? ` (${uploadPort})` : '' }),
+        { okLabel: th('uploadGo') },
+      );
       if (!ok) return;
     }
     lastTarget.current = target;
@@ -364,7 +371,7 @@ function BuildBox({
         dir: project.dir,
         env: env || null,
         target,
-        port: port || null,
+        port: target === 'upload' ? uploadPort || null : null,
       });
     } catch (e) {
       setRunning(null);
@@ -447,6 +454,42 @@ function BuildBox({
           </Button>
         </Tooltip>
       </div>
+      <details>
+        <summary>{th('otaTitle')}</summary>
+        <Field
+          className="hw-field"
+          label={th('otaAddress')}
+          hint={th('otaHint')}
+          error={otaDestination && !validOtaDestination ? th('otaInvalid') : undefined}
+        >
+          <Input
+            value={otaAddress}
+            onChange={(e) => setOtaAddress(e.target.value)}
+            placeholder="192.168.1.50"
+            maxLength={200}
+          />
+        </Field>
+        <div className="hw-row-btns">
+          <Button
+            variant="secondary"
+            disabled={!!running || !env || !validOtaDestination}
+            onClick={() => void start('upload', otaDestination)}
+          >
+            {th('otaUpload')}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              openLink(
+                'https://docs.platformio.org/en/stable/platforms/espressif32.html#over-the-air-ota-update',
+              )
+            }
+          >
+            {th('docs')}
+          </Button>
+        </div>
+      </details>
+      <RemoteChat />
       {(running || result) && (
         <div className={`hw-status ${running ? 'busy' : result?.ok ? 'ok' : 'bad'}`} role="status">
           {running
@@ -641,7 +684,7 @@ function SerialMonitor({
     void api()
       .pio.serialState()
       .then((list) => {
-        const cur = list[0];
+        const cur = list.find((entry) => !netPort(entry.port));
         if (!cur) return;
         setOpenPort(cur.port);
         setBaud(cur.baud);
@@ -653,6 +696,7 @@ function SerialMonitor({
     return api().on((ev) => {
       if (ev.type !== 'pio') return;
       const e = ev.event;
+      if ((e.kind === 'serial-data' || e.kind === 'serial-state') && netPort(e.port)) return;
       if (e.kind === 'serial-data') {
         setOpenPort((p) => p ?? e.port);
         setLines((l) => addChunk(l, e.chunk, Date.now()));

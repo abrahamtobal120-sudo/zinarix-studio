@@ -56,6 +56,212 @@
     border-bottom-width: 2px;
     border-radius: var(--radius-xs);
   }
+  /* "Tarea web": example goals of an empty chat, one per row, text left as in a list. */
+  .webtask-examples {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(520px, 100%);
+  }
+  .webtask-examples .ui-btn {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: start;
+    white-space: normal;
+    height: auto;
+    padding-block: 6px;
+  }
+  /* The examples come in one after another. */
+  .webtask-examples > [role='listitem'] {
+    animation: m-rise-in var(--motion-medium) var(--ease-enter) both;
+  }
+  .webtask-examples > [role='listitem']:nth-child(2) {
+    animation-delay: calc(var(--motion-short) * 1);
+  }
+  .webtask-examples > [role='listitem']:nth-child(3) {
+    animation-delay: calc(var(--motion-short) * 2);
+  }
+  .webtask-examples > [role='listitem']:nth-child(4) {
+    animation-delay: calc(var(--motion-short) * 3);
+  }
+  /* The globe of the empty chat turns slowly, with a ring that breathes around it. */
+  .webtask-globe {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    color: var(--accent);
+  }
+  .webtask-globe > svg {
+    animation: wt-turn calc(var(--motion-long) * 20) linear infinite;
+  }
+  .webtask-globe::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    animation: wt-ring calc(var(--motion-long) * 6) var(--ease-standard) infinite;
+    pointer-events: none;
+  }
+  /* While the web task works: the pill's globe turns and the pill glows softly. */
+  .webtask-pill.is-working svg {
+    animation: wt-turn calc(var(--motion-long) * 6) linear infinite;
+  }
+  .webtask-pill.is-working {
+    animation: m-pulse calc(var(--motion-long) * 5) var(--ease-standard) infinite;
+  }
+  /* The pill also wears .m-pop, which the global reduced-motion rule leaves alone. */
+  html[data-motion='reduce'] .webtask-pill.is-working {
+    animation: none;
+  }
+  @keyframes wt-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @keyframes wt-ring {
+    0% {
+      opacity: 0.5;
+      transform: scale(0.8);
+    }
+    70%,
+    100% {
+      opacity: 0;
+      transform: scale(1.35);
+    }
+  }
+  /* ---- "Tarea web" avatar (components/chat/WebTaskAvatar.tsx) ---- */
+  .wta {
+    display: inline-block;
+    flex: none;
+    border-radius: 50%;
+    overflow: hidden;
+  }
+  .wta-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .wta-bg {
+    fill: var(--accent);
+    opacity: 0.16;
+  }
+  .wta-screen {
+    fill: var(--accent);
+    opacity: 0.2;
+  }
+  /* SVG parts turn and scale around points of the drawing (viewBox units). */
+  .wta-body,
+  .wta-head,
+  .wta-eyes,
+  .wta-hand {
+    transform-box: view-box;
+  }
+  /* Idle: it breathes and blinks now and then. */
+  .wta-body {
+    transform-origin: 60px 112px;
+    animation: wta-breathe calc(var(--motion-long) * 10) var(--ease-standard) infinite;
+  }
+  .wta-eyes {
+    transform-origin: 60px 54px;
+    animation: wta-blink calc(var(--motion-long) * 12) linear infinite;
+  }
+  /* Working: the hands type, the screen flickers and the head nods along. */
+  .wta.is-working .wta-hand {
+    transform-origin: center;
+    animation: wta-type calc(var(--motion-short) * 2) var(--ease-standard) infinite;
+  }
+  .wta.is-working .wta-hand-r {
+    animation-delay: var(--motion-short);
+  }
+  .wta.is-working .wta-screen {
+    animation: wta-glow calc(var(--motion-short) * 3) var(--ease-standard) infinite alternate;
+  }
+  .wta.is-working .wta-head {
+    transform-origin: 60px 76px;
+    animation: wta-nod calc(var(--motion-long) * 5) var(--ease-standard) infinite;
+  }
+  /* The small card over the message box while the task works. */
+  .wta-worker {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    align-self: flex-start;
+    margin: 0 auto 6px;
+    padding: 6px 14px 6px 6px;
+    width: fit-content;
+    max-width: min(780px, 100%);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--bg-2);
+    color: var(--fg);
+    font-size: var(--text-sm);
+  }
+  .wta-dots {
+    display: inline-flex;
+    gap: 3px;
+  }
+  .wta-dots > i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: m-pulse calc(var(--motion-long) * 3) var(--ease-standard) infinite;
+  }
+  .wta-dots > i:nth-child(2) {
+    animation-delay: var(--motion-short);
+  }
+  .wta-dots > i:nth-child(3) {
+    animation-delay: calc(var(--motion-short) * 2);
+  }
+  @keyframes wta-breathe {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-1.5px);
+    }
+  }
+  @keyframes wta-blink {
+    0%,
+    92%,
+    100% {
+      transform: scaleY(1);
+    }
+    95% {
+      transform: scaleY(0.1);
+    }
+  }
+  @keyframes wta-type {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes wta-glow {
+    from {
+      opacity: 0.12;
+    }
+    to {
+      opacity: 0.45;
+    }
+  }
+  @keyframes wta-nod {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    30% {
+      transform: rotate(2deg);
+    }
+    60% {
+      transform: rotate(-1.5deg);
+    }
+  }
   /* Long chats mount their last turns only; this brings the earlier ones back. */
   .chat-earlier {
     display: block;

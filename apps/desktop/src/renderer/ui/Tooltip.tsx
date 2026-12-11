@@ -11,7 +11,7 @@ const SKIP = 150;
 /** Gap kept between a tooltip and the edges of the window. */
 const EDGE = 8;
 /** Height of the title bar when --safe-top cannot be read (tests, or before the styles load). */
-const TITLEBAR_FALLBACK = 34;
+const TITLEBAR_FALLBACK = 36;
 
 /** True below a TooltipProvider, so a Tooltip knows whether it must bring its own. */
 const InProvider = createContext(false);

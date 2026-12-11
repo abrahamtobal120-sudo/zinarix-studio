@@ -1,8 +1,7 @@
 import { useMemo, useSyncExternalStore, type KeyboardEvent } from 'react';
 import type { ThemeId } from '../../../shared/api';
 import { THEME_IDS } from '../../../shared/api';
-import { runCommand } from '../../commands';
-import { lang, t } from '../../i18n';
+import { t } from '../../i18n';
 import { setState, setTheme, updatePrefs, useStore } from '../../store';
 import { scaledFontSize } from '../../a11yPrefs';
 import { THEMES } from '../../themes';
@@ -20,6 +19,7 @@ import { Button, Input, Select } from '../../ui';
 import { SettingRow, Toggle } from './Toggle';
 import { tax } from './a11yStrings';
 import { goToSetting } from './settingsNav';
+import { LanguageSettings } from './LanguageSettings';
 
 const FONTS = [
   "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Menlo, Consolas, monospace",
@@ -179,20 +179,7 @@ export function AppearanceSection() {
           {t('setMoreThemes')}
         </Button>
       </div>
-      <h3>{t('setLanguage')}</h3>
-      <SettingRow label={t('setLanguageHint')}>
-        <Select
-          value={lang}
-          onChange={(e) => {
-            // Two languages: picking the other one is the palette's "switch language".
-            if (e.target.value !== lang) void runCommand('app.language');
-          }}
-          options={[
-            { value: 'es', label: 'Español' },
-            { value: 'en', label: 'English' },
-          ]}
-        />
-      </SettingRow>
+      <LanguageSettings />
       <h3>{t('setUiZoom')}</h3>
       <SettingRow label={t('setUiZoomHint')}>
         {(p) => (

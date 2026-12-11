@@ -42,7 +42,7 @@ const SERIAL_KEEP = 256 * 1024;
 
 /** Reads the port to stdout and writes stdin to it; "READY" / errors on stderr. */
 const SERIAL_SCRIPT = String.raw`
-import sys, threading
+import os, sys, threading
 try:
     import serial
 except Exception as e:
@@ -56,10 +56,10 @@ sys.stderr.write("READY\n"); sys.stderr.flush()
 alive = True
 def writer():
     global alive
-    inp = sys.stdin.buffer
     while alive:
         try:
-            b = inp.read1(4096) if hasattr(inp, "read1") else inp.read(1)
+            # Avoid holding a buffered stdin lock when the connection drops.
+            b = os.read(sys.stdin.fileno(), 4096)
         except Exception:
             b = b""
         if not b:
@@ -69,6 +69,7 @@ def writer():
             s.write(b)
         except Exception as e:
             sys.stderr.write("WRITEFAIL " + str(e) + "\n"); sys.stderr.flush()
+            alive = False
 threading.Thread(target=writer, daemon=True).start()
 out = sys.stdout.buffer
 while alive:
@@ -413,14 +414,13 @@ export class PlatformioService {
     const entry: Serial = { proc, baud, text: '', ready };
     this.serials.set(port, entry);
     let err = '';
-    proc.stdout!.on('data', (b: Buffer) => {
-      const s = b.toString('utf8');
+    proc.stdout!.setEncoding('utf8').on('data', (s: string) => {
       entry.text = keepTail(entry.text + s, SERIAL_KEEP);
       this.onSerial(port, s);
     });
     proc.stderr!.on('data', (b: Buffer) => {
       err += b.toString('utf8');
-      if (/READY/.test(err) && settle) {
+      if (/^READY\r?\n/.test(err) && settle) {
         settle.ok();
         settle = null;
         this.onSerialState(port, true);
@@ -509,7 +509,7 @@ export class PlatformioService {
 }
 
 function serialError(stderr: string): string {
-  const m = /(OPENFAIL|READFAIL|NOPYSERIAL)\s+(.+)/.exec(stderr);
+  const m = /(OPENFAIL|READFAIL|WRITEFAIL|NOPYSERIAL)\s+(.+)/.exec(stderr);
   if (!m) return '';
   if (m[1] === 'NOPYSERIAL') return 'Falta pyserial en el Python de PlatformIO.';
   const msg = m[2]!.trim();

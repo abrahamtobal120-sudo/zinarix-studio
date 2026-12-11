@@ -72,6 +72,7 @@ import { Icon } from './Icon';
 import { useOnline } from './OfflineGames';
 import { openStudio } from './video/videoStore';
 import { ProviderLogo } from './ProviderLogo';
+import { AutoLogo } from './AutoLogo';
 import { ChatHistory } from './ChatHistory';
 import { SendButton } from './ChatSendMenu';
 import { DiffReview, RewindDialog, type RewindMode } from './DiffReview';
@@ -106,7 +107,6 @@ import {
   IMAGE_MIME,
   MAX_CHAT_IMAGES,
   MAX_HISTORY,
-  MAX_IMAGE_BYTES,
   compactable,
   compactedHistory,
   loadReasoning,
@@ -116,7 +116,7 @@ import {
   metaLine,
   newTurnId,
   pairTurns,
-  readImage,
+  fitImage,
   remember,
   shortcutOf,
   type PendingImage,
@@ -126,9 +126,13 @@ import {
 } from './chat/helpers';
 import { phoneTurns, pushToPhone } from './chat/phone';
 import { chatEnters, playChatEnters, type ChatPanes } from './chat/switchMotion';
+import { WebTaskAvatar, loadAvatar, saveAvatar, type WebTaskAvatarId } from './chat/WebTaskAvatar';
 import {
   AddMenu,
   ChatEmpty,
+  loadWebTaskOpts,
+  minutesLabel,
+  skillLabel,
   PendingAttachments,
   PendingImages,
   Pill,
@@ -288,7 +292,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   const imagesNow = useRef<PendingImage[]>([]);
   imagesNow.current = images;
   const imagePicker = useRef<HTMLInputElement>(null);
-  /** Adds pasted / dropped / picked images (only png, jpeg, gif, webp up to 5 MB, max 6). */
+  /** Adds pasted / dropped / picked images (png, jpeg, gif, webp of any size: big ones are shrunk; max 6). */
   const addImages = async (files: File[]) => {
     const ok = files.filter((f) => IMAGE_MIME.includes(f.type));
     if (!ok.length) return false;
@@ -297,20 +301,20 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
       toast(t('chatImagesMax', { n: MAX_CHAT_IMAGES }));
       return true;
     }
-    const big = ok.filter((f) => f.size > MAX_IMAGE_BYTES);
-    if (big.length) toast(t('chatImageTooBig'));
-    const read = await Promise.all(
-      ok
-        .filter((f) => f.size <= MAX_IMAGE_BYTES)
-        .slice(0, room)
-        .map((f) => readImage(f).catch(() => null)),
-    );
+    // Pictures over the providers' limit are made smaller instead of refused.
+    const read = await Promise.all(ok.slice(0, room).map((f) => fitImage(f).catch(() => null)));
+    if (read.includes(null)) toast(t('chatImageTooBig'));
     const add = read.filter((x): x is PendingImage => x !== null);
     if (add.length) setImages((cur) => [...cur, ...add].slice(0, MAX_CHAT_IMAGES));
     return true;
   };
   const [includeFile, setIncludeFile] = useState(true);
-  const [reasoning, setReasoning] = useState<ReasoningLevel | ''>(loadReasoning);
+  const [reasoning, setReasoningState] = useState<ReasoningLevel | ''>(loadReasoning);
+  const reasoningNow = useRef(reasoning);
+  const setReasoning = (level: ReasoningLevel | '') => {
+    reasoningNow.current = level;
+    setReasoningState(level);
+  };
   /** "Ahorrador de tokens" (one switch for every chat; see shared/tokenSaver.ts). */
   const [saverOn, setSaverOn] = useState(loadSaver);
   const toggleSaver = () => {
@@ -350,10 +354,33 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     updateChat(id, { computer: true, ...(chatMode === 'plan' ? { mode: 'agent' as const } : {}) });
     toast(t('computerOnToast'));
   };
+  /** "Tarea web" (only with the agent): the browser works alone; decisive steps ask. */
+  const webTaskOn = Boolean(meta?.webTask) && agentMode;
+  const [webTaskOpts, setWebTaskOpts] = useState(loadWebTaskOpts);
+  const [webTaskFace, setWebTaskFace] = useState(loadAvatar);
+  const chooseWebTaskFace = (id: WebTaskAvatarId) => {
+    saveAvatar(id);
+    setWebTaskFace(id);
+  };
+  const toggleWebTask = () => {
+    if (webTaskOn) {
+      updateChat(id, { webTask: false });
+      toast(t('webTaskOffToast'));
+      return;
+    }
+    updateChat(id, { webTask: true, ...(chatMode === 'plan' ? { mode: 'agent' as const } : {}) });
+    toast(t('webTaskOnToast'));
+  };
   /** The plan being edited before it runs (Fase 3). */
   const [planEdit, setPlanEdit] = useState<Turn | null>(null);
   /** Model of this chat; undefined = the app default for the mode. */
   const chatModel = meta?.model ?? undefined;
+  /** "Auto" is the app default (Ajustes → modelo): what a chat without its own model uses. */
+  const autoDefault = useStore((s) => s.prefs.autoDefault === true);
+  /** What this chat sends: its own model, "auto" when that is the default, or undefined (main resolves). */
+  const sentModel =
+    chatModel ??
+    (autoDefault && !meta?.bot && !(agentMode && settings.roles.agent) ? AUTO_MODEL : undefined);
   /** Requests answering right now (a message sent while others work runs alongside them). */
   const [running, setRunning] = useState<string[]>([]);
   /** The most recent of them (null = idle). */
@@ -384,6 +411,16 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   const [termMenu, setTermMenu] = useState<TerminalSession[] | null>(null);
   /** The requests streaming into their turns, with their event unsubscribe. */
   const runs = useRef(new Map<string, () => void>());
+  useEffect(() => {
+    for (const requestId of runs.current.keys()) {
+      void api()
+        .ai.updateChatModel(requestId, {
+          model: sentModel,
+          reasoning: reasoning || undefined,
+        })
+        .catch((err: unknown) => toast(errText(err)));
+    }
+  }, [sentModel, reasoning]);
   const [suggest, setSuggest] = useState<Suggest | null>(null);
   const suggestId = useId();
   /** Fase 8: names of the indexed docs, for the "@docs:" menu (loaded on first use). */
@@ -637,7 +674,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
     const onNew = (e: Event) => {
       const d = (e as CustomEvent<NewTaskSeed & { chat?: string }>).detail;
       if (d?.chat && d.chat !== id) return;
-      setTaskSeed({ prompt: d?.prompt, model: d?.model });
+      setTaskSeed({ prompt: d?.prompt, model: d?.model, showDiff: d?.showDiff });
       setTasksOpen(true);
     };
     window.addEventListener(NEW_TASK_EVENT, onNew);
@@ -1260,8 +1297,16 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         agent: useAgent,
         ...(useAgent ? { mode: agentRun } : {}),
         ...(useAgent && meta?.computer ? { computer: true, uiLang: lang } : {}),
-        // This chat's own model, or (undefined) the one main resolves for the role.
-        model: chatModel,
+        ...(useAgent && meta?.webTask ? { webTask: true, webTaskOpts: loadWebTaskOpts() } : {}),
+        // This chat's own model, "auto" when Auto is the default, or (undefined) the one main
+        // resolves for the role.
+        model:
+          chatTab(id)?.model ??
+          (getState().prefs.autoDefault === true &&
+          !meta?.bot &&
+          !(useAgent && getState().settings.roles.agent)
+            ? AUTO_MODEL
+            : undefined),
         history,
         prompt,
         context,
@@ -1269,7 +1314,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
         folder: ownFolder,
         noFolder: noFolder || undefined,
         ...(meta?.bot ? { bot: meta.bot } : {}),
-        ...(reasoning ? { reasoning } : {}),
+        reasoning: reasoningNow.current || undefined,
         ...(saverOn ? { saver: true } : {}),
         ...(goal && useAgent ? { goal } : {}),
         // Fase 1.1b: every turn of this tab is the same card of the agents board.
@@ -2093,7 +2138,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
   const toggleCompacted = useCallback(() => setShowCompacted((v) => !v), []);
 
   const shownModel =
-    chatModel ?? (agentMode ? settings.roles.agent : undefined) ?? settings.defaultModel;
+    chatModel ??
+    (agentMode ? settings.roles.agent : undefined) ??
+    (autoDefault && !meta?.bot ? AUTO_MODEL : settings.defaultModel);
   // Offline with a cloud model: say so above the box (not only in the empty chat).
   const offlineBanner =
     !online &&
@@ -2102,7 +2149,12 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
 
   const fileOn = includeFile && !noFolder && Boolean(active) && !active!.startsWith('::');
   const showPills =
-    Boolean(reasoning) || (agentMode && computerOn) || saverOn || fileOn || tasksNow.active > 0;
+    Boolean(reasoning) ||
+    (agentMode && computerOn) ||
+    webTaskOn ||
+    saverOn ||
+    fileOn ||
+    tasksNow.active > 0;
 
   return (
     <div
@@ -2197,6 +2249,9 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             online={online}
             bot={chatBot}
             agentMode={agentMode}
+            onWebTaskExample={webTaskOn ? (text) => setInput(text) : null}
+            webTaskName={webTaskOpts.name}
+            webTaskAvatar={webTaskFace}
           />
         )}
         <TurnList
@@ -2323,6 +2378,22 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             onClose={() => phases.setPicker(false)}
           />
         )}
+        {webTaskOn && busy && webTaskFace !== 'none' && (
+          <div className="wta-worker m-rise" role="status">
+            <WebTaskAvatar
+              id={webTaskFace}
+              size={44}
+              working
+              label={webTaskOpts.name || t('webTaskPill')}
+            />
+            <span>{t('webTaskWorking', { name: webTaskOpts.name || t('webTaskPill') })}</span>
+            <span className="wta-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
+        )}
         {todos && (busy || todos.some((x) => x.status !== 'completed')) && (
           <TaskList todos={todos} live={Boolean(busy)} />
         )}
@@ -2386,6 +2457,12 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             reasoning={reasoning}
             agentMode={agentMode}
             computerOn={computerOn}
+            webTaskOn={webTaskOn}
+            webTaskOpts={webTaskOpts}
+            onWebTaskOpts={setWebTaskOpts}
+            onOpenWebTaskResults={() => void api().ai.openWebTaskResults()}
+            webTaskAvatar={webTaskFace}
+            onWebTaskAvatar={chooseWebTaskFace}
             saverOn={saverOn}
             progressOn={progressOn}
             onToggleProgress={toggleProgress}
@@ -2430,6 +2507,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
             onStudio={() => void openStudio()}
             onReasoning={setReasoning}
             onToggleComputer={() => void toggleComputer()}
+            onToggleWebTask={toggleWebTask}
             onToggleSaver={toggleSaver}
             onToggleIncludeFile={() => setIncludeFile(!includeFile)}
             onTasks={() => setTasksOpen(true)}
@@ -2467,6 +2545,26 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
                   onRemove={() => void toggleComputer()}
                 >
                   <span className="pill-label">{t('computerPillOn')}</span>
+                </Pill>
+              )}
+              {webTaskOn && (
+                <Pill
+                  tone="accent"
+                  icon={<Icon name="globe" size={13} />}
+                  className={`webtask-pill m-pop${busy ? ' is-working' : ''}`}
+                  removeName={t('webTaskPill')}
+                  hint={t('webTaskTitle')}
+                  onRemove={toggleWebTask}
+                >
+                  <span className="pill-label">
+                    {[
+                      webTaskOpts.name || t('webTaskPill'),
+                      skillLabel(webTaskOpts.skill),
+                      webTaskOpts.minutes > 0 ? minutesLabel(webTaskOpts.minutes) : undefined,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
                 </Pill>
               )}
               {saverOn && (
@@ -2545,7 +2643,7 @@ function ChatSession({ id, pane, split }: { id: string; pane: 0 | 1 | null; spli
               aria-haspopup="dialog"
               start={
                 shownModel === AUTO_MODEL ? (
-                  <Icon name="sparkle" size={13} />
+                  <AutoLogo size={14} />
                 ) : (
                   shownModel && <ProviderLogo id={shownModel.split('/')[0]!} size={13} />
                 )

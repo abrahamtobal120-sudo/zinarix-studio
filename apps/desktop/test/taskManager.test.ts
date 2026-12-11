@@ -219,6 +219,69 @@ describe('agent in a task scope', () => {
     } as unknown as OmniCore;
   }
 
+  it('reads, waits for edit approval, shows a diff, then recovers it after restart', async () => {
+    const agent = new Agent(
+      fakeCore([
+        [{ name: 'read_file', args: { path: 'a.txt' } }],
+        [{ name: 'write_file', args: { path: 'a.txt', content: 'uno\ndos\n' } }],
+      ]),
+      () => undefined,
+    );
+    agent.userKitRoot = null;
+    let decide: ((decision: ToolDecision) => void) | undefined;
+    const results: ChatEventView[] = [];
+    const runner: TaskRunner = {
+      ...fakeRunner(),
+      async chat(rid, req, emit, scope) {
+        emit(rid, { type: 'conversation', id: 'practice-conversation' });
+        await agent.run({
+          conversationId: 'practice-conversation',
+          userMessage: { role: 'user', content: req.prompt },
+          fallbackHistory: [],
+          signal: new AbortController().signal,
+          emit: (ev) => {
+            if (ev.type === 'tool_result') results.push(ev);
+            emit(rid, ev);
+          },
+          ask: () => new Promise((resolve) => (decide = resolve)),
+          scope,
+        });
+      },
+      toolDecision: (_rid, _id, decision) => decide?.(decision),
+    };
+    const options = { dir: data, runner, git: gitAsync };
+    const manager = new TaskManager(options);
+    const task = await manager.create({ folder: repo, prompt: 'Añade una línea a a.txt' });
+    await until(() => manager.status().tasks[0]?.state === 'waiting');
+    expect(results).toEqual([expect.objectContaining({ id: 'c1', ok: true })]);
+    expect(readFileSync(join(task.path, 'a.txt'), 'utf8')).toBe('uno\n');
+    expect(await manager.diff(task.id)).toBe('');
+    const [approval] = manager.status().tasks[0]!.pending;
+    expect(approval).toMatchObject({ name: 'write_file' });
+    manager.decide(task.id, approval!.id, 'approve');
+    await until(() => manager.status().tasks[0]?.state === 'done');
+    expect(results).toContainEqual(expect.objectContaining({ id: 'c2', ok: true }));
+    const diff = await manager.diff(task.id);
+    expect(diff).toContain('+dos');
+    expect(readFileSync(join(repo, 'a.txt'), 'utf8')).toBe('uno\n');
+
+    await manager.keep(task.id);
+    expect(existsSync(task.path)).toBe(false);
+    const restarted = new TaskManager(options);
+    expect(restarted.status().tasks[0]?.closed).toBe('kept');
+    await restarted.reopen(task.id);
+    expect(restarted.status().tasks[0]).toMatchObject({
+      id: task.id,
+      state: 'done',
+      conversationId: 'practice-conversation',
+    });
+    expect(restarted.status().tasks[0]?.closed).toBeUndefined();
+    expect(await restarted.diff(task.id)).toBe(diff);
+    expect(readFileSync(join(task.path, 'a.txt'), 'utf8')).toBe('uno\ndos\n');
+    expect(await restarted.merge(task.id)).toEqual({ ok: true });
+    expect(readFileSync(join(repo, 'a.txt'), 'utf8')).toBe('uno\ndos\n');
+  }, 20000);
+
   async function runIn(
     steps: { name: string; args: Record<string, unknown> }[][],
     task: Scope['task'],

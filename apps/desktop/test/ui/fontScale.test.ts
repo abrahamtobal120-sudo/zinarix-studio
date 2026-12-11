@@ -105,7 +105,7 @@ describe('guard: Monaco and xterm read the scaled size', () => {
 
   it('the title bar keeps its height; only its text grows, as far as it fits', () => {
     const css = read('renderer/layout/titlebar.css');
-    expect(css).toMatch(/--titlebar-h: 34px;/);
+    expect(css).toMatch(/--titlebar-h: 36px;/);
     expect(css).not.toMatch(/--titlebar-h:[^;]*font-scale/);
     expect(css).toMatch(
       /--text-sm: min\(calc\(12px \* var\(--font-scale\)\), calc\(var\(--titlebar-h\) \/ 2\)\)/,

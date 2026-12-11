@@ -1,5 +1,16 @@
 import type { ReactNode } from 'react';
 
+/** File icon theme of the extensions (set by extensions.ts, so this module stays free of Monaco). */
+type ThemedIcon = (name: string, folder: boolean, open?: boolean) => string | undefined;
+let themedIcon: ThemedIcon = () => undefined;
+export function setThemedIcon(fn: ThemedIcon): void {
+  themedIcon = fn;
+}
+
+const themeImage = (src: string) => (
+  <img className="ficon" width={16} height={16} src={src} alt="" />
+);
+
 /** [pattern, badge text, colour] — a JetBrains-style coloured badge per file type. */
 const BADGES: [RegExp, string, string][] = [
   [/\.d\.ts$/i, 'D', '#3178c6'],
@@ -68,6 +79,8 @@ const glyph = (d: string, color: string) =>
 
 export function fileIcon(path: string): ReactNode {
   const name = path.split(/[\\/]/).pop() ?? path;
+  const src = themedIcon(name, false);
+  if (src) return themeImage(src);
   if (/^\.env/i.test(name))
     return glyph(
       'M10 2.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM7.5 8.5L2.5 13.5M4 12l1.5 1.5',
@@ -130,6 +143,8 @@ export function fileIcon(path: string): ReactNode {
 
 /** Folder glyph, tinted for well-known folder names. */
 export function folderIcon(name: string, open: boolean): ReactNode {
+  const src = themedIcon(name, true, open);
+  if (src) return themeImage(src);
   const color = /^(src|lib|app|apps|packages)$/i.test(name)
     ? '#4f8fd6'
     : /^(test|tests|__tests__|spec)$/i.test(name)

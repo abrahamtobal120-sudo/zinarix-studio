@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { confirmDialog } from '../confirm';
 import { useCodeTokens } from '../highlight';
 import { t } from '../i18n';
-import { openLink } from '../links';
+import { openLink, webMediaLink } from '../links';
 import { getEditor, setState, toast } from '../store';
 import { fileIcon } from './icons';
 import { Icon } from './Icon';
@@ -352,16 +352,31 @@ function inline(text: string): ReactNode {
     else {
       // A [label](url) link, or a bare address written in the text.
       const [, label, url] = m[5] ? [s, s, s] : /\[([^\]]+)\]\(([^)]+)\)/.exec(s)!;
+      const media = url && webMediaLink(url);
+      const preview = media && t(media.kind === 'image' ? 'linkViewImage' : 'linkViewVideo');
+      const githubPreview =
+        media &&
+        media.url.startsWith('https://raw.githubusercontent.com/') &&
+        url?.startsWith('https://github.com/');
       out.push(
-        <a
-          key={k++}
-          href="#"
-          title={`${url}
+        <Fragment key={k++}>
+          {githubPreview && (
+            <>
+              <a href="#" onClick={(e) => (e.preventDefault(), openLink(url!, e))}>
+                {label}
+              </a>
+              {' · '}
+            </>
+          )}
+          <a
+            href="#"
+            title={`${url}
 ${t('linkOpenHint')}`}
-          onClick={(e) => (e.preventDefault(), openLink(url!, e))}
-        >
-          {label}
-        </a>,
+            onClick={(e) => (e.preventDefault(), openLink(media ? media.url : url!, e))}
+          >
+            {preview ? (m[5] || githubPreview ? preview : `${preview} · ${label}`) : label}
+          </a>
+        </Fragment>,
       );
     }
     last = m.index + s.length;

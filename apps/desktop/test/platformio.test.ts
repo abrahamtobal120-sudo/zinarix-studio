@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -133,13 +134,13 @@ describe('build output', () => {
 });
 
 describe('checks', () => {
-  it('accepts serial ports only', () => {
+  it('validates serial monitor ports', () => {
     for (const p of ['COM3', 'com12', '/dev/ttyUSB0', '/dev/cu.usbserial-1410', 'loop://'])
       expect(validPort(p)).toBe(true);
     for (const p of [
       'COM3 & calc',
       '/etc/passwd',
-      'socket://1.2.3.4:23',
+      'socket://1.2.3.4:65536',
       '',
       'COM',
       '/dev/tty0;rm',
@@ -166,6 +167,27 @@ describe('checks', () => {
       '--upload-port',
       'COM5',
     ]);
+    for (const port of ['192.168.1.50', 'esp32.local']) {
+      expect(runArgs('/p', { dir: '', env: 'esp32', target: 'upload', port })).toEqual([
+        'run',
+        '-d',
+        '/p',
+        '-e',
+        'esp32',
+        '-t',
+        'upload',
+        '--upload-port',
+        port,
+      ]);
+    }
+    for (const port of [
+      '192.168.1.256',
+      'esp32.local\n',
+      'esp32.local:3232',
+      'socket://1.2.3.4:23',
+    ]) {
+      expect(() => runArgs('/p', { dir: '', env: 'esp32', target: 'upload', port })).toThrow();
+    }
     expect(runArgs('/p', { dir: '', env: null, target: 'build' })).toEqual(['run', '-d', '/p']);
     expect(runArgs('/p', { dir: '', env: 'a', target: 'compiledb' })).toContain('compiledb');
     expect(() => runArgs('/p', { dir: '', env: 'a; rm -rf /', target: 'build' })).toThrow();
@@ -317,6 +339,38 @@ describe.skipIf(st.state !== 'ready')('PlatformIO on this PC', () => {
 
   it('says why a port cannot be opened', async () => {
     await expect(pio.openSerial('COM199', 9600)).rejects.toThrow(/no existe|could not|not/i);
+  }, 30_000);
+
+  it('remote chat sends a command and receives a fragmented UTF-8 reply over TCP', async () => {
+    const reply = Buffer.from('Sí\n');
+    const server = createServer((socket) => {
+      let command = '';
+      socket.setEncoding('utf8').on('data', (chunk: string) => {
+        command += chunk;
+        if (command !== 'ping\n') return;
+        socket.write(reply.subarray(0, 2));
+        setTimeout(() => socket.end(reply.subarray(2)), 100);
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (!address || typeof address === 'string') throw new Error('TCP server did not start');
+    const port = `socket://127.0.0.1:${address.port}`;
+    let received = '';
+    const onSerial = pio.onSerial;
+    pio.onSerial = (source, chunk) => {
+      if (source === port) received += chunk;
+    };
+    try {
+      await pio.openSerial(port, 115200);
+      await pio.writeSerial(port, 'ping\n');
+      await expect.poll(() => received).toBe('Sí\n');
+      await expect.poll(() => pio.openPorts()).toEqual([]);
+    } finally {
+      pio.onSerial = onSerial;
+      pio.closeSerial(port);
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   }, 30_000);
 
   it.skipIf(!hasStm)(

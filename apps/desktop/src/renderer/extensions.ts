@@ -1,9 +1,17 @@
-import type { InstalledExtension } from '../shared/devtools';
+import { DEFAULT_PREFS } from '../shared/api';
+import type {
+  ExtEditorDefaults,
+  ExtIconAssociations,
+  ExtIconTheme,
+  InstalledExtension,
+} from '../shared/devtools';
 import { extThemeId, langConfig, snippetItems, themeToApp } from '../shared/extContrib';
+import { setExtensionKeybindings } from './keybindings';
 import { errText } from './errText';
-import { addLanguageFiles, monaco } from './monaco';
+import { addLanguageFiles, languageFor, monaco } from './monaco';
 import { setExtensionGrammars } from './tmMonaco';
 import { api, applyTheme, getState } from './store';
+import { setThemedIcon } from './components/icons';
 import {
   EXT_THEME_KEY,
   extThemeOverride,
@@ -192,12 +200,112 @@ function registerSnippets(list: InstalledExtension[]): void {
     );
 }
 
+const iconThemeKey = 'zs.fileIconTheme';
+const iconThemes = new Map<string, ExtIconTheme>();
+
+export function activeIconTheme(): string | null {
+  try {
+    return globalThis.localStorage?.getItem(iconThemeKey) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function selectIconTheme(id: string | null): void {
+  if (id) localStorage.setItem(iconThemeKey, id);
+  else localStorage.removeItem(iconThemeKey);
+  notify();
+}
+
+export function themedIcon(name: string, folder: boolean, open = false): string | undefined {
+  const selection = activeIconTheme();
+  const theme = selection ? iconThemes.get(selection) : undefined;
+  if (!theme) return undefined;
+  const root = document.documentElement;
+  const light = root.dataset.theme === 'light';
+  const override =
+    root.dataset.contrast === 'high' ? theme.highContrast : light ? theme.light : undefined;
+  const table = (key: keyof ExtIconAssociations, value: string) => {
+    const lookup = (source: ExtIconAssociations | undefined) => {
+      const map = source?.[key];
+      return typeof map === 'object' && Object.hasOwn(map, value) ? map[value] : undefined;
+    };
+    return lookup(override) ?? lookup(theme);
+  };
+  const lower = name.toLowerCase();
+  const suffixes = lower.split('.').slice(1);
+  const id = folder
+    ? ((open ? table('folderNamesExpanded', lower) : undefined) ??
+      table('folderNames', lower) ??
+      (open ? (override?.folderExpanded ?? theme.folderExpanded) : undefined) ??
+      override?.folder ??
+      theme.folder)
+    : (table('fileNames', lower) ??
+      suffixes.map((_, i) => table('fileExtensions', suffixes.slice(i).join('.'))).find(Boolean) ??
+      table('languageIds', languageFor(name)) ??
+      override?.file ??
+      theme.file);
+  return id && Object.hasOwn(theme.icons, id) ? theme.icons[id] : undefined;
+}
+setThemedIcon(themedIcon);
+
+const originalIndent = new WeakMap<monaco.editor.ITextModel, boolean>();
+
+export function extensionEditorOptions(
+  model: monaco.editor.ITextModel,
+  tabSize: number,
+): ExtEditorDefaults {
+  if (model.uri.scheme !== 'file') return { tabSize };
+  const id = model.getLanguageId();
+  let defaults: ExtEditorDefaults = {};
+  for (const ext of installed) {
+    if (!ext.enabled) continue;
+    defaults = { ...defaults, ...ext.editorDefaults?.['*'], ...ext.editorDefaults?.[id] };
+  }
+  const options: ExtEditorDefaults = {
+    tabSize: tabSize === DEFAULT_PREFS.tabSize ? (defaults.tabSize ?? tabSize) : tabSize,
+  };
+  if (defaults.insertSpaces !== undefined) {
+    if (!originalIndent.has(model)) originalIndent.set(model, model.getOptions().insertSpaces);
+    options.insertSpaces = defaults.insertSpaces;
+  } else if (originalIndent.has(model)) {
+    options.insertSpaces = originalIndent.get(model);
+    originalIndent.delete(model);
+  }
+  return options;
+}
+
+const schemaPrefix = 'zinarix-extension:/';
+let extensionSchemas = new Set<string>();
+function registerSchemas(enabled: InstalledExtension[]): void {
+  const json = monaco.json?.jsonDefaults;
+  if (!json) return;
+  const previous = json.diagnosticsOptions.schemas ?? [];
+  const schemas = enabled.flatMap((ext) =>
+    (ext.jsonSchemas ?? []).map((schema, index) => ({
+      ...schema,
+      uri: schema.schema ? `${schemaPrefix}${ext.id}/${index}` : schema.uri,
+    })),
+  );
+  const kept = previous.filter((schema) => !extensionSchemas.has(schema.uri));
+  extensionSchemas = new Set(schemas.map((schema) => schema.uri));
+  json.setDiagnosticsOptions({
+    ...json.diagnosticsOptions,
+    schemas: [...kept, ...schemas],
+  });
+}
+
+let loadSequence = 0;
 /** Reads the installed extensions and applies them. Safe to call again after any change. */
 export async function loadExtensions(): Promise<InstalledExtension[]> {
+  const sequence = ++loadSequence;
   try {
-    installed = await api().extensions.list();
+    const list = await api().extensions.list();
+    if (sequence !== loadSequence) return installed;
+    installed = list;
     listError = null;
   } catch (e) {
+    if (sequence !== loadSequence) return installed;
     installed = [];
     listError = errText(e);
   }
@@ -207,6 +315,13 @@ export async function loadExtensions(): Promise<InstalledExtension[]> {
   // 0B.4: after the languages, so a grammar finds the language it colors.
   setExtensionGrammars(enabled.flatMap((e) => e.grammars ?? []));
   registerSnippets(enabled);
+  setExtensionKeybindings(enabled.flatMap((ext) => ext.keybindings ?? []));
+  registerSchemas(enabled);
+  iconThemes.clear();
+  for (const ext of enabled)
+    for (const theme of ext.iconThemes ?? []) iconThemes.set(extThemeId(ext.id, theme.id), theme);
+  const selected = activeIconTheme();
+  if (!listError && selected && !iconThemes.has(selected)) localStorage.removeItem(iconThemeKey);
   // The chosen theme went away (uninstalled or disabled): back to the built-in one.
   const active = extThemeOverride();
   if (active && !findTheme(active.id)) {
@@ -228,6 +343,7 @@ export function startExtensions(): void {
   });
   // Another window picked or left an extension theme.
   window.addEventListener('storage', (e) => {
+    if (e.key === iconThemeKey) notify();
     if (e.key !== EXT_THEME_KEY) return;
     reloadExtThemeOverride();
     applyTheme(getState().settings.theme);

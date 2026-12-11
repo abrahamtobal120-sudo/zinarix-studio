@@ -62,6 +62,7 @@ function setOmni(ai: Record<string, unknown>) {
       models: () => Promise.resolve({ models: [], errors: [], detected: [] }),
       settings: () => Promise.resolve(getState().settings),
       setDefaultModel: vi.fn(() => Promise.resolve()),
+      autoLog: () => Promise.resolve([]),
       ...ai,
     },
   };

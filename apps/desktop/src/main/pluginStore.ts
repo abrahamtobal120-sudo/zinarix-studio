@@ -97,7 +97,10 @@ const Source = z.discriminatedUnion('type', [
       })
       .refine((f) => Object.keys(f).every(safeRel), { message: 'ruta de archivo no válida' })
       .refine(
-        (f) => !Object.keys(f).some((k) => /^(zinarix-plugin\.json|\.zinarix-plugin\/)/.test(k)),
+        (f) =>
+          !Object.keys(f).some((k) =>
+            /^((?:Varen|zinarix)-plugin\.json|\.(?:Varen|zinarix)-plugin\/)/.test(k),
+          ),
         {
           message: 'el manifiesto lo escribe la tienda',
         },

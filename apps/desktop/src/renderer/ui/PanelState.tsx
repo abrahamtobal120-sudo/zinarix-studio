@@ -50,7 +50,7 @@ function ErrorIcon() {
       height="20"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2"
+      strokeWidth="1.5"
       aria-hidden="true"
     >
       <path d="M12 3 2 21h20z" />

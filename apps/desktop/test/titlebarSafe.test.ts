@@ -1,12 +1,12 @@
 // F2.2.1 guard: nothing that floats over the app may start inside the title bar. On Windows the
-// top 34px (--safe-top) is a drag area plus the - [] x buttons, so a click there never reaches
+// top 36px (--safe-top) is a drag area plus the - [] x buttons, so a click there never reaches
 // the page. A `position: fixed` rule must keep its `top` at or below --safe-top.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(import.meta.dirname, '../src/renderer');
-const SAFE_TOP = 34;
+const SAFE_TOP = 36;
 /** Selectors allowed to sit in the title bar. */
 const ALLOWED = new Set(['.titlebar']);
 /** Selectors that must be checked (they cover the window, or float near its top edge). */
@@ -27,7 +27,7 @@ function cssFiles(dir: string): string[] {
   });
 }
 
-/** Evaluates `34px`, `0`, `calc(34px + 8px)` once --safe-top/--titlebar-h are 34px; null if not static. */
+/** Evaluates `34px`, `0`, `calc(34px + 8px)` once --safe-top/--titlebar-h are 36px; null if not static. */
 function px(raw: string): number | null {
   let v = raw.trim().replace(/var\(--(?:safe-top|titlebar-h)(?:\s*,[^)]*)?\)/g, `${SAFE_TOP}px`);
   if (/^0$/.test(v)) return 0;

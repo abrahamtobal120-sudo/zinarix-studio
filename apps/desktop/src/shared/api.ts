@@ -1,4 +1,5 @@
 import type { CadEnginesView, CadFormat, CadRenderView } from './cad.js';
+import type { WebTaskOptions } from './webTask.js';
 import type {
   SketchupRunView,
   SketchupStatusView,
@@ -336,6 +337,30 @@ export interface UsageReport {
   budgets: Record<string, { daily?: number; monthly?: number; hardStop: boolean }>;
 }
 
+/** What Varen can be the default app for (Settings → App predeterminada). */
+export type DefaultAppPart =
+  | 'files'
+  | 'images'
+  | 'models'
+  | 'media'
+  | 'browser'
+  | 'mail'
+  /** "Abrir con Varen Studio" in the menu of the file explorer (Windows). */
+  | 'menu';
+
+/** Settings → App predeterminada: what the system knows about Varen as default app. */
+export interface DefaultAppsStatus {
+  platform: string;
+  /** Varen is offered for each part ("Abrir con"; on Linux: the default for its types). */
+  parts: Record<DefaultAppPart, boolean>;
+  /** The system's default browser is Varen now. */
+  defaultBrowser: boolean;
+  /** E-mail links (mailto:) open in Varen now. */
+  defaultMail: boolean;
+  /** Registered by another copy of Varen (moved or another build): register again. */
+  stale: boolean;
+}
+
 /** What a backup holds (Settings → Respaldo). */
 export interface BackupSummary {
   createdAt: string;
@@ -523,6 +548,8 @@ export interface Prefs {
   nextEdit: boolean;
   /** Fase 8: add the missing imports when a suggestion is accepted. */
   autoImport: boolean;
+  /** "Auto" is the default model: chats without their own model let Auto pick each turn. */
+  autoDefault: boolean;
   /** The round "Ayuda de Varen" button (help assistant) in the corner. */
   helperBubble: boolean;
   /** Local Ollama model of the help assistant ("qwen2.5:1.5b"). */
@@ -620,6 +647,7 @@ export const DEFAULT_PREFS: Prefs = {
   lspCommands: {},
   nextEdit: true,
   autoImport: true,
+  autoDefault: false,
   helperBubble: true,
   helperModel: 'qwen2.5:1.5b',
   windowEffects: true,
@@ -1491,6 +1519,8 @@ export type AgentMessageResult =
       error: string;
     };
 
+export type ChatModelSettings = Pick<ChatRequestView, 'model' | 'reasoning'>;
+
 export interface ChatRequestView {
   /** Agent mode: the model may read files, search, edit (with approval) and run commands (with approval). */
   agent?: boolean;
@@ -1513,6 +1543,10 @@ export interface ChatRequestView {
   /** With agent: "Controlar la compu" is on (screen, mouse and keyboard without asking each
    * step; the window is minimized while the AI acts and a bar with Stop stays on screen). */
   computer?: boolean;
+  /** With agent: "Tarea web" is on (the browser works alone; only decisive steps ask). */
+  webTask?: boolean;
+  /** "Tarea web" options (what asks, time limit, screenshots, notices). */
+  webTaskOpts?: Partial<WebTaskOptions>;
   /** Language of the Varen window (the "Controlar la compu" bar uses it). */
   uiLang?: 'es' | 'en';
   /** "Mis bots": the bot this chat talks as (its instructions, knowledge and @Docs ride along). */
@@ -1601,6 +1635,12 @@ export type AppEvent =
   | { type: 'browser:show'; tab?: string }
   /** A link was opened in the built-in browser: the UI shows the browser (no AI notice). */
   | { type: 'browser:focus' }
+  /** The system asked Varen to open this file (workspace path): show it in the editor. */
+  | { type: 'open:file'; path: string }
+  /** The system asked Varen to open a video or audio file (absolute): Video Studio. */
+  | { type: 'open:media'; path: string }
+  /** An e-mail link (mailto:) opened from the system: a draft in the Mail panel. */
+  | { type: 'open:mailto'; url: string }
   | { type: 'scan:progress'; requestId: string; done: number; total: number }
   /** Another window changed shared settings (models, keys, theme, preferences, license). */
   | { type: 'settings:changed' }
@@ -2500,6 +2540,7 @@ export interface OmniApi {
     saveWorkspaceAs(path?: string): Promise<WorkspaceInfo | null>;
     readDir(path: string): Promise<DirEntry[]>;
     readFile(path: string): Promise<FileContent>;
+    downloadFile(path: string): Promise<string | null>;
     readBytes(path: string, offset: number, length: number): Promise<FileBytes>;
     writeFile(path: string, content: string): Promise<void>;
     /** Writes binary content (the image editor saving a picture). */
@@ -2512,8 +2553,11 @@ export interface OmniApi {
     reveal(path: string): Promise<void>;
     listFiles(): Promise<string[]>;
     search(query: string, regex: boolean, caseSensitive: boolean): Promise<SearchHit[]>;
+    searchPaths(query: string, regex: boolean, caseSensitive: boolean): Promise<string[]>;
   };
   ai: {
+    /** "Tarea web": opens the folder of screenshots and results (made if missing). */
+    openWebTaskResults(): Promise<void>;
     providers(): Promise<ProviderView[]>;
     saveProvider(
       id: string,
@@ -2535,6 +2579,12 @@ export interface OmniApi {
     conversations(query: string, onlyProject: boolean): Promise<ConversationView[]>;
     /** Saved conversations of one folder, newest first. */
     projectConversations(folder: string): Promise<ConversationView[]>;
+    /** Logo of a folder for the side chat list (data URL): its own or the project's icon. */
+    folderLogo(folder: string): Promise<string | null>;
+    /** Asks for a picture and makes it the folder's logo; null when cancelled. */
+    pickFolderLogo(folder: string): Promise<string | null>;
+    /** Removes the folder's own logo; returns what shows now (the project's icon or null). */
+    clearFolderLogo(folder: string): Promise<string | null>;
     conversation(
       id: string,
     ): Promise<{ conversation: ConversationView; messages: SavedMessageView[] } | null>;
@@ -2570,6 +2620,12 @@ export interface OmniApi {
     commitMessage(): Promise<string>;
     /** Rewrites a prompt so the AI understands it better (the user reviews it before sending). */
     improvePrompt(prompt: string, model?: string): Promise<string>;
+    translateInterface(
+      requestId: string,
+      language: string,
+      strings: Record<string, string>,
+      model?: string,
+    ): Promise<string>;
     /** Fase 1.5a: the latest choices of the "Auto" model with their reasons, newest first. */
     autoLog(limit?: number): Promise<AutoLogView[]>;
     /** Fase 1.5b: the rules of "Auto" (complete) and the built-in defaults. */
@@ -2604,6 +2660,7 @@ export interface OmniApi {
      * conversation is working, it is dropped when that answer ends instead of skipped. */
     resetContext(conversationId: string, afterRun?: boolean): Promise<void>;
     chat(requestId: string, req: ChatRequestView): Promise<void>;
+    updateChatModel(requestId: string, settings: ChatModelSettings): Promise<void>;
     edit(requestId: string, req: EditRequestView): Promise<void>;
     abort(requestId: string): Promise<void>;
     toolDecision(requestId: string, toolCallId: string, decision: ToolDecision): Promise<void>;
@@ -3165,6 +3222,8 @@ export interface OmniApi {
     lastResult(key: string): Promise<PioResult | null>;
     createProject(name: string, board: string, framework: string): Promise<string>;
     serialOpen(port: string, baud: number): Promise<void>;
+    espChatConnect(code?: string): Promise<void>;
+    espChatSend(command: string): Promise<string>;
     serialClose(port: string): Promise<void>;
     serialWrite(port: string, data: string): Promise<void>;
     /** The open monitors with what they received so far. */
@@ -3464,6 +3523,16 @@ export interface OmniApi {
      * caller restarts the app). null when cancelled; throws on a wrong passphrase.
      */
     importBackup(passphrase: string): Promise<BackupSummary | null>;
+    /** Settings → App predeterminada: what the system knows about Varen as default app. */
+    defaultApps(): Promise<DefaultAppsStatus>;
+    /**
+     * Offers Varen for a kind of file or link (or the explorer menu) and opens the system's
+     * page to choose it.
+     * Returns what the user still has to do there (null when nothing).
+     */
+    setDefaultApp(part: DefaultAppPart): Promise<string | null>;
+    /** Takes the registration back. */
+    removeDefaultApp(): Promise<void>;
     /** Absolute path of a File from a drag-and-drop event (Electron webUtils). */
     pathForFile(file: File): string;
     platform: string;
@@ -3993,6 +4062,7 @@ export const CHANNELS = [
   'workspace:recent',
   'workspace:readDir',
   'workspace:readFile',
+  'workspace:downloadFile',
   'workspace:readBytes',
   'workspace:writeFile',
   'workspace:writeBytes',
@@ -4003,6 +4073,8 @@ export const CHANNELS = [
   'workspace:reveal',
   'workspace:listFiles',
   'workspace:search',
+  'workspace:searchPaths',
+  'ai:openWebTaskResults',
   'ai:providers',
   'ai:saveProvider',
   'ai:removeProvider',
@@ -4014,6 +4086,9 @@ export const CHANNELS = [
   'ai:setRole',
   'ai:conversations',
   'ai:projectConversations',
+  'ai:folderLogo',
+  'ai:pickFolderLogo',
+  'ai:clearFolderLogo',
   'ai:conversation',
   'ai:renameConversation',
   'ai:moveConversation',
@@ -4024,6 +4099,7 @@ export const CHANNELS = [
   'ai:setLocalOnly',
   'ai:setTheme',
   'ai:chat',
+  'ai:updateChatModel',
   'ai:edit',
   'ai:abort',
   'ai:toolDecision',
@@ -4037,6 +4113,7 @@ export const CHANNELS = [
   'ai:complete',
   'ai:commitMessage',
   'ai:improvePrompt',
+  'ai:translateInterface',
   'ai:autoLog',
   'ai:autoRules',
   'ai:setAutoRules',
@@ -4220,6 +4297,9 @@ export const CHANNELS = [
   'app:checkUpdates',
   'app:exportBackup',
   'app:importBackup',
+  'app:defaultApps',
+  'app:setDefaultApp',
+  'app:removeDefaultApp',
   'license:status',
   'license:activate',
   'license:remove',
@@ -4361,6 +4441,8 @@ export const CHANNELS = [
   'pio:lastResult',
   'pio:createProject',
   'pio:serialOpen',
+  'pio:espChatConnect',
+  'pio:espChatSend',
   'pio:serialClose',
   'pio:serialWrite',
   'pio:serialState',

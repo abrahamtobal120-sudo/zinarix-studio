@@ -39,7 +39,7 @@ afterEach(cleanup);
 
 describe('pillPlace', () => {
   it('is centered on the window when it fits', () => {
-    expect(pillPlace(1440, 300, 1290)).toEqual({ x: 510, w: PILL_MAX });
+    expect(pillPlace(1440, 300, 1290)).toEqual({ x: 720 - PILL_MAX / 2, w: PILL_MAX });
   });
 
   it('moves aside so it never covers the menus or − □ ×', () => {

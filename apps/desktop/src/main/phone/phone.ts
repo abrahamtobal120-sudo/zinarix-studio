@@ -973,7 +973,7 @@ export class PhoneRemote {
         !lanBrowser &&
         req.method === 'GET' &&
         url.pathname === '/' &&
-        !/ZinarixRemote\//.test(String(req.headers['user-agent'] ?? ''))
+        !/(?:Varen|Zinarix)Remote\//.test(String(req.headers['user-agent'] ?? ''))
       )
         return this.notice(req, res);
       if (req.method === 'GET' && url.pathname === '/') {
@@ -1009,7 +1009,11 @@ export class PhoneRemote {
         return void res.end();
       }
       // The Android app, public like on GitHub (it holds no secret; pairing still needs the PIN).
-      if (req.method === 'GET' && url.pathname === APK_PATH && this.hasApk()) {
+      if (
+        req.method === 'GET' &&
+        (url.pathname === APK_PATH || url.pathname === '/Varen-Remote.apk') &&
+        this.hasApk()
+      ) {
         res.writeHead(200, {
           'Content-Type': 'application/vnd.android.package-archive',
           'Content-Length': statSync(this.appApk!).size,

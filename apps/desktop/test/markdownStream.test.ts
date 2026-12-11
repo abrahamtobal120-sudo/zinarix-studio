@@ -8,7 +8,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+const openLink = vi.hoisted(() => vi.fn());
 vi.mock('../src/renderer/store', () => ({
+  api: () => ({ app: { openLink } }),
   getEditor: () => null,
   setState: () => {},
   toast: () => {},
@@ -16,7 +18,7 @@ vi.mock('../src/renderer/store', () => ({
 vi.mock('../src/renderer/components/Terminal', () => ({ runInTerminal: async () => {} }));
 vi.mock('../src/renderer/highlight', () => ({ useCodeTokens: () => null }));
 vi.mock('../src/renderer/confirm', () => ({ confirmDialog: async () => false }));
-vi.mock('../src/renderer/links', () => ({ openLink: () => {} }));
+vi.mock('../src/renderer/extensions', () => ({ themedIcon: () => null }));
 
 import { Markdown } from '../src/renderer/components/Markdown';
 
@@ -41,6 +43,14 @@ afterEach(() => {
 });
 
 describe('Markdown while streaming', () => {
+  it('opens the video directly when the preview link is clicked', () => {
+    const url = 'https://example.com/clip.mp4?token=test';
+    const link = show(`[Clip](${url})`, false).querySelector('a')!;
+    expect(link.textContent).toMatch(/Ver video|Watch video/);
+    act(() => link.click());
+    expect(openLink).toHaveBeenCalledWith(url);
+  });
+
   it('keeps the blocks already written and fades in only the new ones', () => {
     let md = show('Hola', true);
     const first = md.children[0]!;

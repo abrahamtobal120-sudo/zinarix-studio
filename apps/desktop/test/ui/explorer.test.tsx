@@ -45,6 +45,11 @@ vi.mock('../../src/renderer/store', () => ({
   useStore: (sel: (s: typeof h.state) => unknown) => sel(h.state),
 }));
 vi.mock('../../src/renderer/confirm', () => ({ confirmDialog: () => Promise.resolve(true) }));
+vi.mock('../../src/renderer/extensions', () => ({
+  extensionsVersion: () => 0,
+  onExtensions: () => () => {},
+  themedIcon: () => null,
+}));
 vi.mock('../../src/renderer/components/Outline', () => ({ Outline: () => null }));
 vi.mock('../../src/renderer/components/Search', () => ({ SearchView: () => null }));
 vi.mock('../../src/renderer/components/video/videoCommands', () => ({
@@ -180,12 +185,14 @@ describe('Explorer (F4.3.2)', () => {
 
   it('a failed rename shows its error next to the row', async () => {
     await mount();
-    h.askText = () => Promise.resolve('nuevo.md');
     h.workspace.rename = () => Promise.reject(new Error('EPERM: denied'));
     row('readme.md').focus();
     await act(async () => {
       fireEvent.keyDown(row('readme.md'), { key: 'F2' });
     });
+    const input = screen.getByRole('textbox', { name: 'Rename' });
+    fireEvent.change(input, { target: { value: 'nuevo.md' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
     const err = await waitFor(() => {
       const el = document.querySelector<HTMLElement>('.tree-error');
       expect(el).toBeTruthy();
@@ -199,6 +206,30 @@ describe('Explorer (F4.3.2)', () => {
     expect(err.closest('[aria-disabled="true"]')).toBeNull();
     fireEvent.click(err.querySelector('button')!);
     expect(document.querySelector('.tree-error')).toBeNull();
+  });
+
+  it('renames an expanded folder inline from its context menu', async () => {
+    let name = 'src';
+    h.workspace.readDir = async (dir) =>
+      dir
+        ? [{ name: 'main.ts', path: `${dir}/main.ts`, dir: false }]
+        : [entry(name, true), ...ROOT.slice(1)];
+    const rename = vi.fn(async (_from: string, to: string) => {
+      name = to;
+    });
+    h.workspace.rename = rename;
+    await mount();
+    fireEvent.click(row('src'));
+    await waitFor(() => expect(row('src/main.ts')).toBeTruthy());
+    fireEvent.contextMenu(row('src'));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /Rename/ }));
+    const input = screen.getByRole('textbox', { name: 'Rename' });
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: 'source' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(row('source/main.ts')).toBeTruthy());
+    expect(rename).toHaveBeenCalledWith('src', 'source');
+    expect(row('src')).toBeNull();
   });
 
   it('a folder that cannot be read shows an error with Retry, not an empty tree', async () => {

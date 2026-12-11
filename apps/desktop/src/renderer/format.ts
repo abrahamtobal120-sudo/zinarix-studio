@@ -1,7 +1,7 @@
-import { lang } from './i18n';
+import { interfaceLanguage } from './i18n';
 
 /** BCP 47 locale of the app language (not the system one), for every Intl formatter. */
-export const appLocale = lang === 'en' ? 'en-US' : 'es-ES';
+export const appLocale = interfaceLanguage === 'es' ? 'es-ES' : interfaceLanguage;
 
 const cache = new Map<string, Intl.NumberFormat>();
 function usdFormat(min: number, max: number): Intl.NumberFormat {

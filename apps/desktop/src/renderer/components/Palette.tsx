@@ -19,15 +19,14 @@ import {
   type PaletteScope,
 } from '../../shared/palette';
 import { commands, runCommand } from '../commands';
-import { confirmDialog } from '../confirm';
-import { lang, setLang, t } from '../i18n';
+import { changeLanguage } from '../changeLanguage';
+import { interfaceLanguage, languageOptions, t } from '../i18n';
 import { tpal } from '../i18nPalette';
 import { monaco } from '../monaco';
 import {
   api,
   applyTheme,
   chooseModel,
-  dirtyCount,
   getEditor,
   getState,
   newChat,
@@ -367,24 +366,24 @@ function pageRows(
             run: () => chooseModel(ref),
           };
         });
-    case 'language':
-      return (['es', 'en'] as const).map((l) => ({
-        id: l,
-        label: tpal(l === 'es' ? 'palLangEs' : 'palLangEn'),
-        hint: l === lang ? now : tpal('palReload'),
-        current: l === lang,
-        run: () => switchLanguage(l),
+    case 'language': {
+      const rows = languageOptions().map(({ value, label }) => ({
+        id: value,
+        label,
+        hint: value === interfaceLanguage ? now : tpal('palReload'),
+        current: value === interfaceLanguage,
+        run: () => changeLanguage(value),
       }));
+      return [
+        ...rows,
+        {
+          id: 'language-settings',
+          label: t('languageCustom'),
+          run: () => runCommand('app.language'),
+        },
+      ];
+    }
   }
-}
-
-/** Same as the "Language" command, but to the one picked. */
-async function switchLanguage(next: 'es' | 'en'): Promise<void> {
-  if (next === lang) return;
-  const n = dirtyCount();
-  if (n && !(await confirmDialog(t('languageUnsaved', { n }), { danger: true }))) return;
-  setLang(next);
-  location.reload();
 }
 
 /** How a scope's rows are listed: scored by the query, or "Recent" and "Suggested" without one. */

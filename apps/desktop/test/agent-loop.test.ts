@@ -18,6 +18,7 @@ interface Step {
   /** Tool calls with their arguments as the raw string the model sent. */
   calls?: { name: string; raw: string }[];
   stop?: string;
+  onStream?: (req: { model?: string; reasoning?: string }) => void;
 }
 
 function fakeCore(home: string, steps: (Step | undefined)[], seen: ChatMessage[][]) {
@@ -37,7 +38,7 @@ function fakeCore(home: string, steps: (Step | undefined)[], seen: ChatMessage[]
     models: { find: () => undefined, list: async () => ({ models: [] }) },
     connectedProviders: async () => [{ id: 'p' }],
     providerConfig: async () => ({}),
-    async *stream(req: { messages: ChatMessage[]; tools?: unknown[] }) {
+    async *stream(req: { messages: ChatMessage[]; model?: string; reasoning?: string }) {
       // A3: the request for a summary of the old part of the conversation.
       if (JSON.stringify(req.messages[0]).includes('compacting')) {
         summaries.push(structuredClone(req.messages));
@@ -56,7 +57,8 @@ function fakeCore(home: string, steps: (Step | undefined)[], seen: ChatMessage[]
       const s = steps[i++] ?? {
         calls: [{ name: 'list_dir', raw: i % 2 ? '{"path":"."}' : '{"path":"./"}' }],
       };
-      yield { type: 'start', provider: 'p', model: 'm' };
+      s.onStream?.(req);
+      yield { type: 'start', provider: 'p', model: req.model ?? 'm' };
       if (s.text) yield { type: 'text', delta: s.text };
       for (const c of s.calls ?? [])
         yield { type: 'tool_call', id: `k${++n}`, name: c.name, argsDelta: c.raw };
@@ -122,6 +124,44 @@ async function run(
 const last = (msgs: ChatMessage[]) => JSON.stringify(msgs[msgs.length - 1]);
 
 describe('agent loop errors (A6)', () => {
+  it('changes models between steps without losing the current stream or its tool results', async () => {
+    const seen: ChatMessage[][] = [];
+    let settings: { model: string; reasoning?: 'high' } = { model: 'first', reasoning: 'high' };
+    const firstSettings = { ...settings };
+    const steps: Step[] = [
+      {
+        text: 'Primera parte.',
+        calls: [{ name: 'list_dir', raw: '{"path":"."}' }],
+        onStream: (req) => {
+          expect(req).toMatchObject(firstSettings);
+          settings = { model: 'second' };
+        },
+      },
+      {
+        text: 'Parte final.',
+        onStream: (req) => {
+          expect(req.model).toBe('second');
+          expect(req.reasoning).toBeUndefined();
+        },
+      },
+    ];
+    const agent = new Agent(fakeCore(join(root, 'omni'), steps, seen), () => new Workspace(ws));
+    const answer = await agent.run({
+      ...firstSettings,
+      nextModel: async () => settings,
+      conversationId: 'c',
+      userMessage: { role: 'user', content: 'go' },
+      fallbackHistory: [],
+      signal: new AbortController().signal,
+      emit: () => undefined,
+      ask: () => Promise.resolve('approve'),
+    });
+
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).toContainEqual(expect.objectContaining({ role: 'tool', name: 'list_dir' }));
+    expect(answer).toBe('Primera parte.\n\nParte final.');
+  });
+
   it('tells valid JSON objects from broken arguments', () => {
     expect(validArgs('')).toBe(true);
     expect(validArgs('{"path":"a"}')).toBe(true);

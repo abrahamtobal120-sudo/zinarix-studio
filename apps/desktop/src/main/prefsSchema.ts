@@ -96,6 +96,11 @@ export const prefsShape = {
     .boolean()
     .describe('Predecir la siguiente edición (Tab salta ahí); va junto con inlineCompletions.'),
   autoImport: z.boolean().describe('Agregar los imports que faltan al aceptar una sugerencia.'),
+  autoDefault: z
+    .boolean()
+    .describe(
+      '«Auto» es el modelo predeterminado: elige el modelo de cada turno en los chats sin modelo propio.',
+    ),
   helperBubble: z.boolean().describe('Botón redondo «Ayuda de Varen» en la esquina.'),
   helperModel: z
     .string()

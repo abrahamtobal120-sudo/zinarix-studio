@@ -4,7 +4,7 @@
  */
 
 /** Height of the title bar in CSS pixels at 100 % interface size. */
-export const TITLE_BAR_HEIGHT = 34;
+export const TITLE_BAR_HEIGHT = 36;
 
 /** How the window draws its title bar on this system. */
 export type ChromeKind =

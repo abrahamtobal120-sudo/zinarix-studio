@@ -258,7 +258,7 @@ export function parseTransitionFile(text: string): TransitionDef | { error: stri
     return { error: 'The file is not valid JSON.' };
   }
   if ((raw as { format?: unknown } | null)?.format !== TRANSITION_FORMAT)
-    return { error: `Not a Varen transition (format must be "${TRANSITION_FORMAT}").` };
+    return { error: 'Invalid transition file format.' };
   return normalizeTransitionDef(raw);
 }
 

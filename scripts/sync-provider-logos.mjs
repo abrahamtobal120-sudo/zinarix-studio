@@ -3,7 +3,7 @@
 // desktop renderer and the website, one SVG per catalog provider id. Monochrome logos use
 // `currentColor`, which an <img> cannot inherit, so they are pinned to a dark ink; the UI
 // shows every logo on a light tile. Providers without a logo fall back to initials.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +64,16 @@ const MAP = {
   stepfun: 'stepfun',
   'byteplus-modelark': 'doubao',
   venice: 'venice',
+  perplexity: 'perplexity',
+  'vercel-ai-gateway': 'vercel',
+  baseten: 'baseten',
+  crusoe: 'crusoe',
+  'digitalocean-gradient': 'digitalocean',
+  'gmi-cloud': 'gmicloud',
+  'kilo-gateway': 'kilocode',
+  'liquid-ai': 'liquid',
+  akashml: 'akashchat',
+  'yandex-ai-studio': 'yandex',
   // Terminal agents (cli-agent)
   'claude-code': 'claudecode',
   'codex-cli': 'codex',
@@ -73,6 +83,9 @@ const MAP = {
   'copilot-cli': 'githubcopilot',
   opencode: 'opencode',
   'amp-cli': 'amp',
+  'kiro-cli': 'kiro',
+  goose: 'goose',
+  'cline-cli': 'cline',
 };
 
 const targets = [
@@ -104,6 +117,16 @@ for (const [id, name] of Object.entries(MAP)) {
     .replace(/ height="1em"/, ' height="64"')
     .replace(/ width="1em"/, ' width="64"')
     .replace(/ style="[^"]*"/, '');
+  for (const t of targets) writeFileSync(join(t, `${id}.svg`), svg);
+  done.push(id);
+}
+// Logos that Lobe Icons does not have: brand marks from Simple Icons (CC0) and the
+// providers' own favicons / GitHub avatars, kept in scripts/provider-logos/<id>.svg.
+const extraDir = join(root, 'scripts/provider-logos');
+for (const file of readdirSync(extraDir)) {
+  const id = file.replace(/\.svg$/, '');
+  if (done.includes(id)) continue;
+  const svg = readFileSync(join(extraDir, file), 'utf8');
   for (const t of targets) writeFileSync(join(t, `${id}.svg`), svg);
   done.push(id);
 }

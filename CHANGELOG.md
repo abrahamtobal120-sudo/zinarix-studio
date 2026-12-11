@@ -2,6 +2,34 @@
 
 Lo nuevo de cada versión, para quien usa la app. El detalle técnico está en el historial de git.
 
+## 0.8.1 — 2026-12-10
+
+### Tarea web
+
+- **La IA hace tareas en la web por su cuenta** (menú **+** del chat, en modo Agente): le das un objetivo ("cotiza vuelos a Cancún", "llena este formulario") y en su pestaña del navegador arma un plan, busca, compara y llena formularios sin pedirte permiso en cada clic. Solo pregunta antes de pasos decisivos (comprar, pagar, enviar, publicar, borrar) y nunca escribe contraseñas ni tarjetas. Las capturas y los resultados quedan en **Documentos › Varen › Tareas web**.
+
+### Varen en tu sistema
+
+- **App predeterminada** (**Ajustes → App predeterminada**): Varen puede abrir tus archivos de código, imágenes, modelos 3D, videos, páginas web y enlaces de correo, y aparece en "Abrir con" del explorador.
+- **Logo de cada carpeta** en la lista de chats: el de tu proyecto (`.zinarix/logo.*` o su ícono) en vez de la inicial.
+- **Idioma de la interfaz**: más idiomas para los textos principales de la app.
+- **Letras nuevas**: Inter para la interfaz y JetBrains Mono para el código.
+
+### Modelos y extensiones
+
+- **86 proveedores de IA** (antes 68) con modelos nuevos, y **"Auto" como modelo predeterminado** si quieres que elija el modelo de cada turno.
+- **Extensiones más compatibles**: temas de íconos de archivos, atajos de teclado, validación de JSON y ajustes por lenguaje de las extensiones de VS Code; algunas traen su servidor de lenguaje (rust-analyzer, YAML).
+
+### Hardware
+
+- **ESP32 y ESP8266 por Wi-Fi**: actualiza la placa sin cable (OTA) y ve su monitor serie por la red, con un chat para cada placa.
+
+### Arreglos
+
+- **Renombrar en el Explorador**: el cuadro de nombre ya no se cierra al hacer clic dentro, también en carpetas abiertas.
+- **Inicio más limpio** y nueve transiciones nuevas de la comunidad en el editor de video.
+- Si la app se actualizó mientras estaba abierta, un panel que no carga ofrece **Reiniciar Varen** en vez de reintentar sin éxito.
+
 ## 0.8.0 — 2026-12-09
 
 ### Ahora se llama Varen Studio

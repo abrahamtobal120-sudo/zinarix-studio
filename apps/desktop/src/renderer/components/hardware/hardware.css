@@ -105,6 +105,9 @@
     align-items: center;
     gap: var(--space-1);
   }
+  .hw-remote-chat > div + div {
+    margin-top: var(--space-1);
+  }
   .hw-on {
     color: var(--ok);
   }

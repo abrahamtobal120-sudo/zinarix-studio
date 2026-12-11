@@ -18,6 +18,12 @@ const h = vi.hoisted(() => {
   };
   const workspace = {
     search: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
+    searchPaths: vi.fn((): Promise<string[]> => Promise.resolve([])),
+    downloadFile: vi.fn(() => Promise.resolve('/downloads/a.ts')),
+    readFile: vi.fn(() =>
+      Promise.resolve({ content: 'hola hola', binary: false, tooLarge: false }),
+    ),
+    writeFile: vi.fn(() => Promise.resolve()),
     listFiles: vi.fn((): Promise<string[]> => Promise.resolve([])),
     openDialog: () => Promise.resolve(),
   };
@@ -142,6 +148,48 @@ describe('SearchView', () => {
     await screen.findByText('No results');
     expect(h.workspace.search).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('downloads a matching file and replaces text in that file', async () => {
+    h.workspace.search.mockResolvedValueOnce([
+      { path: 'src/a.ts', line: 1, column: 1, text: 'hola hola' },
+    ]);
+    render(<SearchView />);
+    fireEvent.change(query(), { target: { value: 'hola' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Download a.ts' }));
+    expect(h.workspace.downloadFile).toHaveBeenCalledWith('src/a.ts');
+    fireEvent.click(screen.getByRole('button', { name: /toggle replace/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: /replace with/i }), {
+      target: { value: 'adiós' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Replace in this file' }));
+    });
+    expect(h.workspace.writeFile).toHaveBeenCalledWith('src/a.ts', 'adiós adiós');
+  });
+
+  it('replaces matches in every file, including files outside the preview', async () => {
+    h.workspace.search.mockResolvedValueOnce([
+      { path: 'src/a.ts', line: 1, column: 1, text: 'zinarix Zinarix' },
+    ]);
+    h.workspace.searchPaths.mockResolvedValueOnce(['src/a.ts', 'src/b.ts']);
+    const file = { content: 'zinarix Zinarix', binary: false, tooLarge: false };
+    h.workspace.readFile.mockResolvedValueOnce(file).mockResolvedValueOnce(file);
+
+    render(<SearchView />);
+    fireEvent.change(query(), { target: { value: 'zinarix' } });
+    await screen.findByRole('button', { name: 'Download a.ts' });
+    fireEvent.click(screen.getByRole('button', { name: /toggle replace/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: /replace with/i }), {
+      target: { value: 'varen' },
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Replace all' }));
+    });
+
+    expect(h.workspace.searchPaths).toHaveBeenCalledWith('zinarix', false, false);
+    expect(h.workspace.writeFile).toHaveBeenCalledWith('src/a.ts', 'varen varen');
+    expect(h.workspace.writeFile).toHaveBeenCalledWith('src/b.ts', 'varen varen');
   });
 
   it('meaning mode has its own "nothing found" message and its own error', async () => {

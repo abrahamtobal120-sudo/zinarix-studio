@@ -312,6 +312,17 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .tree-rename {
+    flex: 1;
+    min-width: 0;
+    max-height: 100%;
+    padding: 0 var(--space-1);
+    border: 1px solid var(--focus);
+    border-radius: var(--radius-xs);
+    background: var(--bg);
+    color: inherit;
+    font: inherit;
+  }
   /* A folder that could not be read, or a create / rename / delete that failed (M-14). */
   .tree-row.tree-error {
     gap: var(--space-1);
@@ -605,12 +616,6 @@
     font-weight: 600;
     text-align: center;
     line-height: 16px;
-  }
-  .sx-mini {
-    visibility: hidden;
-  }
-  .sx-head:hover .sx-mini {
-    visibility: visible;
   }
   .sx-hit {
     display: flex;

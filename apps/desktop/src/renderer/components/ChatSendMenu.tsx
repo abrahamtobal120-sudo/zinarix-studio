@@ -58,8 +58,16 @@ export function SendButton({
         title={busy ? t('chatAlongsideHint') : `${t('send')} (Enter)`}
         aria-label={mainLabel}
         onClick={onSend}
-        start={<Icon name={mainIcon} size={16} />}
-      />
+        start={<Icon name={mainIcon} size={busy ? 16 : 14} />}
+      >
+        {/* A visible word when idle (a clear primary action); while busy the stop button sits
+         beside it, so it stays an icon. Hidden in a narrow chat (composer.css). */}
+        {!busy && (
+          <span className="send-label" aria-hidden="true">
+            {t('send')}
+          </span>
+        )}
+      </Button>
       {/* Nothing to send: the menu has no use, and it goes away with its button. */}
       {hasInput && (
         <Menu

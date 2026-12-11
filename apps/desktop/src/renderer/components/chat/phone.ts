@@ -1,4 +1,9 @@
-import type { ChatContext, PhoneAction, PhoneSnapshot } from '../../../shared/api';
+import {
+  AUTO_MODEL,
+  type ChatContext,
+  type PhoneAction,
+  type PhoneSnapshot,
+} from '../../../shared/api';
 import { modeFrom, usesAgent, type ChatMode } from '../../../shared/agentModes';
 import { errText } from '../../errText';
 import { t } from '../../i18n';
@@ -71,7 +76,9 @@ export function pushToPhone(): void {
     const mode: ChatMode = tab ? modeFrom(tab.mode, tab.agent) : 'agent';
     const own = tab?.model ?? null;
     const shown =
-      own ?? (usesAgent(mode) ? s.settings.roles.agent : undefined) ?? s.settings.defaultModel;
+      own ??
+      (usesAgent(mode) ? s.settings.roles.agent : undefined) ??
+      (s.prefs.autoDefault === true && !tab?.bot ? AUTO_MODEL : s.settings.defaultModel);
     void api()
       .phone.push({
         chats: s.chats.map((c, i) => ({
