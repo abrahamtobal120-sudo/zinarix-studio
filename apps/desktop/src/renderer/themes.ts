@@ -494,6 +494,9 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
       'minimap.background': '#09090b',
       'editor.lineHighlightBackground': '#131317',
       'editor.lineHighlightBorder': '#00000000',
+      // Monaco's default word highlight is too bright on this canvas: keyword colors drop under 4.5:1.
+      'editor.wordHighlightBackground': '#5757574d',
+      'editor.wordHighlightStrongBackground': '#5757574d',
       'editorLineNumber.foreground': '#7a7a84',
       'editorLineNumber.activeForeground': '#a1a1aa',
       'editorIndentGuide.background1': '#1f1f26',

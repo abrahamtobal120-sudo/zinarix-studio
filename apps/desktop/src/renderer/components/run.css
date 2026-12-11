@@ -241,6 +241,9 @@
     border-color: color-mix(in srgb, var(--brand) 55%, var(--border));
     background: var(--sel-soft, var(--hover));
   }
+  .rp-target.on .rp-cmd {
+    color: var(--fg-strong);
+  }
   /* The row's choose button fills it (F8.1.2: an option may not hold the Run button). */
   .rp-target-pick {
     display: flex;

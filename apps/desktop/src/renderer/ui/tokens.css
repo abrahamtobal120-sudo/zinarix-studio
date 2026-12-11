@@ -117,6 +117,8 @@
   }
   :root[data-theme='light'] {
     color-scheme: light;
+    /* Small grey text on the light greys of bars and rows: the 80 % mix falls under 4.5:1. */
+    --fg-tertiary: var(--fg-dim);
     --bg: #ffffff;
     --bg-2: #f3f3f3;
     --bg-3: #ebebeb;
