@@ -1,7 +1,7 @@
 {
   "name": "@omni/desktop",
   "productName": "Varen Studio",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Varen Studio — editor de código con cualquier modelo de IA",
   "license": "SEE LICENSE IN LICENSE",
@@ -179,6 +179,34 @@
           "from": "dist/THIRD_PARTY_NOTICES.md",
           "to": "THIRD_PARTY_NOTICES.md"
         }
+      ],
+      "mimeTypes": [
+        "x-scheme-handler/http",
+        "x-scheme-handler/https",
+        "text/html",
+        "text/plain",
+        "text/markdown",
+        "application/json",
+        "text/javascript",
+        "application/x-typescript",
+        "text/css",
+        "text/x-python",
+        "application/x-shellscript",
+        "inode/directory",
+        "x-scheme-handler/mailto",
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+        "model/stl",
+        "model/obj",
+        "model/3mf",
+        "video/mp4",
+        "video/webm",
+        "video/quicktime",
+        "audio/mpeg",
+        "audio/wav"
       ]
     },
     "deb": {
@@ -267,6 +295,112 @@
         {
           "from": "dist/THIRD_PARTY_NOTICES.md",
           "to": "THIRD_PARTY_NOTICES.md"
+        }
+      ],
+      "protocols": [
+        {
+          "name": "Página web",
+          "schemes": [
+            "http",
+            "https"
+          ],
+          "role": "Viewer"
+        },
+        {
+          "name": "Correo",
+          "schemes": [
+            "mailto"
+          ],
+          "role": "Editor"
+        }
+      ],
+      "fileAssociations": [
+        {
+          "ext": [
+            "txt",
+            "md",
+            "json",
+            "js",
+            "mjs",
+            "cjs",
+            "jsx",
+            "ts",
+            "tsx",
+            "css",
+            "scss",
+            "html",
+            "htm",
+            "xml",
+            "yaml",
+            "yml",
+            "toml",
+            "py",
+            "rb",
+            "go",
+            "rs",
+            "java",
+            "kt",
+            "c",
+            "h",
+            "cpp",
+            "hpp",
+            "cs",
+            "php",
+            "swift",
+            "sql",
+            "sh",
+            "lua",
+            "vue",
+            "svelte"
+          ],
+          "name": "Código fuente",
+          "role": "Editor",
+          "rank": "Alternate"
+        },
+        {
+          "ext": [
+            "png",
+            "jpg",
+            "jpeg",
+            "gif",
+            "webp",
+            "bmp",
+            "ico",
+            "svg"
+          ],
+          "name": "Imagen",
+          "role": "Viewer",
+          "rank": "Alternate"
+        },
+        {
+          "ext": [
+            "stl",
+            "obj",
+            "3mf",
+            "glb",
+            "gltf",
+            "ply",
+            "scad",
+            "gcode"
+          ],
+          "name": "Modelo 3D",
+          "role": "Viewer",
+          "rank": "Alternate"
+        },
+        {
+          "ext": [
+            "mp4",
+            "mov",
+            "mkv",
+            "webm",
+            "mp3",
+            "wav",
+            "m4a",
+            "zvproj"
+          ],
+          "name": "Video o audio",
+          "role": "Editor",
+          "rank": "Alternate"
         }
       ]
     },

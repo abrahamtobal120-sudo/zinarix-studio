@@ -25,7 +25,7 @@ import { td } from './i18nDebug';
 import { tp } from './i18nPlayground';
 import { rerunFailed, runAll as runAllTests, runAtCursor } from './testExplorer';
 import { studioCommand, videoCommands } from './components/video/videoCommands';
-import { lang, setLang, t } from './i18n';
+import { lang, t } from './i18n';
 import { toggle3d } from './components/three/store3d';
 import { t3 } from './components/three/strings3d';
 import { ta } from './components/automations/automationsStrings';
@@ -829,12 +829,7 @@ function baseCommands(): Command[] {
     {
       id: 'app.language',
       label: t('language'),
-      run: async () => {
-        const n = dirtyCount();
-        if (n && !(await confirmDialog(t('languageUnsaved', { n }), { danger: true }))) return;
-        setLang(lang === 'en' ? 'es' : 'en');
-        location.reload();
-      },
+      run: () => goToSetting('appearance', t('setLanguageHint')),
     },
     {
       id: 'help.shortcuts',

@@ -8,6 +8,7 @@ import type { ChatContext } from '../../shared/api';
 import { t } from '../i18n';
 import { api, attachToChat, getState, setState, toast, toggleMaximized, useStore } from '../store';
 import { scaledFontSize } from '../a11yPrefs';
+import { monoFontReady } from '../fonts';
 import { ErrorBoundary } from './ErrorBoundary';
 import { Icon } from './Icon';
 import { DebugConsole, ProblemsView, useProblemCounts } from './Problems';
@@ -283,7 +284,7 @@ const ShellPicker = forwardRef<HTMLButtonElement, ButtonProps>(function ShellPic
   return (
     <Tooltip content={t('termPickShell')}>
       <Button ref={ref} variant="ghost" size="sm" className="term-profile-picker" {...props}>
-        {t('termProfiles')}
+        <span className="term-profile-name">{t('termProfiles')}</span>
         <Icon name="chevronDown" size={11} />
       </Button>
     </Tooltip>
@@ -327,6 +328,8 @@ export function TerminalPanel() {
   /** Opens a session. `replace`: the ended session it takes the place of (Restart). */
   const create = useCallback(
     async (admin = false, profile?: string, replace?: number): Promise<number | null> => {
+      // xterm measures the cell once: wait for the bundled code font (local, a few ms).
+      await monoFontReady;
       const el = document.createElement('div');
       el.className = 'xterm-host';
       const xterm = new XTerm({

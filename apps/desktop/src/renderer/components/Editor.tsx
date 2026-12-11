@@ -1,5 +1,6 @@
+import { extensionEditorOptions, extensionsVersion, onExtensions } from '../extensions';
 import { Icon } from './Icon';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { workspaceDiskPath } from '../diskPath';
 import { t } from '../i18n';
@@ -98,7 +99,7 @@ function tabIcon(path: string): ReactNode {
         d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2"
+        strokeWidth="1.5"
       />
     </svg>
   );
@@ -170,6 +171,7 @@ function tabMenuItems(path: string): MenuItem[] {
 
 export function EditorArea() {
   const prefs = useStore((s) => s.prefs);
+  const extVersion = useSyncExternalStore(onExtensions, extensionsVersion);
   const tabs = useStore((s) => s.tabs);
   const maximized = useStore((s) => s.maximized === 'editor');
   const active = useStore((s) => s.active);
@@ -234,14 +236,15 @@ export function EditorArea() {
 
   useEffect(() => {
     editorRef.current?.updateOptions(prefOptions(prefs));
-    for (const m of monaco.editor.getModels()) m.updateOptions({ tabSize: prefs.tabSize });
-  }, [prefs]);
+    for (const m of monaco.editor.getModels())
+      m.updateOptions(extensionEditorOptions(m, prefs.tabSize));
+  }, [prefs, extVersion]);
 
   useEffect(() => {
     const ed = editorRef.current;
     if (!ed) return;
     const doc = active ? getDoc(active) : undefined;
-    doc?.model.updateOptions({ tabSize: getState().prefs.tabSize });
+    if (doc) doc.model.updateOptions(extensionEditorOptions(doc.model, getState().prefs.tabSize));
     ed.setModel(doc?.model ?? null);
     ed.updateOptions({ ariaLabel: editorAriaLabel(active ?? undefined) });
     if (doc?.viewState) ed.restoreViewState(doc.viewState);

@@ -153,6 +153,7 @@ export function SearchView({
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [files, setFiles] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const [ms, setMs] = useState<number | null>(null);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [cursor, setCursor] = useState(0);
@@ -204,16 +205,17 @@ export function SearchView({
 
   // Content search (ripgrep in the main process), debounced.
   useEffect(() => {
+    setHits([]);
+    setMs(null);
+    setSearchErr(null);
     if (mode !== 'content' || !workspace || !query || reError) {
-      setHits([]);
-      setMs(null);
-      setSearchErr(null);
+      setBusy(false);
       return;
     }
     // A slower, older search must not overwrite the results of a newer one.
     let stale = false;
+    setBusy(true);
     const timer = setTimeout(async () => {
-      setBusy(true);
       const t0 = performance.now();
       try {
         const q = word
@@ -240,7 +242,6 @@ export function SearchView({
     return () => {
       stale = true;
       clearTimeout(timer);
-      setBusy(false);
     };
   }, [mode, query, regex, matchCase, word, workspace, reError, nonce, fsVersion]);
 
@@ -338,35 +339,67 @@ export function SearchView({
     else toggleFile(r.path);
   };
 
-  const replaceIn = async (paths: string[]) => {
-    if (!goodRe || !paths.length) return;
-    const total = grouped.filter(([p]) => paths.includes(p)).reduce((n, [, l]) => n + l.length, 0);
-    // Several matches (even in one file) are confirmed: the change is written straight to disk.
-    if (
-      (paths.length > 1 || total > 1) &&
-      !(await confirmDialog(
-        t('replaceConfirm', { n: total, f: paths.length, s: query, r: replace }),
-      ))
-    )
-      return;
-    let changed = 0;
-    for (const path of paths) {
-      if (getState().tabs.find((x) => x.path === path)?.dirty) {
-        toast(t('replaceSkipDirty', { name: splitPath(path).name }));
-        continue;
-      }
-      const f = await api().workspace.readFile(path);
-      if (f.binary || f.tooLarge) continue;
-      const rx = new RegExp(goodRe.source, goodRe.flags);
-      const next = regex ? f.content.replace(rx, replace) : f.content.replace(rx, () => replace);
-      if (next !== f.content) {
-        await api().workspace.writeFile(path, next);
-        await reloadFromDisk(path);
-        changed++;
-      }
+  const downloadFile = async (path: string) => {
+    try {
+      const destination = await api().workspace.downloadFile(path);
+      if (destination) toast(t('searchDownloaded', { path: destination }));
+    } catch (e) {
+      toast(t('searchDownloadFailed', { err: errText(e) }));
     }
-    toast(t('replaceDone', { f: changed }));
-    setNonce((n) => n + 1);
+  };
+
+  const replaceIn = async (path?: string) => {
+    if (!goodRe || !query || busy || replacing || !workspace) return;
+    setReplacing(true);
+    try {
+      const paths = path
+        ? [path]
+        : (
+            await api().workspace.searchPaths(
+              word ? goodRe.source : query,
+              regex || word,
+              matchCase,
+            )
+          ).filter(pathFilter);
+      if (getState().workspace?.root !== workspace.root) return;
+      if (!paths.length) {
+        toast(t('replaceDone', { f: 0 }));
+        return;
+      }
+      if (!(await confirmDialog(t('replaceConfirm', { f: paths.length, s: query, r: replace }))))
+        return;
+      let changed = 0;
+      for (const path of new Set(paths)) {
+        if (getState().workspace?.root !== workspace.root) break;
+        const name = splitPath(path).name;
+        try {
+          const f = await api().workspace.readFile(path);
+          if (getState().workspace?.root !== workspace.root) break;
+          if (getState().tabs.find((x) => x.path === path)?.dirty) {
+            toast(t('replaceSkipDirty', { name }));
+            continue;
+          }
+          if (f.binary || f.tooLarge) continue;
+          const rx = new RegExp(goodRe.source, goodRe.flags);
+          const next = regex
+            ? f.content.replace(rx, replace)
+            : f.content.replace(rx, () => replace);
+          if (next !== f.content) {
+            await api().workspace.writeFile(path, next);
+            changed++;
+            if (getState().workspace?.root === workspace.root) await reloadFromDisk(path);
+          }
+        } catch (e) {
+          toast(t('searchReplaceFailed', { name, err: errText(e) }));
+        }
+      }
+      toast(t('replaceDone', { f: changed }));
+      setNonce((n) => n + 1);
+    } catch (e) {
+      toast(t('searchReplaceAllFailed', { err: errText(e) }));
+    } finally {
+      setReplacing(false);
+    }
   };
 
   const placeholder =
@@ -482,15 +515,24 @@ export function SearchView({
         <span className="sx-ficon">{fileIcon(path)}</span>
         <span className="sx-fname">{name}</span>
         <span className="sx-fdir">{dir}</span>
+        <IconButton
+          size="sm"
+          aria-label={t('searchDownloadFile', { name })}
+          icon={<Icon name="download" size={14} />}
+          onClick={(e) => {
+            e.stopPropagation();
+            void downloadFile(path);
+          }}
+        />
         {showReplace && (
           <IconButton
             size="sm"
-            className="sx-mini"
             aria-label={t('replaceInFile')}
             icon={<Icon name="replace" size={14} />}
+            disabled={busy || replacing}
             onClick={(e) => {
               e.stopPropagation();
-              void replaceIn([path]);
+              void replaceIn(path);
             }}
           />
         )}
@@ -624,15 +666,14 @@ export function SearchView({
                   spellCheck={false}
                   onChange={(e) => setReplace(e.target.value)}
                 />
-                <IconButton
-                  size="sm"
-                  className="sx-toggle"
-                  aria-label={t('replaceAll')}
-                  icon={<Icon name="replace" size={14} />}
-                  disabled={!grouped.length}
-                  onClick={() => void replaceIn(grouped.map(([p]) => p))}
-                />
               </div>
+              <Button
+                size="sm"
+                disabled={busy || replacing || !workspace || !query || !goodRe}
+                onClick={() => void replaceIn()}
+              >
+                {t('replaceAll')}
+              </Button>
             </div>
           )}
           {reError && (

@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync } from 'node:fs';
 import { connect, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { LspCandidate, LspStatus } from '../../shared/lsp.js';
 import { lspLanguageFor, lspLanguageId, lspMethodAllowed, splitCommand } from '../../shared/lsp.js';
 import { childEnv } from '../terminal/env.js';
@@ -111,7 +111,7 @@ const CLIENT_CAPABILITIES = {
  * How to reach a language server: a program spoken to over stdio, or (Godot's GDScript server,
  * inside a headless editor) a TCP port on this PC, joined directly from here.
  */
-export type LspLaunch = { exe: string; args: string[] } | { tcp: number };
+export type LspLaunch = { exe: string; args: string[]; l10nPath?: string } | { tcp: number };
 
 /** One language server (JSON-RPC over a process's stdio or a local TCP socket). */
 class LspClient {
@@ -183,7 +183,7 @@ class LspClient {
     proc.on('error', (e) => {
       stderr += `\n${e.message}`;
     });
-    proc.on('exit', (code) => this.exited(code, stderr));
+    proc.on('close', (code) => this.exited(code, stderr));
   }
 
   private async start(): Promise<void> {
@@ -198,7 +198,7 @@ class LspClient {
         rootPath: this.root,
         workspaceFolders: [{ uri: fileUri(this.root), name: this.root.split(/[\\/]/).pop() }],
         capabilities: CLIENT_CAPABILITIES,
-        initializationOptions: {},
+        initializationOptions: 'l10nPath' in this.launch ? { l10nPath: this.launch.l10nPath } : {},
       },
       INIT_TIMEOUT,
     )) as { capabilities?: Record<string, unknown> } | null;
@@ -215,7 +215,7 @@ class LspClient {
   /** The server is still there (the process runs / the socket is open). */
   private get alive(): boolean {
     if (this.sock) return !this.sock.destroyed;
-    return !!this.proc && this.proc.exitCode === null;
+    return !!this.proc && this.proc.exitCode === null && this.proc.signalCode === null;
   }
 
   request(method: string, params: unknown, timeout = REQUEST_TIMEOUT): Promise<unknown> {
@@ -315,12 +315,21 @@ class LspClient {
     } catch {
       // already gone or not answering
     }
-    setTimeout(() => {
-      if (!this.alive) return;
-      // A socket is just closed (GodotService owns the editor behind it); a process is ended.
-      if (this.sock) this.sock.destroy();
-      else this.proc?.kill();
-    }, 1000);
+    if (!this.alive) return;
+    const proc = this.proc;
+    if (this.sock) this.sock.destroy();
+    else if (proc) {
+      await new Promise<void>((resolve) => {
+        const finish = () => {
+          clearTimeout(timer);
+          proc.off('close', finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, 2000);
+        proc.once('close', finish);
+        proc.kill();
+      });
+    }
   }
 
   get languageIdForDocs(): string {
@@ -330,6 +339,7 @@ class LspClient {
 
 interface ServerSlot {
   client?: LspClient;
+  startingClient?: LspClient;
   status: LspStatus;
   restarts: number;
   /** Documents of this language that are open (path → language id). */
@@ -349,6 +359,7 @@ export interface LspHostOptions {
   commands: () => Record<string, string>;
   /** Folder for servers that need a data dir (jdtls). */
   dataDir?: string;
+  extensionServer?: (language: string) => Promise<string | undefined>;
   /**
    * Servers Varen starts itself (candidates whose command starts with "@", e.g. "@godot":
    * Godot's GDScript server runs inside a headless editor and speaks TCP). Returns the
@@ -501,13 +512,14 @@ export class LspHost {
   }
 
   /** Server for a Monaco language: user override first, then the built-in candidates. */
-  private resolve(
+  private async resolve(
     language: string,
-  ):
-    | { exe: string; args: string[]; name: string; label: string }
+  ): Promise<
+    | { exe: string; args: string[]; name: string; label: string; l10nPath?: string }
     | { special: string; name: string; label: string; install: string }
     | { missing: string; label: string }
-    | null {
+    | null
+  > {
     const custom = this.opts.commands()[language]?.trim();
     const entry = lspLanguageFor(language);
     const label = entry?.label ?? language;
@@ -516,6 +528,20 @@ export class LspHost {
       const exe = cmd ? findExecutable(cmd) : null;
       if (!exe) return { missing: `no se encontró "${cmd ?? custom}" (comando de Ajustes)`, label };
       return { exe, args, name: cmd!.split(/[\\/]/).pop()!, label };
+    }
+    const script = await this.opts.extensionServer?.(language);
+    if (script) {
+      if (language === 'rust')
+        return { exe: script, args: [], name: 'rust-analyzer (Open VSX)', label };
+      const node = findExecutable(process.platform === 'win32' ? 'node.exe' : 'node');
+      if (node)
+        return {
+          exe: node,
+          args: [script, '--stdio'],
+          name: 'yaml-ls (Open VSX)',
+          label,
+          l10nPath: join(dirname(script), 'l10n'),
+        };
     }
     if (!entry) return null;
     for (const c of entry.candidates) {
@@ -527,7 +553,8 @@ export class LspHost {
       const exe = findExecutable(c.command);
       if (exe) return { exe, args: this.args(c), name: c.name, label };
     }
-    return { missing: entry.candidates.map((c) => c.install).join('  ·  o  ·  '), label };
+    const install = entry.candidates.map((c) => c.install).join('  ·  o  ·  ');
+    return { missing: script ? `Node.js (redhat.vscode-yaml) · ${install}` : install, label };
   }
 
   private args(c: LspCandidate): string[] {
@@ -565,6 +592,7 @@ export class LspHost {
   }
 
   private async ensure(language: string): Promise<LspClient | undefined> {
+    if (this.paused.has(language)) return undefined;
     const s = this.slot(language);
     if (s.client) return s.client;
     if (s.starting) return s.starting;
@@ -572,20 +600,27 @@ export class LspHost {
       this.setStatus(s, { state: 'off' });
       return undefined;
     }
-    const r = this.resolve(language);
-    if (!r) return undefined;
-    if ('missing' in r) {
-      this.setStatus(s, { state: 'missing', label: r.label, detail: r.missing, server: undefined });
-      return undefined;
-    }
     const root = this.root;
-    this.setStatus(s, { state: 'starting', label: r.label, server: r.name, detail: undefined });
     s.starting = (async () => {
+      const current = () => this.root === root && this.slots.get(language) === s;
+      const r = await this.resolve(language);
+      if (!r || !current()) return undefined;
+      if ('missing' in r) {
+        this.setStatus(s, {
+          state: 'missing',
+          label: r.label,
+          detail: r.missing,
+          server: undefined,
+        });
+        return undefined;
+      }
+      this.setStatus(s, { state: 'starting', label: r.label, server: r.name, detail: undefined });
       let spec: LspLaunch;
       if ('special' in r) {
         const got = await this.opts.special!(r.special, root).catch((e: Error) => ({
           missing: e.message,
         }));
+        if (!current()) return undefined;
         if ('missing' in got) {
           this.setStatus(s, {
             state: 'missing',
@@ -596,20 +631,22 @@ export class LspHost {
         }
         spec = got;
       } else spec = r;
-      if (this.root !== root) return undefined;
+      if (!current()) return undefined;
       const client = new LspClient(spec, root, this.clientSink, lspLanguageId(language));
+      s.startingClient = client;
       client.onExit = (code, stderr) => this.crashed(language, client, code, stderr);
       try {
         await client.ready;
       } catch (e) {
         void client.stop();
-        this.setStatus(s, {
-          state: 'error',
-          detail: e instanceof Error ? e.message : String(e),
-        });
+        if (current())
+          this.setStatus(s, {
+            state: 'error',
+            detail: e instanceof Error ? e.message : String(e),
+          });
         return undefined;
       }
-      if (this.root !== root) {
+      if (!current()) {
         void client.stop();
         return undefined;
       }
@@ -627,6 +664,7 @@ export class LspHost {
       for (const path of s.docs) this.didOpen(client, path);
       return client;
     })().finally(() => {
+      s.startingClient = undefined;
       s.starting = undefined;
     });
     return s.starting;
@@ -687,11 +725,28 @@ export class LspHost {
   change(path: string, text: string): void {
     const d = this.docs.get(path);
     if (!d || d.text === text) return;
+    const client = this.slots.get(d.language)?.client;
+    const sync = client?.capabilities.textDocumentSync;
+    const kind = typeof sync === 'object' && sync && 'change' in sync ? sync.change : sync;
+    const oldLines = kind === 2 ? d.text.split(/\r\n|\r|\n/) : [];
     d.version++;
     d.text = text;
-    this.slots.get(d.language)?.client?.notify('textDocument/didChange', {
+    client?.notify('textDocument/didChange', {
       textDocument: { uri: this.uri(path), version: d.version },
-      contentChanges: [{ text }],
+      contentChanges: oldLines.length
+        ? [
+            {
+              text,
+              range: {
+                start: { line: 0, character: 0 },
+                end: {
+                  line: oldLines.length - 1,
+                  character: oldLines.at(-1)!.length,
+                },
+              },
+            },
+          ]
+        : [{ text }],
     });
   }
 
@@ -733,6 +788,34 @@ export class LspHost {
     return [...this.slots.values()].map((s) => s.status);
   }
 
+  private readonly paused = new Map<string, number>();
+
+  async pauseLanguage(language: string): Promise<void> {
+    this.paused.set(language, (this.paused.get(language) ?? 0) + 1);
+    const slot = this.slots.get(language);
+    if (!slot) return;
+    this.slots.delete(language);
+    for (const path of slot.docs) {
+      this.published.delete(path);
+      this.sink.diagnostics(path, []);
+    }
+    await (slot.client ?? slot.startingClient)?.stop();
+  }
+
+  async resumeLanguage(language: string): Promise<void> {
+    const count = this.paused.get(language) ?? 0;
+    if (count > 1) {
+      this.paused.set(language, count - 1);
+      return;
+    }
+    this.paused.delete(language);
+    const docs = [...this.docs].filter(([, doc]) => doc.language === language);
+    if (!docs.length) return;
+    const replacement = this.slot(language);
+    for (const [path] of docs) replacement.docs.add(path);
+    await this.ensure(language);
+  }
+
   /** Stops every server and starts again with the current settings. */
   async restart(): Promise<void> {
     const open = [...this.docs.entries()];
@@ -741,7 +824,7 @@ export class LspHost {
   }
 
   async dispose(): Promise<void> {
-    const clients = [...this.slots.values()].map((s) => s.client).filter(Boolean) as LspClient[];
+    const clients = [...this.slots.values()].flatMap((s) => s.client ?? s.startingClient ?? []);
     this.slots.clear();
     this.docs.clear();
     this.published.clear();

@@ -15,7 +15,7 @@ vi.hoisted(() => {
 vi.mock('../../src/renderer/monaco', () => ({ monaco: { editor: {} }, languageFor: () => 'text' }));
 vi.mock('monaco-editor', () => ({}));
 
-import { Welcome } from '../../src/renderer/layout/Welcome';
+import { Welcome, shortPath } from '../../src/renderer/layout/Welcome';
 import { getState, setState } from '../../src/renderer/store';
 import { t } from '../../src/renderer/i18n';
 
@@ -56,6 +56,7 @@ describe('Welcome', () => {
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(titles).toEqual([
       t('stStart'),
+      t('stFirstDiff'),
       t('recentFolders'),
       t('stShortcuts'),
       t('stConnectTitle'),
@@ -115,5 +116,19 @@ describe('Welcome', () => {
     expect(within(block).getByText(t('dropRelease'))).toBeTruthy();
     fireEvent.dragLeave(block, files);
     expect(block.classList.contains('is-over')).toBe(false);
+  });
+});
+
+describe('shortPath', () => {
+  it('shows the home folder as ~ with / separators', () => {
+    expect(shortPath('C:\\Users\\ana\\Downloads\\zinarix-studio')).toBe(
+      '~/Downloads/zinarix-studio',
+    );
+    expect(shortPath('/home/ana/code/app')).toBe('~/code/app');
+    expect(shortPath('/Users/ana')).toBe('~');
+  });
+  it('leaves other paths whole', () => {
+    expect(shortPath('D:\\work\\app')).toBe('D:/work/app');
+    expect(shortPath('/opt/app')).toBe('/opt/app');
   });
 });

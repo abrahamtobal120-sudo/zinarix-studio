@@ -1,5 +1,8 @@
+import { extensionRecipe } from './recipes.js';
+import { readExtraContributions } from './contributions.js';
 import { posix } from 'node:path';
 import type {
+  ExtContributions,
   ExtGrammarData,
   ExtLanguageData,
   ExtSnippetData,
@@ -15,6 +18,7 @@ const MAX_ICON = 256 * 1024;
 const MAX_INCLUDE = 8;
 
 export interface ParsedVsix {
+  extra: ExtContributions;
   manifest: Record<string, unknown>;
   themes: ExtThemeData[];
   languages: ExtLanguageData[];
@@ -36,7 +40,16 @@ const IMAGE_TYPES: Record<string, string> = {
 };
 
 /** Contribution points Varen applies; everything else is listed as unsupported. */
-const SUPPORTED = new Set(['themes', 'snippets', 'languages', 'grammars']);
+const SUPPORTED = new Set([
+  'themes',
+  'snippets',
+  'languages',
+  'grammars',
+  'iconThemes',
+  'keybindings',
+  'jsonValidation',
+  'configurationDefaults',
+]);
 
 function uiBase(ui: unknown): ExtThemeData['base'] {
   if (ui === 'vs') return 'vs';
@@ -46,21 +59,23 @@ function uiBase(ui: unknown): ExtThemeData['base'] {
 }
 
 /** Reads a .vsix: the manifest, the contributions Monaco can use, and the files they need. */
-export function parseVsix(buf: Buffer): ParsedVsix {
+export function parseVsix(buf: Buffer, registryId?: string): ParsedVsix {
   const entries = new Map<string, ZipEntry>();
   for (const e of readZip(buf)) {
     const p = safeEntryPath(e.name);
     if (p && p.startsWith('extension/')) entries.set(p.slice('extension/'.length), e);
   }
   const files = new Map<string, Buffer>();
-  const read = (rel: string): Buffer => {
+  let totalBytes = 0;
+  const read = (rel: string, cap = MAX_FILE): Buffer => {
     const p = safeEntryPath(posix.normalize(rel));
     if (!p) throw new Error(`invalid path in the extension: ${rel}`);
     const cached = files.get(p);
-    if (cached) return cached;
+    if (cached && cached.length <= cap) return cached;
     const e = entries.get(p);
     if (!e) throw new Error(`missing file in the extension: ${p}`);
-    const data = extractEntry(buf, e, MAX_FILE);
+    const data = extractEntry(buf, e, Math.min(cap, 128 * 1024 * 1024 - totalBytes));
+    totalBytes += data.length;
     files.set(p, data);
     return data;
   };
@@ -179,6 +194,21 @@ export function parseVsix(buf: Buffer): ParsedVsix {
     });
   }
 
+  const extra = readExtraContributions(contributes, read, json, unsupported);
+  const recipe = registryId && extensionRecipe(registryId);
+  if (
+    recipe &&
+    `${manifest.publisher}.${manifest.name}`.toLowerCase() === registryId?.toLowerCase()
+  ) {
+    try {
+      if (recipe.language === 'yaml') read('dist/l10n/bundle.l10n.json');
+      read(recipe.path, recipe.maxBytes);
+      extra.languageServer = recipe.language;
+    } catch {
+      // This package variant does not ship the standalone server.
+    }
+  }
+
   let icon: string | undefined;
   if (typeof manifest.icon === 'string') {
     const ext = posix.extname(manifest.icon).toLowerCase();
@@ -191,5 +221,5 @@ export function parseVsix(buf: Buffer): ParsedVsix {
         // no icon
       }
   }
-  return { manifest, themes, languages, snippets, grammars, unsupported, icon, files };
+  return { extra, manifest, themes, languages, snippets, grammars, unsupported, icon, files };
 }

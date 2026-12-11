@@ -20,6 +20,7 @@ import {
   getState,
   loadPrefs,
   openBrowserTab,
+  openFile,
   refreshGitBadge,
   refreshLicense,
   refreshModels,
@@ -39,7 +40,8 @@ import { AnnounceRegions, announce } from './announce';
 import { folderOpenedText } from './readerTexts';
 import { captureNow, exitZen, presetsChanged, useLayout } from './layout/layoutStore';
 import { tl } from './layout/i18nLayout';
-import { useV } from './components/video/videoStore';
+import { openStudio, useV } from './components/video/videoStore';
+import { offerMailDraft, parseMailto } from './components/mailto';
 import './layout/layout.css';
 import { TitleBar } from './layout/TitleBar';
 import { Sash } from './layout/Sash';
@@ -299,6 +301,18 @@ export function App() {
       if (ev.type === 'notice' && !noticeSeen(ev.id))
         setState({ notice: { id: ev.id, text: ev.text, url: ev.url } });
       if (ev.type === 'browser:show' || ev.type === 'browser:focus') openBrowserTab();
+      // Video or audio double-clicked in the system: Video Studio.
+      if (ev.type === 'open:media') void openStudio(ev.path).catch(() => undefined);
+      // An e-mail link (Varen as mail app): a draft in the Mail panel, which comes to the front.
+      if (ev.type === 'open:mailto') {
+        offerMailDraft(parseMailto(ev.url));
+        setState({ sidebar: 'mail' });
+      }
+      // A file double-clicked in the system (Varen as default app for that type).
+      if (ev.type === 'open:file')
+        void openFile(ev.path).catch((e: unknown) =>
+          showToast(String(e instanceof Error ? e.message : e)),
+        );
       if (ev.type === 'whatsapp:status') setState({ whatsapp: ev.status });
       if (ev.type === 'watch:status') setState({ watch: ev.status });
       if (ev.type === 'automations') setState({ automations: ev.status });

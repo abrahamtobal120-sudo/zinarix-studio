@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Rediseño F2.1.3: a deferred panel shows a skeleton while its code loads, and a chunk that fails
 // to load can be retried (React's lazy() would keep the failure forever).
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/renderer/monaco', () => ({ monaco: { editor: {} }, languageFor: () => 'text' }));
@@ -37,7 +37,7 @@ describe('lazyNamed', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('a load that fails once shows "Could not load this panel"; "Retry" loads it again', async () => {
+  it('a load that fails shows "Could not load this panel" and offers to restart the app', async () => {
     const load = vi
       .fn<() => Promise<typeof module>>()
       .mockRejectedValueOnce(new Error('Failed to fetch dynamically imported module'))
@@ -50,8 +50,10 @@ describe('lazyNamed', () => {
     );
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toMatch(/no se pudo cargar este panel|could not load this panel/i);
-    fireEvent.click(screen.getByRole('button', { name: /^(reintentar|retry)$/i }));
-    expect(await screen.findByText('docker panel')).toBeTruthy();
-    expect(load).toHaveBeenCalledTimes(2);
+    // The panel's code file is missing (app rebuilt or updated while open): retrying would ask
+    // for the same file, so the boundary offers to restart instead.
+    expect(screen.getByRole('button', { name: /^(reiniciar|restart) varen$/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^(reintentar|retry)$/i })).toBeNull();
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

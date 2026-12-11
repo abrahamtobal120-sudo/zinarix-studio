@@ -628,9 +628,10 @@
     color: var(--fg);
   }
   /* Fase 1.5a: "Auto" (Varen picks the model of each turn) and its latest choices. */
-  .mp-avatar.auto {
-    background: var(--accent);
-    color: var(--accent-fg);
+  .mp-auto-logo {
+    flex-shrink: 0;
+    border-radius: var(--radius-lg);
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 35%, transparent);
   }
   .mp-auto-log {
     grid-column: 1 / -1;

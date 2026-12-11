@@ -1,6 +1,7 @@
 import { WebContentsView, app, session, shell } from 'electron';
 import type { BrowserWindow, Rectangle, Session } from 'electron';
 import { BrowserData, rememberable } from './browserData.js';
+import type { WebTaskElement } from '../../shared/webTask.js';
 
 export interface BrowserState {
   url: string;
@@ -204,6 +205,26 @@ const FOCUS_CHECK_JS = (ref: number) => `(() => {
   if (!el || el !== globalThis.__zxPicked || el.getAttribute('data-zx-ref') !== '${ref}')
     return 'moved';
   return ${SENSITIVE}(el) ? 'sensitive' : 'ok';
+})()`;
+
+/**
+ * "Tarea web": what an element is (text, kind, search box or cookie banner), so the agent
+ * knows whether using it is a decisive step the user approves. Nothing on the page changes.
+ */
+const DESCRIBE_JS = (ref: number) => `(() => {
+  const el = document.querySelector('[data-zx-ref="${ref}"]');
+  if (!el) return null;
+  const txt = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+  const label = txt(el.getAttribute('aria-label')) || txt(el.innerText) || txt(el.value) || txt(el.getAttribute('title')) || txt(el.getAttribute('alt'));
+  const name = [el.getAttribute('name'), el.id, el.getAttribute('placeholder')].filter(Boolean).join(' ');
+  const form = el.closest('form');
+  const inSearch = Boolean(el.closest('[role="search"]')) || Boolean(form && /search|buscar|busca|query/i.test((form.getAttribute('action') || '') + ' ' + (form.getAttribute('role') || '') + ' ' + (form.id || '') + ' ' + (form.className || '')));
+  let inConsent = false;
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    const k = (n.id || '') + ' ' + (typeof n.className === 'string' ? n.className : '') + ' ' + (n.getAttribute('aria-label') || '');
+    if (/cookie|consent|gdpr|onetrust|didomi|cmp-/i.test(k)) { inConsent = true; break; }
+  }
+  return { tag: el.tagName.toLowerCase(), role: el.getAttribute('role') || '', type: el.getAttribute('type') || '', label: label.slice(0, 200), name: name.slice(0, 200), inSearch, inConsent };
 })()`;
 
 /**
@@ -591,6 +612,21 @@ export class BrowserTab {
     }
     await this.settle(submit ? 1200 : 300);
     return this.state();
+  }
+
+  /** "Tarea web": what element [ref] is, without touching it (null = not on the page). */
+  async describe(ref: number): Promise<WebTaskElement | null> {
+    const wc = this.ensure().webContents;
+    return (await wc.executeJavaScriptInIsolatedWorld(999, [
+      { code: DESCRIBE_JS(ref) },
+    ])) as WebTaskElement | null;
+  }
+
+  /** "Tarea web": a PNG of what the tab shows now. */
+  async capture(): Promise<Buffer> {
+    const img = await this.ensure().webContents.capturePage();
+    if (img.isEmpty()) throw new Error('La página no se ve en este momento; vuelve a intentarlo.');
+    return img.toPNG();
   }
 
   async scroll(direction: 'up' | 'down'): Promise<void> {

@@ -118,7 +118,7 @@ function topLevel(css: string): string[] {
 
 const STYLES = join(ROOT, 'styles');
 const OVERRIDES = join(STYLES, 'overrides.css');
-const LAYERS = ['reset', 'tokens', 'base', 'components', 'features', 'utilities'];
+const LAYERS = ['reset', 'tokens', 'base', 'components', 'features', 'refine', 'utilities'];
 
 describe('cascade layers (16B)', () => {
   it('styles.css is gone: the app CSS lives in styles/', () => {

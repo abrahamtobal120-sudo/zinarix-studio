@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-19",
+  "generatedAt": "2026-12-09",
   "providers": [
     {
       "id": "openai",
@@ -102,8 +102,8 @@
         {
           "id": "gpt-5.6-sol",
           "label": "GPT-5.6 Sol",
-          "inputPrice": 4,
-          "outputPrice": 20,
+          "inputPrice": 5,
+          "outputPrice": 30,
           "tools": true,
           "vision": true,
           "reasoning": true
@@ -315,8 +315,8 @@
           "id": "gemini-4-carbon",
           "label": "Gemini 4 Carbon",
           "context": 1048576,
-          "inputPrice": 2,
-          "outputPrice": 10,
+          "inputPrice": 4,
+          "outputPrice": 20,
           "tools": true,
           "vision": true,
           "reasoning": true
@@ -327,16 +327,6 @@
           "context": 1048576,
           "inputPrice": 3,
           "outputPrice": 15,
-          "tools": true,
-          "vision": true,
-          "reasoning": true
-        },
-        {
-          "id": "gemini-4-argon",
-          "label": "Gemini 4 Argon",
-          "context": 1048576,
-          "inputPrice": 2,
-          "outputPrice": 10,
           "tools": true,
           "vision": true,
           "reasoning": true
@@ -659,6 +649,16 @@
           "reasoning": true
         },
         {
+          "id": "global.amazon.ergo-1.0",
+          "label": "Amazon Ergo 1.0",
+          "context": 1000000,
+          "inputPrice": 1,
+          "outputPrice": 3,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
           "id": "global.amazon.nova-2-lite-v1:0",
           "label": "Amazon Nova 2 Lite",
           "context": 1000000,
@@ -738,16 +738,6 @@
           "reasoning": true
         },
         {
-          "id": "codestral-2508",
-          "label": "Codestral 25.08",
-          "context": 128000,
-          "inputPrice": 0.3,
-          "outputPrice": 0.9,
-          "tools": true,
-          "vision": false,
-          "reasoning": false
-        },
-        {
           "id": "ministral-14b-2512",
           "label": "Ministral 3 14B",
           "context": 256000,
@@ -756,6 +746,16 @@
           "tools": true,
           "vision": true,
           "reasoning": false
+        },
+        {
+          "id": "zai-glm-5-4",
+          "label": "GLM-5.4",
+          "context": 1000000,
+          "inputPrice": 1.4,
+          "outputPrice": 4.4,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
         },
         {
           "id": "ministral-8b-2512",
@@ -1027,6 +1027,16 @@
           "reasoning": true
         },
         {
+          "id": "muse-ember-1.1",
+          "label": "Muse Ember 1.1",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": null,
+          "reasoning": null
+        },
+        {
           "id": "muse-ember-1.0",
           "label": "Muse Ember 1.0",
           "context": 1048576,
@@ -1099,6 +1109,16 @@
         "fim": false
       },
       "fallbackModels": [
+        {
+          "id": "north-mini-code-1-0",
+          "label": "North Mini Code 1.0",
+          "context": 256000,
+          "inputPrice": 0,
+          "outputPrice": 0,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
         {
           "id": "command-a-plus-05-2026",
           "label": "Command A+",
@@ -1272,11 +1292,21 @@
           "reasoning": true
         },
         {
-          "id": "google/gemini-4-argon",
-          "label": "Gemini 4 Argon",
+          "id": "google/gemini-4-carbon",
+          "label": "Gemini 4 Carbon",
           "context": 1048576,
-          "inputPrice": 2,
-          "outputPrice": 10,
+          "inputPrice": 4,
+          "outputPrice": 20,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
+          "id": "google/gemini-4-neon",
+          "label": "Gemini 4 Neon",
+          "context": 1048576,
+          "inputPrice": 3,
+          "outputPrice": 15,
           "tools": true,
           "vision": true,
           "reasoning": true
@@ -3766,15 +3796,6 @@
           "outputPrice": 8,
           "tools": true,
           "vision": true
-        },
-        {
-          "id": "palmyra-x5",
-          "label": "Palmyra X5",
-          "context": 1000000,
-          "inputPrice": 0.6,
-          "outputPrice": 6,
-          "tools": true,
-          "vision": true
         }
       ],
       "status": "active",
@@ -3810,7 +3831,7 @@
       },
       "fallbackModels": [
         {
-          "id": "solar-pro4",
+          "id": "solar-pro-4",
           "label": "Solar Pro 4",
           "context": 512000,
           "inputPrice": 0.3,
@@ -3820,8 +3841,8 @@
           "reasoning": true
         },
         {
-          "id": "solar-mini4",
-          "label": "Solar Mini 4",
+          "id": "solar-mini-4-5",
+          "label": "Solar Mini 4.5",
           "context": 512000,
           "inputPrice": 0.1,
           "outputPrice": 0.4,
@@ -3871,19 +3892,51 @@
       },
       "fallbackModels": [
         {
-          "id": "glm5.3",
-          "label": "GLM 5.3",
-          "context": 262144,
+          "id": "ergo",
+          "label": "Amazon Ergo",
+          "context": 1000000,
+          "inputPrice": 1,
+          "outputPrice": 3,
           "tools": true,
           "vision": false,
           "reasoning": true
         },
         {
+          "id": "kimi-k3.1-pro",
+          "label": "Kimi K3.1 Pro",
+          "context": 1000000,
+          "inputPrice": 1.4,
+          "outputPrice": 7,
+          "tools": true,
+          "vision": null,
+          "reasoning": true
+        },
+        {
+          "id": "deepseek41-flash-20261017",
+          "label": "DeepSeek V4.1 Flash 1017",
+          "context": 1000000,
+          "inputPrice": 0.1,
+          "outputPrice": 0.6,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
+          "id": "glm5.3",
+          "label": "GLM 5.3",
+          "context": 1000000,
+          "tools": true,
+          "vision": false,
+          "reasoning": true,
+          "inputPrice": 0.6,
+          "outputPrice": 1.1
+        },
+        {
           "id": "deepseek41-flash",
           "label": "DeepSeek V4.1 Flash",
           "context": 1000000,
-          "inputPrice": 0.3,
-          "outputPrice": 1.2,
+          "inputPrice": 0.036,
+          "outputPrice": 0.4,
           "tools": true,
           "vision": true,
           "reasoning": true
@@ -3892,8 +3945,8 @@
           "id": "glm5.3-flash",
           "label": "GLM 5.3 Flash",
           "context": 1000000,
-          "inputPrice": 0.15,
-          "outputPrice": 0.5,
+          "inputPrice": 0.1,
+          "outputPrice": 0.3,
           "tools": true,
           "vision": true,
           "reasoning": true
@@ -3902,38 +3955,20 @@
           "id": "qwen3.8-27b",
           "label": "Qwen3.8 27B",
           "context": 262144,
-          "inputPrice": 0.2,
-          "outputPrice": 2.5,
+          "inputPrice": 0.15,
+          "outputPrice": 0.7,
           "tools": true,
           "vision": true,
-          "reasoning": true
-        },
-        {
-          "id": "deepseek4-flash",
-          "label": "DeepSeek V4 Flash",
-          "context": 262144,
-          "inputPrice": 0.11,
-          "outputPrice": 0.66,
-          "tools": true,
-          "vision": false,
           "reasoning": true
         },
         {
           "id": "qwen3.6-27b",
           "label": "Qwen3.6 27B",
           "context": 262144,
-          "inputPrice": 0.29,
-          "outputPrice": 1.95,
+          "inputPrice": 0.203,
+          "outputPrice": 2.24,
           "tools": true,
           "vision": false,
-          "reasoning": true
-        },
-        {
-          "id": "gemma4-26b",
-          "label": "Gemma 4 26B",
-          "context": 262144,
-          "tools": true,
-          "vision": true,
           "reasoning": true
         },
         {
@@ -4239,6 +4274,16 @@
           "reasoning": true
         },
         {
+          "id": "qwen4-35b-a3b",
+          "label": "Qwen4 35B A3B",
+          "context": 1000000,
+          "inputPrice": 0.06,
+          "outputPrice": 0.36,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
           "id": "qwen3.8-max",
           "label": "Qwen3.8 Max",
           "context": 1000000,
@@ -4435,6 +4480,16 @@
       },
       "fallbackModels": [
         {
+          "id": "glm-5.4",
+          "label": "GLM-5.4",
+          "context": 1000000,
+          "inputPrice": 1.4,
+          "outputPrice": 4.4,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
           "id": "glm-5.3",
           "label": "GLM-5.3",
           "context": 1000000,
@@ -4588,6 +4643,16 @@
       },
       "fallbackModels": [
         {
+          "id": "MiniMax-M4",
+          "label": "MiniMax M4",
+          "context": 1000000,
+          "inputPrice": 0.8,
+          "outputPrice": 3.1,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
           "id": "MiniMax-M3",
           "label": "MiniMax M3",
           "context": 1000000,
@@ -4640,6 +4705,26 @@
         "fim": false
       },
       "fallbackModels": [
+        {
+          "id": "ernie-5.5-flash-preview",
+          "label": "ERNIE 5.5 Flash Preview",
+          "context": 1000000,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
+          "id": "ernie-5.1",
+          "label": "ERNIE 5.1",
+          "context": 131072,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
         {
           "id": "ernie-5.0",
           "label": "ERNIE 5.0",
@@ -4727,9 +4812,9 @@
     },
     {
       "id": "tencent-hunyuan",
-      "name": "Tencent Hunyuan",
+      "name": "Tencent Hunyuan (TokenHub)",
       "adapter": "openai-compatible",
-      "baseUrl": "https://api.hunyuan.cloud.tencent.com/v1",
+      "baseUrl": "https://tokenhub-intl.tencentcloudmaas.com/v1",
       "baseUrlParams": [],
       "auth": {
         "type": "bearer",
@@ -4738,8 +4823,8 @@
       "envVars": [
         "HUNYUAN_API_KEY"
       ],
-      "docsUrl": "https://cloud.tencent.com/document/product/1729/111007",
-      "keyUrl": "https://console.cloud.tencent.com/hunyuan/start",
+      "docsUrl": "https://www.tencentcloud.com/document/product/1300/78941",
+      "keyUrl": null,
       "region": "cn",
       "category": "asia",
       "modelsEndpoint": "/models",
@@ -4754,46 +4839,39 @@
       },
       "fallbackModels": [
         {
-          "id": "hunyuan-turbos-latest",
-          "label": "Hunyuan TurboS (latest)",
+          "id": "hy4",
+          "label": "Hy4",
+          "context": 1048576,
+          "inputPrice": 0.834,
+          "outputPrice": 2.501,
           "tools": true,
           "vision": false,
-          "reasoning": false
+          "reasoning": true
         },
         {
-          "id": "hunyuan-a13b",
-          "label": "Hunyuan A13B (hybrid reasoning)",
-          "context": 224000,
+          "id": "hy4-flash",
+          "label": "Hy4 Flash",
+          "context": 1024000,
           "inputPrice": 0.07,
-          "outputPrice": 0.28,
+          "outputPrice": 0.281,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
+          "id": "hy3",
+          "label": "Hy3",
+          "context": 262144,
+          "inputPrice": 0.132,
+          "outputPrice": 0.528,
           "tools": true,
           "vision": false,
           "reasoning": true
-        },
-        {
-          "id": "hunyuan-t1-vision-20250916",
-          "label": "Hunyuan T1 Vision (deep thinking)",
-          "context": 28000,
-          "inputPrice": 0.42,
-          "outputPrice": 1.27,
-          "tools": false,
-          "vision": true,
-          "reasoning": true
-        },
-        {
-          "id": "hunyuan-vision-1.5-instruct",
-          "label": "Tencent HY Vision 1.5 Instruct",
-          "context": 24000,
-          "inputPrice": 0.42,
-          "outputPrice": 1.27,
-          "tools": false,
-          "vision": true,
-          "reasoning": false
         }
       ],
-      "status": "active",
-      "verifiedAt": "2026-11-19",
-      "notes": "Official docs list models hunyuan-turbos-latest, hunyuan-t1-latest, hunyuan-lite, hunyuan-vision, hunyuan-embedding. Docs note service is migrating to TokenHub (existing services continue). stop param stops AFTER the match (differs from OpenAI). Default concurrency 5. Context windows not confirmed. /models listing unverified."
+      "status": "unverified",
+      "verifiedAt": null,
+      "notes": "Tencent TokenHub, international (Singapore) site; OpenAI-compatible, Bearer key. Keys are per site: a key from the mainland site (https://tokenhub.tencentcloudmaas.com/v1) fails here with 401002. Replaces the old api.hunyuan.cloud.tencent.com platform (no new models or customers). Models listed via /v1/models. Contexts of hy4 / hy4-flash from third parties; hy4 has 50% off until 2026-12-31."
     },
     {
       "id": "ollama",
@@ -5157,11 +5235,41 @@
       },
       "fallbackModels": [
         {
-          "id": "deepseek-ai/DeepSeek-V4-Pro",
-          "label": "DeepSeek V4 Pro",
+          "id": "moonshotai/Kimi-K3.1-Pro",
+          "label": "Kimi K3.1 Pro",
           "context": 1048576,
-          "inputPrice": 1.50162,
-          "outputPrice": 3.135,
+          "inputPrice": 2,
+          "outputPrice": 10,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
+          "id": "deepseek-ai/DeepSeek-V4-Pro-0813",
+          "label": "DeepSeek V4 Pro 0813",
+          "context": 1048576,
+          "inputPrice": 1.32,
+          "outputPrice": 3.96,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
+          "id": "tencent/Hy3",
+          "label": "Hy3",
+          "context": 262144,
+          "inputPrice": 0.132,
+          "outputPrice": 0.528,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
+          "id": "tencent/Hy4-preview",
+          "label": "Hy4 Preview",
+          "context": 1048576,
+          "inputPrice": 0.834,
+          "outputPrice": 2.501,
           "tools": true,
           "vision": false,
           "reasoning": true
@@ -5192,16 +5300,6 @@
           "context": 1048576,
           "inputPrice": 2,
           "outputPrice": 6,
-          "tools": true,
-          "vision": false,
-          "reasoning": true
-        },
-        {
-          "id": "moonshotai/Kimi-K2.7-Code",
-          "label": "Kimi K2.7 Code",
-          "context": 262144,
-          "inputPrice": 0.85916,
-          "outputPrice": 3.8,
           "tools": true,
           "vision": false,
           "reasoning": true
@@ -5902,6 +6000,16 @@
       },
       "fallbackModels": [
         {
+          "id": "step-5",
+          "label": "Step 5",
+          "context": 1000000,
+          "inputPrice": 1,
+          "outputPrice": 2.7,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
           "id": "step-5-preview",
           "label": "Step 5 Preview",
           "context": 1000000,
@@ -5975,6 +6083,26 @@
       },
       "fallbackModels": [
         {
+          "id": "glm-5-4-261123",
+          "label": "GLM-5.4",
+          "context": 1048576,
+          "inputPrice": 1.4,
+          "outputPrice": 4.4,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
+          "id": "deepseek-v4-1-flash-economy-261017",
+          "label": "DeepSeek V4.1 Flash Economy",
+          "context": 1048576,
+          "inputPrice": 0.12,
+          "outputPrice": 0.48,
+          "tools": true,
+          "vision": true,
+          "reasoning": true
+        },
+        {
           "id": "dola-seed-2-1-turbo-260628",
           "label": "Dola Seed 2.1 Turbo",
           "context": 256000,
@@ -6038,8 +6166,8 @@
           "id": "deepseek-v4-1-flash-261017",
           "label": "DeepSeek V4.1 Flash",
           "context": 1048576,
-          "inputPrice": 0.3,
-          "outputPrice": 1.2,
+          "inputPrice": 0.15,
+          "outputPrice": 0.6,
           "tools": true,
           "vision": true,
           "reasoning": true
@@ -6716,6 +6844,609 @@
       "status": "active",
       "verifiedAt": "2026-11-19",
       "notes": "Public /models verified live with USD pricing. Also supports Venice DIEM credits. Venice adds extra params via venice_parameters (web search, etc.)."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "jsonMode": true,
+        "embeddings": true,
+        "fim": false
+      },
+      "fallbackModels": [],
+      "verifiedAt": "2026-12-09",
+      "id": "vercel-ai-gateway",
+      "name": "Vercel AI Gateway",
+      "baseUrl": "https://ai-gateway.vercel.sh/v1",
+      "envVars": [
+        "AI_GATEWAY_API_KEY"
+      ],
+      "docsUrl": "https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions",
+      "keyUrl": "https://vercel.com/dashboard",
+      "region": "global",
+      "category": "aggregator",
+      "status": "active",
+      "notes": "OpenAI-compatible gateway to many labs with one key; model ids are provider/model (anthropic/claude-opus-5, openai/gpt-6-astra). Prices are the upstream ones; listed via /models. Key: dashboard → AI Gateway → API Keys."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "zai-org/GLM-5.3",
+          "label": "GLM-5.3",
+          "context": null,
+          "inputPrice": 1.4,
+          "outputPrice": 4.4,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
+          "id": "openai/gpt-oss-120b",
+          "label": "GPT OSS 120B",
+          "context": null,
+          "inputPrice": 0.1,
+          "outputPrice": 0.5,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        }
+      ],
+      "verifiedAt": "2026-12-09",
+      "id": "baseten",
+      "name": "Baseten Model APIs",
+      "baseUrl": "https://inference.baseten.co/v1",
+      "envVars": [
+        "BASETEN_API_KEY"
+      ],
+      "docsUrl": "https://docs.baseten.co/inference/model-apis/overview",
+      "keyUrl": "https://app.baseten.co/settings/api_keys",
+      "region": "us",
+      "category": "aggregator",
+      "status": "active",
+      "notes": "OpenAI-compatible (also /v1/messages and /v1/responses). /v1/models returns prices and context. Prices from baseten.co/pricing."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "deepseek-ai/DeepSeek-V4.1-Flash",
+          "label": "DeepSeek V4.1 Flash",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
+          "id": "zai-org/GLM-5.4",
+          "label": "GLM-5.4",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
+          "id": "openai/gpt-oss-120b",
+          "label": "GPT OSS 120B",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        }
+      ],
+      "verifiedAt": null,
+      "id": "crusoe",
+      "name": "Crusoe Inference",
+      "baseUrl": "https://api.inference.crusoecloud.com/v1",
+      "envVars": [
+        "CRUSOE_API_KEY"
+      ],
+      "docsUrl": "https://docs.crusoe.ai/serverless-inference",
+      "keyUrl": "https://console.crusoecloud.com",
+      "region": "us",
+      "category": "aggregator",
+      "status": "unverified",
+      "notes": "OpenAI-compatible serverless inference. Key: console → Admin → Security → Intelligence API keys. Prices not in the docs (crusoe.ai/cloud/pricing); /models assumed."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "llama3.3-70b-instruct",
+          "label": "Llama 3.3 70B Instruct",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": false
+        }
+      ],
+      "verifiedAt": "2026-12-09",
+      "id": "digitalocean-gradient",
+      "name": "DigitalOcean Gradient AI",
+      "baseUrl": "https://inference.do-ai.run/v1",
+      "envVars": [
+        "DIGITALOCEAN_INFERENCE_KEY"
+      ],
+      "docsUrl": "https://docs.digitalocean.com/products/inference-hub/how-to/use-serverless-inference-hub/",
+      "keyUrl": "https://cloud.digitalocean.com/gen-ai/model-access-keys",
+      "region": "us",
+      "category": "enterprise",
+      "status": "active",
+      "notes": "OpenAI-compatible serverless inference with a model access key (sk-do-…); one key also reaches Anthropic and OpenAI models. Exact ids via /v1/models; the pricing page only shows commercial names."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "deepseek-ai/DeepSeek-V4.1-Flash",
+          "label": "DeepSeek V4.1 Flash",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        },
+        {
+          "id": "meta-llama/Llama-3.3-70B-Instruct",
+          "label": "Llama 3.3 70B Instruct",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": false
+        }
+      ],
+      "verifiedAt": null,
+      "id": "gmi-cloud",
+      "name": "GMI Cloud",
+      "baseUrl": "https://api.gmi-serving.com/v1",
+      "envVars": [
+        "GMI_API_KEY",
+        "GMI_CLOUD_APIKEY"
+      ],
+      "docsUrl": "https://docs.gmicloud.ai/quickstart",
+      "keyUrl": "https://console.gmicloud.ai",
+      "region": "us",
+      "category": "aggregator",
+      "status": "unverified",
+      "notes": "OpenAI-compatible inference engine. No public per-token price table found."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [],
+      "verifiedAt": null,
+      "id": "nscale",
+      "name": "Nscale",
+      "baseUrl": "https://inference.api.nscale.com/v1",
+      "envVars": [
+        "NSCALE_SERVICE_TOKEN"
+      ],
+      "docsUrl": "https://docs.nscale.com/docs/use-cases/chat.md",
+      "keyUrl": "https://console.nscale.com",
+      "region": "eu",
+      "category": "enterprise",
+      "status": "unverified",
+      "notes": "OpenAI-compatible serverless inference hosted in the UK/EU (open models: Llama, Qwen, DeepSeek, gpt-oss). Model ids and prices via /models; the pricing page needs an access code."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "kilo/auto",
+          "label": "Kilo Auto",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": null,
+          "reasoning": null
+        }
+      ],
+      "verifiedAt": null,
+      "id": "kilo-gateway",
+      "name": "Kilo Gateway",
+      "baseUrl": "https://api.kilo.ai/api/gateway",
+      "envVars": [
+        "KILO_API_KEY",
+        "KILOCODE_API_KEY"
+      ],
+      "docsUrl": "https://kilo.ai/docs/gateway",
+      "keyUrl": "https://app.kilo.ai",
+      "region": "global",
+      "category": "aggregator",
+      "status": "unverified",
+      "notes": "OpenAI-compatible gateway to hundreds of models (anthropic/…, openai/…, kilo/auto); upstream prices passed through. /models not verified."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": null,
+      "supports": {
+        "listModels": false,
+        "streaming": true,
+        "tools": true,
+        "vision": true,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "LFM2.5-24B-A2B",
+          "label": "LFM2.5 24B A2B",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": null
+        },
+        {
+          "id": "LFM3-VL-2B",
+          "label": "LFM3 VL 2B",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": true,
+          "reasoning": null
+        },
+        {
+          "id": "LFM3-1.7B",
+          "label": "LFM3 1.7B",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": null
+        }
+      ],
+      "verifiedAt": null,
+      "id": "liquid-ai",
+      "name": "Liquid AI",
+      "baseUrl": "https://api.liquid.ai/openai/v1",
+      "envVars": [
+        "LIQUID_API_KEY"
+      ],
+      "docsUrl": "https://docs.liquid.ai/api/overview",
+      "keyUrl": "https://console.liquid.ai",
+      "region": "us",
+      "category": "lab",
+      "status": "unverified",
+      "notes": "OpenAI-compatible API for the LFM models (tools, streaming, vision). No documented /models endpoint; model id casing not verified."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [],
+      "verifiedAt": null,
+      "id": "akashml",
+      "name": "AkashML",
+      "baseUrl": "https://api.akashml.com/v1",
+      "envVars": [
+        "AKASHML_API_KEY"
+      ],
+      "docsUrl": "https://akash.network/blog/akashml-managed-ai-inference-on-the-decentralized-supercloud/",
+      "keyUrl": null,
+      "region": "global",
+      "category": "aggregator",
+      "status": "unverified",
+      "notes": "OpenAI-compatible managed inference on the Akash decentralized cloud; new accounts get $100 credit. Env var, key page and official prices not verified (third parties list gpt-oss-20b at 0.018/0.09)."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [],
+      "verifiedAt": null,
+      "id": "yandex-ai-studio",
+      "name": "Yandex AI Studio",
+      "baseUrl": "https://ai.api.cloud.yandex.net/v1",
+      "envVars": [
+        "YANDEX_API_KEY"
+      ],
+      "envParams": [
+        "YANDEX_FOLDER_ID"
+      ],
+      "docsUrl": "https://aistudio.yandex.ru/docs/en/ai-studio/api/",
+      "keyUrl": "https://console.yandex.cloud",
+      "region": "global",
+      "category": "enterprise",
+      "status": "unverified",
+      "notes": "OpenAI-compatible (full Responses, partial Chat Completions) with a service-account API key. Model ids carry the folder: gpt://<folder_id>/yandexgpt/latest; some calls also want the header OpenAI-Project: <folder_id>."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "header",
+        "header": "api-subscription-key"
+      },
+      "modelsEndpoint": null,
+      "supports": {
+        "listModels": false,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "sarvam-105b",
+          "label": "Sarvam 105B",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": false,
+          "reasoning": true
+        }
+      ],
+      "verifiedAt": null,
+      "id": "sarvam",
+      "name": "Sarvam AI",
+      "baseUrl": "https://api.sarvam.ai/v1",
+      "envVars": [
+        "SARVAM_API_KEY"
+      ],
+      "docsUrl": "https://docs.sarvam.ai/api/getting-started/pricing",
+      "keyUrl": "https://dashboard.sarvam.ai",
+      "region": "global",
+      "category": "asia",
+      "status": "unverified",
+      "notes": "Indian lab; chat completions with the api-subscription-key header. sarvam-m is deprecated. Beta price ₹4 / ₹16 per 1M tokens (not converted)."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "bearer",
+        "header": "Authorization"
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "HCX-005",
+          "label": "HyperCLOVA X HCX-005",
+          "context": null,
+          "inputPrice": null,
+          "outputPrice": null,
+          "tools": true,
+          "vision": true,
+          "reasoning": false
+        }
+      ],
+      "verifiedAt": null,
+      "id": "naver-clova-studio",
+      "name": "NAVER CLOVA Studio",
+      "baseUrl": "https://clovastudio.stream.ntruss.com/v1/openai",
+      "envVars": [
+        "CLOVASTUDIO_API_KEY"
+      ],
+      "docsUrl": "https://api.ncloud-docs.com/docs/en/clovastudio-openaicompatibility",
+      "keyUrl": "https://www.ncloud.com",
+      "region": "global",
+      "category": "asia",
+      "status": "unverified",
+      "notes": "OpenAI-compatible path of CLOVA Studio (Korea) with a test or service key. HCX-007 (reasoning) not confirmed on this path."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [],
+      "auth": {
+        "type": "none",
+        "optional": true
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": true,
+        "fim": false
+      },
+      "fallbackModels": [],
+      "verifiedAt": "2026-12-09",
+      "id": "docker-model-runner",
+      "name": "Docker Model Runner (local)",
+      "baseUrl": "http://localhost:12434/engines/v1",
+      "envVars": [],
+      "docsUrl": "https://docs.docker.com/ai/model-runner/api-reference/",
+      "keyUrl": null,
+      "region": "local",
+      "category": "local",
+      "status": "active",
+      "notes": "Docker Desktop model runner, OpenAI-compatible. Turn on the TCP port with `docker desktop enable model-runner --tcp 12434`. From inside a container the host is model-runner.docker.internal."
+    },
+    {
+      "adapter": "openai-compatible",
+      "baseUrlParams": [
+        {
+          "name": "port",
+          "label": "Puerto",
+          "default": "13305"
+        }
+      ],
+      "auth": {
+        "type": "none",
+        "optional": true
+      },
+      "modelsEndpoint": "/models",
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": true,
+        "vision": false,
+        "jsonMode": true,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [],
+      "verifiedAt": "2026-12-09",
+      "id": "lemonade",
+      "name": "Lemonade Server (local)",
+      "baseUrl": "http://localhost:{port}/api/v1",
+      "envVars": [],
+      "docsUrl": "https://lemonade-server.ai/server/server_spec.html",
+      "keyUrl": null,
+      "region": "local",
+      "category": "local",
+      "status": "active",
+      "notes": "AMD Lemonade Server (Ryzen AI NPU/GPU), OpenAI-compatible. Default port 13305 (older versions used 8000)."
     },
     {
       "id": "claude-code",
@@ -7603,6 +8334,222 @@
       "status": "unverified",
       "verifiedAt": null,
       "notes": "Runs the local `amp --execute --stream-json` (Claude Code compatible events)."
+    },
+    {
+      "id": "droid",
+      "name": "Factory Droid (CLI)",
+      "adapter": "cli-agent",
+      "baseUrl": "https://factory.ai",
+      "baseUrlParams": [
+        {
+          "name": "mode",
+          "label": "Permisos en modo agente: read (solo responde), edit (edita archivos del proyecto), full (todo, sin preguntar)",
+          "default": "edit",
+          "optional": true
+        },
+        {
+          "name": "command",
+          "label": "Ruta del programa (si no está en el PATH)",
+          "default": "droid",
+          "optional": true
+        }
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "envVars": [],
+      "docsUrl": "https://docs.factory.ai/cli/droid-exec/overview",
+      "keyUrl": null,
+      "region": "global",
+      "category": "cli",
+      "modelsEndpoint": null,
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": false,
+        "vision": false,
+        "jsonMode": false,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "default",
+          "label": "Modelo por defecto del CLI",
+          "tools": true,
+          "vision": null,
+          "reasoning": null
+        }
+      ],
+      "cli": {
+        "profile": "droid",
+        "command": "droid"
+      },
+      "status": "unverified",
+      "verifiedAt": null,
+      "notes": "Runs the local `droid exec` headless (plain-text answer). Read-only by default; --auto low/high for edit/full. Login with FACTORY_API_KEY or `droid`."
+    },
+    {
+      "id": "kiro-cli",
+      "name": "Kiro (CLI)",
+      "adapter": "cli-agent",
+      "baseUrl": "https://kiro.dev",
+      "baseUrlParams": [
+        {
+          "name": "mode",
+          "label": "Permisos en modo agente: read (solo responde), edit (edita archivos del proyecto), full (todo, sin preguntar)",
+          "default": "edit",
+          "optional": true
+        },
+        {
+          "name": "command",
+          "label": "Ruta del programa (si no está en el PATH)",
+          "default": "kiro-cli",
+          "optional": true
+        }
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "envVars": [],
+      "docsUrl": "https://kiro.dev/docs/cli/headless/",
+      "keyUrl": null,
+      "region": "global",
+      "category": "cli",
+      "modelsEndpoint": null,
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": false,
+        "vision": false,
+        "jsonMode": false,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "default",
+          "label": "Modelo por defecto del CLI",
+          "tools": true,
+          "vision": null,
+          "reasoning": null
+        }
+      ],
+      "cli": {
+        "profile": "kiro",
+        "command": "kiro-cli"
+      },
+      "status": "unverified",
+      "verifiedAt": null,
+      "notes": "Runs the local `kiro-cli chat --no-interactive` (plain-text answer). Native on Windows since 2.0. Login with `kiro-cli login` or KIRO_API_KEY."
+    },
+    {
+      "id": "goose",
+      "name": "Goose (CLI)",
+      "adapter": "cli-agent",
+      "baseUrl": "https://goose-docs.ai",
+      "baseUrlParams": [
+        {
+          "name": "mode",
+          "label": "Permisos en modo agente: read (solo responde), edit (edita archivos del proyecto), full (todo, sin preguntar)",
+          "default": "edit",
+          "optional": true
+        },
+        {
+          "name": "command",
+          "label": "Ruta del programa (si no está en el PATH)",
+          "default": "goose",
+          "optional": true
+        }
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "envVars": [],
+      "docsUrl": "https://goose-docs.ai/docs/guides/running-tasks",
+      "keyUrl": null,
+      "region": "global",
+      "category": "cli",
+      "modelsEndpoint": null,
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": false,
+        "vision": false,
+        "jsonMode": false,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "default",
+          "label": "Modelo por defecto del CLI",
+          "tools": true,
+          "vision": null,
+          "reasoning": null
+        }
+      ],
+      "cli": {
+        "profile": "goose",
+        "command": "goose"
+      },
+      "status": "unverified",
+      "verifiedAt": null,
+      "notes": "Runs the local `goose run --no-session -i -` with the prompt on stdin (plain-text answer). Configure the model provider once with `goose configure`."
+    },
+    {
+      "id": "cline-cli",
+      "name": "Cline (CLI)",
+      "adapter": "cli-agent",
+      "baseUrl": "https://cline.bot",
+      "baseUrlParams": [
+        {
+          "name": "mode",
+          "label": "Permisos en modo agente: read (solo responde), edit (edita archivos del proyecto), full (todo, sin preguntar)",
+          "default": "edit",
+          "optional": true
+        },
+        {
+          "name": "command",
+          "label": "Ruta del programa (si no está en el PATH)",
+          "default": "cline",
+          "optional": true
+        }
+      ],
+      "auth": {
+        "type": "none"
+      },
+      "envVars": [],
+      "docsUrl": "https://docs.cline.bot/cli/overview",
+      "keyUrl": null,
+      "region": "global",
+      "category": "cli",
+      "modelsEndpoint": null,
+      "supports": {
+        "listModels": true,
+        "streaming": true,
+        "tools": false,
+        "vision": false,
+        "jsonMode": false,
+        "embeddings": false,
+        "fim": false
+      },
+      "fallbackModels": [
+        {
+          "id": "default",
+          "label": "Modelo por defecto del CLI",
+          "tools": true,
+          "vision": null,
+          "reasoning": null
+        }
+      ],
+      "cli": {
+        "profile": "cline",
+        "command": "cline"
+      },
+      "status": "unverified",
+      "verifiedAt": null,
+      "notes": "Runs the local Cline CLI 2.0 headless (plain-text answer); -y approves every action in full mode. Configure it once with `cline auth`."
     }
   ]
 }

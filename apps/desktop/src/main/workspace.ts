@@ -283,6 +283,61 @@ export class Workspace {
     return hits;
   }
 
+  /** File paths for bulk replacement, independent of the preview's line limit. */
+  async searchPaths(query: string, regex: boolean, caseSensitive: boolean): Promise<string[]> {
+    if (!query) return [];
+    const paths: string[] = [];
+    for (const folder of this.folders()) {
+      const prefix = folder.prefix ? `${folder.prefix}/` : '';
+      const args = [
+        '--files-with-matches',
+        '--null',
+        caseSensitive ? '--case-sensitive' : '--ignore-case',
+      ];
+      if (!regex) args.push('--fixed-strings');
+      args.push('--', query, '.');
+      const matches = await new Promise<string[] | undefined>((resolve, reject) => {
+        const child = spawn(bin('rg'), args, {
+          cwd: folder.path,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        });
+        const files: string[] = [];
+        let pending = '';
+        child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+          const parts = (pending + chunk).split('\0');
+          pending = parts.pop()!;
+          for (const part of parts)
+            files.push(
+              part
+                .replace(/^\.[\\/]/, '')
+                .split(sep)
+                .join('/'),
+            );
+        });
+        child.on('error', (error: NodeJS.ErrnoException) =>
+          error.code === 'ENOENT' ? resolve(undefined) : reject(error),
+        );
+        child.on('close', (code) =>
+          code === 0 || code === 1 ? resolve(files) : reject(new Error(`rg ${code}`)),
+        );
+      });
+      if (matches) {
+        for (const path of matches) paths.push(prefix + path);
+        continue;
+      }
+      const pattern = new RegExp(
+        regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        caseSensitive ? 'm' : 'im',
+      );
+      for (const rel of await listIn(folder.path, Infinity)) {
+        const path = prefix + rel;
+        const file = await this.readFile(path).catch(() => undefined);
+        if (file && !file.binary && !file.tooLarge && pattern.test(file.content)) paths.push(path);
+      }
+    }
+    return paths;
+  }
+
   private async searchIn(
     f: WorkspaceFolder,
     query: string,

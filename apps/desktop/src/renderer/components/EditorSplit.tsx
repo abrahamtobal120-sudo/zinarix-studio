@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useRef } from 'react';
+import { extensionEditorOptions, extensionsVersion, onExtensions } from '../extensions';
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 import type { Prefs } from '../../shared/api';
 import { attachDictationAction } from './chat/EditorDictation';
 import { scaledFontSize } from '../a11yPrefs';
@@ -306,6 +313,7 @@ function SideEditor({
 }) {
   const id = group.id;
   const prefs = useStore((s) => s.prefs);
+  const extVersion = useSyncExternalStore(onExtensions, extensionsVersion);
   const tabs = useStore((s) => s.tabs);
   const host = useRef<HTMLDivElement>(null);
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
@@ -361,7 +369,9 @@ function SideEditor({
 
   useEffect(() => {
     editorRef.current?.updateOptions(prefOptions(prefs));
-  }, [prefs]);
+    const model = editorRef.current?.getModel();
+    if (model) model.updateOptions(extensionEditorOptions(model, prefs.tabSize));
+  }, [prefs, extVersion]);
 
   useEffect(() => {
     const ed = editorRef.current;
@@ -369,6 +379,7 @@ function SideEditor({
     if (shown.current && shown.current !== group.active)
       views.current.set(shown.current, ed.saveViewState());
     const doc = getDoc(group.active);
+    if (doc) doc.model.updateOptions(extensionEditorOptions(doc.model, getState().prefs.tabSize));
     if (ed.getModel() !== (doc?.model ?? null)) {
       ed.setModel(doc?.model ?? null);
       const view = views.current.get(group.active);

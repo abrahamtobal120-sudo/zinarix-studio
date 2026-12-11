@@ -13,6 +13,10 @@ export const CliProfile = z.enum([
   'copilot',
   'opencode',
   'amp',
+  'droid',
+  'kiro',
+  'goose',
+  'cline',
   /** Any other CLI added by the user: prompt on stdin, plain-text answer, fixed extra args. */
   'generic',
 ]);
@@ -246,6 +250,12 @@ export interface ChatRequest {
   cwd?: string;
   /** Plan mode: CLI agents run read-only whatever their provider mode says. */
   readOnly?: boolean;
+  /**
+   * The chat's approval mode for CLI agents: "edit" (auto-approve) lets them edit files
+   * without asking, "full" (full access) lets them do anything, also with no folder open
+   * (they then work from the home folder). Raises the provider mode, never lowers it.
+   */
+  access?: 'edit' | 'full';
   /**
    * Answer only, for callers outside Varen (the Blender bridge): CLI agents run in a new
    * empty folder (not the project, not the home folder), with their tools switched off

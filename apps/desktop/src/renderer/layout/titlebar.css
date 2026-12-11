@@ -3,7 +3,7 @@
 
   :root {
     /* Also read by the full-window studios (Video, 3D), which start below the bar. */
-    --titlebar-h: 34px;
+    --titlebar-h: 36px;
   }
   .titlebar {
     position: relative;

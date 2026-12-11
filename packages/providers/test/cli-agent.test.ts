@@ -151,6 +151,22 @@ describe('cliMode', () => {
       }),
     ).toBe('edit');
   });
+
+  it("follows the chat's auto-approve / full access mode", () => {
+    const tools = [{ name: 't', description: '', parameters: {} }];
+    const req = { model: 'm', messages: [], tools };
+    const readCfg = cfg('claude', 'x', { mode: 'read' });
+    // Full access: anything, even with no folder open.
+    expect(cliMode(readCfg, { ...req, access: 'full' })).toBe('full');
+    expect(cliMode(readCfg, { ...req, cwd: '/p', access: 'full' })).toBe('full');
+    // Auto-approve: at least editing inside a folder, never without one.
+    expect(cliMode(readCfg, { ...req, cwd: '/p', access: 'edit' })).toBe('edit');
+    expect(cliMode(c, { ...req, cwd: '/p', access: 'edit' })).toBe('full');
+    expect(cliMode(readCfg, { ...req, access: 'edit' })).toBe('read');
+    // Plan mode and chat mode stay read-only.
+    expect(cliMode(readCfg, { ...req, access: 'full', readOnly: true })).toBe('read');
+    expect(cliMode(readCfg, { model: 'm', messages: [], access: 'full' })).toBe('read');
+  });
 });
 
 describe('cliDeniedHint', () => {

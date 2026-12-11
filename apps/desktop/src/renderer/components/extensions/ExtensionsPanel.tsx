@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ExtensionSearchItem, InstalledExtension } from '../../../shared/devtools';
+import { extensionKeyRules } from '../../keybindings';
 import { extThemeId, snippetItems } from '../../../shared/extContrib';
 import { confirmDialog } from '../../confirm';
 import { errText } from '../../errText';
 import {
   activeExtTheme,
+  activeIconTheme,
+  selectIconTheme,
   clearExtTheme,
   extensionsListError,
   extensionsLoaded,
@@ -85,7 +88,20 @@ function InstalledCard({
   };
   const snippetCount = ext.snippets.reduce((n, s) => n + snippetItems(s.snippets).length, 0);
   const langs = ext.languages.map((l) => l.aliases?.[0] ?? l.id);
-  const empty = !ext.themes.length && !snippetCount && !langs.length;
+  const shortcuts = extensionKeyRules(ext.keybindings ?? []);
+  const unsupported = [...ext.unsupported];
+  if (shortcuts.length < (ext.keybindings?.length ?? 0)) unsupported.push('keybindings');
+  const empty = !(
+    ext.themes.length ||
+    snippetCount ||
+    langs.length ||
+    ext.grammars?.length ||
+    ext.iconThemes?.length ||
+    shortcuts.length ||
+    ext.jsonSchemas?.length ||
+    Object.keys(ext.editorDefaults ?? {}).length ||
+    ext.languageServer
+  );
   return (
     <li className={`ext-card${ext.enabled ? '' : ' off'}`} data-ext={ext.id}>
       <div className="ext-head">
@@ -93,6 +109,9 @@ function InstalledCard({
         <div className="ext-meta">
           <span className="ext-name">
             {ext.displayName}
+            <span className="ext-tag">
+              {tx(empty ? 'incompatible' : unsupported.length ? 'partial' : 'compatible')}
+            </span>
             {!ext.enabled && <span className="ext-tag">{tx('disabled')}</span>}
           </span>
           <span className="ext-sub">
@@ -126,6 +145,33 @@ function InstalledCard({
           })}
         </ul>
       )}
+      {ext.enabled && !!ext.iconThemes?.length && (
+        <ul className="ext-themes" aria-label={tx('iconThemes')}>
+          {ext.iconThemes.map((theme) => {
+            const id = extThemeId(ext.id, theme.id);
+            const active = activeIconTheme() === id;
+            return (
+              <li key={id}>
+                <span className="ext-theme-name">{theme.label}</span>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  pressed={active}
+                  aria-label={`${active ? tx('inUse') : tx('useTheme')}: ${theme.label}`}
+                  onClick={() => selectIconTheme(active ? null : id)}
+                >
+                  {active ? tx('inUse') : tx('useTheme')}
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {ext.languageServer === 'yaml' && <p className="ext-info">{tx('yamlServer')}</p>}
+      {ext.languageServer === 'rust' && <p className="ext-info">{tx('rustServer')}</p>}
+      {shortcuts.length > 0 && (
+        <p className="ext-info">{tx('shortcuts', { n: shortcuts.length })}</p>
+      )}
       {snippetCount > 0 && <p className="ext-info">{tx('snippets', { n: snippetCount })}</p>}
       {langs.length > 0 && (
         <p className="ext-info">{tx('languages', { list: langs.slice(0, 8).join(', ') })}</p>
@@ -133,9 +179,9 @@ function InstalledCard({
       {empty ? (
         <p className="ext-info warn">{tx('nothing')}</p>
       ) : (
-        ext.unsupported.length > 0 && (
+        unsupported.length > 0 && (
           <p className="ext-info warn">
-            {tx('unsupported', { list: unsupportedText(ext.unsupported) })}
+            {tx('unsupported', { list: unsupportedText(unsupported) })}
           </p>
         )
       )}
@@ -189,6 +235,7 @@ function ResultCard({
     }
   };
   const same = installed?.version === item.version;
+  const refresh = same && installed?.iconThemes === undefined;
   return (
     <li className="ext-card" data-ext={item.id}>
       <div className="ext-head">
@@ -204,14 +251,14 @@ function ResultCard({
           variant={installed && same ? 'ghost' : 'primary'}
           className="ext-small"
           loading={busy}
-          disabled={busy || (!!installed && same)}
+          disabled={busy || (same && !refresh)}
           onClick={() => void install()}
         >
           {busy
             ? tx('installing')
             : installed
               ? same
-                ? tx('already')
+                ? tx(refresh ? 'reinstall' : 'already')
                 : tx('update', { v: item.version })
               : tx('install')}
         </Button>

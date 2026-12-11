@@ -4,9 +4,18 @@ import { AUTO_MODEL } from '../../shared/api';
 import type { AiRole, AutoLogView, ProviderView } from '../../shared/api';
 import { t } from '../i18n';
 import { formatUsd } from '../format';
-import { api, refreshModels, refreshSettings, setState, toast, useStore } from '../store';
+import {
+  api,
+  refreshModels,
+  refreshSettings,
+  setState,
+  toast,
+  updatePrefs,
+  useStore,
+} from '../store';
 import { Icon, type IconName } from './Icon';
 import { ProviderLogo } from './ProviderLogo';
+import { AutoLogo } from './AutoLogo';
 import {
   Button,
   IconButton,
@@ -120,14 +129,19 @@ export function ModelPicker({
   const list = useRef<HTMLDivElement>(null);
   const listId = useId();
   const [loadError, setLoadError] = useState<string | null>(null);
-  /** Fase 1.5a: the latest choices of "Auto" and why (only when choosing for one chat). */
+  /** "Auto" as the app default model (chats without their own model). */
+  const autoDefault = useStore((s) => s.prefs.autoDefault === true);
+  /** The Auto card shows when choosing for one chat and for the default (chat) model. */
+  const showAuto = Boolean(pick) || role === 'chat';
+  const autoInUse = pick ? pick.current === AUTO_MODEL : autoDefault;
+  /** Fase 1.5a: the latest choices of "Auto" and why. */
   const [autoLog, setAutoLog] = useState<AutoLogView[]>([]);
   useEffect(() => {
-    if (pick)
+    if (showAuto)
       api()
         .ai.autoLog(4)
         .then(setAutoLog, () => undefined);
-  }, [pick]);
+  }, [showAuto]);
 
   const close = () => setState({ modal: null });
 
@@ -144,7 +158,9 @@ export function ModelPicker({
   const current = pick
     ? pick.current
     : role === 'chat'
-      ? settings.defaultModel
+      ? autoDefault
+        ? AUTO_MODEL
+        : settings.defaultModel
       : (settings.roles[role] ?? null);
   const effective = current ?? settings.defaultModel;
 
@@ -318,11 +334,16 @@ export function ModelPicker({
       return n;
     });
 
-  const chooseAuto = () => {
-    if (!pick) return;
+  const chooseAuto = async () => {
     close();
-    pick.onPick(AUTO_MODEL);
-    toast(`${pick.title}: ${t('autoModel')}`);
+    if (pick) {
+      pick.onPick(AUTO_MODEL);
+      toast(`${pick.title}: ${t('autoModel')}`);
+      return;
+    }
+    // App default: chats without their own model let Auto pick (the fixed model stays saved).
+    await updatePrefs({ autoDefault: true });
+    toast(`${ROLE_LABEL.chat()}: ${t('autoModel')}`);
   };
 
   const choose = async (r: Row) => {
@@ -337,8 +358,10 @@ export function ModelPicker({
       toast(`${pick.title}: ${r.label}`);
       return;
     }
-    if (role === 'chat') await api().ai.setDefaultModel(r.ref);
-    else await api().ai.setRole(role, r.ref);
+    if (role === 'chat') {
+      await api().ai.setDefaultModel(r.ref);
+      if (autoDefault) await updatePrefs({ autoDefault: false });
+    } else await api().ai.setRole(role, r.ref);
     pushRecent(r.ref);
     await refreshSettings();
     toast(`${ROLE_LABEL[role]()}: ${r.label}`);
@@ -427,7 +450,9 @@ export function ModelPicker({
                   <span className="mp-role-name">{ROLE_LABEL[r]()}</span>
                   <span className="mp-role-model">
                     {r === 'chat'
-                      ? (settings.defaultModel ?? t('noModel'))
+                      ? autoDefault
+                        ? t('autoModel')
+                        : (settings.defaultModel ?? t('noModel'))
                       : (settings.roles[r] ?? t('sameAsChat'))}
                   </span>
                 </>
@@ -545,20 +570,18 @@ export function ModelPicker({
           />
         ) : gridMode ? (
           <div className="mp-grid" ref={list} id={listId}>
-            {pick && (
+            {showAuto && (
               <div className="mp-section mp-auto">
                 <Button
                   variant="ghost"
-                  className={`mp-card auto connected ${pick.current === AUTO_MODEL ? 'in-use' : ''}`}
-                  onClick={chooseAuto}
+                  className={`mp-card auto connected ${autoInUse ? 'in-use' : ''}`}
+                  onClick={() => void chooseAuto()}
                 >
-                  <span className="mp-avatar auto" aria-hidden="true">
-                    <Icon name="sparkle" size={22} />
-                  </span>
+                  <AutoLogo size={44} className="mp-auto-logo" />
                   <span className="mp-card-body">
                     <span className="mp-card-name">{t('autoModel')}</span>
                     <span className="mp-card-meta">{t('autoModelHint')}</span>
-                    {pick.current === AUTO_MODEL && (
+                    {autoInUse && (
                       <span className="mp-card-status">
                         <span className="mp-badge cur">{t('inUse')}</span>
                       </span>

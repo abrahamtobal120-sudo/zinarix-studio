@@ -77,7 +77,7 @@ describe('large targets preference', () => {
   it('the layer order is set in index.html, before any stylesheet, as in tokens.css', () => {
     // A layer takes its place where it first appears; shared chunks' CSS is linked ahead of
     // index.css, so without this line tokens came after features and beat them.
-    const order = /@layer (reset, tokens, base, components, features, utilities);/;
+    const order = /@layer (reset, tokens, base, components, features, refine, utilities);/;
     const html = read('index.html');
     expect(html).toMatch(order);
     expect(read('ui/tokens.css')).toMatch(order);

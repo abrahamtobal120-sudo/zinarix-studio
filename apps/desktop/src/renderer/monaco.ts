@@ -6,6 +6,7 @@ import CssWorker from 'monaco-editor/language/css/css.worker?worker';
 import HtmlWorker from 'monaco-editor/language/html/html.worker?worker';
 import { registerGdscript } from './gdscript';
 import { registerTextMate } from './tmMonaco';
+import { monoFontReady } from './fonts';
 
 self.MonacoEnvironment = {
   getWorker(_id: string, label: string) {
@@ -18,6 +19,9 @@ self.MonacoEnvironment = {
 };
 
 export { monaco };
+
+// Editors opened before the bundled code font arrived measured the fallback: measure again.
+void monoFontReady.then(() => monaco.editor.remeasureFonts());
 
 // Fase 6: GDScript (Godot) before the extension table is built.
 registerGdscript(monaco);

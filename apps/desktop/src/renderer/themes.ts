@@ -483,7 +483,34 @@ export const CUSTOM_THEMES: Record<CustomThemeId, CustomThemeDef> = {
 };
 
 export const THEMES: Record<ThemeId, ThemeDef> = {
-  dark: { label: 'Oscuro', dark: true, vars: {}, editor: {} },
+  // The editor sits on the same canvas as the start screen, terminal and chat thread.
+  dark: {
+    label: 'Oscuro',
+    dark: true,
+    vars: {},
+    editor: {
+      'editor.background': '#09090b',
+      'editorGutter.background': '#09090b',
+      'minimap.background': '#09090b',
+      'editor.lineHighlightBackground': '#131317',
+      'editor.lineHighlightBorder': '#00000000',
+      // Monaco's default word highlight is too bright on this canvas: keyword colors drop under 4.5:1.
+      'editor.wordHighlightBackground': '#5757574d',
+      'editor.wordHighlightStrongBackground': '#5757574d',
+      'editorLineNumber.foreground': '#7a7a84',
+      'editorLineNumber.activeForeground': '#a1a1aa',
+      'editorIndentGuide.background1': '#1f1f26',
+      'editorWidget.background': '#18181f',
+      'editorWidget.border': '#2a2a33',
+      'editorSuggestWidget.background': '#18181f',
+      'editorSuggestWidget.border': '#2a2a33',
+      'editorHoverWidget.background': '#18181f',
+      'editorHoverWidget.border': '#2a2a33',
+      'scrollbarSlider.background': '#ffffff1a',
+      'scrollbarSlider.hoverBackground': '#ffffff38',
+      'scrollbarSlider.activeBackground': '#ffffff4d',
+    },
+  },
   light: { label: 'Claro', dark: false, vars: {}, editor: {} },
   ...CUSTOM_THEMES,
 };

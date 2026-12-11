@@ -103,6 +103,11 @@ export interface AgentLoopOptions<R extends LoopToolOut = LoopToolOut> {
   maxSteps: number;
   /** Fields every request carries (model, role, cwd, reasoning, readOnly…). */
   request?: Omit<StreamRequest, 'messages' | 'tools'>;
+  /** Refresh the model at a step boundary, after the previous tools have finished. */
+  prepareStep?: () => Promise<{
+    settings: Pick<StreamRequest, 'model' | 'reasoning'>;
+    mode?: LoopToolMode;
+  }>;
   /** The tools on offer this step (they may change: tool groups load during the run). */
   tools: (mode: LoopToolMode, step: number) => LoopStepTools;
   /** Runs one tool call. Never throws for a tool error: returns ok false. */
@@ -224,6 +229,32 @@ export async function runAgentLoop<R extends LoopToolOut>(
   for (let step = 0; step < o.maxSteps; step++) {
     if (o.signal.aborted) return result('aborted');
     if (step > 0 && o.pause?.(step, totals)) return result('paused');
+    const prepared = o.prepareStep ? await o.prepareStep() : undefined;
+    if (o.signal.aborted) return result('aborted');
+    if (prepared?.mode) {
+      mode = prepared.mode;
+      // Provider-specific reasoning and tool metadata belong to the previous model.
+      conv.messages = conv.messages.map((message) => {
+        if (message.role === 'tool' && mode !== 'native')
+          return {
+            role: 'user',
+            content: resultsMessage(
+              [
+                {
+                  name: message.name ?? message.toolCallId,
+                  ok: !message.isError,
+                  content: message.content,
+                },
+              ],
+              [],
+            ),
+          };
+        if (message.role !== 'assistant') return message;
+        const { raw: _raw, toolCalls, ...assistant } = message;
+        if (mode === 'native') return { ...assistant, toolCalls };
+        return assistant;
+      });
+    }
     const set = o.tools(mode, step);
     const offered = set.offered ?? set.request;
     const offeredNames = new Set(offered.map((t) => t.name));
@@ -249,6 +280,10 @@ export async function runAgentLoop<R extends LoopToolOut>(
       for await (const ev of o.stream(
         {
           ...o.request,
+          ...(prepared && {
+            model: prepared.settings.model,
+            reasoning: prepared.settings.reasoning,
+          }),
           messages,
           // Text-protocol API models get no native tools (the provider would refuse them);
           // CLI agents still get the list, which is what lets them edit the project.

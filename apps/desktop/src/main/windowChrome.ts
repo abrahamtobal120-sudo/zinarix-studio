@@ -27,8 +27,8 @@ export function chromeOptions(
   nativeTheme.themeSource = light ? 'light' : 'dark';
   const m = material(enabled);
   // Close to the bar colors of the dark and light themes; the renderer sets the real ones.
-  const bg = light ? '#f3f3f3' : '#181818';
-  const fg = light ? '#333333' : '#cccccc';
+  const bg = light ? '#f3f3f3' : '#0d0d10';
+  const fg = light ? '#333333' : '#a1a1aa';
   if (process.platform === 'darwin')
     return {
       titleBarStyle: 'hiddenInset',

@@ -10,9 +10,31 @@
     font-style: normal;
     font-display: swap;
   }
+  /* JetBrains Mono (SIL Open Font License 1.1, jetbrains.com/mono): the code typeface of the
+   editor, the terminal and every --font-mono text, bundled so it looks the same on every PC. */
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('../assets/JetBrainsMono-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('../assets/JetBrainsMono-Italic.woff2') format('woff2');
+    font-weight: 400;
+    font-style: italic;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('../assets/JetBrainsMono-Bold.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+  }
   body {
-    /* The system's own typeface first (Segoe UI, San Francisco…): the app reads as a native
-     tool. Inter stays bundled as the fallback where the system has none worth using. */
+    /* Inter first (bundled, see --font-ui): the same precise look on every system. */
     font-family: var(--font-ui);
     font-size: var(--text-base);
     -webkit-font-smoothing: antialiased;

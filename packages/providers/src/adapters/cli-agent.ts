@@ -155,6 +155,55 @@ const PROFILES: Record<CliProfile, Profile> = {
     install: 'npm install -g @sourcegraph/amp',
     login: 'ejecuta `amp login` en una terminal',
   },
+  droid: {
+    output: 'text',
+    prompt: 'arg',
+    // Read-only by default; --auto raises what it may do without asking.
+    args: ({ model, mode }) => [
+      'exec',
+      ...(mode === 'edit' ? ['--auto', 'low'] : mode === 'full' ? ['--auto', 'high'] : []),
+      ...(model ? ['-m', model] : []),
+    ],
+    install:
+      process.platform === 'win32'
+        ? `irm https://app.factory.ai/cli/windows | iex (en PowerShell)`
+        : 'curl -fsSL https://app.factory.ai/cli | sh',
+    login: 'ejecuta `droid` en una terminal e inicia sesión (o define FACTORY_API_KEY)',
+  },
+  kiro: {
+    output: 'text',
+    prompt: 'arg',
+    args: ({ model, mode }) => [
+      'chat',
+      '--no-interactive',
+      ...(mode === 'edit'
+        ? ['--trust-tools=fs_read,fs_write']
+        : mode === 'full'
+          ? ['--trust-all-tools']
+          : []),
+      ...(model ? ['--model', model] : []),
+    ],
+    install: 'descárgalo de https://kiro.dev/cli',
+    login: 'ejecuta `kiro-cli login` en una terminal (o define KIRO_API_KEY)',
+  },
+  goose: {
+    output: 'text',
+    prompt: 'stdin',
+    // `-i -` reads the instructions from stdin.
+    args: ({ model }) => ['run', '--no-session', ...(model ? ['--model', model] : []), '-i', '-'],
+    install: 'descárgalo de https://goose-docs.ai/docs/getting-started/installation',
+    login: 'ejecuta `goose configure` en una terminal y elige el proveedor de IA',
+  },
+  cline: {
+    output: 'text',
+    prompt: 'arg',
+    args: ({ model, mode }) => [
+      ...(mode === 'full' ? ['-y'] : []),
+      ...(model ? ['--model', model] : []),
+    ],
+    install: 'npm install -g cline',
+    login: 'ejecuta `cline auth` en una terminal',
+  },
   generic: {
     output: 'text',
     prompt: 'stdin',
@@ -327,9 +376,14 @@ function rememberSession(scope: string, id: string, turns: string[], answer: str
  * open project with the permission level chosen in the provider settings.
  */
 export function cliMode(cfg: ProviderConfig, req: ChatRequest): CliMode {
-  if (req.noTools || !req.tools?.length || !req.cwd || req.readOnly) return 'read';
+  if (req.noTools || !req.tools?.length || req.readOnly) return 'read';
+  // Full access in the chat: anything, even with no folder open (it works from home).
+  if (req.access === 'full') return 'full';
+  if (!req.cwd) return 'read';
   const m = cfg.params?.mode;
-  return m === 'read' || m === 'full' ? m : 'edit';
+  const base: CliMode = m === 'read' || m === 'full' ? m : 'edit';
+  // Auto-approve in the chat: at least editing, whatever the provider mode says.
+  return req.access === 'edit' && base === 'read' ? 'edit' : base;
 }
 
 const CLI_HINT_FULL =
@@ -344,7 +398,10 @@ export function cliDeniedHint(cfg: ProviderConfig, req: ChatRequest): string {
       'Activa el interruptor **Agente** junto a la caja de texto y vuelve a pedírselo.'
     );
   if (!req.cwd)
-    return 'No hay una carpeta abierta: abre la carpeta del proyecto para que el agente pueda editarla.';
+    return (
+      'No hay una carpeta abierta: abre la carpeta del proyecto para que el agente pueda editarla, ' +
+      'o cambia el modo del chat a **Acceso total** para que guarde donde haga falta.'
+    );
   if (req.readOnly)
     return 'Estás en modo **Plan**: el agente solo lee hasta que apruebes el plan. Apruébalo o cambia al modo **Agente**.';
   if (cliMode(cfg, req) === 'read')

@@ -174,6 +174,10 @@ const CLI_PROFILES: [string, string][] = [
   ['copilot', 'Copilot CLI'],
   ['opencode', 'OpenCode'],
   ['amp', 'Amp'],
+  ['droid', 'Factory Droid'],
+  ['kiro', 'Kiro'],
+  ['goose', 'Goose'],
+  ['cline', 'Cline'],
 ];
 
 /** Form to add an API endpoint or a terminal agent that is not in the catalog. */

@@ -4,6 +4,7 @@
 // too) and Esc gives the focus back to their button.
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { WEB_TASK_DEFAULTS } from '../../src/shared/webTask';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ActiveRulesView, AgentKitView } from '../../src/shared/api';
 import type { ChatMode } from '../../src/shared/agentModes';
@@ -103,6 +104,12 @@ function Add(
       reasoning=""
       agentMode
       computerOn={false}
+      webTaskOn={false}
+      webTaskOpts={WEB_TASK_DEFAULTS}
+      onWebTaskOpts={() => {}}
+      onOpenWebTaskResults={() => {}}
+      webTaskAvatar="none"
+      onWebTaskAvatar={() => {}}
       saverOn={saver}
       progressOn
       onToggleProgress={() => {}}
@@ -132,6 +139,7 @@ function Add(
       onStudio={() => {}}
       onReasoning={() => {}}
       onToggleComputer={() => {}}
+      onToggleWebTask={() => {}}
       onToggleSaver={() => {
         setSaver((v) => !v);
         over.onSaver?.();
@@ -152,7 +160,8 @@ describe('"+" menu', () => {
     expect(screen.getByRole('menu').contains(document.activeElement)).toBe(true);
     const roles: (string | null | undefined)[] = [];
     const rows = await walk(roles);
-    expect(roles.filter((r) => r === 'menuitemcheckbox')).toHaveLength(4);
+    // Computer, web task, saver, progress, include file.
+    expect(roles.filter((r) => r === 'menuitemcheckbox')).toHaveLength(5);
     expect(roles).toContain('menuitem');
     // Every row of the menu is reachable: the arrows visit as many rows as the menu has.
     const all = screen

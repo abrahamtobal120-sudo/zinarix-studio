@@ -147,7 +147,39 @@ export interface ExtGrammarData {
   injectTo?: string[];
 }
 
-export interface InstalledExtension {
+export interface ExtIconAssociations {
+  file?: string;
+  folder?: string;
+  folderExpanded?: string;
+  fileNames?: Record<string, string>;
+  fileExtensions?: Record<string, string>;
+  folderNames?: Record<string, string>;
+  folderNamesExpanded?: Record<string, string>;
+  languageIds?: Record<string, string>;
+}
+
+export interface ExtIconTheme extends ExtIconAssociations {
+  id: string;
+  label: string;
+  icons: Record<string, string>;
+  light?: ExtIconAssociations;
+  highContrast?: ExtIconAssociations;
+}
+
+export interface ExtEditorDefaults {
+  tabSize?: number;
+  insertSpaces?: boolean;
+}
+
+export interface ExtContributions {
+  iconThemes?: ExtIconTheme[];
+  keybindings?: { key: string; command: string; when?: string }[];
+  jsonSchemas?: { uri: string; fileMatch: string[]; schema?: Record<string, unknown> }[];
+  editorDefaults?: Record<string, ExtEditorDefaults>;
+  languageServer?: 'yaml' | 'rust';
+}
+
+export interface InstalledExtension extends ExtContributions {
   id: string;
   displayName: string;
   publisher: string;

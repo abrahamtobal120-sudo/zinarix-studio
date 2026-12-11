@@ -32,7 +32,7 @@ import { optionalToolService } from '../shared/integrations.js';
  */
 
 export const BROWSER_PROMPT_PART =
-  '- browser_open, browser_read, browser_click, browser_type, browser_scroll, browser_back: a real web browser the user can watch (this conversation has its own browser tab). Use it to read documentation, check a local dev server (e.g. http://localhost:3000) or follow web steps the user asks for. browser_read returns the page text and numbered interactive elements; use those numbers as "ref". Opening a site, clicking and typing need the user\'s approval per site. Never enter passwords, payment data or personal data; ask the user to do that.';
+  '- browser_open, browser_read, browser_click, browser_type, browser_scroll, browser_back, browser_screenshot, save_result: a real web browser the user can watch (this conversation has its own browser tab). Use it to read documentation, check a local dev server (e.g. http://localhost:3000) or follow web steps the user asks for. browser_read returns the page text and numbered interactive elements; use those numbers as "ref". Opening a site, clicking and typing need the user\'s approval per site. Never enter passwords, payment data or personal data; ask the user to do that. browser_screenshot saves a picture of the tab and save_result a text file (a table, a summary) in the results folder outside the project.';
 
 export const BROWSER_TOOLS: ToolDefinition[] = [
   {
@@ -88,6 +88,28 @@ export const BROWSER_TOOLS: ToolDefinition[] = [
     name: 'browser_back',
     description: 'Go back to the previous page in the browser.',
     parameters: { type: 'object', properties: {} },
+  },
+  {
+    name: 'browser_screenshot',
+    description:
+      "Save a picture of what the browser tab shows now (evidence: what you found, a filled form, a confirmation) in this conversation's results folder (Documentos/Varen/Tareas web). Returns the file path.",
+    parameters: {
+      type: 'object',
+      properties: { name: { type: 'string', description: 'Short file name, e.g. "carrito".' } },
+    },
+  },
+  {
+    name: 'save_result',
+    description:
+      "Save a result of the work as a text file (.md, .csv, .txt, .json or .html: a comparison table, a summary, collected data) in this conversation's results folder (Documentos/Varen/Tareas web), outside the project. Returns the file path.",
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'File name, e.g. "comparacion.csv".' },
+        content: { type: 'string' },
+      },
+      required: ['name', 'content'],
+    },
   },
 ];
 

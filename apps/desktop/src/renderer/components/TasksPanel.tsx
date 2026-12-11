@@ -54,6 +54,7 @@ const ACTIVE = new Set(['queued', 'preparing', 'working', 'waiting']);
 export interface NewTaskSeed {
   prompt?: string;
   model?: string;
+  showDiff?: boolean;
 }
 
 /** Window event the focused chat listens to: it opens the Tasks panel on the new-task form. */
@@ -162,7 +163,9 @@ export function TasksPanel({
   useEffect(() => {
     if (!models.length) void refreshModels().catch(() => undefined);
   }, [models.length]);
-  const [details, setDetails] = useState<string | null>(null);
+  const [details, setDetails] = useState<{ id: string; tab: 'terminal' | 'diff' } | null>(null);
+  const [reopening, setReopening] = useState<string | null>(null);
+  const [recovered, setRecovered] = useState<string | null>(null);
   const [base, setBase] = useState('');
   const [mode, setMode] = useState<'agent' | 'auto'>('agent');
   const [copyChanges, setCopyChanges] = useState(false);
@@ -245,6 +248,19 @@ export function TasksPanel({
     }
   };
 
+  const reopen = async (id: string) => {
+    setReopening(id);
+    try {
+      await act(async () => {
+        await api().tasks.reopen(id);
+        setRecovered(id);
+        setDetails({ id, tab: 'diff' });
+      });
+    } finally {
+      setReopening(null);
+    }
+  };
+
   const create = async () => {
     if (!prompt.trim() || busy) return;
     if (bestOf && bestChosen.length < BEST_OF_MIN) return toast(t('taskBestOfNeed'));
@@ -260,7 +276,10 @@ export function TasksPanel({
         maxMinutes: Number(maxMinutes) > 0 ? Math.round(Number(maxMinutes)) : undefined,
       };
       if (bestOf) await api().tasks.bestOfN({ ...common, models: bestChosen });
-      else await api().tasks.create({ ...common, model: taskModel(chosenModel, model) });
+      else {
+        const task = await api().tasks.create({ ...common, model: taskModel(chosenModel, model) });
+        if (seed?.showDiff) setDetails({ id: task.id, tab: 'diff' });
+      }
       setPrompt('');
     } catch (e) {
       toast(errText(e));
@@ -557,6 +576,11 @@ export function TasksPanel({
               {(x.error || x.last) && (
                 <div className={`task-last ${x.error ? 'error' : ''}`}>{x.error ?? x.last}</div>
               )}
+              {!x.closed && recovered === x.id && (
+                <p className="tasks-hint" role="status">
+                  {t('taskRecovered')}
+                </p>
+              )}
               {follow?.id === x.id && (
                 <div className="task-follow">
                   <input
@@ -586,10 +610,12 @@ export function TasksPanel({
                     </button>
                   )}
                   <button
-                    aria-expanded={details === x.id}
-                    onClick={() => setDetails((d) => (d === x.id ? null : x.id))}
+                    aria-expanded={details?.id === x.id}
+                    onClick={() =>
+                      setDetails((d) => (d?.id === x.id ? null : { id: x.id, tab: 'terminal' }))
+                    }
                   >
-                    {details === x.id ? t('taskDetailsHide') : t('taskDetails')}
+                    {details?.id === x.id ? t('taskDetailsHide') : t('taskDetails')}
                   </button>
                   <button onClick={() => void act(() => api().tasks.openFolder(x.id))}>
                     {t('taskOpenFolder')}
@@ -638,11 +664,13 @@ export function TasksPanel({
                   )}
                 </div>
               )}
-              {details === x.id && <TaskDetail task={x} live={live} />}
+              {!x.closed && details?.id === x.id && (
+                <TaskDetail task={x} live={live} initialTab={details.tab} />
+              )}
               {x.closed === 'kept' && (
                 <div className="task-actions">
-                  <button onClick={() => void act(() => api().tasks.reopen(x.id))}>
-                    {t('taskReopen')}
+                  <button disabled={reopening !== null} onClick={() => void reopen(x.id)}>
+                    {reopening === x.id ? t('taskReopening') : t('taskReopen')}
                   </button>
                 </div>
               )}
@@ -759,7 +787,9 @@ export function TaskDetail({
           {diff === null ? (
             <p className="tasks-hint">…</p>
           ) : !files.length ? (
-            <p className="tasks-hint">{diff.trim() ? diff : t('taskNoDiff')}</p>
+            <p className="tasks-hint">
+              {diff.trim() ? diff : t(live ? 'taskDiffPending' : 'taskNoDiff')}
+            </p>
           ) : (
             files.map((f) => (
               <details key={f.path} open={files.length <= 5}>

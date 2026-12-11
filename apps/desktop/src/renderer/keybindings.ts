@@ -8,6 +8,8 @@
  * here would be a cycle.
  */
 import * as monaco from 'monaco-editor';
+import { mapVscodeKeybindings, SHARED_WHEN_KEYS, whenIdentifiers } from '../shared/importEditors';
+import type { InstalledExtension } from '../shared/devtools';
 import { getDebug } from './debug';
 import { lang } from './i18n';
 import {
@@ -47,9 +49,55 @@ let deps: { run: (id: string) => unknown; commands: () => CommandInfo[] } | null
 /** commands.ts: how to run a command and which commands exist. */
 export function setKeybindingDeps(d: NonNullable<typeof deps>): void {
   deps = d;
+  setExtensionKeybindings(extensionBindings);
 }
 
 let rules: KeyRule[] = [];
+let extensionRules: KeyRule[] = [];
+let extensionBindings: NonNullable<InstalledExtension['keybindings']> = [];
+
+const editorActions = new Set([
+  'actions.find',
+  'editor.action.addSelectionToNextFindMatch',
+  'editor.action.blockComment',
+  'editor.action.commentLine',
+  'editor.action.formatDocument',
+  'editor.action.moveLinesDownAction',
+  'editor.action.moveLinesUpAction',
+  'editor.action.quickFix',
+  'editor.action.rename',
+  'editor.action.revealDefinition',
+  'editor.action.selectHighlights',
+  'editor.action.triggerSuggest',
+  'editor.fold',
+  'editor.unfold',
+]);
+
+export function extensionKeyRules(bindings: typeof extensionBindings): KeyRule[] {
+  const commands = commandIds();
+  const ids = commands ? new Set([...commands, ...editorActions]) : null;
+  const mapped = mapVscodeKeybindings(bindings).rules;
+  const candidates = bindings.flatMap(({ key, command, when }) => {
+    if (
+      !editorActions.has(command) ||
+      (when && whenIdentifiers(when).some((id) => !SHARED_WHEN_KEYS.has(id)))
+    )
+      return [];
+    return [
+      { key, command, when: when?.trim() ? `editorTextFocus && (${when})` : 'editorTextFocus' },
+    ];
+  });
+  return [...mapped, ...candidates].flatMap(({ key, command, when }) => {
+    const result = parseKeybindingsJson(JSON.stringify([{ key, command, when }]), ids);
+    return result.ok ? result.rules : [];
+  });
+}
+
+export function setExtensionKeybindings(bindings: typeof extensionBindings): void {
+  extensionBindings = bindings;
+  extensionRules = extensionKeyRules(bindings);
+  clearPending();
+}
 /** The rules in use now (tests and the Settings screen). */
 export function keyRules(): KeyRule[] {
   return rules;
@@ -132,15 +180,16 @@ function clearPending(): void {
 
 /** Capture listener on window: registered when this module loads, before every other one. */
 function onKey(e: KeyboardEvent): void {
-  if (!rules.length || e.isComposing) return;
+  if ((!rules.length && !extensionRules.length) || e.isComposing) return;
   // The Settings recorder is capturing a new shortcut.
   if ((e.target as Element | null)?.closest?.('.key-recorder')) return;
   const combo = comboFromEvent(e, true);
   if (!combo) return; // a lone modifier: a chord keeps waiting
   const seq = [...pending, combo];
   // Fast way out for ordinary typing: no rule starts with this key.
-  if (!pending.length && !rules.some((r) => r.keys[0] === combo)) return;
-  const r = resolveKeys(seq, builtIn(), rules, keyContext());
+  const combined = [...extensionRules, ...rules];
+  if (!pending.length && !combined.some((r) => r.keys[0] === combo)) return;
+  const r = resolveKeys(seq, builtIn(), combined, keyContext());
   const wasChord = pending.length > 0;
   clearPending();
   if (!r && !wasChord) return;
@@ -165,7 +214,8 @@ function onKey(e: KeyboardEvent): void {
     );
     return;
   }
-  void deps?.run(r.command);
+  if (editorActions.has(r.command)) void getEditor()?.getAction(r.command)?.run();
+  else void deps?.run(r.command);
 }
 
 const FLAG = '__zxKeybindingsJson';

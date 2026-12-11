@@ -64,6 +64,15 @@ interface State {
 
 /** After this many failed retries in a row, retrying is pointless: offer to reload. */
 export const MAX_RETRIES = 3;
+
+/**
+ * The code of a deferred panel is a local file of the app: when it is missing, the app was
+ * rebuilt or updated while open and the window still asks for the old files. Retrying asks for
+ * the same missing file, so only restarting the app (new file names) brings the panel back.
+ */
+function staleCode(error: Error | null): boolean {
+  return isChunkLoadError(error) && !isSimulated(error);
+}
 /** A retry that stays up this long counts as fixed: the next failure starts a new count. */
 const HEALTHY_MS = 3000;
 
@@ -224,14 +233,24 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private readonly reload = (): void => location.reload();
 
+  /** Missing code of the app: a new process loads the new files (a reload of only the window
+   * after a rebuild has crashed Electron). The usual close check keeps files and chats. */
+  private readonly restart = (): void => {
+    void api()
+      .app.relaunch()
+      .catch(() => location.reload());
+  };
+
   /** C-07: a silent area that fails says so, instead of just not appearing. */
   private notify(failedRetries: number): void {
     const exhausted = failedRetries >= MAX_RETRIES;
     pushToast(this.title(), {
       kind: 'error',
-      action: exhausted
-        ? { label: t('panelReload'), run: this.reload }
-        : { label: t('panelRetry'), run: this.retry },
+      action: staleCode(this.state.error)
+        ? { label: t('lazyRestart'), run: this.restart }
+        : exhausted
+          ? { label: t('panelReload'), run: this.reload }
+          : { label: t('panelRetry'), run: this.retry },
     });
   }
 
@@ -319,6 +338,7 @@ export class ErrorBoundary extends Component<Props, State> {
       );
     }
     const root = !!this.props.root;
+    const stale = staleCode(error);
     const reload = root || failedRetries >= MAX_RETRIES;
     return (
       <div
@@ -332,7 +352,9 @@ export class ErrorBoundary extends Component<Props, State> {
           message={
             <>
               <div className="error-boundary-title">{root ? t('appCrash') : this.title()}</div>
-              <div className="error-boundary-hint">{t('panelCrashHint')}</div>
+              <div className="error-boundary-hint">
+                {t(stale ? 'lazyStaleHint' : 'panelCrashHint')}
+              </div>
               {root && version && (
                 <div className="error-boundary-hint">{t('ebVersion', { version })}</div>
               )}
@@ -341,8 +363,12 @@ export class ErrorBoundary extends Component<Props, State> {
           detail={error.message}
         />
         <div className="error-boundary-actions">
-          <Button ref={this.primary} variant="primary" onClick={reload ? this.reload : this.retry}>
-            {t(reload ? 'panelReload' : 'panelRetry')}
+          <Button
+            ref={this.primary}
+            variant="primary"
+            onClick={stale ? this.restart : reload ? this.reload : this.retry}
+          >
+            {t(stale ? 'lazyRestart' : reload ? 'panelReload' : 'panelRetry')}
           </Button>
           <Button onClick={this.copyDetail}>{t('ebCopyDetail')}</Button>
           <Button

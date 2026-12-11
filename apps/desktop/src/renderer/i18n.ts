@@ -1,3 +1,5 @@
+import { bundledStrings, interfaceLanguages } from './interfaceLanguages';
+
 const es = {
   // Barra de actividades: el panel "Más" (integraciones y herramientas).
   appsBar: 'Barra de actividades',
@@ -73,6 +75,7 @@ const es = {
   explorerLoading: 'Leyendo la carpeta…',
   explorerCreateError: 'No se pudo crear «{name}»: {err}',
   explorerRenameError: 'No se pudo renombrar «{name}»: {err}',
+  explorerInvalidName: 'Escribe un nombre sin separadores de ruta.',
   explorerDeleteError: 'No se pudo borrar «{name}»: {err}',
   explorerDismissError: 'Cerrar el aviso',
   searchMeaningError: 'No se pudo buscar por significado: {err}',
@@ -226,6 +229,93 @@ const es = {
   computerConfirmOk: 'Darle el control',
   computerOnToast: 'Control de la compu encendido en este chat',
   computerOffToast: 'Control de la compu apagado: vuelve a pedir permiso',
+  webTaskMenu: 'Tarea web',
+  webTaskPill: 'Tarea web',
+  webTaskTitle:
+    'Tarea web: dale un objetivo («cotiza vuelos a Cancún», «llena este formulario», «encuentra el mejor precio de…») y la IA lo hace sola en su pestaña del navegador: arma un plan, busca, compara y llena formularios sin pedir permiso en cada clic. Solo te pregunta antes de comprar, pagar, enviar, aceptar términos o borrar. Nunca escribe contraseñas ni tarjetas. Guarda capturas y resultados en Documentos › Zinarix › Tareas web.',
+  webTaskOnToast: 'Tarea web encendida: escribe el objetivo y la IA lo hace sola',
+  webTaskOffToast: 'Tarea web apagada: el navegador vuelve a pedir permiso por sitio',
+  webTaskOptions: 'Opciones de tarea web',
+  webTaskAskLabel: 'Pedir permiso antes de',
+  webTaskAskDecisive: 'Todo lo decisivo',
+  webTaskAskDecisiveTitle:
+    'Pregunta antes de comprar, pagar, enviar formularios, publicar, aceptar términos, crear cuentas o borrar.',
+  webTaskAskMoney: 'Solo pagos y borrados',
+  webTaskAskMoneyShort: 'solo pagos',
+  webTaskAskMoneyTitle:
+    'Envía formularios, publica, crea cuentas y acepta términos sola; solo pregunta antes de pagar, reservar, mover dinero, borrar o cancelar.',
+  webTaskTimeLabel: 'Límite de tiempo',
+  webTaskNoLimit: 'Sin límite',
+  webTaskBudget: 'Presupuesto máximo',
+  webTaskCompare: 'Opciones a comparar',
+  webTaskCompareAuto: 'Las que convenga',
+  webTaskCompareN: '{n} opciones',
+  webTaskFormat: 'Formato del resultado',
+  webTaskFormatAuto: 'Automático',
+  webTaskFormatShort: 'Resumen corto',
+  webTaskFormatTable: 'Tabla comparativa',
+  webTaskFormatReport: 'Reporte completo',
+  webTaskAvatar: 'Cara del asistente',
+  webTaskAvatarNone: 'Ninguna (globo)',
+  webTaskAvatarAna: 'Ana (caricatura)',
+  webTaskAvatarLeo: 'Leo (caricatura)',
+  webTaskAvatarMia: 'Mia (caricatura)',
+  webTaskAvatarMax: 'Max (caricatura)',
+  webTaskAvatarPhoto: 'Foto propia…',
+  webTaskAvatarPhotoTitle:
+    'Elige una imagen (tu foto o una cara realista hecha con IA) y se anima igual: respira, parpadea y teclea en su laptop.',
+  webTaskWorking: '{name} está trabajando en la web',
+  webTaskRename: 'Cambiar nombre…',
+  webTaskRenamePrompt: 'Nombre del asistente de tareas web (vacío = «Tarea web»)',
+  webTaskEmptyTitleNamed: 'Hola, soy {name}. ¿Qué hago por ti en la web?',
+  webTaskSkill: 'Habilidad',
+  webTaskSkillKit: 'Del kit del agente',
+  webTaskSkillGeneral: 'General',
+  webTaskSkillGeneralTitle: 'Para cualquier objetivo: la IA decide cómo hacerlo.',
+  webTaskSkillShopping: 'Compras',
+  webTaskSkillShoppingTitle:
+    'Compara la misma cosa en varias tiendas, revisa vendedor, reseñas, envío, garantía y devoluciones, busca cupones y deja lo mejor en el carrito.',
+  webTaskSkillTravel: 'Viajes',
+  webTaskSkillTravelTitle:
+    'Vuelos, hoteles y camiones: precio total con cargos y equipaje, escalas, políticas de cambio y fechas cercanas. Nunca reserva ni paga.',
+  webTaskSkillForms: 'Trámites',
+  webTaskSkillFormsTitle:
+    'Busca el sitio oficial (.gob.mx), te dice qué documentos necesitas, llena con cuidado, toma captura antes de enviar y guarda el folio.',
+  webTaskSkillResearch: 'Investigación',
+  webTaskSkillResearchTitle:
+    'Al menos 3 fuentes confiables, compara lo que no coincide y te da un resumen con el enlace de cada dato.',
+  webTaskSkillJobs: 'Empleo',
+  webTaskSkillJobsTitle:
+    'Busca vacantes en bolsas de trabajo y páginas de empresas y te guarda una lista con requisitos, sueldo y enlace. Nunca se postula sin tu permiso.',
+  webTaskPrefer: 'Dar prioridad a',
+  webTaskPreferAuto: 'Lo que convenga',
+  webTaskPreferPrice: 'Precio más bajo',
+  webTaskPreferRating: 'Mejor calificado',
+  webTaskPreferFast: 'Entrega más rápida',
+  webTaskCurrency: 'Moneda del presupuesto',
+  webTaskCurrencySite: 'La de cada sitio',
+  webTaskCurrencyMXN: 'Pesos mexicanos (MXN)',
+  webTaskCurrencyUSD: 'Dólares (USD)',
+  webTaskCurrencyEUR: 'Euros (EUR)',
+  webTaskFinish: 'Al terminar',
+  webTaskFinishNone: 'Solo mostrar el resultado',
+  webTaskFinishEmail: 'Dejar un borrador en mi correo',
+  webTaskFinishEmailTitle:
+    'Guarda el resultado como borrador en tu correo conectado (Correo). Nunca lo envía: tú decides.',
+  webTaskShots: 'Captura antes de cada paso decisivo',
+  webTaskNotify: 'Avisarme cuando espere o termine',
+  webTaskOpenResults: 'Abrir carpeta de resultados',
+  webTaskEmptyTitle: '¿Qué hago por ti en la web?',
+  webTaskEmptyHint:
+    'Escribe el objetivo y lo hago solo en mi pestaña del navegador. Te pregunto antes de comprar, pagar o enviar algo, y te aviso cuando termine.',
+  webTaskExamples: 'Ejemplos de tareas web',
+  webTaskEx1: 'Compara el precio de unos audífonos inalámbricos en 3 tiendas y dime cuál conviene',
+  webTaskEx2:
+    'Busca vuelos redondos a Cancún para el próximo mes y hazme una tabla con los más baratos',
+  webTaskEx3:
+    'Llena el formulario de contacto de esta página con mis datos y déjalo listo para enviar: ',
+  webTaskEx4:
+    'Encuentra 5 restaurantes bien calificados cerca de mí y guarda una lista con sus teléfonos',
   reasoningLow: 'Razonar: bajo',
   reasoningMedium: 'Razonar: medio',
   reasoningHigh: 'Razonar: alto',
@@ -260,7 +350,7 @@ const es = {
   chatAttachImage: 'Adjuntar imagen (también puedes pegarla con Ctrl+V o arrastrarla)',
   chatDropImage: 'Suelta para adjuntar la imagen',
   chatImagesMax: 'Máximo {n} imágenes por mensaje',
-  chatImageTooBig: 'Imagen demasiado grande (máx. 5 MB)',
+  chatImageTooBig: 'No se pudo leer o reducir la imagen',
   chatStopHint: 'Detener (Esc)',
   chatSuggest1: 'Explícame cómo está organizado este proyecto',
   chatSuggest2: 'Busca errores en el archivo abierto',
@@ -623,7 +713,13 @@ const es = {
   replacePlaceholder: 'Reemplazar con…',
   replaceAll: 'Reemplazar todo',
   replaceInFile: 'Reemplazar en este archivo',
-  replaceConfirm: '¿Reemplazar {n} coincidencias en {f} archivos?\n\n"{s}" → "{r}"',
+  searchDownloadFile: 'Descargar {name}',
+  searchDownloaded: 'Copia guardada en {path}',
+  searchDownloadFailed: 'No se pudo descargar el archivo. {err}',
+  searchReplaceFailed: 'No se pudo reemplazar en {name}. {err}',
+  searchReplaceAllFailed: 'No se pudo completar el reemplazo. {err}',
+  replaceConfirm:
+    '¿Reemplazar todas las coincidencias en los archivos seleccionados ({f})?\n\n"{s}" → "{r}"',
   replaceDone: 'Reemplazo hecho en {f} archivo(s).',
   replaceSkipDirty: '"{name}" tiene cambios sin guardar; guárdalo primero.',
   optMatchCase: 'Coincidir mayúsculas y minúsculas',
@@ -733,7 +829,7 @@ const es = {
   approveAlwaysCmdTitle:
     'No volver a preguntar por este mismo comando exacto en esta conversación; cualquier otro comando seguirá pidiendo aprobación',
   close: 'Cerrar',
-  language: 'Idioma: cambiar a English (reinicia la ventana)',
+  language: 'Cambiar idioma de la interfaz',
   languageUnsaved: 'Hay {n} archivo(s) sin guardar. ¿Cambiar el idioma y recargar de todos modos?',
   cmdQuickOpen: 'Apertura rápida de archivo…',
   cmdPalette: 'Paleta de comandos',
@@ -1112,6 +1208,10 @@ const es = {
   taskPr: 'Abrir PR',
   taskKeep: 'Mantener rama',
   taskReopen: 'Reabrir',
+  taskReopening: 'Reabriendo…',
+  taskRecovered:
+    'Espacio de trabajo restaurado desde la rama guardada. Puedes revisar el diff y abrir la conversación de la tarea.',
+  taskDiffPending: 'El diff aparecerá cuando el agente aplique cambios.',
   taskKeepHint: 'Guarda en la rama lo que falte por commit y borra el worktree (se puede reabrir).',
   taskQuestions: 'Te preguntan',
   taskDisk: 'Worktrees: {size}',
@@ -1191,6 +1291,7 @@ const es = {
   setKeysAdd: 'Asignar',
   setKeysReset: 'Restaurar el atajo original',
   gitTitle: 'Control de código (Git)',
+  gitPanelTitle: 'Git',
   gitClone: 'Clonar repositorio',
   gitCloneBtn: 'Clonar',
   gitCloned: 'Repositorio "{name}" clonado y abierto',
@@ -1721,8 +1822,20 @@ const es = {
   chatNewShort: 'Nuevo chat',
   chatLast30: 'Últimos 30 días',
   chatOlder: 'Más antiguos',
-  chatShowMore: 'Ver más ({n})',
-  chatShowLess: 'Ver menos',
+  chatShowMore: 'Mostrar {n} más',
+  chatShowLess: 'Mostrar menos',
+  chatPinned: 'Fijados',
+  chatLogoPick: 'Cambiar logo…',
+  chatLogoInitial: 'Usar la inicial',
+  chatLogoShow: 'Mostrar el logo del proyecto',
+  chatLogoHint: 'Clic derecho: cambiar el logo',
+  chatPin: 'Fijar arriba (no se va al historial)',
+  chatUnpin: 'Dejar de fijar',
+  chatFilter: 'Buscar chats y carpetas',
+  chatFilterInHistory: 'Buscar «{q}» en el historial',
+  chatOlderInHistory: '{n} sin usar hace más de una semana · Historial',
+  chatOlderFoldersInHistory: '{n} carpetas sin usar hace más de una semana · Historial',
+  chatSectionToggle: 'Mostrar u ocultar {name}',
   sbTitle: 'Supabase (base de datos)',
   sbLoading: 'Conectando con Supabase…',
   sbIntro:
@@ -2104,6 +2217,8 @@ const es = {
   browserLoadingPage: 'Cargando la página',
   browserYou: 'Tú',
   linkOpenHint: 'Clic: abrir en el navegador integrado · Ctrl+clic: en tu navegador',
+  linkViewImage: 'Ver imagen',
+  linkViewVideo: 'Ver video',
   navStop: 'Detener',
   browserHistory: 'Historial',
   browserBookmarks: 'Favoritos',
@@ -2541,6 +2656,17 @@ const es = {
   botDisconnectConfirm: '¿Desconectar el bot de {name}? Dejará de recibir y enviar mensajes.',
   setLanguage: 'Idioma',
   setLanguageHint: 'Idioma de la interfaz (la ventana se recarga).',
+  languageGenerate: 'Generar con IA',
+  languageComplete: 'Traducir los textos principales con IA',
+  languageCustom: 'Otro idioma con IA…',
+  languageCode: 'Código de idioma (p. ej. it o ko)',
+  languageInvalid: 'Escribe un código de idioma válido (p. ej. it o ko).',
+  languagePartial: 'Traducción básica incluida. El resto usa inglés hasta que generes el paquete.',
+  languageGenerateHint: 'El modelo de chat traduce los textos principales. Puede consumir tokens.',
+  languageProgress: 'Traduciendo textos de la interfaz ({done}/{total})…',
+  languageReady: 'Traducción guardada.',
+  languageApply: 'Aplicar traducción',
+  languageError: 'No se pudo generar la traducción: {error}',
   setKeysConflict: '{keys} ya lo usa «{name}». ¿Reasignarlo a este comando?',
   provStatusActive: 'Activo',
   provStatusUnverified: 'Sin verificar',
@@ -2782,6 +2908,9 @@ const es = {
   ebAreaHelper: 'el asistente',
   // Rediseño F2.1.3
   lazyLoadFailed: 'No se pudo cargar este panel',
+  lazyStaleHint:
+    'Varen se actualizó mientras estaba abierto. Reinícialo para cargar este panel (tus archivos y chats se guardan).',
+  lazyRestart: 'Reiniciar Varen',
   // Rediseño F1.4.11
   galTitle: 'Galería de componentes',
   galTheme: 'Tema de la vista previa',
@@ -2890,6 +3019,12 @@ const es = {
   stNoRecent: 'Aún no hay carpetas recientes',
   stNoRecentHint: 'Las carpetas que abras aparecerán aquí.',
   stConnectTitle: 'Conecta una IA',
+  stFirstDiff: 'Tu primer diff con el agente',
+  stFirstDiffBody:
+    'Abre un repositorio Git con al menos un commit y conecta una IA. Ejecuta la tarea de prueba, revisa la propuesta de edición y apruébala para ver el diff de la rama de prueba.',
+  stFirstDiffAction: 'Preparar tarea de prueba',
+  stFirstDiffPrompt:
+    'Crea un archivo nuevo de ejemplo llamado primer-diff.md con el título «Mi primer diff» y una breve descripción de esta prueba. Si ya existe, usa otro nombre. No modifiques archivos existentes ni ejecutes comandos.',
   stConnectBody: 'Elige un proveedor o un modelo local para chatear y editar con IA.',
   // Rediseño F4.12.4
   gcStatusFailed: 'No se pudo consultar Google Cloud.',
@@ -2987,6 +3122,8 @@ const es = {
   largeReadError: 'No se pudo leer esta página del archivo.',
   largeOpenError: 'No se pudo abrir el archivo entero en el editor.',
   pagePercent: 'Ir al porcentaje del archivo',
+  // Rediseño de UI: the split button of "New chat" in the chat list
+  chatNewMore: 'Otras formas de empezar un chat',
 } as const;
 
 export type Key = keyof typeof es;
@@ -3065,6 +3202,7 @@ const en: Record<Key, string> = {
   explorerLoading: 'Reading the folder…',
   explorerCreateError: 'Could not create “{name}”: {err}',
   explorerRenameError: 'Could not rename “{name}”: {err}',
+  explorerInvalidName: 'Enter a name without path separators.',
   explorerDeleteError: 'Could not delete “{name}”: {err}',
   explorerDismissError: 'Dismiss',
   searchMeaningError: 'Could not search by meaning: {err}',
@@ -3219,6 +3357,90 @@ const en: Record<Key, string> = {
   computerConfirmOk: 'Give it control',
   computerOnToast: 'Computer control is on in this chat',
   computerOffToast: 'Computer control is off: it asks again',
+  webTaskMenu: 'Web task',
+  webTaskPill: 'Web task',
+  webTaskTitle:
+    'Web task: give it a goal ("compare flights to Cancún", "fill in this form", "find the best price for…") and the AI does it on its own in its browser tab: it makes a plan, searches, compares and fills in forms without asking at every click. It only asks before buying, paying, sending, accepting terms or deleting. It never types passwords or cards. Screenshots and results are saved in Documents › Zinarix › Tareas web.',
+  webTaskOnToast: 'Web task is on: write the goal and the AI does it on its own',
+  webTaskOffToast: 'Web task is off: the browser asks per site again',
+  webTaskOptions: 'Web task options',
+  webTaskAskLabel: 'Ask before',
+  webTaskAskDecisive: 'Every decisive step',
+  webTaskAskDecisiveTitle:
+    'Asks before buying, paying, sending forms, publishing, accepting terms, creating accounts or deleting.',
+  webTaskAskMoney: 'Only payments and deletions',
+  webTaskAskMoneyShort: 'payments only',
+  webTaskAskMoneyTitle:
+    'Sends forms, publishes, creates accounts and accepts terms on its own; only asks before paying, booking, moving money, deleting or cancelling.',
+  webTaskTimeLabel: 'Time limit',
+  webTaskNoLimit: 'No limit',
+  webTaskBudget: 'Maximum budget',
+  webTaskCompare: 'Options to compare',
+  webTaskCompareAuto: 'As many as it takes',
+  webTaskCompareN: '{n} options',
+  webTaskFormat: 'Result format',
+  webTaskFormatAuto: 'Automatic',
+  webTaskFormatShort: 'Short summary',
+  webTaskFormatTable: 'Comparison table',
+  webTaskFormatReport: 'Full report',
+  webTaskAvatar: "Assistant's face",
+  webTaskAvatarNone: 'None (globe)',
+  webTaskAvatarAna: 'Ana (cartoon)',
+  webTaskAvatarLeo: 'Leo (cartoon)',
+  webTaskAvatarMia: 'Mia (cartoon)',
+  webTaskAvatarMax: 'Max (cartoon)',
+  webTaskAvatarPhoto: 'My own picture…',
+  webTaskAvatarPhotoTitle:
+    'Pick a picture (your photo or a realistic AI-made face) and it is animated the same way: it breathes, blinks and types on its laptop.',
+  webTaskWorking: '{name} is working on the web',
+  webTaskRename: 'Rename…',
+  webTaskRenamePrompt: 'Name of the web task assistant (empty = "Web task")',
+  webTaskEmptyTitleNamed: "Hi, I'm {name}. What should I do for you on the web?",
+  webTaskSkill: 'Skill',
+  webTaskSkillKit: 'From the agent kit',
+  webTaskSkillGeneral: 'General',
+  webTaskSkillGeneralTitle: 'For any goal: the AI decides how to go about it.',
+  webTaskSkillShopping: 'Shopping',
+  webTaskSkillShoppingTitle:
+    'Compares the same item in several stores, checks seller, reviews, shipping, warranty and returns, looks for coupons and leaves the best one in the cart.',
+  webTaskSkillTravel: 'Travel',
+  webTaskSkillTravelTitle:
+    'Flights, hotels and buses: total price with fees and baggage, layovers, change policies and nearby dates. It never books or pays.',
+  webTaskSkillForms: 'Procedures',
+  webTaskSkillFormsTitle:
+    'Finds the official site, tells you which documents you need, fills in carefully, takes a screenshot before sending and saves the reference number.',
+  webTaskSkillResearch: 'Research',
+  webTaskSkillResearchTitle:
+    'At least 3 reliable sources, cross-checks what disagrees and gives you a summary with a link for every fact.',
+  webTaskSkillJobs: 'Jobs',
+  webTaskSkillJobsTitle:
+    'Searches job boards and company career pages and saves a list with requirements, salary and link. It never applies without your approval.',
+  webTaskPrefer: 'Prioritize',
+  webTaskPreferAuto: 'Whatever fits best',
+  webTaskPreferPrice: 'Lowest price',
+  webTaskPreferRating: 'Best rated',
+  webTaskPreferFast: 'Fastest delivery',
+  webTaskCurrency: 'Budget currency',
+  webTaskCurrencySite: "Each site's own",
+  webTaskCurrencyMXN: 'Mexican pesos (MXN)',
+  webTaskCurrencyUSD: 'Dollars (USD)',
+  webTaskCurrencyEUR: 'Euros (EUR)',
+  webTaskFinish: 'When done',
+  webTaskFinishNone: 'Just show the result',
+  webTaskFinishEmail: 'Leave a draft in my mail',
+  webTaskFinishEmailTitle:
+    'Saves the result as a draft in your connected mailbox (Mail). It never sends it: you decide.',
+  webTaskShots: 'Screenshot before each decisive step',
+  webTaskNotify: 'Notify me when it waits or finishes',
+  webTaskOpenResults: 'Open results folder',
+  webTaskEmptyTitle: 'What should I do for you on the web?',
+  webTaskEmptyHint:
+    'Write the goal and I do it on my own in my browser tab. I ask before buying, paying or sending anything, and I let you know when I finish.',
+  webTaskExamples: 'Web task examples',
+  webTaskEx1: 'Compare the price of wireless headphones in 3 stores and tell me which one is best',
+  webTaskEx2: 'Find round-trip flights to Cancún next month and make me a table of the cheapest',
+  webTaskEx3: 'Fill in the contact form of this page with my details and leave it ready to send: ',
+  webTaskEx4: 'Find 5 well-rated restaurants near me and save a list with their phone numbers',
   reasoningLow: 'Reasoning: low',
   reasoningMedium: 'Reasoning: medium',
   reasoningHigh: 'Reasoning: high',
@@ -3253,7 +3475,7 @@ const en: Record<Key, string> = {
   chatAttachImage: 'Attach an image (you can also paste it with Ctrl+V or drag it here)',
   chatDropImage: 'Drop to attach the image',
   chatImagesMax: 'At most {n} images per message',
-  chatImageTooBig: 'Image too large (max 5 MB)',
+  chatImageTooBig: 'Could not read or shrink the image',
   chatStopHint: 'Stop (Esc)',
   chatSuggest1: 'Explain how this project is organized',
   chatSuggest2: 'Look for bugs in the open file',
@@ -3611,7 +3833,12 @@ const en: Record<Key, string> = {
   replacePlaceholder: 'Replace with…',
   replaceAll: 'Replace all',
   replaceInFile: 'Replace in this file',
-  replaceConfirm: 'Replace {n} matches in {f} files?\n\n"{s}" → "{r}"',
+  searchDownloadFile: 'Download {name}',
+  searchDownloaded: 'Copy saved to {path}',
+  searchDownloadFailed: 'Could not download the file. {err}',
+  searchReplaceFailed: 'Could not replace text in {name}. {err}',
+  searchReplaceAllFailed: 'Could not complete the replacement. {err}',
+  replaceConfirm: 'Replace all matches in the selected files ({f})?\n\n"{s}" → "{r}"',
   replaceDone: 'Replaced in {f} file(s).',
   replaceSkipDirty: '"{name}" has unsaved changes; save it first.',
   optMatchCase: 'Match case',
@@ -3721,7 +3948,7 @@ const en: Record<Key, string> = {
   approveAlwaysCmdTitle:
     'Stop asking for this exact same command in this conversation; any other command still needs approval',
   close: 'Close',
-  language: 'Language: switch to Español (reloads the window)',
+  language: 'Change interface language',
   languageUnsaved: '{n} file(s) have unsaved changes. Change the language and reload anyway?',
   cmdQuickOpen: 'Quick open file…',
   cmdPalette: 'Command palette',
@@ -4099,6 +4326,10 @@ const en: Record<Key, string> = {
   taskPr: 'Open PR',
   taskKeep: 'Keep branch',
   taskReopen: 'Reopen',
+  taskReopening: 'Reopening…',
+  taskRecovered:
+    'Worktree restored from the saved branch. You can review the diff and open the task conversation.',
+  taskDiffPending: 'The diff will appear when the agent applies changes.',
   taskKeepHint:
     'Commits whatever is pending to the branch and removes the worktree (it can be reopened).',
   taskQuestions: 'Questions for you',
@@ -4178,6 +4409,7 @@ const en: Record<Key, string> = {
   setKeysAdd: 'Assign',
   setKeysReset: 'Restore the original shortcut',
   gitTitle: 'Source control (Git)',
+  gitPanelTitle: 'Git',
   gitClone: 'Clone repository',
   gitCloneBtn: 'Clone',
   gitCloned: 'Repository "{name}" cloned and opened',
@@ -4704,8 +4936,20 @@ const en: Record<Key, string> = {
   chatNewShort: 'New chat',
   chatLast30: 'Last 30 days',
   chatOlder: 'Older',
-  chatShowMore: 'Show more ({n})',
+  chatShowMore: 'Show {n} more',
   chatShowLess: 'Show less',
+  chatPinned: 'Pinned',
+  chatLogoPick: 'Change logo…',
+  chatLogoInitial: 'Use the initial',
+  chatLogoShow: 'Show the project logo',
+  chatLogoHint: 'Right click: change the logo',
+  chatPin: 'Pin to the top (never moves to the history)',
+  chatUnpin: 'Unpin',
+  chatFilter: 'Search chats and folders',
+  chatFilterInHistory: 'Search “{q}” in the history',
+  chatOlderInHistory: '{n} unused for over a week · History',
+  chatOlderFoldersInHistory: '{n} folders unused for over a week · History',
+  chatSectionToggle: 'Show or hide {name}',
   sbTitle: 'Supabase (database)',
   sbLoading: 'Connecting to Supabase…',
   sbIntro:
@@ -5082,6 +5326,8 @@ const en: Record<Key, string> = {
   browserLoadingPage: 'Loading the page',
   browserYou: 'You',
   linkOpenHint: 'Click: open in the built-in browser · Ctrl+click: in your browser',
+  linkViewImage: 'View image',
+  linkViewVideo: 'Watch video',
   navStop: 'Stop',
   browserHistory: 'History',
   browserBookmarks: 'Bookmarks',
@@ -5179,9 +5425,9 @@ const en: Record<Key, string> = {
   planBuy: 'Buy Varen Pro',
   planBuyHint: 'You get your key right after paying.',
   planRemove: 'Remove license',
-  upChats: 'More than {n} chats at once is Varen Pro',
-  upSplit: 'Two chats side by side is Varen Pro',
-  upWindows: 'Several windows is Varen Pro',
+  upChats: 'More than {n} chats at once is a Varen Pro feature',
+  upSplit: 'Two chats side by side is a Varen Pro feature',
+  upWindows: 'Several windows is a Varen Pro feature',
   upBody:
     'Your agents and everything else stay the same. Pro lets you have more AIs working at the same time.',
   planHaveKey: 'I have a key',
@@ -5513,6 +5759,18 @@ const en: Record<Key, string> = {
   botDisconnectConfirm: 'Disconnect the {name} bot? It will stop receiving and sending messages.',
   setLanguage: 'Language',
   setLanguageHint: 'Interface language (the window reloads).',
+  languageGenerate: 'Generate with AI',
+  languageComplete: 'Translate main interface text with AI',
+  languageCustom: 'Another language with AI…',
+  languageCode: 'Language code (e.g. it or ko)',
+  languageInvalid: 'Enter a valid language code (e.g. it or ko).',
+  languagePartial:
+    'Basic translation included. Other text uses English until you generate the pack.',
+  languageGenerateHint: 'Your chat model translates the main interface text. This may use tokens.',
+  languageProgress: 'Translating interface text ({done}/{total})…',
+  languageReady: 'Translation saved.',
+  languageApply: 'Apply translation',
+  languageError: 'Could not generate translation: {error}',
   setKeysConflict: '{keys} is already used by "{name}". Reassign it to this command?',
   provStatusActive: 'Active',
   provStatusUnverified: 'Unverified',
@@ -5751,6 +6009,9 @@ const en: Record<Key, string> = {
   ebAreaHelper: 'the helper',
   // Rediseño F2.1.3
   lazyLoadFailed: 'Could not load this panel',
+  lazyStaleHint:
+    'Varen was updated while open. Restart it to load this panel (your files and chats are kept).',
+  lazyRestart: 'Restart Varen',
   // Rediseño F1.4.11
   galTitle: 'Component gallery',
   galTheme: 'Preview theme',
@@ -5859,6 +6120,12 @@ const en: Record<Key, string> = {
   stNoRecent: 'No recent folders yet',
   stNoRecentHint: 'The folders you open will show up here.',
   stConnectTitle: 'Connect an AI',
+  stFirstDiff: 'Your first diff with the agent',
+  stFirstDiffBody:
+    'Open a Git repository with at least one commit and connect an AI. Run the practice task, review the proposed edit, and approve it to see the diff on the practice branch.',
+  stFirstDiffAction: 'Set up practice task',
+  stFirstDiffPrompt:
+    'Create a new sample file called first-diff.md with the heading “My first diff” and a short description of this exercise. If the file already exists, use a different name. Leave existing files unchanged and avoid running commands.',
   stConnectBody: 'Pick a provider or a local model to chat and edit with AI.',
   // Rediseño F4.12.4
   gcStatusFailed: 'Could not reach Google Cloud.',
@@ -5956,34 +6223,76 @@ const en: Record<Key, string> = {
   largeReadError: 'Could not read this page of the file.',
   largeOpenError: 'Could not open the whole file in the editor.',
   pagePercent: 'Go to a percentage of the file',
+  // Rediseño de UI: the split button of "New chat" in the chat list
+  chatNewMore: 'Other ways to start a chat',
 };
 
 export type Lang = 'es' | 'en';
 const LANG_KEY = 'zs.lang';
+const PACK_PREFIX = 'zs.interface-language.';
 
-/** UI language: the saved choice, else the system language (English or Spanish). */
-function detectLang(): Lang {
+export function readLanguagePack(code: string): Partial<Record<Key, string>> | undefined {
   try {
-    const saved = localStorage.getItem(LANG_KEY);
-    if (saved === 'es' || saved === 'en') return saved;
+    const pack = JSON.parse(window.localStorage.getItem(PACK_PREFIX + code) ?? 'null');
+    if (pack && typeof pack === 'object' && !Array.isArray(pack)) return pack;
   } catch {
-    // storage unavailable: fall back to the system language
+    // An unavailable or invalid pack can be regenerated.
+  }
+}
+
+export function languageName(code: string): string {
+  const bundled = interfaceLanguages.find(([id]) => id === code);
+  if (bundled) return bundled[1];
+  try {
+    return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+export function languageOptions(): { value: string; label: string }[] {
+  const codes = new Set<string>(interfaceLanguages.map(([code]) => code));
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (!key.startsWith(PACK_PREFIX)) continue;
+      const code = key.slice(PACK_PREFIX.length);
+      if (readLanguagePack(code)) codes.add(code);
+    }
+  } catch {
+    // Bundled languages are available without storage.
+  }
+  return [...codes].map((value) => ({ value, label: languageName(value) }));
+}
+
+function detectLanguage(): string {
+  try {
+    const saved = window.localStorage.getItem(LANG_KEY);
+    if (saved && languageOptions().some(({ value }) => value === saved)) return saved;
+  } catch {
+    // Fall back to the system language.
   }
   return navigator.language.toLowerCase().startsWith('en') ? 'en' : 'es';
 }
 
-export const lang: Lang = detectLang();
-const dict: Record<Key, string> = lang === 'en' ? en : es;
+export const interfaceLanguage = detectLanguage();
+/** Language of components that still use their own bilingual dictionaries. */
+export const lang: Lang = interfaceLanguage === 'es' ? 'es' : 'en';
+const dict = lang === 'es' ? es : en;
+const bundled = bundledStrings(interfaceLanguage);
+const generated = readLanguagePack(interfaceLanguage);
 
-/** Saves the UI language; strings are resolved at load, so the caller reloads the window. */
-export function setLang(next: Lang): void {
-  try {
-    localStorage.setItem(LANG_KEY, next);
-  } catch {
-    // storage unavailable: the choice only lasts until the reload
-  }
+export function setLang(next: string): void {
+  window.localStorage.setItem(LANG_KEY, next);
 }
 
+export function saveLanguagePack(code: string, pack: Record<Key, string>): void {
+  window.localStorage.setItem(PACK_PREFIX + code, JSON.stringify(pack));
+}
+
+export const translationSource = en;
+
 export function t(key: Key, vars: Record<string, string | number> = {}): string {
-  return dict[key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  const translated = generated?.[key];
+  const template = typeof translated === 'string' ? translated : (bundled[key] ?? dict[key]);
+  return template.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
 }

@@ -34,16 +34,16 @@ describe('overlayColors', () => {
     expect(overlayColors('#21222c', '#f8f8f2', 'none', 100)).toEqual({
       color: '#21222c',
       symbolColor: '#f8f8f2',
-      height: 34,
+      height: 36,
     });
   });
   it('is transparent over Mica', () => {
     expect(overlayColors('#21222c', '#fff', 'mica', 100).color).toBe('#00000000');
   });
   it('grows with the interface size and clamps it', () => {
-    expect(overlayColors('#000', '#fff', 'none', 150).height).toBe(51);
-    expect(overlayColors('#000', '#fff', 'none', 9999).height).toBe(102);
-    expect(overlayColors('#000', '#fff', 'none', 0).height).toBe(34);
+    expect(overlayColors('#000', '#fff', 'none', 150).height).toBe(54);
+    expect(overlayColors('#000', '#fff', 'none', 9999).height).toBe(108);
+    expect(overlayColors('#000', '#fff', 'none', 0).height).toBe(36);
   });
   it('falls back when the color is not a plain hex', () => {
     const c = overlayColors('rgb(1,2,3)', 'red', 'none', 100);

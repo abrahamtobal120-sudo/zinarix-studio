@@ -135,6 +135,7 @@ function InputsForm({
 /** 4.3b: the plugin store (Settings → Tienda de plugins). */
 export function PluginStore() {
   const [status, setStatus] = useState<StoreStatus | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<StoreFilter>('all');
   const [checking, setChecking] = useState(false);
@@ -150,11 +151,15 @@ export function PluginStore() {
   const [shown, setShown] = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
-    const a = api();
-    if (typeof a.store?.status !== 'function') return null;
-    const s = await a.store.status();
-    setStatus(s);
-    return s;
+    setLoadError(null);
+    try {
+      const s = await api().store.status();
+      setStatus(s);
+      return s;
+    } catch (e) {
+      setLoadError(errText(e));
+      return null;
+    }
   }, []);
 
   const check = useCallback(async (quiet: boolean) => {
@@ -170,19 +175,20 @@ export function PluginStore() {
     }
   }, []);
 
+  const loadCatalog = useCallback(async () => {
+    const s = await load();
+    // Opening the store looks for a newer catalog now and then (not every time).
+    if (s?.stale) await check(true);
+  }, [load, check]);
+
   useEffect(() => {
-    void load()
-      .then((s) => {
-        // Opening the store looks for a newer catalog now and then (not every time).
-        if (s?.stale) void check(true);
-      })
-      .catch(() => setStatus(null));
+    void loadCatalog();
     const a = api();
     if (typeof a.on !== 'function') return;
     return a.on((ev) => {
       if (ev.type === 'plugins:changed') void load();
     });
-  }, [load, check]);
+  }, [load, loadCatalog]);
 
   const items = useMemo(
     () => (status ? searchStore(status.items, query, filter) : []),
@@ -314,6 +320,16 @@ export function PluginStore() {
     <section className="store" aria-labelledby="store-title">
       <h3 id="store-title">{tst('title')}</h3>
       <p className="dim small">{tst('hint')}</p>
+      {loadError !== null ? (
+        <PanelState
+          kind="error"
+          message={tst('loadFailed')}
+          detail={loadError}
+          onRetry={() => void loadCatalog()}
+        />
+      ) : (
+        !status && <PanelState kind="loading" />
+      )}
       <div className="store-bar">
         <Input
           type="search"

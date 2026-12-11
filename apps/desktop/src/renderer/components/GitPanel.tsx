@@ -296,7 +296,7 @@ export function GitPanel() {
     <div className="explorer">
       <Panel
         className="git-panel git-scm"
-        title={t('gitTitle')}
+        title={t('gitPanelTitle')}
         actions={actions}
         toolbar={toolbar}
       >
@@ -456,7 +456,7 @@ export function GitPanel() {
           <IconButton
             size="sm"
             aria-label={isStaged ? t('gitUnstage') : t('gitStage')}
-            icon={<span aria-hidden="true">{isStaged ? '−' : '+'}</span>}
+            icon={<Icon name={isStaged ? 'minus' : 'plus'} size={14} />}
             onClick={async (e) => {
               // The button leaves with its row: the focus goes to the same file in the other
               // list (or the next row of this one), never to <body> (F8.3.1).
@@ -559,11 +559,7 @@ export function GitPanel() {
         align="end"
         label={t('gitMore')}
         trigger={
-          <IconButton
-            size="sm"
-            aria-label={t('gitMore')}
-            icon={<span aria-hidden="true">⋯</span>}
-          />
+          <IconButton size="sm" aria-label={t('gitMore')} icon={<Icon name="moreH" size={15} />} />
         }
         items={moreItems}
       />
@@ -871,7 +867,7 @@ export function GitPanel() {
                   <IconButton
                     size="sm"
                     aria-label={t('gitStageAll')}
-                    icon={<span aria-hidden="true">+</span>}
+                    icon={<Icon name="plus" size={14} />}
                     onClick={() => void act('stage', () => api().git.stage([]))}
                   />
                 </span>

@@ -29,5 +29,8 @@ import './23-error-boundary.css';
 import './24-contrast.css';
 import './25-color-vision.css';
 import './26-targets.css';
+// Rediseño de UI: the precision skin, in its own layer (refine) after features.
+import './27-refine.css';
+import './28-refine-panels.css';
 // Outside every layer, on purpose: see the comment at the top of the file.
 import './overrides.css';

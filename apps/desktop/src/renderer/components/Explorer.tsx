@@ -1,3 +1,4 @@
+import { extensionsVersion, onExtensions } from '../extensions';
 import { workspaceDiskPath } from '../diskPath';
 import {
   useCallback,
@@ -7,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import type { DirEntry, WorkspaceFolder } from '../../shared/api';
 import { t } from '../i18n';
@@ -75,6 +77,7 @@ const depthIn = (dir: string, extras: ReadonlySet<string>): number => {
 };
 
 export function Explorer() {
+  useSyncExternalStore(onExtensions, extensionsVersion);
   const workspace = useStore((s) => s.workspace);
   const ROW = useStore((s) => targetRowHeight(ROW_BASE, s.prefs));
   const root = workspace?.root;
@@ -101,6 +104,8 @@ export function Explorer() {
   // The entry the context menu is about (null: the empty room of the explorer).
   const [menuEntry, setMenuEntry] = useState<DirEntry | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const renameInput = useRef<HTMLInputElement>(null);
   // Folders that could not be read (permissions, gone...): shown as an error, not as empty.
   const [loadErr, setLoadErr] = useState<Record<string, string>>({});
   const [opErr, setOpErr] = useState<OpError | null>(null);
@@ -111,6 +116,11 @@ export function Explorer() {
   const [view, setView] = useState({ row: 0, height: 0 });
   // Row to focus once it is in the DOM (keyboard moves may land on a row that was not mounted).
   const pendingFocus = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (renaming === null) return;
+    renameInput.current?.focus();
+    renameInput.current?.select();
+  }, [renaming]);
   useLayoutEffect(() => {
     const path = pendingFocus.current;
     if (path === null) return;
@@ -152,6 +162,7 @@ export function Explorer() {
     setChildren({});
     setLoadErr({});
     setOpErr(null);
+    setRenaming(null);
     setOpen(new Set(['']));
     if (root) void load('');
   }, [root, load]);
@@ -286,14 +297,38 @@ export function Explorer() {
     }
   };
 
-  const rename = async (entry: DirEntry) => {
-    const name = (await askText(t('namePrompt'), entry.name))?.trim();
+  const startRename = (entry: DirEntry) => {
+    focusRow(entry.path);
+    setSelected(entry.path);
+    setOpErr(null);
+    setRenaming(entry.path);
+  };
+
+  const rename = async (entry: DirEntry, value: string) => {
+    setRenaming(null);
+    pendingFocus.current = entry.path;
+    const name = value.trim();
     if (!name || name === entry.name) return;
     const dir = entry.path.split('/').slice(0, -1).join('/');
     const to = join(dir, name);
     setOpErr(null);
     try {
+      if (name === '.' || name === '..' || /[\\/]/.test(name))
+        throw new Error(t('explorerInvalidName'));
       await api().workspace.rename(entry.path, to);
+      const rebase = (path: string) =>
+        path === entry.path || path.startsWith(`${entry.path}/`)
+          ? to + path.slice(entry.path.length)
+          : path;
+      setOpen((paths) => new Set([...paths].map(rebase)));
+      for (const path of open) {
+        const next = rebase(path);
+        if (next !== path) void load(next);
+      }
+      setSelected((path) => (path === null ? null : rebase(path)));
+      setFocused((path) => (path === null ? null : rebase(path)));
+      if (document.activeElement?.getAttribute('data-path') === entry.path)
+        pendingFocus.current = to;
       void renamePath(entry.path, to);
       refreshDir(dir);
     } catch (e) {
@@ -380,7 +415,7 @@ export function Explorer() {
     ...(entry
       ? ([
           { separator: true },
-          { label: t('rename'), shortcut: 'F2', onSelect: () => void rename(entry) },
+          { label: t('rename'), shortcut: 'F2', onSelect: () => startRename(entry) },
           { label: t('delete'), danger: true, onSelect: () => void remove(entry) },
           { separator: true },
           { label: t('copyPath'), onSelect: () => copyPath(entry, false) },
@@ -479,7 +514,7 @@ export function Explorer() {
         else activate(e);
         break;
       case 'F2':
-        if (!folderOf(e)) void rename(e);
+        if (!folderOf(e)) startRename(e);
         break;
       case 'Delete':
         if (!folderOf(e)) void remove(e);
@@ -597,7 +632,31 @@ export function Explorer() {
           <span className="file-icon">
             {e.dir ? folderIcon(e.name, open.has(e.path)) : fileIcon(e.name)}
           </span>
-          <span className="tree-label">{e.name}</span>
+          {renaming === e.path ? (
+            <input
+              ref={renameInput}
+              className="tree-rename"
+              aria-label={t('rename')}
+              defaultValue={e.name}
+              onClick={(event) => event.stopPropagation()}
+              onDoubleClick={(event) => event.stopPropagation()}
+              onBlur={() => setRenaming(null)}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  void rename(e, event.currentTarget.value);
+                } else if (event.key === 'Escape') {
+                  event.preventDefault();
+                  pendingFocus.current = e.path;
+                  setRenaming(null);
+                }
+              }}
+            />
+          ) : (
+            <span className="tree-label">{e.name}</span>
+          )}
         </div>
       );
     });

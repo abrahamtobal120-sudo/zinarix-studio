@@ -1,7 +1,7 @@
 import type { ActiveRulesView, AgentKitView, ChatContext } from '../../../shared/api';
 import { QUEUE_RETRY_DELAYS } from '../../../shared/chatQueue';
 import { t, type Key } from '../../i18n';
-import { setState } from '../../store';
+import { askText, setState } from '../../store';
 import { Icon } from '../Icon';
 import { fileIcon } from '../icons';
 import { OfflineGames } from '../OfflineGames';
@@ -19,6 +19,22 @@ import {
 } from './helpers';
 import type { ReactNode } from 'react';
 import {
+  WEB_TASK_BUDGETS,
+  WEB_TASK_COMPARE,
+  WEB_TASK_CURRENCIES,
+  WEB_TASK_FINISHES,
+  WEB_TASK_FORMATS,
+  WEB_TASK_PREFERS,
+  WEB_TASK_SKILL_IDS,
+  webTaskName,
+  WEB_TASK_MINUTES,
+  webTaskOptions,
+  type WebTaskFinish,
+  type WebTaskFormat,
+  type WebTaskPrefer,
+  type WebTaskOptions,
+} from '../../../shared/webTask';
+import {
   Badge,
   Button,
   IconButton,
@@ -30,6 +46,12 @@ import {
   type MenuItem,
 } from '../../ui';
 import './composer.css';
+import {
+  WEB_TASK_AVATARS,
+  WebTaskAvatar,
+  pickAvatarPhoto,
+  type WebTaskAvatarId,
+} from './WebTaskAvatar';
 
 /**
  * The pieces of the chat that only draw: the empty state, the menus of the message box,
@@ -38,16 +60,28 @@ import './composer.css';
  */
 
 /** What an empty chat shows: connect a provider, offline games, the bot intro or the hints. */
+/** Example goals shown in an empty chat with "Tarea web" on. */
+const WEB_TASK_EXAMPLES = ['webTaskEx1', 'webTaskEx2', 'webTaskEx3', 'webTaskEx4'] as const;
+
 export function ChatEmpty({
   noProviders,
   online,
   bot,
   agentMode,
+  onWebTaskExample,
+  webTaskName: assistantName = '',
+  webTaskAvatar = 'none',
 }: {
   noProviders: boolean;
   online: boolean;
   bot: { icon: string; name: string; description?: string; greeting?: string } | undefined;
   agentMode: boolean;
+  /** "Tarea web" is on: example goals that fill the message box (null = off). */
+  onWebTaskExample?: ((text: string) => void) | null;
+  /** The name the user gave the web task assistant ("" = none). */
+  webTaskName?: string;
+  /** Its animated face ("none" = the turning globe). */
+  webTaskAvatar?: WebTaskAvatarId;
 }) {
   // The four variants are PanelState "empty"; the games and the keys hang below / inside them.
   return (
@@ -90,6 +124,42 @@ export function ChatEmpty({
             ) : undefined
           }
         />
+      ) : onWebTaskExample ? (
+        <PanelState
+          kind="empty"
+          className="chat-hints webtask-intro"
+          icon={
+            (webTaskAvatar !== 'none' && (
+              <WebTaskAvatar
+                id={webTaskAvatar}
+                size={96}
+                working={false}
+                label={assistantName || undefined}
+              />
+            )) || (
+              <span className="webtask-globe" aria-hidden="true">
+                <Icon name="globe" size={22} />
+              </span>
+            )
+          }
+          title={
+            assistantName
+              ? t('webTaskEmptyTitleNamed', { name: assistantName })
+              : t('webTaskEmptyTitle')
+          }
+          hint={t('webTaskEmptyHint')}
+          action={
+            <div className="webtask-examples" role="list" aria-label={t('webTaskExamples')}>
+              {WEB_TASK_EXAMPLES.map((key) => (
+                <span role="listitem" key={key}>
+                  <Button variant="secondary" size="sm" onClick={() => onWebTaskExample(t(key))}>
+                    {t(key)}
+                  </Button>
+                </span>
+              ))}
+            </div>
+          }
+        />
       ) : (
         <PanelState
           kind="empty"
@@ -120,6 +190,281 @@ export function ChatEmpty({
       )}
     </div>
   );
+}
+
+const WEB_TASK_KEY = 'zs.webTaskOpts';
+
+const FORMAT_KEYS: Record<WebTaskFormat, Key> = {
+  auto: 'webTaskFormatAuto',
+  short: 'webTaskFormatShort',
+  table: 'webTaskFormatTable',
+  report: 'webTaskFormatReport',
+};
+const PREFER_KEYS: Record<WebTaskPrefer, Key> = {
+  auto: 'webTaskPreferAuto',
+  price: 'webTaskPreferPrice',
+  rating: 'webTaskPreferRating',
+  fast: 'webTaskPreferFast',
+};
+const FINISH_KEYS: Record<WebTaskFinish, Key> = {
+  none: 'webTaskFinishNone',
+  email: 'webTaskFinishEmail',
+};
+const CURRENCY_KEYS: Record<string, Key> = {
+  site: 'webTaskCurrencySite',
+  MXN: 'webTaskCurrencyMXN',
+  USD: 'webTaskCurrencyUSD',
+  EUR: 'webTaskCurrencyEUR',
+};
+const AVATAR_KEYS: Record<WebTaskAvatarId, Key> = {
+  none: 'webTaskAvatarNone',
+  ana: 'webTaskAvatarAna',
+  leo: 'webTaskAvatarLeo',
+  mia: 'webTaskAvatarMia',
+  max: 'webTaskAvatarMax',
+  photo: 'webTaskAvatarPhoto',
+};
+const SKILL_KEYS: Record<string, Key> = {
+  general: 'webTaskSkillGeneral',
+  shopping: 'webTaskSkillShopping',
+  travel: 'webTaskSkillTravel',
+  forms: 'webTaskSkillForms',
+  research: 'webTaskSkillResearch',
+  jobs: 'webTaskSkillJobs',
+};
+/** The chosen skill as the menu shows it (nothing for the general one). */
+export function skillLabel(skill: string): string | undefined {
+  if (skill.startsWith('kit:')) return skill.slice(4);
+  return skill === 'general' || !SKILL_KEYS[skill] ? undefined : t(SKILL_KEYS[skill]!);
+}
+/** "$1,000 MXN" / "$1,000" (the site's currency). */
+function budgetLabel(b: number, currency: string): string {
+  return currency === 'site' ? `$${b.toLocaleString()}` : `$${b.toLocaleString()} ${currency}`;
+}
+
+/** "Tarea web" options (the same for every chat; defaults when nothing is saved). */
+export function loadWebTaskOpts(): WebTaskOptions {
+  try {
+    return webTaskOptions(JSON.parse(localStorage.getItem(WEB_TASK_KEY) ?? 'null'));
+  } catch {
+    return webTaskOptions(null);
+  }
+}
+
+export function saveWebTaskOpts(o: WebTaskOptions): void {
+  try {
+    localStorage.setItem(WEB_TASK_KEY, JSON.stringify(o));
+  } catch {
+    // storage unavailable: the options last until the window closes
+  }
+}
+
+/** "30 min" / "1 h" for a time limit. */
+export function minutesLabel(m: number): string {
+  return m >= 60 ? `${m / 60} h` : `${m} min`;
+}
+
+/** The rows of the "Opciones de tarea web" submenu. */
+function webTaskItems(
+  o: WebTaskOptions,
+  set: (o: WebTaskOptions) => void,
+  openResults: () => void,
+  kitSkills: { name: string; description: string }[],
+  avatar: WebTaskAvatarId,
+  setAvatar: (id: WebTaskAvatarId) => void,
+): MenuItem[] {
+  const change = (patch: Partial<WebTaskOptions>) => {
+    const next = { ...o, ...patch };
+    saveWebTaskOpts(next);
+    set(next);
+  };
+  return [
+    {
+      type: 'submenu',
+      icon: <Icon name="smile" size={14} />,
+      label: t('webTaskAvatar'),
+      hint: avatar !== 'none' ? t(AVATAR_KEYS[avatar]) : undefined,
+      items: WEB_TASK_AVATARS.map((id): MenuItem => ({
+        type: 'radio',
+        icon:
+          id === 'none' ? (
+            <Icon name="globe" size={14} />
+          ) : id === 'photo' ? (
+            <Icon name="image" size={14} />
+          ) : (
+            <WebTaskAvatar id={id} size={18} working={false} decorative />
+          ),
+        label: t(AVATAR_KEYS[id]),
+        title: id === 'photo' ? t('webTaskAvatarPhotoTitle') : undefined,
+        checked: avatar === id,
+        onSelect: () => {
+          if (id !== 'photo') return setAvatar(id);
+          // A new picture every time this row is chosen.
+          void pickAvatarPhoto().then((ok) => ok && setAvatar('photo'));
+        },
+      })),
+    },
+    {
+      icon: <Icon name="edit" size={14} />,
+      label: t('webTaskRename'),
+      hint: o.name || undefined,
+      onSelect: () => {
+        void askText(t('webTaskRenamePrompt'), o.name).then((v) => {
+          // Cancel keeps the name; an empty answer goes back to "Tarea web".
+          if (v !== null && v !== undefined) change({ name: webTaskName(v) });
+        });
+      },
+    },
+    {
+      type: 'submenu',
+      icon: <Icon name="sparkle" size={14} />,
+      label: t('webTaskSkill'),
+      hint: skillLabel(o.skill),
+      items: [
+        ...WEB_TASK_SKILL_IDS.map((id): MenuItem => ({
+          type: 'radio',
+          label: t(SKILL_KEYS[id]!),
+          title: t(`${SKILL_KEYS[id]!}Title` as Key),
+          checked: o.skill === id,
+          onSelect: () => change({ skill: id }),
+        })),
+        ...(kitSkills.length
+          ? [
+              { type: 'separator' } as MenuItem,
+              { type: 'label', label: t('webTaskSkillKit') } as MenuItem,
+              ...kitSkills.map((k): MenuItem => ({
+                type: 'radio',
+                label: k.name,
+                title: k.description,
+                checked: o.skill === `kit:${k.name}`,
+                onSelect: () => change({ skill: `kit:${k.name}` }),
+              })),
+            ]
+          : []),
+      ],
+    },
+    { type: 'separator' },
+    { type: 'label', label: t('webTaskAskLabel') },
+    {
+      type: 'radio',
+      label: t('webTaskAskDecisive'),
+      title: t('webTaskAskDecisiveTitle'),
+      checked: o.ask === 'decisive',
+      onSelect: () => change({ ask: 'decisive' }),
+    },
+    {
+      type: 'radio',
+      label: t('webTaskAskMoney'),
+      title: t('webTaskAskMoneyTitle'),
+      checked: o.ask === 'money',
+      onSelect: () => change({ ask: 'money' }),
+    },
+    { type: 'separator' },
+    { type: 'label', label: t('webTaskTimeLabel') },
+    ...WEB_TASK_MINUTES.map((m): MenuItem => ({
+      type: 'radio',
+      label: m === 0 ? t('webTaskNoLimit') : minutesLabel(m),
+      checked: o.minutes === m,
+      onSelect: () => change({ minutes: m }),
+    })),
+    { type: 'separator' },
+    {
+      type: 'submenu',
+      icon: <Icon name="dollar" size={14} />,
+      label: t('webTaskBudget'),
+      hint: o.budget > 0 ? budgetLabel(o.budget, o.currency) : undefined,
+      items: WEB_TASK_BUDGETS.map((b): MenuItem => ({
+        type: 'radio',
+        label: b === 0 ? t('webTaskNoLimit') : `$${b.toLocaleString()}`,
+        checked: o.budget === b,
+        onSelect: () => change({ budget: b }),
+      })),
+    },
+    {
+      type: 'submenu',
+      icon: <Icon name="dollar" size={14} />,
+      label: t('webTaskCurrency'),
+      hint: o.currency !== 'site' ? o.currency : undefined,
+      items: WEB_TASK_CURRENCIES.map((c): MenuItem => ({
+        type: 'radio',
+        label: t(CURRENCY_KEYS[c]!),
+        checked: o.currency === c,
+        onSelect: () => change({ currency: c }),
+      })),
+    },
+    {
+      type: 'submenu',
+      icon: <Icon name="columns" size={14} />,
+      label: t('webTaskCompare'),
+      hint: o.compare > 0 ? String(o.compare) : undefined,
+      items: WEB_TASK_COMPARE.map((n): MenuItem => ({
+        type: 'radio',
+        label: n === 0 ? t('webTaskCompareAuto') : t('webTaskCompareN', { n }),
+        checked: o.compare === n,
+        onSelect: () => change({ compare: n }),
+      })),
+    },
+    {
+      type: 'submenu',
+      icon: <Icon name="file" size={14} />,
+      label: t('webTaskFormat'),
+      hint: o.format !== 'auto' ? t(FORMAT_KEYS[o.format]) : undefined,
+      items: WEB_TASK_FORMATS.map((f): MenuItem => ({
+        type: 'radio',
+        label: t(FORMAT_KEYS[f]),
+        checked: o.format === f,
+        onSelect: () => change({ format: f }),
+      })),
+    },
+    {
+      type: 'submenu',
+      icon: <Icon name="star" size={14} />,
+      label: t('webTaskPrefer'),
+      hint: o.prefer !== 'auto' ? t(PREFER_KEYS[o.prefer]) : undefined,
+      items: WEB_TASK_PREFERS.map((p): MenuItem => ({
+        type: 'radio',
+        label: t(PREFER_KEYS[p]),
+        checked: o.prefer === p,
+        onSelect: () => change({ prefer: p }),
+      })),
+    },
+    {
+      type: 'submenu',
+      icon: <Icon name="mail" size={14} />,
+      label: t('webTaskFinish'),
+      hint: o.finish !== 'none' ? t(FINISH_KEYS[o.finish]) : undefined,
+      items: WEB_TASK_FINISHES.map((f): MenuItem => ({
+        type: 'radio',
+        label: t(FINISH_KEYS[f]),
+        title: f === 'email' ? t('webTaskFinishEmailTitle') : undefined,
+        checked: o.finish === f,
+        onSelect: () => change({ finish: f }),
+      })),
+    },
+    { type: 'separator' },
+    {
+      type: 'checkbox',
+      icon: <Icon name="image" size={14} />,
+      label: t('webTaskShots'),
+      checked: o.shots,
+      keepOpen: true,
+      onCheckedChange: () => change({ shots: !o.shots }),
+    },
+    {
+      type: 'checkbox',
+      icon: <Icon name="info" size={14} />,
+      label: t('webTaskNotify'),
+      checked: o.notify,
+      keepOpen: true,
+      onCheckedChange: () => change({ notify: !o.notify }),
+    },
+    { type: 'separator' },
+    {
+      icon: <Icon name="folder" size={14} />,
+      label: t('webTaskOpenResults'),
+      onSelect: openResults,
+    },
+  ];
 }
 
 /** Remembers the reasoning level for the next chats. */
@@ -332,6 +677,12 @@ export function AddMenu({
   reasoning,
   agentMode,
   computerOn,
+  webTaskOn,
+  webTaskOpts,
+  onWebTaskOpts,
+  onOpenWebTaskResults,
+  webTaskAvatar,
+  onWebTaskAvatar,
   saverOn,
   progressOn,
   includeFile,
@@ -347,6 +698,7 @@ export function AddMenu({
   onStudio,
   onReasoning,
   onToggleComputer,
+  onToggleWebTask,
   onToggleSaver,
   onToggleProgress,
   onToggleIncludeFile,
@@ -361,6 +713,13 @@ export function AddMenu({
   reasoning: ReasoningLevel | '';
   agentMode: boolean;
   computerOn: boolean;
+  /** "Tarea web" (only with the agent). */
+  webTaskOn: boolean;
+  webTaskOpts: WebTaskOptions;
+  onWebTaskOpts: (o: WebTaskOptions) => void;
+  onOpenWebTaskResults: () => void;
+  webTaskAvatar: WebTaskAvatarId;
+  onWebTaskAvatar: (id: WebTaskAvatarId) => void;
   saverOn: boolean;
   /** "Avance de la IA" (the progressNotes pref, for every chat). */
   progressOn: boolean;
@@ -379,6 +738,7 @@ export function AddMenu({
   onStudio: () => void;
   onReasoning: (v: ReasoningLevel | '') => void;
   onToggleComputer: () => void;
+  onToggleWebTask: () => void;
   onToggleSaver: () => void;
   onToggleProgress: () => void;
   onToggleIncludeFile: () => void;
@@ -433,6 +793,33 @@ export function AddMenu({
       title: t('computerPillTitle'),
       checked: computerOn,
       onCheckedChange: onToggleComputer,
+    });
+    items.push({
+      type: 'checkbox',
+      icon: <Icon name="globe" size={14} />,
+      label: t('webTaskMenu'),
+      title: t('webTaskTitle'),
+      checked: webTaskOn,
+      onCheckedChange: onToggleWebTask,
+    });
+    items.push({
+      type: 'submenu',
+      icon: <Icon name="settings" size={14} />,
+      label: t('webTaskOptions'),
+      hint:
+        webTaskOpts.minutes > 0
+          ? minutesLabel(webTaskOpts.minutes)
+          : webTaskOpts.ask === 'money'
+            ? t('webTaskAskMoneyShort')
+            : undefined,
+      items: webTaskItems(
+        webTaskOpts,
+        onWebTaskOpts,
+        onOpenWebTaskResults,
+        kit?.skills ?? [],
+        webTaskAvatar,
+        onWebTaskAvatar,
+      ),
     });
   }
   items.push(

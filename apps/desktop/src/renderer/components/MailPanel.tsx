@@ -14,6 +14,7 @@ import { confirmDialog } from '../confirm';
 import { pressable } from '../a11y';
 import { t } from '../i18n';
 import { api, toast } from '../store';
+import { onMailDraft } from './mailto';
 import { Button, IconButton, Input, PanelState, Textarea } from '../ui';
 
 const errText = (e: unknown) =>
@@ -173,6 +174,16 @@ function MailBody({ reset }: { reset: () => void }) {
       })
       .catch((e: unknown) => setStatusErr(errText(e)));
   }, []);
+
+  // An e-mail link opened from the system (Varen as mail app) becomes a draft here.
+  useEffect(
+    () =>
+      onMailDraft((d) => {
+        setMsg(null);
+        setDraft(d);
+      }),
+    [],
+  );
 
   useEffect(() => {
     void api()

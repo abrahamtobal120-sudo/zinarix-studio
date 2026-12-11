@@ -338,6 +338,8 @@ export interface ChatTab {
   /** "Controlar la compu": the agent sees the screen and uses the mouse and keyboard without
    * asking each step. Not saved: it is off again after a restart. */
   computer?: boolean;
+  /** "Tarea web": the browser works alone, only decisive steps ask. Not saved either. */
+  webTask?: boolean;
   /** Folder this chat works in (absolute); undefined = the window's open folder. */
   folder?: string;
   /** Works in no folder at all (questions only): not even the window's open folder. */

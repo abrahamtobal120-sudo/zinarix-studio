@@ -1,7 +1,7 @@
 {
   "name": "zinarix-studio",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Varen Studio — IDE multi-IA (monorepo)",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",

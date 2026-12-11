@@ -53,6 +53,8 @@ export interface PioJob {
   env: string | null;
   target: PioTarget;
   port?: string | null;
+  /** Upload over Wi-Fi (OTA) to this saved remote device (id or name) instead of a port. */
+  remote?: string | null;
 }
 
 export interface PioProblem {
@@ -217,13 +219,134 @@ export function problemPath(projectDir: string, file: string): string | null {
   return rel.split('/').includes('..') ? null : rel;
 }
 
-/** COM3, /dev/ttyUSB0, /dev/cu.usbserial-…, or pyserial's loop:// (a test loopback). */
+/**
+ * COM3, /dev/ttyUSB0, /dev/cu.usbserial-…, pyserial's loop:// (a test loopback), or a board
+ * on the network: socket://host:port (raw TCP, e.g. a telnet bridge on the ESP32) or
+ * rfc2217://host:port (pyserial opens both).
+ */
 export function validPort(p: unknown): p is string {
   return (
     typeof p === 'string' &&
     p.length <= 200 &&
-    (/^COM\d{1,3}$/i.test(p) || /^\/dev\/(tty|cu)[\w.-]+$/.test(p) || p === 'loop://')
+    (/^COM\d{1,3}$/i.test(p) ||
+      /^\/dev\/(tty|cu)[\w.-]+$/.test(p) ||
+      p === 'loop://' ||
+      netPort(p) !== null)
   );
+}
+
+/** socket://host:port or rfc2217://host:port → its parts (null for anything else). */
+export function netPort(
+  p: string,
+): { scheme: 'socket' | 'rfc2217'; host: string; port: number } | null {
+  const m = /^(socket|rfc2217):\/\/([^/:\s]+):(\d{1,5})$/.exec(p);
+  if (!m || !validHost(m[2]) || !validTcpPort(Number(m[3]))) return null;
+  return { scheme: m[1] as 'socket' | 'rfc2217', host: m[2]!, port: Number(m[3]) };
+}
+
+export function validTcpPort(n: unknown): n is number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 65535;
+}
+
+export function isIPv4(h: string): boolean {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  return !!m && m.slice(1).every((x) => Number(x) <= 255 && !/^0\d/.test(x));
+}
+
+/** An IPv4 address or a host name (esp32-sala.local, esp.example.com). Never an option. */
+export function validHost(h: unknown): h is string {
+  if (typeof h !== 'string' || !h || h.length > 253) return false;
+  if (isIPv4(h)) return true;
+  return h.split('.').every((l) => /^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/.test(l));
+}
+
+// ---------------- boards over Wi-Fi (OTA + network monitor) ----------------
+
+/** A board reached over the network: OTA uploads (ArduinoOTA / espota) and a TCP monitor. */
+export interface PioRemote {
+  id: string;
+  name: string;
+  /** IP address or host name (esp32-sala.local). */
+  host: string;
+  /** ArduinoOTA port; null = the board's default (3232 on ESP32, 8266 on ESP8266). */
+  otaPort: number | null;
+  /** TCP port of the serial bridge on the board (23, telnet); null = it has none. */
+  monitorPort: number | null;
+  /** An OTA password is saved (in the system keychain). */
+  hasPassword: boolean;
+}
+
+/** A board that announced itself on the network (mDNS _arduino._tcp, what ArduinoOTA does). */
+export interface PioFoundRemote {
+  name: string;
+  host: string;
+  ip: string;
+  otaPort: number;
+  board: string;
+  /** It asks for an OTA password. */
+  auth: boolean;
+  /** It also announced a telnet bridge (_telnet._tcp) on this port. */
+  monitorPort: number | null;
+}
+
+/** OTA passwords go on espota's command line through SCons: no spaces, quotes, $, ; or ,. */
+export function validOtaPassword(p: unknown): p is string {
+  return typeof p === 'string' && /^[A-Za-z0-9_.@!%+=:*/?^~-]{1,64}$/.test(p);
+}
+
+/** pio device list --mdns --json-output → the boards with ArduinoOTA, one per address. */
+export function parseMdnsRemotes(json: string): PioFoundRemote[] {
+  let rows: unknown;
+  try {
+    rows = JSON.parse(json);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(rows)) return [];
+  const items = rows.filter((r): r is Record<string, unknown> => !!r && typeof r === 'object');
+  const firstIp = (r: Record<string, unknown>) =>
+    String(r.ip ?? '')
+      .split(/,\s*/)
+      .find((x) => isIPv4(x.trim()))
+      ?.trim() ?? '';
+  const telnet = new Map<string, number>();
+  for (const r of items)
+    if (/^_telnet\._tcp\./.test(String(r.type ?? '')) && validTcpPort(Number(r.port)))
+      telnet.set(firstIp(r), Number(r.port));
+  const out: PioFoundRemote[] = [];
+  const seen = new Set<string>();
+  for (const r of items) {
+    const type = String(r.type ?? '');
+    if (!/^_arduino\._tcp\./.test(type)) continue;
+    const ip = firstIp(r);
+    if (!ip || seen.has(ip)) continue;
+    seen.add(ip);
+    const name =
+      String(r.name ?? '')
+        .replace(`.${type}`, '')
+        .replace(/\.$/, '') || ip;
+    const props = (r.properties && typeof r.properties === 'object' ? r.properties : {}) as Record<
+      string,
+      unknown
+    >;
+    const host = /^[A-Za-z0-9-]{1,63}$/.test(name) ? `${name}.local` : ip;
+    out.push({
+      name,
+      host,
+      ip,
+      otaPort: validTcpPort(Number(r.port)) ? Number(r.port) : 3232,
+      board: String(props.board ?? ''),
+      auth: String(props.auth_upload ?? '') === 'yes',
+      monitorPort: telnet.get(ip) ?? null,
+    });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
+/** Port of the selector for a saved remote ("wifi:<id>") and back. */
+export const REMOTE_PREFIX = 'wifi:';
+export function remoteIdOf(port: string): string | null {
+  return port.startsWith(REMOTE_PREFIX) ? port.slice(REMOTE_PREFIX.length) || null : null;
 }
 
 export function validEnvName(e: unknown): e is string {
@@ -314,7 +437,12 @@ export function parseBoards(json: string, limit = 200): PioBoard[] {
 /** Arguments of `pio run` for a job (throws on anything not allowed). */
 export function runArgs(absDir: string, job: PioJob): string[] {
   if (job.env !== null && !validEnvName(job.env)) throw new Error('Entorno no válido.');
-  if (job.port != null && job.port !== '' && !validPort(job.port))
+  // A serial port, or for OTA the board's IP / name.local (PlatformIO then uses espota).
+  if (
+    job.port != null &&
+    job.port !== '' &&
+    ((!validPort(job.port) && !otaHost(job.port)) || netPort(job.port))
+  )
     throw new Error('Puerto no válido.');
   const args = ['run', '-d', absDir];
   if (job.env) args.push('-e', job.env);
@@ -325,6 +453,11 @@ export function runArgs(absDir: string, job: PioJob): string[] {
   else if (job.target === 'compiledb') args.push('-t', 'compiledb');
   else if (job.target !== 'build') throw new Error('Acción no válida.');
   return args;
+}
+
+/** What PlatformIO's espressif builders switch to espota for: an IPv4 address or name.local. */
+export function otaHost(h: string): boolean {
+  return h.length <= 200 && h === h.trim() && validHost(h) && (isIPv4(h) || /\.local$/i.test(h));
 }
 
 /** A starter sketch for a new project (Arduino framework), or a plain main for others. */

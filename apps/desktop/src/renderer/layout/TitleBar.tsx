@@ -6,7 +6,7 @@ import { Button, Kbd } from '../ui';
 import { tl } from './i18nLayout';
 
 /** Rediseño F3.1.4: the command center pill, at most this wide. */
-export const PILL_MAX = 420;
+export const PILL_MAX = 440;
 /** Narrower than this it hides (the title stays as the bar's tooltip). */
 export const PILL_MIN = 140;
 /** Narrower than this it drops the shortcut. */
@@ -171,7 +171,22 @@ export function TitleBar() {
           start={<Icon name="search" size={14} />}
           onClick={() => setState({ modal: { kind: 'palette' } })}
         >
-          <span className="titlebar-pill-text">{title}</span>
+          {/* Folder strong, branch dim (it truncates first); the text reads "name · branch". */}
+          <span className="titlebar-pill-text">
+            {workspace ? (
+              <>
+                <span className="titlebar-pill-repo">{workspace.name}</span>
+                {workspace.branch && (
+                  <>
+                    <span className="titlebar-pill-sep"> · </span>
+                    <span className="titlebar-pill-branch">{workspace.branch}</span>
+                  </>
+                )}
+              </>
+            ) : (
+              title
+            )}
+          </span>
           {paletteKeys && place.w >= PILL_COMPACT && (
             <Kbd keys={paletteKeys} className="titlebar-pill-kbd" />
           )}

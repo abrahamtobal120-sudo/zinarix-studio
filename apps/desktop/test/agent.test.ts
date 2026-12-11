@@ -58,6 +58,8 @@ describe('agent safety', () => {
       'browser_type',
       'browser_scroll',
       'browser_back',
+      'browser_screenshot',
+      'save_result',
       // mail
       'mail_accounts',
       'mail_folders',

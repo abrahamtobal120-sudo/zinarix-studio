@@ -71,8 +71,7 @@
   .term-tab:focus-within .term-tab-close {
     opacity: 1;
   }
-  .tab:focus-within .tab-close,
-  .sx-head:focus-within .sx-mini {
+  .tab:focus-within .tab-close {
     visibility: visible;
   }
 

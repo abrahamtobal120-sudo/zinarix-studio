@@ -10,12 +10,12 @@ import { readSystem } from './a11yPrefs';
 import { App } from './App';
 import { ErrorBoundary, reportError } from './components/ErrorBoundary';
 import { installFocusUnobscured } from './focusUnobscured';
-import { lang } from './i18n';
+import { interfaceLanguage } from './i18n';
 import { finishStartup, showStartupStage } from './startup';
 import { TooltipProvider } from './ui/Tooltip';
 
 // index.html says "es"; the page takes the language the UI is actually shown in.
-document.documentElement.lang = lang;
+document.documentElement.lang = interfaceLanguage;
 showStartupStage('settings');
 
 // Until the preferences arrive (loadPrefs), reduced motion follows the system: the stylesheets only
